@@ -36,7 +36,7 @@
     <jackson-bom.version>3.1.7</jackson-bom.version>
     <jacoco.version>0.8.16</jacoco.version>
     <log4j2.version>2.25.5</log4j2.version>
-    <openapi-generator.version>7.27.0</openapi-generator.version>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
     <!-- Security override above the Spring Boot 4.1.2 parent (1.62.0): clears GHSA-ccrj-gw8r-854m
          (quadratic W3C tracestate parsing, fixed in 1.67.0). The Logback appender below is the
          instrumentation line built on this SDK; move both together. -->
