@@ -14,6 +14,8 @@ export const groups = [
     ['docs/product/mvp-story-map.md', 'Accepted MVP story map'],
     ['docs/product/assumptions-and-decisions.md', 'Assumptions & decisions'],
     ['docs/product/glossary.md', 'Glossary'],
+    ['docs/marketing/README.md', 'Growth & promotion · proposed'],
+    ['docs/marketing/roadmap.md', 'Growth & promotion roadmap · proposed'],
   ]],
   ['Architecture & contracts', [
     ['docs/architecture/mvp-solution-architecture.md', 'Solution architecture'],

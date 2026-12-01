@@ -389,7 +389,8 @@ Only production is indexable: its Compose file sets `APPLICATION_SEARCH_INDEXING
 and every other deployment serves `Disallow: /` and no sitemap
 ([audit and design](../research/search-engine-discoverability.md)).
 
-**Not yet performed (#537).** After the upgrade that ships it:
+**Partly performed (#537).** The owner reports steps 2 and 3 done (2026-11-30); steps 1 and 4
+are not recorded. After the upgrade that ships it:
 
 1. Check `https://gameometro.com/robots.txt` (`/search`, `/auth/`, `/login` and the personal
    and administration APIs disallowed, one `Sitemap:` line) and `https://gameometro.com/sitemap.xml` (a sitemap index whose children list
