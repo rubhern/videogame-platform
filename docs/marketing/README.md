@@ -1,0 +1,81 @@
+# Growth and promotion
+
+- **Status:** Proposed (owner review pending, 2026-11-30)
+- **Owner:** Ruben Hernandez
+
+This area owns how Gameómetro is made discoverable and promoted: search visibility,
+social channels, community, measurement of reach, and the agent-assisted way that work
+is done. The [roadmap](roadmap.md) owns the phases, the growth indicators and their
+review, the next actions and the issues.
+
+Everything here is a **hypothesis** until evidence or an explicit owner decision
+supports it. No channel, audience or growth figure is validated yet.
+
+## What this area does not own
+
+It links to these owners instead of restating them:
+
+| Topic | Canonical owner |
+|---|---|
+| Positioning, target user, value and public-release direction | [Product Brief](../product/product-brief.md) |
+| Budget ceiling, non-commercial status and the LSSI interpretation it rests on | [Product Brief: public release and sustainability](../product/product-brief.md#public-release-and-sustainability) |
+| Product terminology (Destacados, TOPómetro, Lanzamientos…) | [Glossary](../product/glossary.md) |
+| Indexing mechanics, route inventory and rendering reopening triggers | [Search-engine discoverability research](../research/search-engine-discoverability.md) and the code it names |
+| GA4 consent boundary and event dictionary | [ADR-0038](../decisions/0038-measure-product-use-with-consent-gated-ga4.md) and [product analytics research](../research/product-analytics.md) |
+| Use of IGDB images outside the site | [ADR-0001 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22) |
+| Weekly social carousel procedure | [Operations runbook](../development/operations-runbook.md#weekly-social-carousel) |
+| Personal data, suppliers and transfers | [Data-protection record](../development/data-protection.md) |
+| Visual rules for any branded image | [Frontend design guidelines](../development/frontend-design.md) |
+| Agent configuration and the skill catalogue | [AI assistance](../development/ai-assistance.md) |
+
+## Guardrails
+
+These follow from the owners above and hold for every channel and every agent:
+
+1. **No spend without an owner decision.** Paid advertising, boosted posts, paid
+   tools and paid API tiers fall outside the approved recurring ceiling unless the
+   owner decides otherwise. A change of activity towards anything commercial also
+   reopens the LSSI interpretation in the Product Brief.
+2. **Grounded content only.** Posts and reports state facts that come from
+   Gameómetro's own public data, Search Console or GA4. An agent never invents a
+   release date, score, ranking or user statement.
+3. **No personal data.** Content uses aggregated, public data. A player appears only
+   through an opt-in public profile and only in the way that profile already allows.
+   Reports keep aggregate figures only and never raw identifiers.
+4. **Traffic figures stay private.** The repository is public. Weekly figures live
+   outside it (for example in an ignored local folder); GitHub receives only the
+   proposals derived from them.
+5. **Platform rules first.** Each network's automation and self-promotion rules
+   decide what may be automated. Communities with strict self-promotion rules
+   (Reddit, forums, Discord servers) are never posted to by an agent.
+6. **Credentials stay outside the repository and out of agent context.** Scripts
+   read them; agents do not.
+7. **Repository change rules still apply.** Anything that changes the product, its
+   runtime or its topology follows the [delivery lifecycle](../development/delivery-lifecycle.md)
+   like any other change.
+
+## Agent operating model
+
+One agent with specialised skills, started on demand or on a schedule. It is not a
+fleet of agents talking to each other. Deterministic scripts collect data, and skills
+interpret it. Each kind of work has an autonomy level:
+
+| Level | Meaning | Applies to |
+|---|---|---|
+| **Read and propose** | The agent reads data and writes a report or proposal; nothing leaves the workstation without the owner | SEO and analytics reports, campaign ideas, community-listening summaries |
+| **Draft and approve** | The agent prepares a post or reply; the owner approves or edits it before publication | Social posts, captions, replies |
+| **Publish recurring formats** | A format that has run well under approval may be published automatically on a channel whose rules allow it | Only after an explicit owner decision per format and channel |
+| **Never** | Not delegated to an agent | Spending money, posting in third-party communities, replying to legal, rights or privacy requests |
+
+A change of level for a format or channel is an owner decision recorded in the
+[roadmap](roadmap.md).
+
+## Channels
+
+| Channel | Status | Notes |
+|---|---|---|
+| Google Search | Active | Owner reports the domain property is verified and the sitemap submitted (2026-11-30) |
+| Instagram | Planned primary social profile | [#588](https://github.com/rubhern/videogame-platform/issues/588) records the plan; publishing by API needs a professional account and Meta's API |
+| X, Bluesky | Planned mirrors | X's API is paid; Bluesky's is free and open |
+| Threads, TikTok | Name reservation only | Not maintained |
+| Third-party communities | Manual, owner only | See guardrail 5 |

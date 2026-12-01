@@ -1,0 +1,156 @@
+# Growth and promotion roadmap
+
+- **Status:** Proposed (owner review pending, 2026-11-30)
+- **Owner:** Ruben Hernandez
+
+This is the working plan for the [growth and promotion area](README.md). It covers the
+phases, the expected growth and how it is reviewed, the next actions, and the issues.
+GitHub Issues own the work once an item is created: its entry here becomes a link. Delete
+entries that are done or dropped instead of keeping a completed checklist.
+
+## Phases
+
+| Phase | Goal | Autonomy | Exit condition |
+|---|---|---|---|
+| **1. Measure** | Know where visitors come from, what search engines index and how pages perform | Read and propose | Three consecutive weekly reports, with at least one decision taken from them, and the first targets set |
+| **2. Voice and drafts** | Have consistent, grounded social posts ready each week with little owner effort | Draft and approve | A month of weekly posts published from approved drafts |
+| **3. Automate what works** | Publish recurring formats without manual steps where the channel allows it | Publish recurring formats | Owner decision per format and channel |
+| **4. Paid promotion** | Optional; only if the owner decides to spend | Never delegated | An explicit owner decision on budget, which reopens the Product Brief's sustainability section |
+
+Phases 1 and 2 can overlap. Phase 3 needs evidence from phase 2, and phase 4 is not
+planned.
+
+## Growth expectations and review
+
+Growth is planned as expected ranges that are reviewed regularly. A miss leads to a
+diagnosis first and a correction second. There are no figures yet: targets are set from
+the first measured baseline, never guessed.
+
+### Indicators
+
+Each stage has one indicator, read in order from reach to value:
+
+| Stage | Indicator | Source |
+|---|---|---|
+| Reach | Search impressions and indexed game pages; followers and post reach on the active profiles | Search Console; each network's insights |
+| Visits | Weekly sessions by source (organic, social, direct, referral) | GA4, consent-gated |
+| Sign-up | New verified accounts per week | Operational metrics |
+| Activation | New accounts that rate at least one game within a week | Operational metrics |
+| Return | Players who rate or update their library in two different weeks of a month | Operational metrics |
+
+The value stages matter more than reach: Gameómetro grows when players rate and come
+back, not when impressions rise. GA4 figures only count visitors who accepted analytics.
+Their trend is meaningful, but their absolute level is not.
+
+### Expected shape (hypothesis)
+
+This is general experience with new content sites, not Gameómetro evidence:
+
+- **Months 1–3:** indexed pages and impressions grow first, while clicks stay low.
+  Social reach depends almost entirely on posting consistency.
+- **Months 3–6:** long-tail searches (individual games, release dates, platform
+  rankings) start bringing visits. Sign-ups follow visits with a lag.
+- **After six months:** growth depends on return and word of mouth (share images,
+  public profiles) more than on new channels.
+
+### Targets
+
+After four weekly reports, the owner sets a range (lower bound and expected value) per
+indicator for the next quarter. Ranges are re-set each quarter with the reason for any
+change. Where the figures live is an owner decision; until it is made, they stay with
+the private reports, because the repository is public.
+
+### Review cadence
+
+- **Weekly:** the visibility report (#647) flags any indicator below its lower bound.
+- **Monthly:** the owner and the agent review the month against the ranges and decide
+  actions.
+- **Quarterly:** targets are re-set and the phase plan is revisited.
+
+### When an indicator misses
+
+An indicator below its lower bound for three consecutive weeks, or for a whole monthly
+review, starts a diagnosis. Work down the stages, because a problem early in the funnel
+explains everything after it:
+
+1. **Measurement.** Is the data real? Check for a tracking break, consent-rate change,
+   GA4 configuration, a deploy that changed routes, or bot traffic.
+2. **Technical reach.** Are pages indexed, fast and error-free? Check Search Console
+   exclusions, Core Web Vitals, 404s and the #537 rendering triggers.
+3. **Attraction.** Do impressions turn into clicks? Low CTR points at titles,
+   descriptions, link previews or post formats.
+4. **Conversion.** Do visits turn into sign-ups? Check the landing pages for each source
+   and the registration journey.
+5. **Value.** Do players rate and come back? If not, the issue is product value, not
+   promotion, and it goes to the [Product Brief](../product/product-brief.md) evidence.
+
+Each diagnosis ends in one of three outcomes: an issue with a corrective action and the
+indicator it should move; a revised range, with the reason; or an explicit decision to
+wait, with a date to look again. Corrections are hypotheses too, and the next review
+checks whether they moved the indicator.
+
+## Next actions
+
+| # | Action | Who | Depends on |
+|---|---|---|---|
+| A1 | Create a free Google Cloud project and enable Search Console API, Google Analytics Data API and PageSpeed Insights API | Owner | — |
+| A2 | Authenticate locally with read-only scopes for Search Console and GA4 (command prepared in #647) | Owner | A1 |
+| A3 | Record the Search Console baseline (#649) | Owner, with the agent | — |
+| A4 | Build the weekly visibility report (#647) | Agent | A2 for the first real run |
+| A5 | Reserve the `gameometro` name on the planned networks and decide the active profiles | Owner | — |
+| A6 | Write the brand voice guide (#648) | Agent drafts, owner approves | — |
+| A7 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A4 |
+
+## Issues
+
+### Now
+
+- [#647](https://github.com/rubhern/videogame-platform/issues/647) — weekly visibility
+  report from Search Console, GA4 and PageSpeed Insights.
+- [#648](https://github.com/rubhern/videogame-platform/issues/648) — brand voice and
+  editorial guide.
+- [#649](https://github.com/rubhern/videogame-platform/issues/649) — first Search Console
+  indexing baseline.
+- [#650](https://github.com/rubhern/videogame-platform/issues/650) — UTM convention for
+  shared links.
+- [#651](https://github.com/rubhern/videogame-platform/issues/651) — growth baseline and
+  first quarterly ranges, after four weekly reports (#647, #649).
+- [#588](https://github.com/rubhern/videogame-platform/issues/588) — footer social links
+  and site-level JSON-LD, actionable once A5 decides the active profiles.
+
+### Proposed, not created
+
+Sizes and risks are estimates for the owner to confirm.
+
+- **Weekly social post drafts from public data.** *enabler · product · Risk Low ·
+  Size M.* A skill prepares the week's posts from Destacados, Próximos destacados,
+  calendar and TOPómetro changes, including the carousel caption, and follows the voice
+  guide. The owner approves every draft. Depends on #648 and #650.
+- **Platform pages in the sitemap.** *feature · backend · Risk Low · Size M.* Platform
+  catalogue, TOPómetro and Próximos pages are crawlable but not listed, because the
+  valid keys are frontend-owned
+  ([route inventory](../research/search-engine-discoverability.md#route-inventory)).
+  A server-owned key list would let the sitemap include them. Confirm the value with
+  #649 first.
+- **Spike: automated publishing to Bluesky and Instagram.** *spike · platform · Risk
+  Medium · Size S.* Compare the APIs, account requirements, automation rules, where
+  publishing would run and how its credentials are stored. Any runtime outcome needs
+  its own ADR. It is an input to phase 3, not a commitment.
+
+### Later
+
+- **Community listening summary.** A weekly read of mentions and questions on the
+  active profiles, with suggested replies for the owner. It needs active profiles and
+  some audience first.
+- **Paid promotion decision.** Not an issue until the owner decides to consider spend
+  (phase 4).
+
+## Related existing work
+
+- [#529](https://github.com/rubhern/videogame-platform/issues/529) — learning to read
+  GA4; the weekly report reuses its questions.
+- [#536](https://github.com/rubhern/videogame-platform/issues/536) and
+  [#619](https://github.com/rubhern/videogame-platform/issues/619) — branded share images
+  that let players promote Gameómetro themselves.
+- [#589](https://github.com/rubhern/videogame-platform/issues/589) — the weekly social
+  carousel, already available to operators.
