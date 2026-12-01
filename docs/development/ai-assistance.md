@@ -74,6 +74,7 @@ when adding or updating a skill instead of modifying vendored upstream manuals.
 | `validate` | Select the smallest local validation set that can detect a regression in what changed. |
 | `openapi-change` | Change a product-facing HTTP contract in the required contract-first order. |
 | `issue-implement` | Take a GitHub issue from `Ready` to a reviewable working tree, including documentation and the Project board. |
+| `visibility-report` | Turn the weekly visibility data from [`tools/visibility-report`](../../tools/visibility-report/README.md) into a private report with at most three proposals, following the [growth and promotion](../marketing/README.md) guardrails. |
 
 ### CLI-managed external skills
 

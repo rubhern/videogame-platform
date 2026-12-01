@@ -128,6 +128,10 @@ for path in "${changed_paths[@]}"; do
       enable ci documentation
       matched=true
       ;;
+    tools/visibility-report/*)
+      enable documentation
+      matched=true
+      ;;
     *.md | docs/* | .agents/* | .claude/* | .codex/* | .worktreeinclude | .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .gitignore | .gitattributes)
       enable documentation
       matched=true

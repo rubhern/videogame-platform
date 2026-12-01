@@ -113,6 +113,9 @@ jobs:
       - name: Validate documentation
         run: bash scripts/validate-docs.sh
 
+      - name: Test the visibility report collector offline
+        run: python3 -m unittest discover -s tools/visibility-report -p 'test_*.py'
+
       - name: Install locked portal dependencies
         run: npm ci --prefix documentation --ignore-scripts
 
