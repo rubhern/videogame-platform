@@ -16,6 +16,7 @@ export const groups = [
     ['docs/product/glossary.md', 'Glossary'],
     ['docs/marketing/README.md', 'Growth & promotion · proposed'],
     ['docs/marketing/roadmap.md', 'Growth & promotion roadmap · proposed'],
+    ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
   ]],
   ['Architecture & contracts', [
     ['docs/architecture/mvp-solution-architecture.md', 'Solution architecture'],
