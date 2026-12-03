@@ -254,6 +254,14 @@ and modular monolith. It runs non-root, contains no environment configuration,
 secrets, raw provider data, personal data, dev seed, or copied provider images, and
 is identified by commit SHA and content digest rather than `latest`.
 
+The application itself compresses and caches the frontend's static files, so every
+environment behaves the same without edge configuration (ADR-0037). Only static text
+types are compressed. HTML and JSON stay uncompressed, because they can carry
+session-bound values. Files that Vite fingerprints live under `/assets/build/` and are
+cached as immutable. The other `/assets/` files keep stable names and get a short
+public lifetime. `FrontendAssetConfiguration` and `application.yaml` own the exact
+policies.
+
 GitHub Actions validates pull requests without provider or deployment secrets and
 never publishes or deploys from them. Trusted `main` builds and scans the same
 image, produces SBOM/provenance evidence, and publishes to GHCR. Application delivery
