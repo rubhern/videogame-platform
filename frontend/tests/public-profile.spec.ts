@@ -104,7 +104,7 @@ test("requires a section to publish, reports alias errors and withdraws sharing"
 
   await page.setViewportSize({ width: 320, height: 900 });
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await publication.check();
   await expect(save).toBeDisabled();
   await ratings.check();
@@ -144,7 +144,7 @@ test("requires a section to publish, reports alias errors and withdraws sharing"
 
   for (const width of [320, 1320]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`public-profile-${width}.png`) });
   }
@@ -224,7 +224,7 @@ test("separates both shared sections into keyboard tabs and only loads the activ
 
   for (const width of [320, 390, 834, 1320]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await page.screenshot({ path: test.info().outputPath(`ratings-ledger-${width}.png`) });
   }
@@ -271,7 +271,7 @@ test("separates both shared sections into keyboard tabs and only loads the activ
   expect([...new Set(reads)]).toEqual(["ratings", "wishlist", "statistics"]);
   for (const width of [320, 1320]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await statistics.screenshot({ path: test.info().outputPath(`public-statistics-${width}.png`) });
   }
