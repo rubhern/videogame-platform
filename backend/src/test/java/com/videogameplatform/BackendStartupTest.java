@@ -184,6 +184,36 @@ class BackendStartupTest {
                 .doesNotContain("private-user-123", correlationId, TRACE_ID);
     }
 
+    @Test
+    void compressesStaticTextAssetsAndCachesFingerprintedOnesForAYear()
+            throws IOException, InterruptedException {
+        var bundle = gzipGet("/assets/build/index-startup.js");
+        assertThat(bundle.statusCode()).isEqualTo(200);
+        assertThat(bundle.headers().firstValue("Content-Encoding")).contains("gzip");
+        assertThat(bundle.headers().firstValue("Cache-Control"))
+                .contains("max-age=31536000, public, immutable");
+        assertThat(bundle.headers().firstValue("Pragma")).isEmpty();
+
+        var icon = gzipGet("/assets/startup-fixture.svg");
+        assertThat(icon.statusCode()).isEqualTo(200);
+        assertThat(icon.headers().firstValue("Content-Encoding")).contains("gzip");
+        assertThat(icon.headers().firstValue("Cache-Control")).contains("max-age=86400, public");
+
+        // JSON can carry session-bound values, so it is never compressed (BREACH).
+        var api = gzipGet("/api/v1/session");
+        assertThat(api.headers().firstValue("Content-Encoding")).isEmpty();
+    }
+
+    private HttpResponse<byte[]> gzipGet(String path) throws IOException, InterruptedException {
+        var request =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(applicationUrl() + path))
+                        .header("Accept-Encoding", "gzip")
+                        .GET()
+                        .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofByteArray());
+    }
+
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {
         var request =
                 HttpRequest.newBuilder().uri(URI.create(applicationUrl() + path)).GET().build();
