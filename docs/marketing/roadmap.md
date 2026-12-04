@@ -93,13 +93,11 @@ checks whether they moved the indicator.
 
 | # | Action | Who | Depends on |
 |---|---|---|---|
-| A1 | Create a free Google Cloud project and enable Search Console API, Google Analytics Data API and PageSpeed Insights API | Owner | — |
-| A2 | Authenticate locally with read-only scopes for Search Console and GA4 (command prepared in #647) | Owner | A1 |
-| A3 | Record the Search Console baseline (#649) | Owner, with the agent | — |
-| A4 | Build the weekly visibility report (#647) | Agent | A2 for the first real run |
-| A5 | Reserve the `gameometro` name on the planned networks and decide the active profiles | Owner | — |
-| A6 | Write the brand voice guide (#648) | Agent drafts, owner approves | — |
-| A7 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A4 |
+| A1 | Look at Search Console again on 2026-12-15 and close #649 | Owner, with the agent | — |
+| A2 | Finish the weekly visibility report (#647); its GA4 section needs the numeric property ID | Agent; owner provides the ID | — |
+| A3 | Reserve the `gameometro` name on the planned networks and decide the active profiles | Owner | — |
+| A4 | Write the brand voice guide (#648) | Agent drafts, owner approves | — |
+| A5 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
 
 ## Issues
 

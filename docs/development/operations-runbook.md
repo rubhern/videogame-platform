@@ -405,6 +405,16 @@ observations are recorded in #649. Step 1 on `vgpdev` is not recorded. After the
 4. Record what was observed in #537. Do not claim coverage, ranking or Core Web Vitals
    results before Search Console reports them.
 
+## Weekly visibility report
+
+Not yet proven over several weeks (#647). Once a week, the owner runs the
+[visibility collector](../../tools/visibility-report/README.md), which owns its
+prerequisites, settings and command, and asks an agent to apply the
+`visibility-report` skill to the result. The report and its figures stay on the
+workstation; only owner-approved proposals become issues. The
+[growth and promotion roadmap](../marketing/roadmap.md#growth-expectations-and-review)
+owns the review cadence.
+
 ## Log aggregation and search
 
 Owner: [Log aggregation and exploration](../../deploy/private-dev/README.md#log-aggregation-and-exploration)
