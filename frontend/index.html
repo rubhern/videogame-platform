@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#06080d" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The first paint waits for this configuration (src/main.tsx); fetching it alongside the
+         bundle keeps that wait free (#656). -->
+    <link rel="preload" href="/api/v1/web-analytics" as="fetch" crossorigin />
     <!-- page-metadata:start -->
     <title>Gameómetro</title>
     <meta name="description" content="Lanzamientos de videojuegos y puntuaciones de la comunidad." />
