@@ -67,5 +67,6 @@ module commands.
 - How changes are made and validated: [delivery lifecycle](docs/development/delivery-lifecycle.md)
   and [continuous integration](docs/development/continuous-integration.md).
 
+  
 For a documentation-only change run `bash scripts/validate-docs.sh`; the CI guide
 maps every other focused check.
