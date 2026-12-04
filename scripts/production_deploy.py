@@ -7,6 +7,7 @@ fence; any other release takes its final fenced pair only after that restore suc
 """
 import argparse
 import fcntl
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -57,6 +58,55 @@ CAPTURE_REFUSALS = {
 }
 FAILURE_CATEGORIES = ('missing-file', 'permission-denied', 'timeout', 'interrupted', 'check-refused', 'unexpected',
                       *CAPTURE_REFUSALS.values())
+
+
+# The Actions log is public: a failed SSH transport is reported only in this fixed vocabulary, never
+# as ssh output, addresses or host names. OpenSSH exits 255 for its own errors; any other status
+# means the connection reached the host and the forced command returned it.
+SSH_FAILURES = (
+    ('name-resolution', ('Could not resolve hostname', 'Name or service not known', 'Temporary failure in name resolution')),
+    ('connection-refused', ('Connection refused',)),
+    ('connection-timeout', ('Connection timed out', 'Operation timed out')),
+    ('unreachable', ('No route to host', 'Network is unreachable')),
+    ('host-key', ('Host key verification failed', 'REMOTE HOST IDENTIFICATION HAS CHANGED')),
+    ('authentication', ('Permission denied',)),
+    ('closed-before-authentication', ('Connection closed by', 'Connection reset by', 'kex_exchange_identification')),
+)
+TAILNET = ipaddress.ip_network('100.64.0.0/10')
+
+
+def ssh_failure(status, stderr):
+    if status != 255:
+        return 'remote-sudo' if b'sudo:' in stderr else 'remote-exit'
+    text = stderr.decode(errors='replace')
+    return next((name for name, markers in SSH_FAILURES if any(m in text for m in markers)), 'transport-other')
+
+
+def resolution(host):
+    try:
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, 22, proto=socket.IPPROTO_TCP)}
+    except OSError:
+        return 'unresolved'
+    return 'tailnet' if any(ipaddress.ip_address(a) in TAILNET for a in addresses) else 'outside-tailnet'
+
+
+def tailnet_ping(host):
+    # Peer lookup uses the netmap, not the system resolver, so it separates DNS from reachability.
+    try:
+        result = subprocess.run(['sudo', '-n', 'tailscale', 'ping', '-c', '3', '--timeout', '5s', host],
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=40)
+    except (OSError, subprocess.TimeoutExpired):
+        return 'unavailable'
+    if result.returncode != 0:
+        return 'no-reply'
+    return 'relayed' if b'via DERP' in result.stdout else 'direct'
+
+
+def transport_diagnosis(status, host, stderr):
+    diagnosis = {'sshExit': status, 'sshFailure': ssh_failure(status, stderr[:65536])}
+    if status == 255:
+        diagnosis.update(resolution=resolution(host), tailnetPing=tailnet_ping(host))
+    return diagnosis
 
 
 def failure_category(error):
@@ -613,9 +663,11 @@ def connect(revision, run_id, attempt, mode):
             '-oConnectTimeout=30', '-oServerAliveInterval=15', '-oServerAliveCountMax=3',
             'vgp-production-deploy@' + host, f'{mode} {revision} {run_id} {attempt}']
     # Keep SSH stdin OPEN while waiting. /dev/null or communicate() would immediately
-    # signal EOF to #455's session watcher and cancel the deployment.
-    with (directory.parent / 'production-response.json').open('wb') as output:
-        process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL)
+    # signal EOF to #455's session watcher and cancel the deployment. stderr stays on this
+    # ephemeral runner, beside the key the workflow removes, and is only classified.
+    with (directory.parent / 'production-response.json').open('wb') as output, \
+            (directory / 'ssh-stderr').open('wb') as errors:
+        process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=output, stderr=errors)
         try:
             return process.wait(timeout=10000)
         finally:
@@ -637,6 +689,10 @@ def runner(mode, revision, run_id, attempt):
     else:
         evidence.read(api, 'result', revision, run_id, attempt, wait_seconds=5400)
     status = connect(revision, run_id, attempt, mode)
+    if status != 0:
+        stderr = Path(os.environ['RUNNER_TEMP']) / 'production-ssh' / 'ssh-stderr'
+        print(json.dumps({'hostTransport': transport_diagnosis(
+            status, os.environ['DEPLOY_HOST'], stderr.read_bytes() if stderr.is_file() else b'')}), flush=True)
     require(status == 0, 'The restricted host operation failed; inspect its protected journal.')
     path = Path(os.environ['RUNNER_TEMP']) / 'production-response.json'
     if mode == 'prepare':

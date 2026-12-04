@@ -7,6 +7,7 @@ import io
 import zipfile
 import os
 from pathlib import Path
+import socket
 import subprocess
 import tempfile
 from types import SimpleNamespace
@@ -691,6 +692,7 @@ class BackupUnitTests(unittest.TestCase):
 class TransportTests(unittest.TestCase):
     def test_ssh_stdin_remains_open_until_remote_finishes(self):
         with tempfile.TemporaryDirectory() as name, patch.dict(os.environ, {'RUNNER_TEMP': name, 'DEPLOY_HOST': 'gameometro-prod.example.ts.net'}):
+            (Path(name)/'production-ssh').mkdir()
             # Actual subprocess verifies EOF is not sent; no SSH or network.
             real = subprocess.Popen
             def substitute(*_, **kw):
@@ -700,6 +702,7 @@ class TransportTests(unittest.TestCase):
 
     def test_timeout_terminates_transport_without_retry(self):
         with tempfile.TemporaryDirectory() as name, patch.dict(os.environ, {'RUNNER_TEMP': name, 'DEPLOY_HOST': 'gameometro-prod.example.ts.net'}):
+            (Path(name)/'production-ssh').mkdir()
             process = MagicMock()
             process.wait.side_effect = [subprocess.TimeoutExpired('ssh', 10000), 0]
             process.poll.return_value = None
@@ -708,6 +711,62 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(spawn.call_count, 1)
             process.terminate.assert_called_once()
             process.stdin.close.assert_called_once()
+
+    def test_ssh_failures_use_a_fixed_vocabulary(self):
+        cases = {
+            b'ssh: Could not resolve hostname gameometro-prod.example.ts.net: Name or service not known': 'name-resolution',
+            b'ssh: connect to host gameometro-prod.example.ts.net port 22: Connection refused': 'connection-refused',
+            b'ssh: connect to host gameometro-prod.example.ts.net port 22: Connection timed out': 'connection-timeout',
+            b'ssh: connect to host 100.69.1.2 port 22: No route to host': 'unreachable',
+            b'Host key verification failed.': 'host-key',
+            b'vgp-production-deploy@100.69.1.2: Permission denied (publickey).': 'authentication',
+            b'kex_exchange_identification: read: Connection reset by peer': 'closed-before-authentication',
+            b'something new from 100.69.1.2': 'transport-other',
+        }
+        for stderr, expected in cases.items():
+            self.assertEqual(deploy.ssh_failure(255, stderr), expected)
+        self.assertEqual(deploy.ssh_failure(1, b''), 'remote-exit')
+        self.assertEqual(deploy.ssh_failure(1, b'sudo: a password is required'), 'remote-sudo')
+
+    def test_transport_diagnosis_never_echoes_ssh_output_or_addresses(self):
+        host = 'gameometro-prod.example.ts.net'
+        stderr = b'ssh: connect to host ' + host.encode() + b' (100.69.1.2) port 22: Connection timed out'
+        with patch.object(deploy.socket, 'getaddrinfo', return_value=[(0, 0, 0, '', ('100.69.1.2', 22))]), \
+                patch.object(deploy.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, b'pong from gameometro-prod (100.69.1.2) via DERP(fra) in 31ms', b'')):
+            diagnosis = deploy.transport_diagnosis(255, host, stderr)
+        self.assertEqual(diagnosis, {'sshExit': 255, 'sshFailure': 'connection-timeout', 'resolution': 'tailnet', 'tailnetPing': 'relayed'})
+        rendered = json.dumps(diagnosis)
+        for private in (host, '100.69.1.2', 'fra', 'gameometro-prod'):
+            self.assertNotIn(private, rendered)
+        # A remote refusal reached the host: no network probe is needed or run.
+        with patch.object(deploy.subprocess, 'run') as probe:
+            self.assertEqual(deploy.transport_diagnosis(1, host, b''), {'sshExit': 1, 'sshFailure': 'remote-exit'})
+        probe.assert_not_called()
+
+    def test_reachability_probes_report_only_categories(self):
+        with patch.object(deploy.socket, 'getaddrinfo', side_effect=socket.gaierror):
+            self.assertEqual(deploy.resolution('h'), 'unresolved')
+        with patch.object(deploy.socket, 'getaddrinfo', return_value=[(0, 0, 0, '', ('203.0.113.7', 22))]):
+            self.assertEqual(deploy.resolution('h'), 'outside-tailnet')
+        with patch.object(deploy.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, b'pong from p (100.69.1.2) via 203.0.113.7:41641 in 4ms', b'')):
+            self.assertEqual(deploy.tailnet_ping('h'), 'direct')
+        with patch.object(deploy.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, b'', b'no reply')):
+            self.assertEqual(deploy.tailnet_ping('h'), 'no-reply')
+        with patch.object(deploy.subprocess, 'run', side_effect=FileNotFoundError):
+            self.assertEqual(deploy.tailnet_ping('h'), 'unavailable')
+
+    def test_runner_prints_the_transport_diagnosis_before_refusing(self):
+        with tempfile.TemporaryDirectory() as name, patch.dict(os.environ, {'RUNNER_TEMP': name, 'DEPLOY_HOST': 'gameometro-prod.example.ts.net', 'GH_TOKEN': 't'}):
+            (Path(name)/'production-ssh').mkdir()
+            (Path(name)/'production-ssh'/'ssh-stderr').write_bytes(b'ssh: Could not resolve hostname gameometro-prod.example.ts.net')
+            with patch.object(deploy, 'admission'), patch.object(deploy.evidence, 'read'), \
+                    patch.object(deploy, 'connect', return_value=255), \
+                    patch.object(deploy, 'resolution', return_value='unresolved'), \
+                    patch.object(deploy, 'tailnet_ping', return_value='direct'), \
+                    patch('builtins.print') as printed:
+                with self.assertRaises(deploy.trust.Refused): deploy.runner('prepare', SHA, '123', '1')
+            self.assertEqual(json.loads(printed.call_args.args[0]), {'hostTransport': {
+                'sshExit': 255, 'sshFailure': 'name-resolution', 'resolution': 'unresolved', 'tailnetPing': 'direct'}})
 
 
 class ReceiptTests(unittest.TestCase):
