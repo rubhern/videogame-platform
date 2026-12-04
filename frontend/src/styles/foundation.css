@@ -128,6 +128,9 @@
        make the browser choose a different descendant as its scroll anchor. */
     overflow-anchor: none;
     flex: 1;
+    /* At least one screen tall, so the footer never starts in view and jumps down when a
+       page's data arrives (layout shift, #656). */
+    min-height: 100vh;
     /* Route and skip-link focus belongs here for assistive navigation, without framing
        the entire page. Interactive controls keep their own visible focus indicators. */
     outline: none;

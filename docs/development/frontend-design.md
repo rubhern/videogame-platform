@@ -779,6 +779,9 @@ The icons have visible keyboard focus and a 44px touch target. The home page use
 in its structured data. The **Legal** column links to the
 [approved legal pages](data-protection.md#publication-and-product-integration).
 
+In the shared shell the main area is at least one screen tall, so the footer always starts below
+the first screen and never jumps down when a page's data arrives (#656).
+
 ## About and contact
 
 Post-MVP (#383, implemented for review), **Sobre Gameómetro** uses a single reading
@@ -810,6 +813,9 @@ neither is the filled primary action, and nothing is preselected. They sit besid
 content. Reopened from the footer, the notice states the current choice (**Ahora mismo:
 aceptadas/rechazadas.**), scrolls into view and takes focus on its title. It never blocks
 reading or navigation, never animates and returns to system colours in forced colours.
+Because it sits above the header, the shell paints only once the deployment's analytics
+configuration is known, waiting a bounded moment at most, so the notice appears with the header
+instead of pushing the page down afterwards (#656).
 
 ## Home
 
