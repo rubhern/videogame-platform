@@ -19,6 +19,7 @@ triggers are labelled explicitly and do not imply delivery commitments.
 | IGDB development exploration and provider query examples | [IGDB Postman quick guide](../backend/postman/igdb-exploration.md) | Links; product scope and acquisition rules remain with their approved owners |
 | Product user, problem, value, positioning, direction, MVP boundary, evidence standard, and risks | [Product Brief](product/product-brief.md) | Links to evidence and decisions |
 | Growth and promotion: guardrails, channels, agent autonomy levels, growth indicators and review, roadmap | [Growth and promotion](marketing/README.md) and its [roadmap](marketing/roadmap.md) | Links; positioning, budget, analytics and indexing stay with their owners |
+| Weekly visibility collector: prerequisites, settings, sections and run | [Visibility report collector](../tools/visibility-report/README.md) | `collect.py` owns the exact requests and output shape |
 | Accepted MVP journey and release cut | [MVP story map](product/mvp-story-map.md) | Acceptance criteria, not implementation tasks |
 | Product assumptions, resolved questions, and terminology | [Assumptions and decisions](product/assumptions-and-decisions.md) and [glossary](product/glossary.md) | No architecture or workflow rules |
 | Domain concepts and invariants | [Domain model](architecture/domain/mvp-domain-model.md) | Conceptual rules, never schemas or HTTP shapes |

@@ -55,6 +55,7 @@ and the [delivery lifecycle](delivery-lifecycle.md#production-upgrade-compatibil
 | Documentation | `bash scripts/validate-docs.sh` |
 | Documentation portal | `npm --prefix documentation run validate` and `bash documentation/scripts/test-container.sh` |
 | OpenAPI | `bash scripts/validate-openapi.sh` |
+| Visibility report collector (offline, recorded response shapes) | `python3 -m unittest discover -s tools/visibility-report -p 'test_*.py'`, in the documentation gate |
 | Workflow syntax/classification | `bash scripts/validate-actions.sh` and `bash scripts/test-ci-change-detection.sh` |
 | Frontend | `npm run frontend:verify` |
 | Backend | `./mvnw clean verify` |

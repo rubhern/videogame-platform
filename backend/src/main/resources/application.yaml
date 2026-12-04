@@ -52,6 +52,12 @@ feedback:
 
 server:
   shutdown: graceful
+  # Static text assets only (#656). HTML and JSON stay uncompressed: they can carry
+  # session-bound values, which compression would expose to BREACH-style attacks.
+  compression:
+    enabled: true
+    mime-types: text/css,text/javascript,application/javascript,image/svg+xml
+    min-response-size: 1KB
   servlet:
     session:
       timeout: ${APPLICATION_SESSION_TIMEOUT:30m}

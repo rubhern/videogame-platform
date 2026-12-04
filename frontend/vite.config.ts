@@ -8,6 +8,10 @@ const backend = process.env.GAMEOMETRO_DEV_BACKEND ?? "http://localhost:8080";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // Only fingerprinted output lives here, so the backend can cache it as immutable (#656).
+    assetsDir: "assets/build",
+  },
   define: {
     __APPLICATION_VERSION__: JSON.stringify(process.env.APPLICATION_VERSION ?? frontendVersion),
     __SOURCE_REVISION__: JSON.stringify(process.env.SOURCE_REVISION ?? "local-development"),
