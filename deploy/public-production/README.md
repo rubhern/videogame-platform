@@ -2609,6 +2609,10 @@ Preflight and capture failures retain an allowlisted check name and fixed failur
 receipt and Actions summary, even when no complete plan exists. The host journals the check before
 running it. Raw exception text, subprocess output and file paths remain excluded; inspect protected
 journals for details, then correct the cause before dispatching a new run.
+A failed SSH transport leaves no host journal, so the runner prints a `hostTransport` line instead: the
+SSH exit status, a fixed failure category, and, when SSH itself failed (exit 255), whether the host name
+resolves into the tailnet and whether `tailscale ping` gets a direct or relayed reply. Its stderr stays
+on the runner and is removed with the key; no address, host name or SSH output reaches the public log.
 
 On failure/cancellation, never click **Re-run jobs**: attempts after the first are refused. Before
 `capturing` no backup fence was created. At `capturing`/`publishing`/`awaiting-restore`, inspect the
