@@ -1,5 +1,6 @@
 package com.videogameplatform.api.delivery.frontend;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -10,6 +11,7 @@ import java.util.Objects;
  * @param canonicalPath the page's canonical path, or null for a page that names no canonical URL
  * @param missing whether the route names something the catalogue does not hold (served as 404)
  * @param indexable whether search engines may index the page; false adds {@code noindex} (#537)
+ * @param preloads the images the page paints largest first, fetched before any script runs (#656)
  */
 record PageMetadata(
         String title,
@@ -17,7 +19,8 @@ record PageMetadata(
         String canonicalPath,
         Image image,
         boolean missing,
-        boolean indexable) {
+        boolean indexable,
+        List<ImagePreload> preloads) {
 
     static final String SITE_NAME = "Gameómetro";
     static final String SITE_DESCRIPTION =
@@ -29,6 +32,23 @@ record PageMetadata(
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(image, "image");
+        preloads = List.copyOf(preloads);
+    }
+
+    PageMetadata(
+            String title,
+            String description,
+            String canonicalPath,
+            Image image,
+            boolean missing,
+            boolean indexable) {
+        this(title, description, canonicalPath, image, missing, indexable, List.of());
+    }
+
+    /** The same page, with the images its first paint shows fetched from the head. */
+    PageMetadata withPreloads(List<ImagePreload> images) {
+        return new PageMetadata(
+                title, description, canonicalPath, image, missing, indexable, images);
     }
 
     /** The site's own tags, for a public page whose own description cannot be read now. */
@@ -62,6 +82,24 @@ record PageMetadata(
         Image {
             Objects.requireNonNull(url, "url");
             Objects.requireNonNull(alternativeText, "alternativeText");
+        }
+    }
+
+    /**
+     * An image the page shows in its first paint (#656). {@code sources} and {@code sizes} repeat
+     * the element's own {@code srcset} and {@code sizes}, or are null for a single source, so the
+     * browser reuses the preloaded response instead of fetching the image twice.
+     */
+    record ImagePreload(String url, String sources, String sizes) {
+        ImagePreload {
+            Objects.requireNonNull(url, "url");
+            if ((sources == null) != (sizes == null)) {
+                throw new IllegalArgumentException("Sources and sizes go together");
+            }
+        }
+
+        static ImagePreload of(String url) {
+            return new ImagePreload(url, null, null);
         }
     }
 }

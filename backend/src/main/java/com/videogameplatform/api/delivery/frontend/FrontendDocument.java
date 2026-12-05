@@ -51,6 +51,9 @@ final class FrontendDocument {
         String description = describe(page.description());
         StringBuilder head = new StringBuilder(START);
         line(head, "<title>" + escape(page.title()) + "</title>");
+        for (PageMetadata.ImagePreload preload : page.preloads()) {
+            line(head, preload(preload));
+        }
         meta(head, "name", "description", description);
         if (!page.indexable()) {
             meta(head, "name", "robots", "noindex");
@@ -80,6 +83,26 @@ final class FrontendDocument {
         meta(head, "name", "twitter:card", "summary_large_image");
         line(head, END);
         return before + head + after;
+    }
+
+    /**
+     * A high-priority image preload. It precedes the bundle in the head, so the largest paint
+     * starts downloading before any script has run (#656).
+     */
+    private static String preload(PageMetadata.ImagePreload preload) {
+        StringBuilder link =
+                new StringBuilder(
+                                "<link rel=\"preload\" as=\"image\" fetchpriority=\"high\" href=\"")
+                        .append(escape(preload.url()))
+                        .append('"');
+        if (preload.sources() != null) {
+            link.append(" imagesrcset=\"")
+                    .append(escape(preload.sources()))
+                    .append("\" imagesizes=\"")
+                    .append(escape(preload.sizes()))
+                    .append('"');
+        }
+        return link.append(" />").toString();
     }
 
     /**

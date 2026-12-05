@@ -24,12 +24,15 @@ public interface GetSharePreviewUseCase {
     /**
      * {@code summary} is the text the game page shows, its local Spanish translation when one
      * exists, and null when the game has none. {@code cover} uses the share rendition: the same
-     * approved cover the page shows, in a format every preview client decodes.
+     * approved cover the page shows, in a format every preview client decodes. {@code pageCover}
+     * is that cover exactly as the game page shows it, so the entry document can preload the
+     * page's largest paint (#656).
      */
     record GamePreview(
             String gameId,
             String slug,
             String canonicalTitle,
             String summary,
-            CatalogueCover cover) {}
+            CatalogueCover cover,
+            CatalogueCover pageCover) {}
 }

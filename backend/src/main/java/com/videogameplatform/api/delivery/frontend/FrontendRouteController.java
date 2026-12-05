@@ -2,6 +2,9 @@ package com.videogameplatform.api.delivery.frontend;
 
 import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PlatformPage;
 import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PublicPage;
+import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
+import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
+import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,8 +42,16 @@ class FrontendRouteController {
     private final PageMetadataResolver pages;
 
     @Autowired
-    FrontendRouteController(GetSharePreviewUseCase previews, PlayerProfiles profiles) {
-        this(packagedDocument(), new PageMetadataResolver(previews, profiles));
+    FrontendRouteController(
+            GetSharePreviewUseCase previews,
+            PlayerProfiles profiles,
+            BrowseFeaturedReleasesUseCase featured,
+            RankGamesUseCase rankings,
+            BrowseReleasesUseCase releases) {
+        this(
+                packagedDocument(),
+                new PageMetadataResolver(
+                        previews, profiles, new FirstPaintImages(featured, rankings, releases)));
     }
 
     FrontendRouteController(FrontendDocument document, PageMetadataResolver pages) {
@@ -50,17 +61,17 @@ class FrontendRouteController {
 
     @GetMapping("/")
     ResponseEntity<String> home(HttpServletRequest request) {
-        return serve(pages.publicPage(PublicPage.HOME), request);
+        return serve(pages.publicPage(PublicPage.HOME, plainPath(request)), request);
     }
 
     @GetMapping("/topometro")
     ResponseEntity<String> topometro(HttpServletRequest request) {
-        return serve(pages.publicPage(PublicPage.TOPOMETRO), request);
+        return serve(pages.publicPage(PublicPage.TOPOMETRO, plainPath(request)), request);
     }
 
     @GetMapping("/lanzamientos")
     ResponseEntity<String> releases(HttpServletRequest request) {
-        return serve(pages.publicPage(PublicPage.RELEASES), request);
+        return serve(pages.publicPage(PublicPage.RELEASES, plainPath(request)), request);
     }
 
     @GetMapping("/lanzamientos/destacados")
@@ -164,6 +175,11 @@ class FrontendRouteController {
                 .eTag(etag)
                 .cacheControl(cacheControl)
                 .body(body);
+    }
+
+    /** Whether the request names the page's default view: no query string at all. */
+    private static boolean plainPath(HttpServletRequest request) {
+        return request.getQueryString() == null || request.getQueryString().isEmpty();
     }
 
     /** The public origin as the edge forwarded it, the same source as the OIDC {@code baseUrl}. */

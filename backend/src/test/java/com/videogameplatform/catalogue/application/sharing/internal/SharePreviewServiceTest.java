@@ -46,6 +46,11 @@ class SharePreviewServiceTest {
                             new ResolvedProviderCover(
                                     URI.create("https://images.igdb.com/" + reference + ".jpg"),
                                     "IGDB",
+                                    URI.create(sourceUrl)),
+                    (provider, reference, sourceUrl) ->
+                            new ResolvedProviderCover(
+                                    URI.create("https://images.igdb.com/" + reference + ".webp"),
+                                    "IGDB",
                                     URI.create(sourceUrl)));
 
     @Test
@@ -56,6 +61,19 @@ class SharePreviewServiceTest {
                 .isEqualTo(
                         new CatalogueCover.Provider(
                                 URI.create("https://images.igdb.com/co1.jpg"),
+                                "Portada",
+                                new CatalogueCover.Attribution(
+                                        "IGDB", URI.create("https://www.igdb.com/games/title"))));
+    }
+
+    @Test
+    void alsoResolvesTheCoverAsTheGamePageShowsIt() {
+        var preview = service.game(GAME).orElseThrow();
+
+        assertThat(preview.pageCover())
+                .isEqualTo(
+                        new CatalogueCover.Provider(
+                                URI.create("https://images.igdb.com/co1.webp"),
                                 "Portada",
                                 new CatalogueCover.Attribution(
                                         "IGDB", URI.create("https://www.igdb.com/games/title"))));

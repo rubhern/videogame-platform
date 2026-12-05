@@ -258,9 +258,11 @@ class CatalogueModuleConfiguration {
     com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase sharePreviewUseCase(
             com.videogameplatform.catalogue.application.sharing.port.SharePreviewReadPort read,
             com.videogameplatform.catalogue.application.sharing.port.ProviderShareCoverResolver
-                    covers) {
+                    covers,
+            com.videogameplatform.catalogue.application.cover.port.ProviderCoverReferenceResolver
+                    pageCovers) {
         return new com.videogameplatform.catalogue.application.sharing.internal.SharePreviewService(
-                read, covers);
+                read, covers, pageCovers);
     }
 
     @Bean

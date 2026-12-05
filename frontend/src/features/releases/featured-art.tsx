@@ -18,6 +18,7 @@ const PANORAMA_RATIO = 2.2;
 /**
  * The provider delivers `url` within 1920x1080 and `compactUrl` within 1280x720 (#656). A hero
  * offers both, so a phone takes the compact one: it is the largest paint and the bytes decide it.
+ * The server's `FirstPaintImages` preloads a home hero with the same sources and sizes.
  */
 const HERO_SOURCES = (current: FeaturedArt) =>
   current.compactUrl === current.url ? undefined : `${current.compactUrl} 1280w, ${current.url} 1920w`;

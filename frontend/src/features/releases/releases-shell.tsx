@@ -105,7 +105,10 @@ function LoadingFilters() {
 const NO_INTERESTS: Interests = { status: "unavailable" };
 
 
-/** The grid's first row on a phone: its covers are the page's largest paint (#656). */
+/**
+ * The grid's first row on a phone: its covers are the page's largest paint (#656). The server's
+ * `FirstPaintImages` preloads the same count; change both together.
+ */
 const PRIORITY_COVERS = 2;
 
 export function ReleasesShell({
