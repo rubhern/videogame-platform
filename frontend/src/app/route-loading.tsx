@@ -1,18 +1,45 @@
+import { lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
-import { GameDetailsLoading } from "../features/game-details/game-details-loading";
-import { HomeLoading } from "../features/home/home-loading";
 import { HOME_PATH, legacyHomeRedirect } from "../features/home/home-path";
-import { FeaturedReleasesShell } from "../features/releases/featured-releases-shell";
 import { FEATURED_PATH, readFeaturedSearch } from "../features/releases/featured-search";
 import { readReleasesSearch, RELEASES_PATH } from "../features/releases/releases-search";
-import { ReleasesShell } from "../features/releases/releases-shell";
 import { readGameSearchParams } from "../features/search/game-search-params";
-import { GameSearchShell } from "../features/search/game-search-shell";
-import { BackToOrigin } from "../pages/game-details-page";
+
+// #656: each loading surface lives with its page's own chunk, fetched in parallel with the route's
+// data read, so no page's code weighs on the shell every first visit downloads.
+const HomeLoading = lazy(async () => ({ default: (await import("../features/home/home-loading")).HomeLoading }));
+const FeaturedReleasesShell = lazy(async () => ({
+  default: (await import("../features/releases/featured-releases-shell")).FeaturedReleasesShell,
+}));
+const ReleasesShell = lazy(async () => ({ default: (await import("../features/releases/releases-shell")).ReleasesShell }));
+const GameSearchShell = lazy(async () => ({ default: (await import("../features/search/game-search-shell")).GameSearchShell }));
+const GameDetailsLoadingSurface = lazy(async () => {
+  const [{ GameDetailsLoading }, { BackToOrigin }] = await Promise.all([
+    import("../features/game-details/game-details-loading"),
+    import("../pages/game-details-page"),
+  ]);
+  return {
+    default: () => (
+      <section className="game-details-section"><div className="page-container">
+        <h1 className="sr-only">Detalle del juego</h1>
+        <GameDetailsLoading message="Cargando el juego…" />
+        <div className="game-details-back"><BackToOrigin /></div>
+      </div></section>
+    ),
+  };
+});
 
 /** Preserve each public page's loading surface without mounting its query or command effects. */
 export function RouteLoading() {
+  return (
+    <Suspense fallback={null}>
+      <LoadingSurface />
+    </Suspense>
+  );
+}
+
+function LoadingSurface() {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const state = { status: "loading" } as const;
@@ -32,11 +59,7 @@ export function RouteLoading() {
     return <GameSearchShell params={readGameSearchParams(params)} state={state} onRetry={onRetry} />;
   }
   if (location.pathname.startsWith("/games/")) {
-    return <section className="game-details-section"><div className="page-container">
-      <h1 className="sr-only">Detalle del juego</h1>
-      <GameDetailsLoading message="Cargando el juego…" />
-      <div className="game-details-back"><BackToOrigin /></div>
-    </div></section>;
+    return <GameDetailsLoadingSurface />;
   }
   return <p className="page-container" role="status">Cargando página…</p>;
 }

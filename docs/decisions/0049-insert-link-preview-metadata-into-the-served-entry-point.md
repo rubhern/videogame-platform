@@ -83,13 +83,16 @@ there is no user-agent detection.
 - **Per request.** The template is read once at startup. A game page costs one SQL statement
   whose joins are all on unique keys (`uq_current_game`, the summary-translation and
   content-translation primary keys and the current-publication flag). A platform page costs one
-  primary-key read; every other route costs no read. On the local catalogue of 22,812 games the
-  game statement executed in 1.5 ms with 10 shared buffers.
+  primary-key read. The home, TOPómetro and Lanzamientos cost one bounded catalogue read each
+  for their [first-paint preloads](#first-paint-image-preloads-656); every other route costs no
+  read. On the local catalogue of 22,812 games the game statement executed in 1.5 ms with 10
+  shared buffers.
 - **No provider calls.** Nothing on the request path calls a provider. The entry point adds no
   metric, so no game or platform identifier becomes a metric tag.
 - **Caching.** The document is `Cache-Control: public, no-cache` with a strong `ETag` over the
   rendered bytes, and answers `If-None-Match` with 304. Every use revalidates, so a release or a
-  catalogue change is seen at once and the hashed assets it names always exist. The content is
+  catalogue change, including a new first-paint image, is seen at once and the hashed assets it
+  names always exist. The content is
   identical for every user, so `public` is safe. Nothing is cached in the process, so any number
   of instances serve the same bytes.
 - **Edge, CSP and upgrader.**
@@ -133,3 +136,36 @@ there is no user-agent detection.
 [ADR-0053](0053-publish-revocable-player-profiles-by-alias.md) extends this insertion
 mechanism to explicitly published aliases. Its privacy policy owns metadata,
 indexing, freshness and status for those routes.
+
+## First-paint image preloads (#656)
+
+*Owner decision, 2026-12-05.* The head also names the image each landing page paints largest
+first, as `<link rel="preload" as="image" fetchpriority="high">`. The block precedes the bundle,
+so the image downloads while the scripts do, instead of after the bundle, the route chunk and
+the data read have finished.
+
+- **Route set.**
+  - A game page preloads its cover in the rendition the page shows (WebP), from the read it
+    already makes.
+  - The home preloads its lead: the first featured release of the current week, when the hero
+    shows its landscape media. The tag repeats the hero's `srcset` and `sizes`.
+  - TOPómetro preloads the three podium covers of the default source.
+  - Lanzamientos preloads the first two covers of the default most-anticipated order.
+  - Only a provider image is preloaded; a product asset is packaged with the page. No other route
+    preloads anything.
+- **Only the plain path.** A query string selects another view, so it gets no preload. The head
+  still never reads the session: a signed-in visitor whose preferred platforms change the home or
+  Lanzamientos may download one image the page does not show.
+- **Same choice as the page.** `FirstPaintImages` mirrors the counts and renditions the frontend
+  marks high priority (`ranking-podium.tsx`, `releases-shell.tsx`, `featured-art.tsx`). A change
+  on either side needs the other, or the browser downloads both images.
+- **Cost.** Each landing document makes the same bounded application read the page then makes
+  through the API, with a page of at most three items. Measured in production on 2026-12-05,
+  that adds about 55 ms to the home's first byte, 25 ms to TOPómetro's and 195 ms to
+  Lanzamientos'. A failed read drops only the preload, never the document.
+- **Evidence.** In a local trace with PageSpeed-like mobile throttling, LCP fell from 6.9 to
+  3.6 s on the home, from 5.7 to 3.7 s on TOPómetro, from 5.5 to 3.1 s on Lanzamientos and from
+  2.6 to 2.4 s on a game page. First contentful paint grew by 0.1–0.9 s, because the image
+  competes with the stylesheet, the font and the bundle.
+- **Reconsider when** the added first-byte time outweighs the gain in field data, or the pages
+  change what they paint first.

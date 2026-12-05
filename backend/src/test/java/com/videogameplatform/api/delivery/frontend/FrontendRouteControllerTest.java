@@ -8,11 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.videogameplatform.catalogue.application.CatalogueFreshness;
 import com.videogameplatform.catalogue.application.CatalogueReadException;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
+import com.videogameplatform.catalogue.application.rankings.GameRanking;
+import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
+import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
+import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
+import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +52,7 @@ class FrontendRouteControllerTest {
 
     private final FakePreviews previews = new FakePreviews();
     private final PlayerProfiles profiles = mock(PlayerProfiles.class);
+    private final List<String> firstPaintReads = new ArrayList<>();
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -51,7 +61,8 @@ class FrontendRouteControllerTest {
                 MockMvcBuilders.standaloneSetup(
                                 new FrontendRouteController(
                                         new FrontendDocument(TEMPLATE),
-                                        new PageMetadataResolver(previews, profiles)))
+                                        new PageMetadataResolver(
+                                                previews, profiles, firstPaintImages())))
                         .build();
     }
 
@@ -120,6 +131,46 @@ class FrontendRouteControllerTest {
         // The slug-less route resolves to the same canonical page.
         assertThat(page("/games/" + GAME_ID, 200))
                 .contains("/games/" + GAME_ID + "/hollow-knight-silksong\" />");
+    }
+
+    @Test
+    void gamePagePreloadsTheCoverInTheRenditionThePageShowsBeforeTheBundle() throws Exception {
+        previews.games.put(GAME_ID, game("Silksong", null, cover()));
+
+        String html = page("/games/" + GAME_ID + "/hollow-knight-silksong", 200);
+
+        String preload =
+                "<link rel=\"preload\" as=\"image\" fetchpriority=\"high\""
+                        + " href=\"https://images.igdb.com/igdb/image/upload/t_cover_big_2x/"
+                        + "co1abc.webp\" />";
+        assertThat(html).contains(preload);
+        assertThat(html.indexOf(preload)).isLessThan(html.indexOf("/assets/index-abc.js"));
+        // A game without an approved provider cover shows a packaged asset: nothing to preload.
+        previews.games.put(GAME_ID, game("Pragmata", null, new CatalogueCover.Unavailable()));
+        assertThat(page("/games/" + GAME_ID + "/pragmata", 200)).doesNotContain("rel=\"preload\"");
+    }
+
+    @Test
+    void landingPagesPreloadTheirFirstPaintOnlyOnTheirPlainPath() throws Exception {
+        assertThat(page("/", 200))
+                .contains(
+                        "<link rel=\"preload\" as=\"image\" fetchpriority=\"high\""
+                                + " href=\"https://images.igdb.com/a/t_1080p/ar1.webp\""
+                                + " imagesrcset=\"https://images.igdb.com/a/t_720p/ar1.webp 1280w,"
+                                + " https://images.igdb.com/a/t_1080p/ar1.webp 1920w\""
+                                + " imagesizes=\"100vw\" />");
+        assertThat(page("/topometro", 200)).contains("href=\"https://images.igdb.com/a/co1.webp\"");
+        assertThat(page("/lanzamientos", 200))
+                .contains("href=\"https://images.igdb.com/a/co1.webp\"");
+        assertThat(firstPaintReads).containsExactly("featured", "ranking", "releases");
+
+        // A query string selects another view, whose images the head cannot know.
+        for (String path : List.of("/?week=2026-W49", "/topometro?source=gameometro_community")) {
+            assertThat(page(path, 200)).doesNotContain("rel=\"preload\"");
+        }
+        // Other public pages paint text or packaged assets first.
+        assertThat(page("/lanzamientos/destacados", 200)).doesNotContain("rel=\"preload\"");
+        assertThat(firstPaintReads).hasSize(3);
     }
 
     @Test
@@ -319,8 +370,85 @@ class FrontendRouteControllerTest {
 
     private static GetSharePreviewUseCase.GamePreview game(
             String title, String summary, CatalogueCover cover) {
+        // The page shows the same provider cover as WebP.
+        CatalogueCover pageCover =
+                cover instanceof CatalogueCover.Provider provider
+                        ? new CatalogueCover.Provider(
+                                URI.create(provider.url().toString().replace(".jpg", ".webp")),
+                                provider.alternativeText(),
+                                provider.attribution())
+                        : cover;
         return new GetSharePreviewUseCase.GamePreview(
-                GAME_ID, "hollow-knight-silksong", title, summary, cover);
+                GAME_ID, "hollow-knight-silksong", title, summary, cover, pageCover);
+    }
+
+    /** One provider image per landing read, recording which read ran. */
+    private FirstPaintImages firstPaintImages() {
+        String base = "https://images.igdb.com/a/";
+        var attribution =
+                new CatalogueCover.Attribution("IGDB", URI.create("https://www.igdb.com/games/x"));
+        var cover =
+                new CatalogueCover.Provider(URI.create(base + "co1.webp"), "Portada", attribution);
+        var item =
+                new BrowseReleasesResult.Item("game", "slug", "Title", cover, List.of(), List.of());
+        LocalDate monday = LocalDate.of(2026, 11, 30);
+        return new FirstPaintImages(
+                query -> {
+                    firstPaintReads.add("featured");
+                    return new FeaturedReleasesResult(
+                            BrowseFeaturedReleasesUseCase.Granularity.WEEK,
+                            monday,
+                            new BrowseReleasesResult.Window(monday, monday.plusDays(6)),
+                            new FeaturedReleasesResult.Navigation(
+                                    Optional.empty(), Optional.empty()),
+                            new FeaturedReleasesResult.Selection.Ranked(
+                                    CatalogueFreshness.FRESH,
+                                    Instant.parse("2026-11-29T10:00:00Z")),
+                            List.of(
+                                    new FeaturedReleasesResult.Item(
+                                            item,
+                                            new FeaturedReleasesResult.FeaturedImage.Provider(
+                                                    FeaturedReleasesResult.FeaturedImage.Kind
+                                                            .ARTWORK,
+                                                    FeaturedReleasesResult.FeaturedImage
+                                                            .Presentation.FILL,
+                                                    URI.create(base + "t_1080p/ar1.webp"),
+                                                    URI.create(base + "t_720p/ar1.webp"),
+                                                    "Arte",
+                                                    attribution),
+                                            Optional.empty(),
+                                            Optional.empty())));
+                },
+                query -> {
+                    firstPaintReads.add("ranking");
+                    return new GameRanking(
+                            "v1",
+                            query.source(),
+                            1,
+                            List.of(
+                                    new GameRanking.Item(
+                                            1,
+                                            "game",
+                                            "slug",
+                                            "Title",
+                                            cover,
+                                            List.of(),
+                                            null,
+                                            Optional.empty(),
+                                            new GameRanking.Score.Community(BigDecimal.TEN, 3))),
+                            new GameRanking.PageMetadata(1, query.pageSize(), 1, 1));
+                },
+                query -> {
+                    firstPaintReads.add("releases");
+                    return new BrowseReleasesResult(
+                            "v1",
+                            monday,
+                            null,
+                            null,
+                            null,
+                            List.of(item),
+                            new BrowseReleasesResult.PageMetadata(1, query.pageSize(), 1, 1));
+                });
     }
 
     private static CatalogueCover cover() {

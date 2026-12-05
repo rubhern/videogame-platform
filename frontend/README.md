@@ -135,6 +135,10 @@ Router's `lazy`, so a first visit downloads the shell and that page, fetched in 
 route's data read (#656). [`render-app.tsx`](src/test/render-app.tsx) resolves every chunk before
 the tests render. The image that opens a page (a featured hero, the TOPómetro podium, the first
 release row, a game's cover) is fetched first and never deferred; every other image loads lazily.
+The server preloads the same images from the document head on those routes' plain paths
+([ADR-0049](../docs/decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md#first-paint-image-preloads-656)),
+so a change to which images a page marks high priority, or to their renditions, changes the
+backend's `FirstPaintImages` in the same change.
 
 React Router owns navigation. TanStack Query owns server state, caching, loading, and
 invalidation. Component state owns transient interaction state; URL parameters own

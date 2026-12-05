@@ -5,6 +5,7 @@ import com.videogameplatform.catalogue.application.CatalogueReadException;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,9 +36,13 @@ final class PageMetadataResolver {
 
     private final PlayerProfiles profiles;
 
-    PageMetadataResolver(GetSharePreviewUseCase previews, PlayerProfiles profiles) {
+    private final FirstPaintImages firstPaint;
+
+    PageMetadataResolver(
+            GetSharePreviewUseCase previews, PlayerProfiles profiles, FirstPaintImages firstPaint) {
         this.previews = Objects.requireNonNull(previews, "previews");
         this.profiles = Objects.requireNonNull(profiles, "profiles");
+        this.firstPaint = Objects.requireNonNull(firstPaint, "firstPaint");
     }
 
     PageMetadata playerProfile(String alias) {
@@ -165,6 +170,22 @@ final class PageMetadataResolver {
     }
 
     /**
+     * A public page as its plain path serves it: the home, TOPómetro and Lanzamientos also preload
+     * the images their first view paints largest (#656). A query string selects another view, whose
+     * images the head cannot know without reading the request's own filters, so it gets none.
+     */
+    PageMetadata publicPage(PublicPage page, boolean plainPath) {
+        PageMetadata metadata = page.metadata();
+        if (!plainPath) return metadata;
+        return switch (page) {
+            case HOME -> metadata.withPreloads(firstPaint.home());
+            case TOPOMETRO -> metadata.withPreloads(firstPaint.topometro());
+            case RELEASES -> metadata.withPreloads(firstPaint.releases());
+            default -> metadata;
+        };
+    }
+
+    /**
      * A platform page, named after the platform when the key resolves. A key that names no
      * platform is not found (#537): the browser shows that state, and a 200 would advertise it as
      * content. A failed read keeps the page with its unnamed title.
@@ -238,7 +259,11 @@ final class PageMetadataResolver {
                 "/games/" + game.gameId() + "/" + game.slug(),
                 image(game.cover(), game.canonicalTitle()),
                 false,
-                true);
+                true,
+                // The page's cover is its largest paint (#656), in the rendition the page shows.
+                game.pageCover() instanceof CatalogueCover.Provider provider
+                        ? List.of(PageMetadata.ImagePreload.of(provider.url().toString()))
+                        : List.of());
     }
 
     /**

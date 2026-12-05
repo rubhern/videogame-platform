@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.sharing.internal;
 
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
+import com.videogameplatform.catalogue.application.cover.port.ProviderCoverReferenceResolver;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.catalogue.application.sharing.port.ProviderShareCoverResolver;
 import com.videogameplatform.catalogue.application.sharing.port.SharePreviewReadPort;
@@ -16,10 +17,15 @@ public final class SharePreviewService implements GetSharePreviewUseCase {
 
     private final SharePreviewReadPort read;
     private final ProviderShareCoverResolver covers;
+    private final ProviderCoverReferenceResolver pageCovers;
 
-    public SharePreviewService(SharePreviewReadPort read, ProviderShareCoverResolver covers) {
+    public SharePreviewService(
+            SharePreviewReadPort read,
+            ProviderShareCoverResolver covers,
+            ProviderCoverReferenceResolver pageCovers) {
         this.read = read;
         this.covers = covers;
+        this.pageCovers = pageCovers;
     }
 
     @Override
@@ -33,7 +39,8 @@ public final class SharePreviewService implements GetSharePreviewUseCase {
                                         game.slug(),
                                         game.canonicalTitle(),
                                         game.summary(),
-                                        cover(game.cover())));
+                                        cover(game.cover(), covers::resolveShare),
+                                        cover(game.cover(), pageCovers::resolve)));
     }
 
     @Override
@@ -41,11 +48,13 @@ public final class SharePreviewService implements GetSharePreviewUseCase {
         return identifier(platformId).flatMap(read::findPlatformName);
     }
 
-    private CatalogueCover cover(CatalogueCoverReference reference) {
+    /** One approved provider rendition of the cover; the other kinds need no resolution. */
+    private static CatalogueCover cover(
+            CatalogueCoverReference reference, ProviderCoverReferenceResolver rendition) {
         return switch (reference) {
             case CatalogueCoverReference.Provider provider -> {
                 var resolved =
-                        covers.resolveShare(
+                        rendition.resolve(
                                 provider.provider(), provider.reference(), provider.sourceUrl());
                 yield new CatalogueCover.Provider(
                         resolved.url(),
