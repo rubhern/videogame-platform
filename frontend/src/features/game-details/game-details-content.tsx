@@ -240,7 +240,7 @@ export function GameDetailsContent({ game }: { game: GameDetails }) {
       </header>
 
       <div className="game-artwork">
-        <CatalogueCover cover={coverForPresentation(game)} />
+        <CatalogueCover cover={coverForPresentation(game)} priority />
         <GameDetailState game={game} />
       </div>
 

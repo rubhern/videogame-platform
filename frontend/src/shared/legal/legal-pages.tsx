@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../browser/use-document-title";
 import published from "./public-texts.json";
 
-type DocumentKey = keyof typeof published.documents;
+export type DocumentKey = keyof typeof published.documents;
 
 function Inline({ text }: { text: string }) {
   return text.split(/(\[[^\]]+\]\([^)]+\)|`[^`]+`)/g).map((part, index) => {

@@ -15,6 +15,8 @@ type ReleaseCardProps = {
   item: ReleaseListItem;
   /** Reports the calendar day of the card's release while it is pointed at or focused. */
   onPoint?: (day: string | null) => void;
+  /** The card opens the list's first row, so its cover is fetched first (#656). */
+  priority?: boolean;
 };
 
 /** A card draws this many platform marks; every further platform stays named and counted. */
@@ -26,7 +28,7 @@ const VISIBLE_PLATFORMS = 3;
  * with that date's platforms as marks and its region. The full date stays in that line for
  * assistive technology; further releases stay behind the overflow control.
  */
-export function ReleaseCard({ item, onPoint }: ReleaseCardProps) {
+export function ReleaseCard({ item, onPoint, priority = false }: ReleaseCardProps) {
   const gamePath = `/games/${item.gameId}/${item.slug}`;
   const linkState = useGameLinkState();
   const [primaryGroup, ...hiddenGroups] = item.releaseGroups;
@@ -42,7 +44,7 @@ export function ReleaseCard({ item, onPoint }: ReleaseCardProps) {
       onPointerEnter={point}
       onPointerLeave={leave}
     >
-      <CatalogueCover caption={false} cover={item.cover} linkState={linkState} to={gamePath} />
+      <CatalogueCover caption={false} cover={item.cover} linkState={linkState} priority={priority} to={gamePath} />
       {primaryGroup === undefined ? null : (
         <p aria-hidden="true" className="card-date">
           <NeedleIcon className="card-date-needle" />

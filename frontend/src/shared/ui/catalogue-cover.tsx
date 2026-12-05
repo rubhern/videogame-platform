@@ -18,9 +18,14 @@ type CatalogueCoverProps = {
    * page owns the visible attribution and source link required by ADR-0001.
    */
   caption?: boolean;
+  /**
+   * A cover in a page's opening view: fetched first and never deferred, because it is the page's
+   * largest paint (#656). Every other cover loads lazily.
+   */
+  priority?: boolean;
 };
 
-export function CatalogueCover({ cover, to, linkState, caption = true }: CatalogueCoverProps) {
+export function CatalogueCover({ cover, to, linkState, caption = true, priority = false }: CatalogueCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const hasImageAttribution = cover.kind !== "fallback";
   const failed = hasImageAttribution && failedUrl === cover.url;
@@ -30,8 +35,9 @@ export function CatalogueCover({ cover, to, linkState, caption = true }: Catalog
     <img
       alt={failed ? "Portada oficial no disponible" : cover.alternativeText}
       className="catalogue-cover"
+      fetchPriority={priority ? "high" : undefined}
       height={400}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
       onError={() => {
         if (hasImageAttribution) {
           setFailedUrl(cover.url);

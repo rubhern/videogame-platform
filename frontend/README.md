@@ -130,6 +130,12 @@ holding an earlier document can retain the earlier bundle until reloaded.
 transport types do not spread through components. Follow the
 [OpenAPI workflow](../docs/development/openapi.md).
 
+Each route's page is its own chunk: [`router.tsx`](src/app/router.tsx) declares it with React
+Router's `lazy`, so a first visit downloads the shell and that page, fetched in parallel with the
+route's data read (#656). [`render-app.tsx`](src/test/render-app.tsx) resolves every chunk before
+the tests render. The image that opens a page (a featured hero, the TOPómetro podium, the first
+release row, a game's cover) is fetched first and never deferred; every other image loads lazily.
+
 React Router owns navigation. TanStack Query owns server state, caching, loading, and
 invalidation. Component state owns transient interaction state; URL parameters own
 navigable/shareable state when safe (the featured week or month, release view and filters,
