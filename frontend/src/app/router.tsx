@@ -1,29 +1,6 @@
-import { MyLibraryPage } from "../pages/my-library-page";
-import { MyWishlistPage } from "../pages/my-wishlist-page";
 import type { QueryClient } from "@tanstack/react-query";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 
-import { AboutPage } from "../pages/about-page";
-import { ContactPage } from "../pages/contact-page";
-import { CatalogueAdministrationPage } from "../pages/catalogue-administration-page";
-import { FeaturedReleasesPage } from "../pages/featured-releases-page";
-import { GameDetailsPage } from "../pages/game-details-page";
-import { HomePage } from "../pages/home-page";
-import { NotFoundPage } from "../pages/not-found-page";
-import { PublicProfilePage } from "../pages/public-profile-page";
-import { PlatformCataloguePage } from "../pages/platform-catalogue-page";
-import { PlatformTopometroPage } from "../pages/platform-topometro-page";
-import { PlatformsPage } from "../pages/platforms-page";
-import { PlatformUpcomingPage } from "../pages/platform-upcoming-page";
-import { ReleaseCalendarPage } from "../pages/release-calendar-page";
-import { ReleasesPage } from "../pages/releases-page";
-import { SearchPage } from "../pages/search-page";
-import { TopometroPage } from "../pages/topometro-page";
-import { MyProfilePage, AccountDeletionPage } from "../pages/my-profile-page";
-import { MyPlatformsPage } from "../pages/my-platforms-page";
-import { RatingInsightsPage } from "../pages/rating-insights-page";
-import { MyRatingsPage } from "../pages/my-ratings-page";
-import { WelcomePage } from "../pages/welcome-page";
 import { PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
 import { PLATFORM_TOPOMETRO_ROUTE } from "../features/rankings/ranking-search";
 import { PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
@@ -35,40 +12,55 @@ import { AppShell } from "./app-shell";
 import { MemoryScrollRestoration } from "./memory-scroll-restoration";
 import { navigationLoadingDemoRoutes } from "./navigation-loading-demo";
 
+// #656: each destination is its own chunk. A first visit downloads only the shell and the page it
+// opens, and React Router fetches that chunk in parallel with the route's data read.
 export const appRoutes: RouteObject[] = [
   {
     path: "/",
     element: <AppShell />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: "lanzamientos/destacados", element: <FeaturedReleasesPage /> },
-      { path: "lanzamientos", element: <ReleasesPage /> },
-      { path: "lanzamientos/calendario", element: <ReleaseCalendarPage /> },
-      { path: "topometro", element: <TopometroPage /> },
-      { path: "plataformas", element: <PlatformsPage /> },
-      { path: PLATFORM_CATALOGUE_ROUTE, element: <PlatformCataloguePage /> },
-      { path: PLATFORM_TOPOMETRO_ROUTE, element: <PlatformTopometroPage /> },
-      { path: PLATFORM_UPCOMING_ROUTE, element: <PlatformUpcomingPage /> },
-      { path: "search", element: <SearchPage /> },
-      { path: "mis-deseados", element: <MyWishlistPage /> },
-      { path: "mis-juegos", element: <MyLibraryPage /> },
-      { path: "mis-puntuaciones", element: <MyRatingsPage /> },
-      { path: "mis-puntuaciones/estadisticas", element: <RatingInsightsPage /> },
-      { path: "mi-perfil", element: <MyProfilePage /> },
-      { path: "u/:alias", element: <PublicProfilePage /> },
-      { path: "mi-perfil/borrado", element: <AccountDeletionPage /> },
-      { path: "mis-plataformas", element: <MyPlatformsPage /> },
-      { path: "bienvenida", element: <WelcomePage /> },
-      { path: "administracion/catalogo", element: <CatalogueAdministrationPage /> },
-      { path: "games/:gameId/:slug?", element: <GameDetailsPage /> },
-      { path: "sobre-gameometro", element: <AboutPage /> },
-      { path: "contacto", element: <ContactPage /> },
+      { index: true, lazy: async () => ({ Component: (await import("../pages/home-page")).HomePage }) },
+      { path: "lanzamientos/destacados", lazy: async () => ({ Component: (await import("../pages/featured-releases-page")).FeaturedReleasesPage }) },
+      { path: "lanzamientos", lazy: async () => ({ Component: (await import("../pages/releases-page")).ReleasesPage }) },
+      { path: "lanzamientos/calendario", lazy: async () => ({ Component: (await import("../pages/release-calendar-page")).ReleaseCalendarPage }) },
+      { path: "topometro", lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
+      { path: "plataformas", lazy: async () => ({ Component: (await import("../pages/platforms-page")).PlatformsPage }) },
+      { path: PLATFORM_CATALOGUE_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-catalogue-page")).PlatformCataloguePage }) },
+      { path: PLATFORM_TOPOMETRO_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-topometro-page")).PlatformTopometroPage }) },
+      { path: PLATFORM_UPCOMING_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage }) },
+      { path: "search", lazy: async () => ({ Component: (await import("../pages/search-page")).SearchPage }) },
+      { path: "mis-deseados", lazy: async () => ({ Component: (await import("../pages/my-wishlist-page")).MyWishlistPage }) },
+      { path: "mis-juegos", lazy: async () => ({ Component: (await import("../pages/my-library-page")).MyLibraryPage }) },
+      { path: "mis-puntuaciones", lazy: async () => ({ Component: (await import("../pages/my-ratings-page")).MyRatingsPage }) },
+      { path: "mis-puntuaciones/estadisticas", lazy: async () => ({ Component: (await import("../pages/rating-insights-page")).RatingInsightsPage }) },
+      { path: "mi-perfil", lazy: async () => ({ Component: (await import("../pages/my-profile-page")).MyProfilePage }) },
+      { path: "u/:alias", lazy: async () => ({ Component: (await import("../pages/public-profile-page")).PublicProfilePage }) },
+      { path: "mi-perfil/borrado", lazy: async () => ({ Component: (await import("../pages/my-profile-page")).AccountDeletionPage }) },
+      { path: "mis-plataformas", lazy: async () => ({ Component: (await import("../pages/my-platforms-page")).MyPlatformsPage }) },
+      { path: "bienvenida", lazy: async () => ({ Component: (await import("../pages/welcome-page")).WelcomePage }) },
+      { path: "administracion/catalogo", lazy: async () => ({ Component: (await import("../pages/catalogue-administration-page")).CatalogueAdministrationPage }) },
+      { path: "games/:gameId/:slug?", lazy: async () => ({ Component: (await import("../pages/game-details-page")).GameDetailsPage }) },
+      { path: "sobre-gameometro", lazy: async () => ({ Component: (await import("../pages/about-page")).AboutPage }) },
+      { path: "contacto", lazy: async () => ({ Component: (await import("../pages/contact-page")).ContactPage }) },
       ...legalRoutes(),
       ...(import.meta.env.DEV ? navigationLoadingDemoRoutes : []),
-      { path: "*", element: <NotFoundPage /> },
+      { path: "*", lazy: async () => ({ Component: (await import("../pages/not-found-page")).NotFoundPage }) },
     ],
   },
 ];
+
+function withScrollRestoration(child: RouteObject): Pick<RouteObject, "element" | "lazy"> {
+  const { lazy } = child;
+  if (typeof lazy !== "function") {
+    return { element: <>{child.element}<MemoryScrollRestoration /></> };
+  }
+  return {
+    lazy: async () => {
+      const { Component, ...rest } = await lazy();
+      return Component ? { ...rest, element: <><Component /><MemoryScrollRestoration /></> } : rest;
+    },
+  };
+}
 
 export function createAppRouter(queryClient: QueryClient, interests: InterestsSwitch) {
   const loader = routeReadiness(queryClient, interests);
@@ -80,7 +72,7 @@ export function createAppRouter(queryClient: QueryClient, interests: InterestsSw
         children: route.children.map(child => ({
           ...child,
           // Initial restoration needs the ready page's height, not its fallback.
-          element: <>{child.element}<MemoryScrollRestoration /></>,
+          ...withScrollRestoration(child),
           loader: child.loader ?? loader,
           ...(child.index ? {
             shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>

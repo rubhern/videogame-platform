@@ -104,6 +104,10 @@ function LoadingFilters() {
  */
 const NO_INTERESTS: Interests = { status: "unavailable" };
 
+
+/** The grid's first row on a phone: its covers are the page's largest paint (#656). */
+const PRIORITY_COVERS = 2;
+
 export function ReleasesShell({
   search,
   state,
@@ -378,9 +382,13 @@ export function ReleasesShell({
               </div>
             ) : (
               <ul aria-label={RELEASES_TITLE} className="release-grid">
-                {state.model.items.map((item) => (
+                {state.model.items.map((item, index) => (
                   <li className="release-grid-cell" key={item.gameId}>
-                    <ReleaseCard item={item} onPoint={setActiveDay} />
+                    <ReleaseCard
+                      item={item}
+                      onPoint={setActiveDay}
+                      priority={index < PRIORITY_COVERS}
+                    />
                   </li>
                 ))}
               </ul>

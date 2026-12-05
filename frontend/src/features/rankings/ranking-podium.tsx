@@ -30,7 +30,7 @@ export function RankingPodium({
         return (
           <li className="podium-place" data-place={game.position} key={game.gameId} value={game.position}>
             <article className="catalogue-card podium-card">
-              <CatalogueCover caption={false} cover={game.cover} linkState={linkState} to={gamePath} />
+              <CatalogueCover caption={false} cover={game.cover} linkState={linkState} priority to={gamePath} />
               <div className="podium-record">
                 <div className="wishlist-title">
                   <h3 className="card-title podium-title">
