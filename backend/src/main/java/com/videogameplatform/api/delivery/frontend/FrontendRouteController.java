@@ -13,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -177,9 +178,15 @@ class FrontendRouteController {
                 .body(body);
     }
 
-    /** Whether the request names the page's default view: no query string at all. */
+    /**
+     * Whether the request names the page's default view: no query string, or only the {@code utm_}
+     * campaign parameters of a shared link (#650), which never change what the page shows.
+     */
     private static boolean plainPath(HttpServletRequest request) {
-        return request.getQueryString() == null || request.getQueryString().isEmpty();
+        String query = request.getQueryString();
+        return query == null
+                || Arrays.stream(query.split("&"))
+                        .allMatch(parameter -> parameter.isEmpty() || parameter.startsWith("utm_"));
     }
 
     /** The public origin as the edge forwarded it, the same source as the OIDC {@code baseUrl}. */

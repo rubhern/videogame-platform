@@ -163,9 +163,17 @@ class FrontendRouteControllerTest {
         assertThat(page("/lanzamientos", 200))
                 .contains("href=\"https://images.igdb.com/a/co1.webp\"");
         assertThat(firstPaintReads).containsExactly("featured", "ranking", "releases");
+        // A shared link's campaign parameters show the default view too (#650).
+        assertThat(page("/?utm_source=instagram&utm_medium=social&utm_campaign=bio", 200))
+                .contains("href=\"https://images.igdb.com/a/t_1080p/ar1.webp\"");
+        firstPaintReads.removeLast();
 
         // A query string selects another view, whose images the head cannot know.
-        for (String path : List.of("/?week=2026-W49", "/topometro?source=gameometro_community")) {
+        for (String path :
+                List.of(
+                        "/?week=2026-W49",
+                        "/topometro?source=gameometro_community",
+                        "/lanzamientos?utm_source=x&sort=date")) {
             assertThat(page(path, 200)).doesNotContain("rel=\"preload\"");
         }
         // Other public pages paint text or packaged assets first.

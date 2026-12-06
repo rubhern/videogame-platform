@@ -145,6 +145,30 @@ describe("consent-gated analytics", () => {
     expect(commands()).toHaveLength(queued);
   });
 
+  it("attributes only the entry page view to an allowlisted campaign", async () => {
+    stubApi(MEASUREMENT_ID);
+    const user = userEvent.setup();
+    const { router } = renderApp(
+      "/cookies?utm_source=instagram&utm_medium=social&utm_campaign=bio&utm_term=alice%40example.com",
+    );
+
+    await user.click(
+      within(await screen.findByRole("region", { name: /ayudas a mejorar/i })).getByRole("button", {
+        name: "Aceptar todo",
+      }),
+    );
+
+    const entry = `${window.location.origin}/cookies?utm_source=instagram&utm_medium=social&utm_campaign=bio`;
+    expect(commands().find(([kind]) => kind === "config")?.[2]).toMatchObject({ page_location: entry });
+    await waitFor(() => expect(pageViews()).toHaveLength(1));
+    expect(locations().at(-1)).toBe(entry);
+
+    await act(() => router.navigate("/condiciones"));
+    await waitFor(() => expect(pageViews()).toHaveLength(2));
+    expect(locations().at(-1)).toBe(`${window.location.origin}/condiciones`);
+    expect(JSON.stringify(commands())).not.toMatch(/alice|utm_term/);
+  });
+
   it("counts a sign-in started under consent once, on the signed-in return", async () => {
     stubApi(MEASUREMENT_ID);
     window.localStorage.setItem(
