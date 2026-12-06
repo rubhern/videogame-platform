@@ -38,7 +38,8 @@ existed.
 3. **The application owns what leaves the browser.** Automatic page views and enhanced
    measurement are off. The SPA reports route templates and a closed, typed event dictionary
    with bounded values. It never reports query strings, search terms, scores, game or account
-   identifiers, emails or free text, and never sets a user ID. Administration routes are never
+   identifiers, emails or free text, and never sets a user ID. The
+   [campaign amendment](#campaign-attribution-amendment-650) admits one bounded exception. Administration routes are never
    reported. Google Signals and advertising features stay off, cookies are host-only, `Secure`
    and `SameSite=Lax`, and event data is retained for 14 months.
 4. **Removable by configuration.** Clearing the measurement ID disables analytics everywhere
@@ -53,6 +54,20 @@ measurement ID. The browser enables collection only after that choice and sends 
 credential-free same-origin request after a successful, visible arrival. The data and its
 retention are owned by the [data-protection record](../development/data-protection.md).
 Only per-game aggregates are public.
+
+## Campaign attribution amendment (#650)
+
+Accepted by the owner on 2026-12-06. Visits from Gameómetro's own social links otherwise
+arrive as direct traffic, because in-app browsers drop the referrer. The page view that
+opens a document may carry `utm_source`, `utm_medium` and `utm_campaign` in its
+`page_location`, and only with values from the closed vocabulary of the
+[UTM convention](../marketing/utm-convention.md), which `campaign.ts` in the frontend
+analytics feature enforces. An unknown source or medium drops all three parameters; an
+unknown campaign drops only itself; every other parameter, such as `utm_term` or
+`utm_content`, is never read. Later page views keep plain route templates. The entry
+document's server head treats a query made only of `utm_` parameters as the page's default
+view, so a shared link keeps its first-paint preloads. The privacy policy names this
+exception. A new value is a reviewed change to the convention and that allowlist together.
 
 ## Alternatives considered
 

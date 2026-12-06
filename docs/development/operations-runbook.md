@@ -861,6 +861,8 @@ needs a professional account and Meta's API.
    never stores it.
 5. Publish the slides as one carousel in their numbered order. The 4:5 portrait images also fit X
    and Bluesky.
+6. Where the post can carry a clickable link, use the weekly-carousel link of the
+   [UTM convention](../marketing/utm-convention.md#links-to-copy).
 
 The slides include IGDB covers and artwork by owner decision, with **Datos e imágenes: IGDB** on
 the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22)
