@@ -33,6 +33,7 @@
 @import "./public-profile.css";
 @import "./profile-share-image.css";
 @import "./wishlist.css";
+@import "./notifications.css";
 @import "./library.css";
 
 /* Semantic roles. Use them through these names; never place palette values in JSX. */

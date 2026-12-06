@@ -281,6 +281,18 @@ class CatalogueModuleConfiguration {
     }
 
     @Bean
+    com.videogameplatform.catalogue.application.wishlist.WishlistNotifications
+            wishlistNotifications(
+                    com.videogameplatform.catalogue.application.wishlist.port
+                                    .WishlistNotificationStore
+                            store,
+                    CatalogueCoverPolicy coverPolicy,
+                    Clock clock) {
+        return new com.videogameplatform.catalogue.application.wishlist.internal
+                .WishlistNotificationService(store, coverPolicy, clock);
+    }
+
+    @Bean
     com.videogameplatform.catalogue.application.wishlist.GameLibrary gameLibrary(
             com.videogameplatform.catalogue.application.wishlist.port.GameLibraryStore store,
             com.videogameplatform.catalogue.application.wishlist.Wishlist wishlist,

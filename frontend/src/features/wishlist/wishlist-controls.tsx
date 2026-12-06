@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { NOTIFICATIONS_KEY } from "../notifications/notifications-api";
 import { useContext, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -105,6 +106,7 @@ function AvailableWishlistButton({
       if (remove) onRemoved?.();
       // A wish is the Deseado library state, so the player's states may have changed too.
       void client.invalidateQueries({ queryKey: LIBRARY_KEY });
+      void client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
       return client.invalidateQueries({
         queryKey: WISHLIST_KEY,
         predicate: (query) => query.queryKey[2] !== "status",

@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 5.23.0
+  version: 5.24.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -27,6 +27,8 @@ tags:
     description: Weekly activity from community votes and consented game-detail visits.
   - name: Feedback
     description: Anonymous visitor feedback handed to the configured receiving channel.
+  - name: Notifications
+    description: Private launch notices, web read state, and optional launch emails.
   - name: Wishlist
     description: Private saved games and release discovery scoped to the current wishlist.
   - name: Library
@@ -417,7 +419,8 @@ paths:
         direct value, played platforms with platformId/name/optional value, createdAt/updatedAt),
         preferredPlatforms (configured, savedAt when configured, platforms), wishlist
         (gameId, title, addedAt, and one-based position of each Deseado game), and library
-        (gameId, title, state and stateChangedAt of every library entry), and publicProfile
+        (gameId, title, state and stateChangedAt of every library entry, plus lastReleaseNoticeReadOn when recorded),
+        wishlistEmail (preference and consent evidence when recorded), and publicProfile
         (alias, current publication and section settings, and when the alias was chosen), when present. No credentials,
         tokens, provider payloads or other users' data. Reads one consistent local snapshot.
         Preparation is bounded to 10000 ratings, 10000 library entries, 16 MiB and 30 seconds; budget or source failure
@@ -2137,6 +2140,158 @@ paths:
                 disabled:
                   value: {}
         '406': { $ref: '#/components/responses/NotAcceptable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /me/notifications/preferences:
+    get:
+      tags: [Notifications]
+      operationId: getMyNotificationPreferences
+      summary: Read my wishlist email preference
+      description: UC-028. Email notices start disabled. No query parameters are accepted.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: The saved email preference and whether email notices can be activated.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WishlistNotificationPreferences' }
+              example: { emailEnabled: false, canEnableEmail: true }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/ProfileValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+    put:
+      tags: [Notifications]
+      operationId: updateMyNotificationPreferences
+      summary: Save my wishlist email preference
+      description: |
+        UC-028. Enabling email uses the verified address and records the notice version.
+        An identical opt-in preserves consent time.
+        Email withdrawal remains available while new opt-ins are unavailable.
+        No query parameters are accepted.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WishlistNotificationPreferenceChange' }
+            example: { emailEnabled: true, noticeVersion: wishlist-launch-email-v1 }
+      responses:
+        '200':
+          description: The saved email preference and whether email notices can be activated.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WishlistNotificationPreferences' }
+              example: { emailEnabled: false, canEnableEmail: true }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ProfileValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/AccountUnavailable' }
+  /notifications/wishlist-email/unsubscribe:
+    post:
+      tags: [Notifications]
+      operationId: unsubscribeWishlistEmail
+      summary: Withdraw a wishlist launch email subscription from a message
+      description: |
+        RFC 8058. The opaque capability grants only withdrawal of the specific subscription.
+        A well-formed capability that no longer refers to an active subscription has no
+        effect and returns the same response. Cookies and session credentials are unnecessary.
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Private withdrawal capability from the email.
+          schema: { type: string, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' }
+          example: 47b4a1f0-7112-4a43-92ff-afd15f066234
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '#/components/schemas/WishlistEmailUnsubscribe' }
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/WishlistEmailUnsubscribe' }
+      responses:
+        '204':
+          description: Withdrawal processed without disclosing subscription existence.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ProfileValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /me/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listMyNotifications
+      summary: Read my next unread notifications
+      description: UC-028. A bounded preview for the signed-in player, newest release day first with game ID as the final tie-breaker.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Up to five unread notifications. An empty inbox returns an empty array.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationInbox' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/WishlistValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/CatalogueUnavailable' }
+  /me/notifications/releases/{gameId}/{releaseDay}/read:
+    put:
+      tags: [Notifications]
+      operationId: readMyReleaseNotification
+      summary: Acknowledge a wishlist release notification
+      description: |
+        Marks the given launch day and earlier launch days for that game as read. Idempotent.
+        A well-formed notice that is already read, expired or unavailable to the caller has no effect.
+        No request body is accepted.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/GameIdPath'
+        - name: releaseDay
+          in: path
+          required: true
+          description: Exact release day returned by the inbox.
+          schema: { type: string, format: date }
+          example: '2026-11-26'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: The notification is no longer unread for the current player.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '422': { $ref: '#/components/responses/WishlistValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceOverloaded' }
@@ -4324,6 +4479,26 @@ components:
           minimum: 1
           maximum: 10
           description: The player's game score, present only in the ratings section.
+    WishlistNotificationPreferences:
+      type: object
+      additionalProperties: false
+      required: [emailEnabled, canEnableEmail]
+      properties:
+        emailEnabled: { type: boolean }
+        canEnableEmail: { type: boolean }
+    WishlistNotificationPreferenceChange:
+      type: object
+      additionalProperties: false
+      required: [emailEnabled, noticeVersion]
+      properties:
+        emailEnabled: { type: boolean }
+        noticeVersion: { type: string, enum: [wishlist-launch-email-v1] }
+    WishlistEmailUnsubscribe:
+      type: object
+      additionalProperties: false
+      required: [List-Unsubscribe]
+      properties:
+        List-Unsubscribe: { type: string, enum: [One-Click] }
     PrivateProfile:
       type: object
       additionalProperties: false
@@ -5051,6 +5226,27 @@ components:
         alternativeText: { type: string, minLength: 1 }
         attribution: { $ref: '#/components/schemas/Attribution' }
       unevaluatedProperties: false
+    NotificationInbox:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/WishlistReleaseNotification' }
+    WishlistReleaseNotification:
+      type: object
+      required: [gameId, slug, title, cover, releaseDay]
+      properties:
+        gameId: { $ref: '#/components/schemas/GameId' }
+        slug: { type: string, minLength: 1 }
+        title:
+          type: string
+          minLength: 1
+        cover: { $ref: '#/components/schemas/Cover' }
+        releaseDay:
+          type: string
+          format: date
     WishlistPage:
       type: object
       required: [items, page]

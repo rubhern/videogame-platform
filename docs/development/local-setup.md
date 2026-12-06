@@ -217,6 +217,31 @@ remembered-session phase, and `core` runs the session, rating, recovery, revocat
 operator journeys with continuity but without the timed phases; the default runs them
 all. CI runs `core`, `renewal` and `idle` as separate legs.
 
+## Wishlist launch emails
+
+Start the local packaged instance with
+`WISHLIST_EMAIL_ENABLED=true bash scripts/local-dependencies.sh application`.
+The opt-in is available in **Mi perfil**. The local application relay uses Mailpit.
+For a real timed run, a disposable account must opt in and wish a game before the
+Madrid day of its exact launch.
+
+For immediate delivery to a separate local Mailpit inbox, run these commands from
+the repository root with Docker available:
+
+```bash
+docker run --rm -d --name gameometro-wishlist-mail-smoke \
+  -p 127.0.0.1:1026:1025 -p 127.0.0.1:8026:8025 \
+  axllent/mailpit:v1.31.3 --disable-version-check --smtp-disable-rdns
+WISHLIST_EMAIL_SMOKE_PORT=1026 ./mvnw -pl backend \
+  '-Dtest=WishlistEmailIntegrationTest#deliversLaunchEmailToLocalMailpit' test
+```
+
+Open [the test inbox](http://127.0.0.1:8026) and look for the launch notice addressed to
+`alice@example.test`. The test opts in a synthetic account, fixes the application
+clock to launch day, and invokes the delivery job immediately against disposable
+PostgreSQL. The links use `example.test` because the message belongs to the test data.
+When finished, close the test inbox with `docker stop gameometro-wishlist-mail-smoke`.
+
 ## Password recovery and Mailpit
 
 Keycloak's native reset-credentials flow sends its single-use, time-limited link

@@ -34,6 +34,7 @@ export const appRoutes: RouteObject[] = [
       { path: "mis-puntuaciones", lazy: async () => ({ Component: (await import("../pages/my-ratings-page")).MyRatingsPage }) },
       { path: "mis-puntuaciones/estadisticas", lazy: async () => ({ Component: (await import("../pages/rating-insights-page")).RatingInsightsPage }) },
       { path: "mi-perfil", lazy: async () => ({ Component: (await import("../pages/my-profile-page")).MyProfilePage }) },
+      { path: "baja-avisos", lazy: async () => ({ Component: (await import("../pages/wishlist-email-unsubscribe-page")).WishlistEmailUnsubscribePage }) },
       { path: "u/:alias", lazy: async () => ({ Component: (await import("../pages/public-profile-page")).PublicProfilePage }) },
       { path: "mi-perfil/borrado", lazy: async () => ({ Component: (await import("../pages/my-profile-page")).AccountDeletionPage }) },
       { path: "mis-plataformas", lazy: async () => ({ Component: (await import("../pages/my-platforms-page")).MyPlatformsPage }) },

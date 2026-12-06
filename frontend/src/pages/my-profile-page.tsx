@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { MoreInfo } from "../features/profile/more-info";
 import { deleteAccount, exportData, getProfile, ProfileError, saveExport } from "../features/profile/profile-api";
+import { WishlistNotificationSettings } from "../features/notifications/wishlist-notification-settings";
 import { PublicProfileSettingsPanel } from "../features/profile/public-profile-settings";
 import { PlatformsIcon, RatingsIcon } from "../features/session/account-icons";
 import { authenticationStartUrl } from "../features/session/auth-entry";
@@ -47,7 +48,7 @@ function Destination({ children, icon, to }: { children: string; icon: ReactNode
 /**
  * **Mi perfil** (#272, redesigned by #476): the private account read as the visitor's own console
  * on night. The opening lights the stage in ice alone — the screen has no artwork and no value for
- * an instrument — the credential plate carries the identity, and an ice channel runs down the three
+ * an instrument — the credential plate carries the identity, and an ice channel runs down the five
  * zones so the irreversible one stays visibly apart in its danger tone.
  */
 export function MyProfilePage() {
@@ -97,7 +98,7 @@ export function MyProfilePage() {
           <div className="profile-waiting">
             <p role="status">Cargando tu perfil…</p>
             <div aria-hidden="true" className="profile-console">
-              {["01", "02", "03"].map(zone => (
+              {["01", "02", "03", "04", "05"].map(zone => (
                 <div className="profile-panel profile-panel-placeholder" key={zone}>
                   <ZoneIndex value={zone} />
                   <span className="skeleton skeleton-title" />
@@ -166,24 +167,25 @@ export function MyProfilePage() {
                 </Destination>
               </nav>
             </section>
-            {session.data?.authenticated ? <PublicProfileSettingsPanel csrfToken={session.data.csrfToken} /> : null}
-            <section aria-labelledby="profile-export" className="profile-panel profile-data">
-              <ZoneIndex value="02" />
+            {session.data?.authenticated ? <PublicProfileSettingsPanel csrfToken={session.data.csrfToken} zoneIndex={<ZoneIndex value="02" />} /> : null}
+            <WishlistNotificationSettings zoneIndex={<ZoneIndex value="03" />} />
+            <section aria-labelledby="profile-export" className="profile-panel">
+              <ZoneIndex value="04" />
               <h2 id="profile-export">Tus datos, contigo</h2>
-              <MoreInfo about="sobre la exportación">
-                <p>Descarga un archivo JSON con los datos disponibles de tu cuenta, tus puntuaciones, las de cada plataforma, tus plataformas preferidas, tus juegos guardados y los ajustes del perfil público.</p>
-              </MoreInfo>
-              <div className="profile-panel-actions">
+              <div className="profile-action-row">
                 <button className="button button-primary" disabled={download.isPending || remove.isPending} onClick={() => download.mutate()}>{download.isPending ? "Preparando archivo…" : "Exportar mis datos"}</button>
+                <MoreInfo about="sobre la exportación">
+                  <p>Descarga un archivo JSON con los datos disponibles de tu cuenta, tus puntuaciones, las de cada plataforma, tus plataformas preferidas, tus juegos guardados, tus notificaciones y los ajustes del perfil público.</p>
+                </MoreInfo>
               </div>
               {download.isError ? <p className="profile-feedback profile-feedback-error" role="alert">No se pudo preparar la exportación completa. Inténtalo de nuevo o contacta con hola@gameometro.com.</p>
                 : download.isSuccess ? <p className="profile-feedback profile-feedback-done" role="status">Archivo preparado para descargar.</p> : null}
             </section>
             <section aria-labelledby="profile-delete" className="profile-panel profile-danger">
-              <ZoneIndex value="03" />
+              <ZoneIndex value="05" />
               <h2 id="profile-delete">Eliminar mi cuenta</h2>
               <MoreInfo about="sobre el borrado" onToggle={setDeletionInfo} open={deletionInfo}>
-                <p>Se eliminarán tu identidad, tus puntuaciones, tus plataformas preferidas, tus juegos guardados y tu perfil público. Tus votos dejarán de contribuir a las medias públicas. Puedes exportar tus datos antes.</p>
+                <p>Se eliminarán tu identidad, tus puntuaciones, tus plataformas preferidas, tus juegos guardados, tus notificaciones y tu perfil público. Tus votos dejarán de contribuir a las medias públicas. Puedes exportar tus datos antes.</p>
               </MoreInfo>
               {!profile.data.deletionAvailable ? <p className="profile-feedback" id="profile-delete-unavailable" role="status">El borrado automático no está disponible ahora. Inténtalo más tarde. Si necesitas ayuda, contacta con <a className="text-link" href="mailto:hola@gameometro.com">hola@gameometro.com</a>.</p> : null}
               {!confirming ? (

@@ -402,6 +402,11 @@ for name, value in production_keycloak_policy.items():
 require(keycloak_environment.get("KC_HTTP_ACCESS_LOG_ENABLED") == "false", "Keycloak access logging must stay off as in production")
 require(application_oidc.get("SPRING_PROFILES_ACTIVE", "").startswith("oidc,structured"),
         "application must run production's oidc,structured profiles")
+require(application_oidc.get("WISHLIST_EMAIL_ENABLED") == "true"
+        and application_oidc.get("FEEDBACK_SMTP_HOST") == "mailpit"
+        and application_oidc.get("FEEDBACK_SMTP_PORT") == "1025"
+        and application_oidc.get("FEEDBACK_SMTP_AUTH") == "false",
+        "private-dev wishlist email must be enabled and use the local Mailpit SMTP sink")
 synchronization = {name: value for name, value in application_oidc.items() if name.startswith("CATALOGUE_SYNC_")}
 require(synchronization == {"CATALOGUE_SYNC_SCHEDULING_ENABLED": "true", "CATALOGUE_SYNC_NEAR_TERM_CRON": "-"},
         f"private-dev must run only the weekly synchronization on production's defaults: {synchronization}")

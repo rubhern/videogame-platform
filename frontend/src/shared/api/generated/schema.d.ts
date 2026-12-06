@@ -211,7 +211,8 @@ export interface paths {
          *     direct value, played platforms with platformId/name/optional value, createdAt/updatedAt),
          *     preferredPlatforms (configured, savedAt when configured, platforms), wishlist
          *     (gameId, title, addedAt, and one-based position of each Deseado game), and library
-         *     (gameId, title, state and stateChangedAt of every library entry), and publicProfile
+         *     (gameId, title, state and stateChangedAt of every library entry, plus lastReleaseNoticeReadOn when recorded),
+         *     wishlistEmail (preference and consent evidence when recorded), and publicProfile
          *     (alias, current publication and section settings, and when the alias was chosen), when present. No credentials,
          *     tokens, provider payloads or other users' data. Reads one consistent local snapshot.
          *     Preparation is bounded to 10000 ratings, 10000 library entries, 16 MiB and 30 seconds; budget or source failure
@@ -726,6 +727,97 @@ export interface paths {
          */
         get: operations["getWebAnalyticsConfiguration"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my wishlist email preference
+         * @description UC-028. Email notices start disabled. No query parameters are accepted.
+         */
+        get: operations["getMyNotificationPreferences"];
+        /**
+         * Save my wishlist email preference
+         * @description UC-028. Enabling email uses the verified address and records the notice version.
+         *     An identical opt-in preserves consent time.
+         *     Email withdrawal remains available while new opt-ins are unavailable.
+         *     No query parameters are accepted.
+         */
+        put: operations["updateMyNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/wishlist-email/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a wishlist launch email subscription from a message
+         * @description RFC 8058. The opaque capability grants only withdrawal of the specific subscription.
+         *     A well-formed capability that no longer refers to an active subscription has no
+         *     effect and returns the same response. Cookies and session credentials are unnecessary.
+         */
+        post: operations["unsubscribeWishlistEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read my next unread notifications
+         * @description UC-028. A bounded preview for the signed-in player, newest release day first with game ID as the final tie-breaker.
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/releases/{gameId}/{releaseDay}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Acknowledge a wishlist release notification
+         * @description Marks the given launch day and earlier launch days for that game as read. Idempotent.
+         *     A well-formed notice that is already read, expired or unavailable to the caller has no effect.
+         *     No request body is accepted.
+         */
+        put: operations["readMyReleaseNotification"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1666,6 +1758,19 @@ export interface components {
             /** @description The player's game score, present only in the ratings section. */
             score?: number;
         };
+        WishlistNotificationPreferences: {
+            emailEnabled: boolean;
+            canEnableEmail: boolean;
+        };
+        WishlistNotificationPreferenceChange: {
+            emailEnabled: boolean;
+            /** @enum {string} */
+            noticeVersion: "wishlist-launch-email-v1";
+        };
+        WishlistEmailUnsubscribe: {
+            /** @enum {string} */
+            "List-Unsubscribe": "One-Click";
+        };
         PrivateProfile: {
             name?: string;
             email?: string;
@@ -2210,6 +2315,17 @@ export interface components {
             url: string;
             alternativeText: string;
             attribution: components["schemas"]["Attribution"];
+        };
+        NotificationInbox: {
+            items: components["schemas"]["WishlistReleaseNotification"][];
+        };
+        WishlistReleaseNotification: {
+            gameId: components["schemas"]["GameId"];
+            slug: string;
+            title: string;
+            cover: components["schemas"]["Cover"];
+            /** Format: date */
+            releaseDay: string;
         };
         WishlistPage: {
             items: components["schemas"]["WishlistGame"][];
@@ -5538,6 +5654,204 @@ export interface operations {
                 };
             };
             406: components["responses"]["NotAcceptable"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getMyNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved email preference and whether email notices can be activated. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "emailEnabled": false,
+                     *       "canEnableEmail": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WishlistNotificationPreferences"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["ProfileValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["AccountUnavailable"];
+        };
+    };
+    updateMyNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "emailEnabled": true,
+                 *       "noticeVersion": "wishlist-launch-email-v1"
+                 *     }
+                 */
+                "application/json": components["schemas"]["WishlistNotificationPreferenceChange"];
+            };
+        };
+        responses: {
+            /** @description The saved email preference and whether email notices can be activated. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "emailEnabled": false,
+                     *       "canEnableEmail": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WishlistNotificationPreferences"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            406: components["responses"]["NotAcceptable"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ProfileValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["AccountUnavailable"];
+        };
+    };
+    unsubscribeWishlistEmail: {
+        parameters: {
+            query: {
+                /**
+                 * @description Private withdrawal capability from the email.
+                 * @example 47b4a1f0-7112-4a43-92ff-afd15f066234
+                 */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["WishlistEmailUnsubscribe"];
+                "multipart/form-data": components["schemas"]["WishlistEmailUnsubscribe"];
+            };
+        };
+        responses: {
+            /** @description Withdrawal processed without disclosing subscription existence. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ProfileValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to five unread notifications. An empty inbox returns an empty array. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationInbox"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["WishlistValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["CatalogueUnavailable"];
+        };
+    };
+    readMyReleaseNotification: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+                /**
+                 * @description Exact release day returned by the inbox.
+                 * @example 2026-11-26
+                 */
+                releaseDay: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notification is no longer unread for the current player. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            422: components["responses"]["WishlistValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceOverloaded"];

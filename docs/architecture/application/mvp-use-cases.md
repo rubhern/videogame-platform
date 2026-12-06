@@ -766,6 +766,46 @@ The wishlist is the set of library entries in the Deseado state
 makes it a wish at the end of the list, and removing a wish leaves a game in another
 state unchanged.
 
+### In-app wishlist release notifications (UC-028, post-MVP #592)
+
+The owner approved an in-app first increment on 2026-11-26. A signed-in player
+sees recent unread launches for games still in Deseado. A launch counts when
+its exact day has arrived in Europe/Madrid, it is a full release or has no
+stated stage, and it is neither cancelled nor delayed. The player must have
+wished the game before the start of that day. All platform and region releases
+of the same game on the same day produce one notice.
+
+The inbox shows the next five unread notices from today and the previous six
+calendar days, newest first, with game ID as the last tie-breaker. Reading a
+notice also clears older notices for that game. The BFF principal supplies
+ownership and PostgreSQL keeps only the latest acknowledged launch day per
+library entry. Repeating a read never changes the result or exposes another
+account's data. The account export includes the reading state and verified
+account erasure removes it with the library. Catalogue reads use local state.
+
+**Email channel (owner decision).** From **Mi perfil → Notificaciones**, a signed-in player can
+choose to receive launch-day emails at the verified address of their account.
+The preference starts off and is independent of both web read state and account
+emails. Record when consent was given and which wording was shown. The player
+can withdraw from **Mi perfil** or directly from a message. The email link
+unsubscribes only the subscription that issued it. Account export includes the
+preference and its consent record. Verified erasure removes both.
+
+After the overnight catalogue refresh window, one daily email groups eligible
+launches for each participating player. It uses today's exact release date in
+Europe/Madrid and the same release and wishlist eligibility as the web channel.
+The date of launch and wish membership come from the published local catalogue.
+Platform and region duplicates collapse to one game. The message links to each
+game displayed and to Mis deseados when further launches exceed its bounded
+display. No email backfills an earlier launch day.
+
+A bounded background job claims a player and day before sending. A durable daily
+budget reserves shared relay capacity for account mail. An exhausted budget
+defers remaining candidates within the launch day. A send with uncertain SMTP
+acceptance stays claimed, so a restart or timeout cannot trigger a duplicate.
+During an active relay operation a concurrent withdrawal waits for that
+operation to finish. Date-change alerts remain a separate increment.
+
 ### Personal game states (UC-026, post-MVP #591)
 
 The signed-in player gives a game one of five exclusive states: Deseado, Pendiente,

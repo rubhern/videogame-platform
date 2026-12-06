@@ -231,6 +231,13 @@ try {
     "OIDC material remained in the application URL",
   );
 
+  const notificationPreferences = await jsonResponse(
+    await context.request.get(new URL("/api/v1/me/notifications/preferences", applicationOrigin).href),
+    "notification preferences",
+  );
+  assert(notificationPreferences.canEnableEmail === true, "wishlist email is unavailable to the verified smoke account");
+  completedChecks.push("wishlist-email-available");
+
   const logoutResult = await page.evaluate(async (csrfToken) => {
     const response = await fetch("/api/v1/session", {
       method: "POST",

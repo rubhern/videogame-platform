@@ -354,6 +354,32 @@ order and Menú's bars cross, all under the [motion rules](#depth-and-motion); n
 reduced motion. Forced colours outline the current page in `Highlight` and return every header
 surface to system colours.
 
+### In-app release notifications
+
+Post-MVP (#592, implemented locally, awaiting owner review). With a signed-in
+session, **Avisos** sits beside **Mi cuenta** and carries a small fire dot while
+there are unread launches. On return the most recent notice appears immediately
+under the header as an opaque night plate with a short fire rule, a catalogue cover
+and the linked game title over its date. It announces once without moving focus.
+Closing the plate moves focus to **Avisos** and keeps the notice unread.
+
+The bell opens a shared header sheet with the pending game links, **Marcar como
+leído** on each row, and a retry when the inbox is unavailable. The landing
+plate and the bell fit the shared header layout down to 320px, where the header
+uses the standalone brand mark for signed-in players. Motion is a single fade
+under the shared preference, with system surfaces in forced colours. The
+[notification use case](../architecture/application/mvp-use-cases.md#in-app-wishlist-release-notifications-uc-028-post-mvp-592)
+owns unread semantics and the window.
+
+**Mi perfil → Notificaciones** offers **Avisos email** with a single
+**Avisar de mis deseados** checkbox. **Guardar** is enabled when the player changes
+the choice. The email disclosure follows the profile's **Más info** pattern and
+holds the explanation and privacy link. A non-empty **Mis deseados** list offers a
+link directly to this panel when the player can subscribe. Each message links to a standalone, unlisted **Baja de avisos por email**
+screen with one confirmation button. The public link can open without a session.
+The [use case](../architecture/application/mvp-use-cases.md#in-app-wishlist-release-notifications-uc-028-post-mvp-592)
+owns consent, delivery and withdrawal semantics.
+
 ## Visual language and tokens
 
 - [Global styles](../../frontend/src/styles/index.css) own the executable semantic tokens,
@@ -2097,12 +2123,14 @@ Post-MVP (#272, redesigned by #476 on the owner's explicit instruction of 2026-1
 visitor's own console on night. It shows no art and has no value for an instrument, so its
 opening is lit in ice alone, painted in CSS as the hosted identity screens light theirs, and the
 shared page opening keeps one short fire rule under the title as the screen's only warm accent.
-Three zones follow in one reading order — **Tu cuenta**, **Tus datos, contigo** and
-**Eliminar mi cuenta** — each an opaque night panel with a hairline and an ice top edge. From
+Five numbered zones follow in one reading order: **Tu cuenta**, **Perfil público**,
+**Notificaciones**, **Tus datos, contigo**, and **Eliminar mi cuenta**. Each uses an
+opaque night panel with a hairline and an ice top edge. From
 900px one ice channel descends their numbered markers and cools into the last zone's danger
-tone; from 1024px each zone reads across the width, the credential plate beside its destinations
-and a description beside the action it explains, and narrower screens stack them. The earlier
-narrow reading column and its hairline separators are retired.
+tone. At desktop widths the credential plate sits beside its destinations. **Guardar**
+sits directly below the email control and **Exportar mis datos** sits below its section
+heading. Each action and its **Más info** disclosure share a compact left-aligned row,
+stacking on narrow screens.
 
 Account facts show only email, in a definition list on the credential plate beside a decorative
 account medallion, with an honest **No disponible** when absent; registration collects no name.
