@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useSession } from "../session/use-session";
@@ -22,6 +22,7 @@ import {
 } from "./sign-in-intent";
 import { urlSignals } from "./url-signals";
 import { analyticsConfigurationQueryOptions } from "./analytics-api";
+import { campaignQuery } from "./campaign";
 
 /** An external referrer is reduced to its origin; an internal one to the previous template. */
 function externalReferrer(): string {
@@ -34,10 +35,14 @@ function externalReferrer(): string {
   }
 }
 
-function pageContext(route: ReportedRoute, previous: ReportedRoute | null): PageContext {
+/**
+ * The first page view of the document is the visit's entry: it alone carries the allowlisted
+ * campaign of the link the visit arrived through, so GA4 attributes the session to it (#650).
+ */
+function pageContext(route: ReportedRoute, previous: ReportedRoute | null, campaign: string): PageContext {
   const origin = window.location.origin;
   return {
-    location: `${origin}${route.path}`,
+    location: `${origin}${route.path}${previous === null ? campaign : ""}`,
     referrer: previous === null ? externalReferrer() : `${origin}${previous.path}`,
     title: route.name,
   };
@@ -57,6 +62,8 @@ export function AnalyticsBoundary({ store = consentStore }: { store?: ConsentSto
   const location = useLocation();
   const session = useSession({ refetchOnMount: false });
   const active = measurementId !== null && consent.state === "granted";
+  // Read once from the entry URL, before any navigation or redirect can drop its query.
+  const [campaign] = useState(() => campaignQuery(location.search));
 
   const current = reportedRoute(location.pathname);
   const currentPath = current?.path ?? null;
@@ -83,7 +90,7 @@ export function AnalyticsBoundary({ store = consentStore }: { store?: ConsentSto
       measurementId,
       route === null
         ? { location: `${window.location.origin}/`, referrer: "", title: "home" }
-        : pageContext(route, null),
+        : pageContext(route, null, campaign),
     );
     setEventSink((name, params) => {
       const page = currentRef.current;
@@ -94,7 +101,7 @@ export function AnalyticsBoundary({ store = consentStore }: { store?: ConsentSto
     return () => {
       setEventSink(null);
     };
-  }, [active, consent.state, measurementId]);
+  }, [active, campaign, consent.state, measurementId]);
 
   // One page view per route; URL-state changes inside a route become product signals instead.
   useEffect(() => {
@@ -110,11 +117,11 @@ export function AnalyticsBoundary({ store = consentStore }: { store?: ConsentSto
       }
       return;
     }
-    sendPageView(pageContext(current, previous?.route ?? null), {
+    sendPageView(pageContext(current, previous?.route ?? null, campaign), {
       previous_route: previous?.route.name ?? "external",
     });
     reported.current = { route: current, search: location.search };
-  }, [active, currentPath, location.search]);
+  }, [active, campaign, currentPath, location.search]);
 
   // A sign-in started under consent is counted once when the visitor comes back signed in.
   const authenticated = session.data?.authenticated;

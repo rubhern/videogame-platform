@@ -1,6 +1,6 @@
 # Gameómetro: textos legales aprobados
 
-- **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider.
+- **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance on 2026-12-06 and awaits owner approval; it takes effect on deployment.
 - **Owner:** Rubén Hernández López; publication of the legal name and all five public text sections authorized.
 - **Scope:** Approved wording for a public, free, non-commercial service. This document is not evidence that production has been deployed or that supplier/operational claims have been independently validated.
 
@@ -132,7 +132,9 @@ comunicas y mejorar el servicio.
 Solo si lo aceptas, medimos el uso de Gameómetro con Google Analytics 4 para saber,
 de forma agregada, qué páginas y funciones se utilizan y decidir qué mejorar. Se
 envían la página visitada en forma genérica (por ejemplo, la ficha de un juego con su
-nombre público, sin búsquedas, parámetros ni identificadores), acciones de uso como
+nombre público, sin búsquedas, parámetros ni identificadores; solo si llegas por un
+enlace que publicamos nosotros, también la red y la campaña de ese enlace, como
+«instagram»), acciones de uso como
 abrir el panel de puntuación, cambiar de periodo en Destacados o guardar tus
 plataformas, o añadir o quitar un juego de tus deseados sin identificar el juego de esa
 acción. Se envían también los datos técnicos que recoge Google:

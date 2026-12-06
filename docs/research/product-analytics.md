@@ -38,7 +38,8 @@ It answers none of Q1–Q5.
 
 Pages are reported as **route templates**, never full URLs: for example,
 `/games/:gameId/:slug` becomes `game_detail`. Payloads never contain query strings,
-search terms, scores, user identifiers or emails.
+search terms, scores, user identifiers or emails. ADR-0038 later admitted an allowlisted UTM campaign on the entry page view
+([#650](../decisions/0038-measure-product-use-with-consent-gated-ga4.md#campaign-attribution-amendment-650)).
 
 | Event | Properties (bounded) | Answers |
 |---|---|---|

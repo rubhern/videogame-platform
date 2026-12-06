@@ -6,7 +6,8 @@
 This area owns how Gameómetro is made discoverable and promoted: search visibility,
 social channels, community, measurement of reach, and the agent-assisted way that work
 is done. The [roadmap](roadmap.md) owns the phases, the growth indicators and their
-review, the next actions and the issues.
+review, the next actions and the issues. The [UTM convention](utm-convention.md)
+owns the campaign values of every link Gameómetro shares.
 
 Everything here is a **hypothesis** until evidence or an explicit owner decision
 supports it. No channel, audience or growth figure is validated yet.
