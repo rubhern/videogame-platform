@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public final class WishlistNotificationService implements WishlistNotifications {
     private static final ZoneId EVALUATION_ZONE = ZoneId.of("Europe/Madrid");
-    private static final int WINDOW_DAYS = 7;
+    private static final long WINDOW_DAYS = 7;
     private static final int INBOX_LIMIT = 5;
 
     private final WishlistNotificationStore store;
