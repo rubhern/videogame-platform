@@ -17,7 +17,7 @@ in the same reviewed change as this table.
 
 | Parameter | Allowed values | Meaning |
 |---|---|---|
-| `utm_source` | `instagram`, `x`, `tiktok` | The network the link was published on |
+| `utm_source` | `instagram`, `x`, `tiktok`, `youtube` | The network the link was published on |
 | `utm_medium` | `social` | Always `social`, so GA4's default channel grouping files every network as Organic Social |
 | `utm_campaign` | `bio` | The fixed link in a profile's bio or website field |
 | | `weekly-carousel` | The link that accompanies the [weekly social carousel](../development/operations-runbook.md#weekly-social-carousel) |
@@ -37,6 +37,7 @@ Profile bio or website field:
 | Instagram | `https://gameometro.com/?utm_source=instagram&utm_medium=social&utm_campaign=bio` |
 | X | `https://gameometro.com/?utm_source=x&utm_medium=social&utm_campaign=bio` |
 | TikTok | `https://gameometro.com/?utm_source=tiktok&utm_medium=social&utm_campaign=bio` |
+| YouTube | `https://gameometro.com/?utm_source=youtube&utm_medium=social&utm_campaign=bio` |
 
 Weekly carousel, where the network makes a post's link clickable (X; an Instagram caption
 link is not clickable, so Instagram relies on the bio link):

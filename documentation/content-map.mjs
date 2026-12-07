@@ -18,6 +18,7 @@ export const groups = [
     ['docs/marketing/roadmap.md', 'Growth & promotion roadmap · proposed'],
     ['docs/marketing/utm-convention.md', 'UTM convention for shared links'],
     ['docs/marketing/brand-voice.md', 'Brand voice and editorial guide'],
+    ['docs/marketing/departments.md', 'Growth departments'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
   ]],
   ['Architecture & contracts', [

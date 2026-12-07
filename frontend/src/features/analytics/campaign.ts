@@ -5,7 +5,7 @@
  * source or medium drops the whole campaign, an unknown campaign drops only that value, and
  * every other query parameter is never read.
  */
-const SOURCES = new Set(["instagram", "x", "tiktok"]);
+const SOURCES = new Set(["instagram", "x", "tiktok", "youtube"]);
 const MEDIUMS = new Set(["social"]);
 const CAMPAIGNS = new Set(["bio", "weekly-carousel"]);
 

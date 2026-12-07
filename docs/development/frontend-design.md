@@ -798,9 +798,11 @@ closing lines stand on a deeper night floor instead of behind a divider, with a 
 along its top edge: `© <current year> Gameómetro` beside **Datos de videojuegos: IGDB**, whose
 underlined link opens IGDB, and then the signature *Ideado, desarrollado y mantenido por Rubén
 Hernández* as the last line. The **Gameómetro** column links to **Sobre Gameómetro** and
-**Contacto y sugerencias**, followed by a row of official white social icons from the
+**Contacto y sugerencias**, followed by a row of official white social icons, in the order
+Instagram, TikTok, YouTube and X. Instagram and X come from the
 [Instagram brand resources](https://www.meta.com/es-es/brand/resources/instagram/instagram-brand/)
-and the [X brand toolkit](https://about.x.com/es/who-we-are/brand-toolkit).
+and the [X brand toolkit](https://about.x.com/es/who-we-are/brand-toolkit); TikTok and YouTube
+are the single-colour marks as traced by [Simple Icons](https://simpleicons.org/) (CC0).
 Each official profile opens in a new tab, which the link announces in its accessible name.
 The icons have visible keyboard focus and a 44px touch target. The home page uses the same profiles
 in its structured data. The **Legal** column links to the
