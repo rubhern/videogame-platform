@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 
+import { WishlistEmailInvitation } from "../features/notifications/wishlist-notification-settings";
 import { toCover } from "../features/releases/releases-view-model";
 import { authenticationStartUrl } from "../features/session/auth-entry";
 import { useSession } from "../features/session/use-session";
@@ -114,6 +115,7 @@ export function MyWishlistPage() {
             <div ref={heading} tabIndex={-1} className="result-count" role="status">
               {totalItems === 1 ? "1 juego" : `${totalItems} juegos`}
             </div>
+            {items.length > 0 ? <WishlistEmailInvitation /> : null}
             {items.length === 0 ? (
               <div className="notice notice-empty">
                 <h2>Aún no has guardado juegos</h2>

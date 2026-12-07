@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { NOTIFICATIONS_KEY } from "../notifications/notifications-api";
 import type { SessionState } from "../session/session-api";
 import { SESSION_QUERY_KEY, useSession } from "../session/use-session";
 import { wishlistSessionScope, WISHLIST_KEY } from "../wishlist/wishlist-api";
@@ -65,6 +66,7 @@ export function useGameStateCommand(onChanged?: (state: LibraryState | null) => 
       await Promise.all([
         client.invalidateQueries({ queryKey: LIBRARY_KEY, predicate: (query) => query.queryKey[2] !== "states" }),
         client.invalidateQueries({ queryKey: WISHLIST_KEY }),
+        client.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
       ]);
     },
     onError: (error, input) => {

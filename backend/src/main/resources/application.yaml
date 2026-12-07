@@ -45,6 +45,10 @@ spring:
     runtime:
       verification-enabled: true
 
+wishlist-email:
+  enabled: ${WISHLIST_EMAIL_ENABLED:false}
+  origin: ${APPLICATION_PUBLIC_ORIGIN:http://localhost:8080}
+
 feedback:
   enabled: ${FEEDBACK_ENABLED:false}
   from: ${FEEDBACK_FROM:}

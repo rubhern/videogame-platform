@@ -104,11 +104,12 @@ PROOF_IDENTITY = ('issuer', 'databases', 'recipient', 'images', 'configurationSh
 # the same change that adds a production runtime input, secret or protected setting
 # (docs/development/delivery-lifecycle.md#production-upgrade-compatibility).
 INPUT_DEFAULTS = {'PRODUCTION_FEEDBACK_ENABLED': 'false', 'PRODUCTION_FEEDBACK_INBOX': '',
-                  'PRODUCTION_ACCOUNT_DELETION_ENABLED': 'false'}
+                  'PRODUCTION_ACCOUNT_DELETION_ENABLED': 'false',
+                  'PRODUCTION_WISHLIST_EMAIL_ENABLED': 'true'}
 # Owner-chosen values, read from this protected file on every plan; only these keys are accepted.
 OWNER_INPUTS = Path('/etc/gameometro/production/runtime-inputs.env')
 OWNER_INPUT_KEYS = ('PRODUCTION_FEEDBACK_ENABLED', 'PRODUCTION_FEEDBACK_INBOX', 'PRODUCTION_TELEGRAM_ENABLED',
-                    'PRODUCTION_ACCOUNT_DELETION_ENABLED')
+                    'PRODUCTION_ACCOUNT_DELETION_ENABLED', 'PRODUCTION_WISHLIST_EMAIL_ENABLED')
 # Secrets a target may add: Compose name -> (consumer, its *_FILE setting). The upgrade creates a
 # missing file empty (root, the secret group, 0640) only while its integration stays disabled.
 SECRET_ADDITIONS = {
@@ -122,6 +123,7 @@ SETTING_TRANSITIONS = {
     ('keycloak', 'KC_LOG_LEVEL'): ('info', 'info,org.keycloak.services.managers.AuthenticationManager:error'),
     ('application', 'FEEDBACK_ENABLED'): None,
     ('application', 'FEEDBACK_INBOX'): None,
+    ('application', 'WISHLIST_EMAIL_ENABLED'): (('false', 'true'), ('true', 'false')),
     # ADR-0046: the one reviewed activation of sampled trace export.
     ('application', 'TELEMETRY_OTLP_TRACES_ENABLED'): ('false', 'true'),
     # #543: roll forward only. Once requests can be admitted, a release never silently stops their
@@ -543,6 +545,8 @@ def runtime_inputs(previous, example, owner):
     values.update(owner)
     require(values.get('PRODUCTION_FEEDBACK_INBOX') or values.get('PRODUCTION_FEEDBACK_ENABLED') != 'true',
             'Feedback delivery needs an owner inbox.')
+    require(values.get('PRODUCTION_WISHLIST_EMAIL_ENABLED', 'false') in ('true', 'false'),
+            'Wishlist launch email needs an explicit flag.')
     # Keys only, plus a digest binding the owner's values: the plan never carries a mailbox address.
     return values, {'defaulted': sorted(missing), 'ownerKeys': sorted(owner),
                     'ownerSha256': digest(canonical(owner)) if owner else None}
@@ -623,6 +627,8 @@ def validate_runtime(config, images):
         require(environment['FEEDBACK_ENABLED'] in ('true', 'false')
                 and (environment['FEEDBACK_ENABLED'] == 'false' or environment.get('FEEDBACK_INBOX')),
                 'Feedback delivery needs an explicit flag and, when on, an owner inbox.')
+    require(environment.get('WISHLIST_EMAIL_ENABLED', 'false') in ('true', 'false'),
+            'Wishlist launch email needs an explicit flag.')
     # A release before #543 carries none of the executor settings, which means off.
     deletion = {DELETION_ENABLED: 'false', DELETION_CREDENTIAL: '/run/secrets/' + DELETION_SECRET} \
         if not ({DELETION_ENABLED, DELETION_CREDENTIAL} & set(environment) or DELETION_SECRET in config.get('secrets', {})) else environment
@@ -1031,6 +1037,14 @@ class Upgrade:
         if values['PRODUCTION_ACCOUNT_DELETION_ENABLED'] == 'true':
             require(deletion_capability_ready(Path(values['PRODUCTION_SECRETS_DIR']) / 'account-deletion-executor-capability'),
                     'Self-service deletion needs its capability owned by UID 10001, mode 0600, 64 hex; value withheld.')
+        if values.get('PRODUCTION_WISHLIST_EMAIL_ENABLED') == 'true':
+            secret_dir = Path(values['PRODUCTION_SECRETS_DIR'])
+            for name in ('feedback-smtp-username', 'feedback-smtp-password'):
+                path = secret_dir / name
+                require(path.is_file(), 'Wishlist launch email needs the reviewed application relay credentials.')
+                install.secure(path, mode=0o640, gid=int(values['PRODUCTION_SECRETS_GID']))
+                require(path.read_text().strip(),
+                        'Wishlist launch email needs non-empty application relay credentials.')
         if values['PRODUCTION_TELEGRAM_ENABLED'] == 'true':
             require(telegram_ready(Path(values['PRODUCTION_SECRETS_DIR'])),
                     'Alert delivery needs a valid production Telegram bot token and chat ID; values withheld.')

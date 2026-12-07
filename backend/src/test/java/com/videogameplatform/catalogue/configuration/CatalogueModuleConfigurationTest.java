@@ -28,6 +28,8 @@ import com.videogameplatform.catalogue.application.search.internal.CatalogueSear
 import com.videogameplatform.catalogue.application.search.port.GameSearchReadPort;
 import com.videogameplatform.catalogue.application.settings.ProductSetting;
 import com.videogameplatform.catalogue.application.wishlist.Wishlist;
+import com.videogameplatform.catalogue.application.wishlist.WishlistNotifications;
+import com.videogameplatform.catalogue.application.wishlist.port.WishlistNotificationStore;
 import com.videogameplatform.catalogue.application.wishlist.port.WishlistStore;
 import java.time.Clock;
 import java.time.Duration;
@@ -63,6 +65,7 @@ class CatalogueModuleConfigurationTest {
                 context -> {
                     assertThat(context).hasSingleBean(BrowseReleasesUseCase.class);
                     assertThat(context).hasSingleBean(Wishlist.class);
+                    assertThat(context).hasSingleBean(WishlistNotifications.class);
                     assertThat(context)
                             .hasSingleBean(
                                     com.videogameplatform.catalogue.application.wishlist.GameLibrary
@@ -220,6 +223,11 @@ class CatalogueModuleConfigurationTest {
         @Bean
         WishlistStore wishlistStore() {
             return org.mockito.Mockito.mock(WishlistStore.class);
+        }
+
+        @Bean
+        WishlistNotificationStore wishlistNotificationStore() {
+            return org.mockito.Mockito.mock(WishlistNotificationStore.class);
         }
 
         @Bean

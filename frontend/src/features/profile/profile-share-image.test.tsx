@@ -30,6 +30,7 @@ function bff(state: Bff) {
     const path = url.pathname.replace("/api/v1", "");
     if (path === "/session") return Response.json({ authenticated: true, csrfToken: "proof" });
     if (path === "/me/profile") return Response.json({ email: "private@example.test", deletionAvailable: true });
+    if (path === "/me/notifications/preferences") return Response.json({ emailEnabled: false, canEnableEmail: false });
     if (path === "/me/public-profile") {
       return Response.json({
         alias, published: state.published, revision: "00000000-0000-4000-8000-000000000001",
