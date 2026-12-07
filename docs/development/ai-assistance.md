@@ -102,6 +102,12 @@ and content tracking for these skills.
 | `frontend-accessibility-best-practices` | React accessibility guidance for semantics, keyboard, focus, announcements, motion, and touch. | `sergiodxa/agent-skills` | `skills/frontend-accessibility-best-practices` | `40e21b46189d5c7de6610b68a25280af863f8775` | MIT; Copyright (c) 2026 Sergio Xalambrí | 2026-08-22 | `vendored-unmodified` |
 | `frontend-design` | Visual-direction guidance for distinctive, non-templated interfaces; advisory input to owner-requested visual exploration, never above the frontend design guidelines. | `anthropics/skills` | `skills/frontend-design` | `dbd4588f9e1033efb41dad4bef2f7947c8993d44` | Apache-2.0; notice in the vendored `LICENSE.txt` | 2026-10-16 | `vendored-unmodified` |
 | `redesign-existing-projects` | Audit-first redesign of an existing interface that removes generic generated-UI patterns without breaking behaviour. | `Leonxlnx/taste-skill` | `skills/redesign-skill` | `f624f37a8c650b9cc550253104925efe4c8de246` | MIT; Copyright (c) 2026 Leonxlnx | 2026-10-16 | `vendored-unmodified` |
+| `programmatic-seo` | Template pages at scale, thin-content risk and indexation strategy, such as the game pages. | `coreyhaines31/marketingskills` | `skills/programmatic-seo` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
+| `seo-audit` | Indexing, canonical, redirect, on-page and Core Web Vitals diagnosis. | `coreyhaines31/marketingskills` | `skills/seo-audit` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
+| `schema` | JSON-LD structured data and rich-result eligibility. | `coreyhaines31/marketingskills` | `skills/schema` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
+| `social` | Organic posts, carousels, short-form video and content calendars. | `coreyhaines31/marketingskills` | `skills/social` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
+| `community-marketing` | Building and running an online community and judging whether one is worth it. | `coreyhaines31/marketingskills` | `skills/community-marketing` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
+| `directory-submissions` | Choosing directories and listings that build domain authority, and tracking them. | `coreyhaines31/marketingskills` | `skills/directory-submissions` | `68882ca594fc09dccb6385118df4b06ded66a26e` | MIT; Copyright (c) 2025 Corey Haines | 2026-12-07 | `vendored-unmodified` |
 
 Available upstream MIT notices are preserved under
 [`.agents/skills/licenses/`](../../.agents/skills/licenses). The Vercel skills carry
@@ -121,6 +127,26 @@ The unmodified `react-testing` entrypoint contains optional cross-links to other
 skills and repository-level rules outside its upstream skill directory. Those packages
 are not runtime resources of `react-testing` and were not implicitly vendored; every
 resource internal to the requested upstream directory is present.
+
+The six `coreyhaines31/marketingskills` skills (#655) keep their upstream `references/`
+and `evals/`; the MIT notice is preserved in the licenses directory. The upstream
+repository is SaaS-oriented, so its advice is subordinate to the
+[growth and promotion guardrails](../marketing/README.md#guardrails), as `AGENTS.md`
+states. When reading them:
+
+- They cross-reference skills that were not vendored, such as `content-strategy`,
+  `ai-seo`, `link-building`, `copywriting`, `launch`, `cro` and `ad-creative`. Those
+  references stay unresolved: an agent continues with the vendored skill's own
+  guidance and never installs a missing skill on its own.
+- `seo-audit`, `social` and `programmatic-seo` name third-party tools, including
+  products the upstream maintainer builds or partners with, and say so. Naming a tool
+  never authorizes using or paying for it.
+- `social` describes publishing through a scheduling tool, and `directory-submissions`
+  describes an agent filling and submitting listing forms. Here either needs the
+  autonomy level the guardrails assign to that channel and an explicit owner decision.
+- The commercial upstream skills (`ads`, `ad-creative`, `paywalls`, `pricing`,
+  `cold-email`, `sms`, `popups`, `offers`, `sales-enablement` and similar) were
+  deliberately not vendored.
 
 The pinned Vercel trees contain upstream Markdown trailing whitespace. The reviewed
 change whitespace gate excludes only those two byte-identical vendored paths; all

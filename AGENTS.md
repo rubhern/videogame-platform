@@ -136,6 +136,13 @@ all remain deferred or require an approved need; the
 `videogame-platform-frontend-development` skill enumerates them. External testing
 guidance complements but never replaces the repository validation gates.
 
+The external growth skills (`programmatic-seo`, `seo-audit`, `schema`, `social`,
+`community-marketing`, `directory-submissions`) advise growth and promotion work. They
+are subordinate to the [growth and promotion guardrails](docs/marketing/README.md#guardrails),
+its agent autonomy levels, and the `visibility-report` skill. When their advice
+involves paid tools, ads, paid placements, pricing or other commercial activity, or
+an agent posting, scheduling or submitting on Gameómetro's behalf, the guardrails win.
+
 ## Scalability and performance invariants
 
 Never infer production scale from current fixtures. Assume substantial growth in
