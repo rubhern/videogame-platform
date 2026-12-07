@@ -9,7 +9,8 @@ is done. The [roadmap](roadmap.md) owns the phases, the growth indicators and th
 review, the next actions and the issues. The [UTM convention](utm-convention.md)
 owns the campaign values of every link Gameómetro shares. The [brand voice guide](brand-voice.md) owns
 how Gameómetro sounds and what its social channels publish. The [departments](departments.md) page owns
-who does the growth work and with which tools.
+who does the growth work and with which tools, and the [growth system design](growth-system.md)
+owns the roles, channel facts, runtime and increment order.
 
 Everything here is a **hypothesis** until evidence or an explicit owner decision
 supports it. No channel, audience or growth figure is validated yet.
@@ -21,7 +22,7 @@ It links to these owners instead of restating them:
 | Topic | Canonical owner |
 |---|---|
 | Positioning, target user, value and public-release direction | [Product Brief](../product/product-brief.md) |
-| Budget ceiling, non-commercial status and the LSSI interpretation it rests on | [Product Brief: public release and sustainability](../product/product-brief.md#public-release-and-sustainability) |
+| Product running-cost ceiling, non-commercial status and the LSSI interpretation it rests on | [Product Brief: public release and sustainability](../product/product-brief.md#public-release-and-sustainability) |
 | Product terminology (Destacados, TOPómetro, Lanzamientos…) | [Glossary](../product/glossary.md) |
 | Indexing mechanics, route inventory and rendering reopening triggers | [Search-engine discoverability research](../research/search-engine-discoverability.md) and the code it names |
 | GA4 consent boundary and event dictionary | [ADR-0038](../decisions/0038-measure-product-use-with-consent-gated-ga4.md) and [product analytics research](../research/product-analytics.md) |
@@ -36,8 +37,10 @@ It links to these owners instead of restating them:
 These follow from the owners above and hold for every channel and every agent:
 
 1. **No spend without an owner decision.** Paid advertising, boosted posts, paid
-   tools and paid API tiers fall outside the approved recurring ceiling unless the
-   owner decides otherwise. A change of activity towards anything commercial also
+   tools and paid API tiers each need an owner decision. Marketing has no fixed budget
+   for now: any agent may propose a spend with its cost, the indicator it should move
+   and the free alternative, and proposals are ranked by expected impact per euro
+   ([growth system](growth-system.md#costs)). A change of activity towards anything commercial also
    reopens the LSSI interpretation in the Product Brief.
 2. **Grounded content only.** Posts and reports state facts that come from
    Gameómetro's own public data, Search Console or GA4. An agent never invents a
@@ -90,6 +93,6 @@ A change of level for a format or channel is an owner decision recorded in the
 | TikTok | Active | Video; published through the scheduling tool |
 | YouTube | Active | Shorts; published through the scheduling tool |
 | X | Profile with a tracked bio link | Not connected to the scheduling tool; its API is paid |
-| Bluesky | Planned mirror | Its API is free and open |
+| Bluesky | Set aside (owner decision, 2026-12-07) | Fewer networks, less work; can return through the scheduling tool |
 | Threads | Name reservation only | Not maintained |
 | Third-party communities | Manual, owner only | See guardrail 5 |

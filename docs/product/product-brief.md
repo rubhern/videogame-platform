@@ -314,7 +314,11 @@ quotes or enforceable caps. The owner accepts the residual risk of uncapped OVHc
 Object Storage PAYG charges as a scoped exception to the capped-overage gate
 (2026-10-25), so costs above EUR 25 remain possible. This authorizes no contracting
 or exposure; the [contracting gate](../development/delivery-lifecycle.md#public-production-gates)
-owns its conditions.
+owns its conditions. **Owner decision, 2026-12-07 (#689):** marketing and promotion spend
+sits outside this ceiling and has no fixed budget for now. Each proposal needs its own
+owner decision, ranked by expected impact per euro; the
+[growth guardrails](../marketing/README.md#guardrails) own that rule. It changes neither
+the non-commercial status nor the LSSI interpretation below.
 The owner registered the domain `gameometro.com` for this release ahead of the VPS; the
 [platform design](../architecture/deployment/mvp-platform-and-delivery.md#public-domain-and-names)
 owns the approved public names.

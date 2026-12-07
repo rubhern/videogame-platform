@@ -1,0 +1,252 @@
+# Agent-run growth system
+
+- **Status:** Accepted (owner decision, 2026-12-07)
+- **Owner:** Ruben Hernandez
+
+This design answers [#689](https://github.com/rubhern/videogame-platform/issues/689): how
+Gameómetro runs growth as an agent-operated marketing function. It owns:
+
+- the roles and which [department](departments.md) runs each one;
+- the channel feasibility facts;
+- the autonomy matrix;
+- the runtime and its controls;
+- the north-star metric;
+- the order of the increments.
+
+It does not own:
+
+- the rules every agent follows ([guardrails](README.md#guardrails) and
+  [brand voice](brand-voice.md));
+- the phases, recorded autonomy decisions and issues ([roadmap](roadmap.md));
+- how each department works today ([departments](departments.md)).
+
+The owner accepted the design on 2026-12-07 with the changes recorded in
+[owner decisions](#owner-decisions). The channel facts and the expected reach of each
+lever remain hypotheses until measured.
+
+## Starting point
+
+- **Audience.** The social profiles have very few followers, so a post reaches almost
+  nobody through followers alone. Figures stay in the private reports.
+- **Publishing.** The ChatGPT department already publishes approved posts to Instagram,
+  TikTok and YouTube through Metricool's free plan.
+- **Analytics.** Search Console and GA4 are readable by both departments: by a script in
+  the ChatGPT department and by the [visibility report](../../tools/visibility-report/README.md)
+  in the Claude department.
+- **Product data.** Gameómetro has data no single store publishes: release attention,
+  TOPómetro, the release calendar and platform catalogues.
+
+**Hypothesis.** With no audience, visibility comes from four places, in this order of
+expected reach per effort:
+
+1. **Search.** Game, release and platform pages answer intents people already search for.
+2. **Short vertical video.** Reels, TikTok and Shorts show content to people who do not
+   follow the account.
+3. **Links and mentions.** Data stories and outreach earn links from people who already
+   have an audience.
+4. **Communities.** Players are already there, but only the owner posts in them
+   ([guardrail 5](README.md#guardrails)).
+
+Scheduled posts on their own are the least effective lever until there is an audience.
+
+## Roles
+
+Each role is a recurring job with inputs, outputs and evidence. A role belongs to the
+department that already holds its inputs, so the two departments do not duplicate work.
+
+| Role | Department | Inputs | Output | Cadence | Issue |
+|---|---|---|---|---|---|
+| **Analyst** | Claude | Visibility collector JSON (Search Console, GA4, PageSpeed, edge checks) | Private weekly visibility report | Weekly | [#647](https://github.com/rubhern/videogame-platform/issues/647) |
+| **Strategist** | Both, one loop | Both departments' reports and the experiment log | Experiments to stop or keep, and at most three new ones | Weekly | [#690](https://github.com/rubhern/videogame-platform/issues/690) |
+| **SEO** | Claude | Search Console, the route inventory, the site's HTML | Prioritized fixes as issues and pull requests | Monthly | [#694](https://github.com/rubhern/videogame-platform/issues/694), [#695](https://github.com/rubhern/videogame-platform/issues/695) |
+| **Data stories** | Claude | Public product data | One story per month (page, post or image) and its outreach list | Monthly | [#697](https://github.com/rubhern/videogame-platform/issues/697) |
+| **Video production** | Claude renders, ChatGPT edits | That week's public data and templates | Two 9:16 videos a week with script and caption | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
+| **Social content** | ChatGPT | Weekly carousel export, Claude's videos, community ideas | Captions and pieces for approval | Weekly | — |
+| **Publishing** | ChatGPT | Approved pieces | Scheduled posts, delivery checks, daily recap | Daily | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
+| **Community** | ChatGPT drafts, owner posts | Public conversations | Up to ten conversations a week with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
+| **Press, creators and directories** | Both | Story pieces, directory lists, creator radar | Contacts sent and answers, recorded privately | Weekly | [#697](https://github.com/rubhern/videogame-platform/issues/697), [#698](https://github.com/rubhern/videogame-platform/issues/698) |
+
+### Handoff between departments
+
+The departments exchange work through one private place, not through each other's
+tools. The place is a **Claude folder in the private marketing drive** with three parts:
+
+- **Entregas:** the Claude department's finished pieces (videos, images, captions, story
+  drafts). The ChatGPT department picks them up for approval and scheduling.
+- **Experimentos:** the shared experiment log, one row per experiment with its
+  hypothesis, role, channel, start date, metric, expected range, result and decision.
+- **Contactos:** the outreach record, kept as the
+  [data-protection record](../development/data-protection.md#record-of-processing-activities) requires (decision D6).
+
+Figures and contact details never enter the repository.
+
+## Channels
+
+Facts checked on 2026-12-07 against the sources listed. A fact marked *unverified*
+comes from third-party pages or conflicting sources and must be confirmed before an
+increment relies on it.
+
+| Channel | Own publishing API | Account and review | Cost | Route in this design |
+|---|---|---|---|---|
+| **Instagram** | Instagram Platform content publishing ([docs](https://developers.facebook.com/docs/instagram-platform/content-publishing/)) | Professional account. For the owner's own account, Standard Access is enough and no App Review is needed ([app review](https://developers.facebook.com/docs/instagram-platform/app-review)). Publishing limit per rolling 24 h (*unverified* figure; query `content_publishing_limit`). An `is_ai_generated` flag exists at publish time ([changelog](https://developers.facebook.com/documentation/instagram-platform/changelog)) | Free | Metricool (in use) |
+| **TikTok** | Content Posting API ([direct post](https://developers.tiktok.com/doc/content-posting-api-reference-direct-post)) | Posts from an unaudited client are private only. Public posting needs TikTok's audit ([guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines)) | Free | Metricool (in use) |
+| **YouTube Shorts** | Data API `videos.insert` ([reference](https://developers.google.com/youtube/v3/docs/videos/insert)) | Uploads from unverified projects created after 28 July 2020 are private. Making them public needs a compliance audit ([audits](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits)) | Free within quota | Metricool. Whether the free plan includes YouTube is *unverified*: one Metricool tutorial says it is a paid feature, but a Short is already scheduled |
+| **X** | X API ([pricing](https://docs.x.com/x-api/getting-started/pricing)) | Pay per use with prepaid credits and no free tier for new developers. About USD 0.015 per post and 0.20 with a link (*unverified*, third-party) | Paid | Manual, bio link only. Automation is a spend decision (guardrail 1) |
+| **Reddit, forums, Discord** | Reading only | Each community's rules | Free | Listening; the owner posts (guardrail 5) |
+
+Bluesky is set aside for now (owner decision, 2026-12-07): every extra network adds work,
+and the active ones come first. Its API is free and Metricool's free plan supports it
+([plan comparison](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9)),
+so it can be reconsidered without new tooling.
+
+**Metricool.** Its free plan has 1 brand and a monthly cap of 20 posts; the help centre
+counts published posts and the pricing page counts scheduled ones. X and LinkedIn are
+excluded ([pricing](https://metricool.com/pricing/)). API access needs the Advanced plan
+([API access](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u)), so
+on the free plan every post is scheduled by the ChatGPT department or by the owner,
+never by a Claude script.
+
+**Decision (D5).** Metricool is the **first publishing route**, because it already works
+and is simple. Its free cap of 20 posts a month is a real limit, so
+[#692](https://github.com/rubhern/videogame-platform/issues/692) starts by analysing
+no-cost routes that replace or complement it, ranked by posts gained per unit of owner
+effort and risk. Candidates to check, none verified yet:
+
+- the networks' own free schedulers (Meta Business Suite for Instagram, YouTube Studio,
+  TikTok's web scheduler);
+- other scheduling tools' free plans, used for the networks Metricool does not cover or
+  for posts beyond its cap;
+- an own publisher where a network allows public posts without an audit. Instagram does
+  for an owned account; TikTok and YouTube do not, so there an own publisher only helps
+  after their audits.
+
+A route that holds credentials outside the existing services, or that adds a running
+component, needs an ADR first (see [runtime](#runtime-and-controls)). Until the
+analysis decides otherwise, every approved post goes through Metricool.
+
+## Autonomy matrix
+
+The levels are the ones in the [operating model](README.md#agent-operating-model). The
+**Current** column is what applies today. The **Next** column is where the work moves
+once its condition holds.
+
+| Work | Channel | Current | Next |
+|---|---|---|---|
+| Visibility report, SEO audit, strategist report | Private | Read and propose | Read and propose |
+| SEO fixes | Repository | Delivery lifecycle (pull request, owner merges) | Unchanged |
+| Lanzamientos destacados carousel | Instagram | Draft and approve | **Publish recurring formats** once it qualifies under D3 |
+| Weekly release video | TikTok, Reels, Shorts | Draft and approve | Draft and approve until it has run for a month, then the same rule as the carousel |
+| Original or humour pieces (Oficina de excusas, GOTY) | Any | Draft and approve | Draft and approve |
+| Data stories | Website or social | Draft and approve | Draft and approve |
+| Outreach to creators, press, curators and directories | Email, forms, professional DMs | Act and report | Act and report |
+| Replies on Gameómetro's own posts | Own profiles | Draft and approve | Draft and approve |
+| Posts or replies in third-party communities | Reddit, forums, Discord | Never | Never |
+| Spending, legal, rights or privacy requests | Any | Never | Never |
+
+No guardrail changes. IGDB images may appear in automated posts under the
+[2026-12-07 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07),
+which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
+
+## Runtime and controls
+
+| Part | Runs in | Credentials | Stop |
+|---|---|---|---|
+| ChatGPT department routines | ChatGPT scheduled tasks, Metricool and Google Apps Script | In those services, never in a handoff | Pause the tasks; pause the Metricool queue |
+| Analyst | Workstation: `collect.py`, then a local Claude session | The owner's gcloud session mints a 15-minute read-only token; the agent reads only the JSON | Do not run it |
+| SEO, data stories, video rendering, strategist | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
+| Publishing | Metricool | Metricool's connections to each network | Pause the queue |
+
+**Cloud scheduled tasks only do work that needs no credentials and no private
+figures.** In a cloud environment, environment variables are visible to anyone who uses
+that environment and to the agent itself ([cloud scheduled tasks](https://code.claude.com/docs/en/web-scheduled-tasks)).
+Guardrail 6 rules that out. Desktop scheduled tasks run only while the workstation is on
+and the app is open ([desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks)).
+That is acceptable for weekly and monthly work.
+
+**Logs.** Metricool keeps every scheduled and published post, and the ChatGPT
+department's daily recap reconciles them. The Claude department records every delivery
+and every contact in the private handoff folder.
+
+**No ADR.** This design adds no running component to Gameómetro's topology and no new
+credential store. An own publisher, a rendering service, or credentials held outside the
+existing services would need an ADR first.
+
+## Measurement
+
+**North star (D2): new accounts per week that rate at least one game within their first
+week.** It is the roadmap's activation indicator. It measures whether promotion brings
+players who use the product, not just visits. It comes from operational metrics, not from
+consent-gated GA4.
+
+The north star is not read alone. Every weekly report also gives **visits** (GA4
+sessions by source) and **sign-ups** (new verified accounts), the roadmap's
+[indicators](roadmap.md#indicators) for those stages. At first, reporting these three
+weekly figures is enough; the leading indicators below are added as each role starts.
+
+Each role names the leading indicator it is expected to move:
+
+| Role | Leading indicator |
+|---|---|
+| SEO, data stories, directories | Search impressions and clicks; referring domains |
+| Video production, social content, publishing | Non-follower reach and views; social sessions by [campaign](utm-convention.md) |
+| Press and creators | Mentions and links obtained; referral sessions |
+| Community | Conversations answered by the owner; referral sessions |
+
+Attribution stays honest. A session is never credited to one post without evidence, and
+activation is never credited to a single channel. The strategist compares trends against
+the [roadmap ranges](roadmap.md#targets) once #651 sets them.
+
+## Costs
+
+| Item | Cost | Status |
+|---|---|---|
+| Metricool free plan | Free; 20 posts a month, 1 brand | In use |
+| A paid Metricool plan | From about EUR 20 a month (*unverified*) | Candidate; compared with the free routes in #692 |
+| X API | Pay per use (*unverified* prices) | Not proposed (D8) |
+| Instagram, TikTok and YouTube APIs | Free | Not used directly |
+| Video rendering | Free local tools | Proposed in #693 |
+| ChatGPT and Claude subscriptions | The owner's existing plans | Not a product running cost |
+
+**Marketing has no fixed budget for now (D7).** The
+[Product Brief](../product/product-brief.md#public-release-and-sustainability) keeps the
+EUR 25 a month ceiling for running the product; marketing spend sits outside it. Any
+department may propose a paid tool, plan or promotion. Each proposal states its cost,
+the indicator it should move and the free alternative, and the owner decides it
+([guardrail 1](README.md#guardrails)). Proposals with the most expected impact per euro
+come first.
+
+The free plan's 20 posts a month allow about five a week across all networks. The first
+increments fit within that: one carousel and two videos on two or three networks. #692
+decides how to grow beyond it.
+
+## Increments
+
+In order of expected reach per effort. Each one says what it needs from the owner.
+
+| # | Increment | Issue | Effort | Needs from the owner |
+|---|---|---|---|---|
+| 1 | Weekly strategist loop and the shared experiment log in the handoff folder | #690 | M | D1, D4 |
+| 2 | Free directories and curated lists, acting and reporting | #698 | S | None beyond the recorded outreach decision |
+| 3 | Weekly release video rendered from public data, handed to the ChatGPT department | #693 | L | Approve the first videos |
+| 4 | SEO audit after the first Search Console baseline (2026-12-15) | #694 | M | Merge the fixes |
+| 5 | Monthly data story with outreach | #697 | M | D6 before the first contact list |
+| 6 | Platform pages in the sitemap, if #649 and #694 confirm the value | #695 | M | Merge |
+| 7 | Publishing capacity beyond Metricool's free cap (analysis of no-cost routes first), then controls: calendar capacity, log, kill switch; recurring-format automation once D3 is met | #692 | M | Choose the route; confirm each format under D3 |
+| 8 | Community listening with drafted replies | #696 | M | Posting stays with the owner |
+
+## Owner decisions
+
+Decided by the owner on 2026-12-07.
+
+| # | Decision | Outcome |
+|---|---|---|
+| D1 | Role split between departments | As in [Roles](#roles) |
+| D2 | North-star metric | New accounts that rate a game within their first week, reported with weekly visits and sign-ups ([measurement](#measurement)) |
+| D3 | Rule for promoting a format to **Publish recurring formats** | Four consecutive approved weeks with no edits, per format and channel. The strategist proposes the change when a format qualifies, and the owner's confirmation is recorded in the [roadmap](roadmap.md#autonomy-decisions) |
+| D4 | Handoff and experiment log location | A Claude folder in the private marketing drive |
+| D5 | Publishing route | Metricool first; #692 analyses no-cost routes that go beyond its cap or complement it ([channels](#channels)) |
+| D6 | Outreach contact record | Recorded in the [data-protection record](../development/data-protection.md#record-of-processing-activities) with its purpose, source and retention; its legal basis and the workspace suppliers still need review |
+| D7 | Marketing budget | No fixed budget for now; every proposal is analysed and decided by impact versus cost ([costs](#costs)) |
+| D8 | X | Manual with a bio link; no API spend unless a D7 proposal wins |
+
+Bluesky is set aside for now ([channels](#channels)).
