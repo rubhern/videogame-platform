@@ -382,6 +382,9 @@ def env_example_violations(config):
                      f"missing {sorted(referenced - documented)}, unused {sorted(documented - referenced)}")
     example = dict(line.split("=", 1) for line in ENV_EXAMPLE.read_text().splitlines()
                    if line and not line.startswith("#"))
+    if (example.get("PRODUCTION_WISHLIST_EMAIL_ENABLED") != "true"
+            or config["services"]["application"]["environment"].get("WISHLIST_EMAIL_ENABLED") != "true"):
+        found.append("The default production runtime must enable wishlist launch email")
     directory = example.get("PRODUCTION_SECRETS_DIR", "")
     if not directory.startswith("/") or directory == PRIVATE_DEV_SECRETS or pathlib.Path(directory).is_relative_to(ROOT):
         found.append("the example secrets directory must be absolute and independent of private-dev and Git")

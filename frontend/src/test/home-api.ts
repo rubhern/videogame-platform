@@ -247,6 +247,7 @@ export function stubHomeApi(api: HomeApi = {}) {
   const handlers = { ...defaults, ...api };
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname === "/api/v1/me/notifications") return Response.json({ items: [] });
     const route = routes.find(([path]) => url.pathname === path);
     return route === undefined ? new Response(null, { status: 404 }) : handlers[route[1]](url);
   });

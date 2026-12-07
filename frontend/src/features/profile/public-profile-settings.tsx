@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProfileError } from "./profile-api";
 import { ProfileShareImage } from "./profile-share-image";
@@ -28,7 +28,7 @@ function settingsError(error: Error) {
   return "No se pudo confirmar el guardado. Comprueba los ajustes e inténtalo de nuevo.";
 }
 
-export function PublicProfileSettingsPanel({ csrfToken }: { csrfToken: string }) {
+export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken: string; zoneIndex: ReactNode }) {
   const client = useQueryClient();
   const [draft, setDraft] = useState<PublicProfileChange | null>(null);
   const settings = useQuery({
@@ -69,6 +69,7 @@ export function PublicProfileSettingsPanel({ csrfToken }: { csrfToken: string })
 
   return (
     <section aria-labelledby="profile-sharing" className="profile-panel public-profile-settings">
+      {zoneIndex}
       <h2 id="profile-sharing">Perfil público</h2>
       <p>
         Elige qué quieres compartir con cualquiera que tenga el enlace.

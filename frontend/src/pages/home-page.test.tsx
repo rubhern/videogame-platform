@@ -290,11 +290,11 @@ describe("home page (#382)", () => {
     expect(wishes[2]).toHaveTextContent("Fecha por confirmar");
     expect(within(personal).queryByRole("link", { name: "Crear cuenta" })).not.toBeInTheDocument();
 
-    // Each collection is read once, as one bounded first page; the hearts and the preferences
-    // that shape discovery read their own state.
-    const collections = /^\/api\/v1\/me\/(library|wishlist|ratings)\?/;
-    expect(requestedPaths(fetchMock).filter((path) => collections.test(path)).sort()).toEqual([
+    // The home reads one bounded first page per collection, and the header reads the inbox once.
+    const personalReads = /^\/api\/v1\/me\/((library|wishlist|ratings)\?|notifications$)/;
+    expect(requestedPaths(fetchMock).filter((path) => personalReads.test(path)).sort()).toEqual([
       "/api/v1/me/library?state=playing&page=1&pageSize=3",
+      "/api/v1/me/notifications",
       "/api/v1/me/ratings?page=1&pageSize=1",
       "/api/v1/me/wishlist?page=1&pageSize=3",
     ]);

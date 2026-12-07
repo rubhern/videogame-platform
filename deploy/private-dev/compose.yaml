@@ -199,6 +199,7 @@ services:
     image: ${APPLICATION_IMAGE:?Set APPLICATION_IMAGE to an immutable GHCR digest in runtime.env}
     entrypoint: ["/opt/videogame-platform/bin/run-application"]
     environment:
+      WISHLIST_EMAIL_ENABLED: "true"
       FEEDBACK_ENABLED: "true"
       FEEDBACK_SMTP_HOST: mailpit
       FEEDBACK_SMTP_PORT: 1025

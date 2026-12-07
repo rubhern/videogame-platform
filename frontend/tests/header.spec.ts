@@ -36,6 +36,7 @@ async function mockDiscovery(page: Page, session: () => object) {
   await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredWeekReleases({ items: [] }) }));
   await page.route("**/api/v1/web-analytics", route => route.fulfill({ json: {} }));
   await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/me/notifications", route => route.fulfill({ json: { items: [] } }));
 }
 
 const brand = (page: Page) => page.getByRole("link", { name: "Gameómetro · Inicio" });
@@ -64,12 +65,23 @@ for (const width of [320, 360, 390]) {
     const search = page.getByRole("button", { name: "Buscar juegos" });
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(account).toHaveAttribute("aria-expanded", "false");
-    // The full lockup, search, the account and the menu share the only row, in that order.
-    await expectSameRow(brand(page), [search, account, menu]);
-    expect((await brand(page).boundingBox())?.width ?? 0).toBeGreaterThan(120);
-    expect((await account.boundingBox())?.x ?? 0).toBeLessThan((await menu.boundingBox())?.x ?? 0);
+    const bell = page.getByRole("button", { name: "Avisos", exact: true });
+    await expect(bell).toBeVisible();
+    await expectSameRow(brand(page), [search, bell, account, menu]);
+    const brandWidth = (await brand(page).boundingBox())?.width ?? 0;
+    if (width < 380) {
+      expect(brandWidth).toBeGreaterThan(0);
+      expect(brandWidth).toBeLessThanOrEqual(44);
+    } else {
+      expect(brandWidth).toBeGreaterThan(120);
+    }
+    const positions = await Promise.all([search, bell, account, menu].map(control => control.boundingBox()));
+    for (const [index, position] of positions.slice(1).entries()) {
+      const previous = positions[index];
+      expect(position?.x ?? 0).toBeGreaterThanOrEqual((previous?.x ?? 0) + (previous?.width ?? 0));
+    }
     await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
-    for (const control of [menu, account, search]) {
+    for (const control of [menu, account, bell, search]) {
       expect(Math.round((await control.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
     }
     await expectNoPageOverflow(page);
@@ -133,6 +145,8 @@ for (const width of [320, 360, 390]) {
     await entry.click();
     await expect(page.getByRole("group", { name: "Tu cuenta" }).getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
     await expectSameRow(brand(page), [search, entry, menu]);
+    expect((await brand(page).boundingBox())?.width ?? 0).toBeGreaterThan(120);
+    await expect(bell).toHaveCount(0);
     await expectNoPageOverflow(page);
   });
 }
