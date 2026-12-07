@@ -356,12 +356,13 @@ surface to system colours.
 
 ### In-app release notifications
 
-Post-MVP (#592, implemented locally, awaiting owner review). With a signed-in
-session, **Avisos** sits beside **Mi cuenta** and carries a small fire dot while
-there are unread launches. On return the most recent notice appears immediately
-under the header as an opaque night plate with a short fire rule, a catalogue cover
-and the linked game title over its date. It announces once without moving focus.
-Closing the plate moves focus to **Avisos** and keeps the notice unread.
+With a signed-in session, **Avisos** is available beside **Mi cuenta** throughout
+the site and carries a small fire dot while there are unread launches. On Home,
+the most recent notice appears immediately under the header as an opaque night
+plate with a short fire rule, a catalogue cover and the linked game title over its
+date. It announces without moving focus. Closing the plate moves focus to **Avisos**
+and keeps the notice unread. On other screens, players open **Avisos** to see
+their notices.
 
 The bell opens a shared header sheet with the pending game links, **Marcar como
 leído** on each row, and a retry when the inbox is unavailable. The landing
