@@ -52,6 +52,8 @@ INGRESS_DIR = ADMIN / 'ingress'
 STATE = INGRESS_DIR / 'INGRESS.json'
 ACTIVE = ADMIN / 'upgrades/ACTIVE.json'
 HOSTS = ('gameometro.com', 'auth.gameometro.com')
+# The www redirect (#654); releases before it have no such site.
+OPTIONAL_HOSTS = ('www.gameometro.com',)
 CADDYFILE_TARGET = '/etc/caddy/Caddyfile'
 PRIVATE_TLS_TARGETS = ('/run/private-tls/edge.crt', '/run/private-tls/edge.key')
 PRIVATE_TLS_LINE = '\n\ttls /run/private-tls/edge.crt /run/private-tls/edge.key'
@@ -70,12 +72,13 @@ def public_ports(ipv4):
 
 
 def public_caddyfile(private_text):
-    """Exact inverse of prepare.private_caddy for the two product hosts; admin blocks unchanged."""
+    """Exact inverse of prepare.private_caddy for the public hosts; admin blocks unchanged."""
     text = private_text
-    for host in HOSTS:
+    for host in HOSTS + OPTIONAL_HOSTS:
         # Anchored per line: 'gameometro.com {' is also a suffix of 'auth.gameometro.com {'.
         text, count = re.subn('^' + re.escape(host + ' {' + PRIVATE_TLS_LINE), host + ' {', text, flags=re.M)
-        require(count == 1, 'The private edge does not carry the reviewed TLS delta.')
+        require(count == 1 or (count == 0 and host in OPTIONAL_HOSTS),
+                'The private edge does not carry the reviewed TLS delta.')
     require('/run/private-tls/' not in text, 'An unreviewed private TLS reference would remain.')
     return text
 

@@ -25,6 +25,7 @@ import time
 
 APPLICATION_HOST = "gameometro.com"
 IDENTITY_HOST = "auth.gameometro.com"
+WWW_HOST = "www.gameometro.com"
 SPOOFED_ADDRESS = "203.0.113.9"
 SPOOFED_HEADERS = {
     "X-Forwarded-For": SPOOFED_ADDRESS,
@@ -280,7 +281,15 @@ def probe():
     except (OSError, ssl.SSLError) as error:
         check.expect("HTTP/2 offered over TLS", False, type(error).__name__)
 
-    for host in (APPLICATION_HOST, IDENTITY_HOST):
+    try:
+        status, headers, upstream = request(WWW_HOST, "/path?query=1")
+        check.expect("www redirects permanently to the apex",
+                     status == 301 and headers.get("location") == f"https://{APPLICATION_HOST}/path?query=1"
+                     and upstream is None, f"-> {status} {headers.get('location')}")
+        check.expect("www hides Server", "server" not in headers, headers.get("server", ""))
+    except (OSError, http.client.HTTPException) as error:
+        check.expect("www redirects permanently to the apex", False, f"transport failure {type(error).__name__}")
+    for host in (APPLICATION_HOST, IDENTITY_HOST, WWW_HOST):
         try:
             status, location = plain_request(host, "/path?query=1")
             check.expect("plain HTTP redirects to HTTPS", status in (301, 308) and location == f"https://{host}/path?query=1",

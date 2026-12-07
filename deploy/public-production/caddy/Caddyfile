@@ -457,6 +457,15 @@ auth.gameometro.com {
 	import limit_errors
 }
 
+# The registrar's default www name (#654) only redirects permanently to the apex, keeping path
+# and query. Plain HTTP reaches it through the automatic HTTPS redirect. It has no upstream, so
+# it needs no admission gate or limiter; it hides Server like the product hosts.
+www.gameometro.com {
+	import safe_access
+	header -Server
+	redir https://gameometro.com{uri} permanent
+}
+
 # Any other plain-HTTP host name or bare address gets its connection closed. Unknown TLS
 # server names have no certificate, so their handshake fails.
 http:// {

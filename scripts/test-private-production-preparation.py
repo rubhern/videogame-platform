@@ -81,9 +81,10 @@ class Preparation(unittest.TestCase):
                 adapter.adapt(base, self.file, self.tls)
 
     def test_tls_keeps_hosts_and_existing_admission(self):
-        original = 'gameometro.com {\n import edge_admission\n}\nauth.gameometro.com {\n import edge_admission\n}\n'
+        original = ('gameometro.com {\n import edge_admission\n}\nauth.gameometro.com {\n import edge_admission\n}\n'
+                    'www.gameometro.com {\n redir https://gameometro.com{uri} permanent\n}\n')
         result = adapter.private_caddy(original)
-        self.assertEqual(result.count('tls /run/private-tls/edge.crt /run/private-tls/edge.key'), 2)
+        self.assertEqual(result.count('tls /run/private-tls/edge.crt /run/private-tls/edge.key'), 3)
         self.assertEqual(result.count('import edge_admission'), 2)
         with self.assertRaises(trust.Refused):
             adapter.private_caddy('gameometro.com {\n}')

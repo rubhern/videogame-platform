@@ -2812,7 +2812,7 @@ captures follow the real runtime, and `ingress/INGRESS.json` keeps the private f
 A later in-place upgrade preserves the public edge: it derives the same delta for the target, stages
 `Caddyfile.public` and a `compose.private.json` twin, and updates the ingress record before
 `ACTIVE.json`. After publication run [`check-public-edge-external.py`](../../scripts/check-public-edge-external.py)
-from outside the VPS: certificates, redirection, catalogue, refusals, closed admin console, denied
+from outside the VPS: certificates, redirection, the `www` redirect to the apex, catalogue, refusals, closed admin console, denied
 management and database ports on IPv4 and IPv6, and the per-source search limit with and without
 forged forwarding headers. SSH exposure is reported for the owner's firewall decision, not judged.
 
