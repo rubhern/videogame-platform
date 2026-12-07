@@ -20,7 +20,20 @@ const second = {
   releaseDay: "2026-11-20",
 };
 
-test("announces unread launches after sign-in and keeps explicit reads across reloads", async ({ page }) => {
+test("announces unread launches only on Home and keeps the bell available across routes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.route("**/api/v1/**", route => route.fulfill({ status: 503 }));
+  const switch2 = { platformId: "10000000-0000-4000-8000-000000000002", name: "Nintendo Switch 2" };
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [switch2] } }));
+  await page.route("**/api/v1/platform-upcoming-highlights?*", route => route.fulfill({
+    json: {
+      platforms: [switch2],
+      evaluatedOn: "2026-12-07",
+      window: { from: "2026-12-07", to: "2027-06-06" },
+      selection: { status: "no_qualifying_releases" },
+      items: [],
+    },
+  }));
   let authenticated = false;
   let reads = 0;
   let items = [item, second];
@@ -46,14 +59,25 @@ test("announces unread launches after sign-in and keeps explicit reads across re
 
   const newest = page.getByRole("link", { name: item.title, exact: true });
   const bell = page.getByRole("button", { name: "Avisos, tienes novedades" });
-  await page.goto("/aviso-legal");
-  await expect(page.getByRole("link", { name: "Iniciar sesión", exact: true })).toBeVisible();
+  await page.goto("/plataformas/nintendo-switch-2/proximos");
+  await expect(page.getByRole("heading", { name: "Próximos destacados de Nintendo Switch 2", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
   await expect(newest).toHaveCount(0);
   expect(reads).toBe(0);
 
   authenticated = true;
   await page.reload();
-  await expect(page.getByRole("status").filter({ hasText: item.title })).toBeAttached();
+  const home = page.getByRole("link", { name: "Gameómetro · Inicio" });
+  const announcement = page.getByRole("status").filter({ hasText: item.title });
+  await expect(bell).toBeVisible();
+  await expect(newest).toHaveCount(0);
+  await expect(announcement).toHaveCount(0);
+  await bell.click();
+  await expect(newest).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await home.click();
+  await expect(announcement).toBeAttached();
   await expect(newest).toHaveAttribute("href", `/games/${item.gameId}/${item.slug}`);
 
   for (const width of [1320, 1024, 834, 390, 320]) {
@@ -63,6 +87,14 @@ test("announces unread launches after sign-in and keeps explicit reads across re
     await page.screenshot({ path: test.info().outputPath(`notification-arrival-${width}.png`) });
   }
 
+  await page.getByRole("link", { name: "Aviso legal", exact: true }).click();
+  await expect(page).toHaveURL(/\/aviso-legal$/);
+  await expect(announcement).toHaveCount(0);
+  await expect(newest).toHaveCount(0);
+  await expect(bell).toBeVisible();
+
+  await home.click();
+  await expect(announcement).toBeAttached();
   await page.getByRole("button", { name: "Ocultar el aviso de entrada" }).click();
   await expect(bell).toBeFocused();
   await expect(newest).toHaveCount(0);
@@ -73,6 +105,13 @@ test("announces unread launches after sign-in and keeps explicit reads across re
   await page.screenshot({ path: test.info().outputPath("notification-inbox-320.png") });
   await page.keyboard.press("Escape");
   await expect(bell).toBeFocused();
+
+  await page.getByRole("link", { name: "Aviso legal", exact: true }).click();
+  await expect(page).toHaveURL(/\/aviso-legal$/);
+  await home.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(announcement).toHaveCount(0);
+  await bell.focus();
 
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.keyboard.press("Enter");
