@@ -20,6 +20,7 @@ export function AppShell() {
   const inbox = useNotifications();
   const bellRef = useRef<HTMLButtonElement>(null);
   const pageIdentity = location.pathname;
+  const arrivalNotice = pageIdentity === "/" ? inbox.items[0] : undefined;
   const previousPage = useRef(pageIdentity);
   // Below tablet width the sections and the account each open a sheet instead of shrinking links.
   const compactHeader = useMediaQuery("(max-width: 719px)");
@@ -74,7 +75,7 @@ export function AppShell() {
       <NavigationLoading pending={navigation.state !== "idle"} />
       <main aria-busy={navigation.state !== "idle"} id="main-content" ref={mainContentRef} tabIndex={-1}>
         {inbox.csrfToken !== null && (
-          <NotificationArrival key={inbox.scope} item={inbox.items[0]} bellRef={bellRef} />
+          <NotificationArrival key={inbox.scope} item={arrivalNotice} bellRef={bellRef} />
         )}
         <Outlet />
       </main>
