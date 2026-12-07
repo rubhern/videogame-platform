@@ -15,10 +15,10 @@ entries that are done or dropped instead of keeping a completed checklist.
 | **1. Measure** | Know where visitors come from, what search engines index and how pages perform | Read and propose | Three consecutive weekly reports, with at least one decision taken from them, and the first targets set |
 | **2. Voice and drafts** | Have consistent, grounded social posts ready each week with little owner effort | Draft and approve | A month of weekly posts published from approved drafts |
 | **3. Automate what works** | Publish recurring formats without manual steps where the channel allows it | Publish recurring formats | Owner decision per format and channel |
-| **4. Paid promotion** | Optional; only if the owner decides to spend | Never delegated | An explicit owner decision on budget, which reopens the Product Brief's sustainability section |
+| **4. Paid promotion** | Spend where it gives the most impact per euro | Never delegated | An owner decision per proposal; marketing has no fixed budget for now ([guardrail 1](README.md#guardrails)) |
 
-Phases 1 and 2 can overlap. Phase 3 needs evidence from phase 2, and phase 4 is not
-planned.
+Phases 1 and 2 can overlap. Phase 3 needs evidence from phase 2. Phase 4 has no plan of
+its own: each paid proposal is decided when it is made.
 
 ## Growth expectations and review
 
@@ -97,10 +97,10 @@ Owner decisions that change what an agent may do, for both [departments](departm
 |---|---|---|
 | 2026-12-07 | Agents may contact anyone who can help Gameómetro grow (creators, press, curators, directories, other sites), under [guardrail 8](README.md#guardrails) | Act and report |
 | 2026-12-07 | Posts on Gameómetro's own profiles may use IGDB images in any format, including scheduled publishing ([ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)) | Unchanged: each post is still approved |
+| 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
-Publishing a format without per-post approval still needs its own decision per format and
-channel.
+No format has qualified yet.
 
 ## Next actions
 
@@ -109,7 +109,7 @@ channel.
 | A1 | Look at Search Console again on 2026-12-15 and close #649 | Owner, with the agent | — |
 | A2 | Finish the weekly visibility report (#647); its GA4 section needs the numeric property ID | Agent; owner provides the ID | — |
 | A3 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
-| A4 | Design the agent-run growth system for both departments (#689) | Claude department; owner decides | — |
+| A4 | Analyse no-cost publishing routes beyond Metricool's free cap ([#692](https://github.com/rubhern/videogame-platform/issues/692)) | Agent | — |
 
 ## Issues
 
@@ -122,14 +122,16 @@ channel.
 - [#651](https://github.com/rubhern/videogame-platform/issues/651) — growth baseline and
   first quarterly ranges, after four weekly reports (#647, #649).
 - [#689](https://github.com/rubhern/videogame-platform/issues/689) — design of the
-  agent-run growth system: roles, channels, autonomy, runtime and credentials.
+  agent-run growth system ([accepted design](growth-system.md)); its increments order
+  the issues below.
 - [#690](https://github.com/rubhern/videogame-platform/issues/690) — weekly growth loop
   with a strategist and a private experiment log.
 
 ### Next
 
-- [#692](https://github.com/rubhern/videogame-platform/issues/692) — automatic publishing
-  of approved recurring formats.
+- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing capacity
+  beyond Metricool's free cap, then controls and automatic publishing of qualified
+  formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
   videos from Gameómetro's data.
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
@@ -145,8 +147,8 @@ channel.
   with replies drafted for the owner.
 - [#698](https://github.com/rubhern/videogame-platform/issues/698) — free directories and
   curated lists.
-- **Paid promotion decision.** Not an issue until the owner decides to consider spend
-  (phase 4).
+- **Paid promotion.** Each proposal becomes an issue or an owner decision when an agent
+  makes it (phase 4).
 
 ## Related existing work
 

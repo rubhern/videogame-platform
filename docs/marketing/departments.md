@@ -108,8 +108,8 @@ runs:
 - SEO, structured data and directory work with the growth skills;
 - issues that turn growth findings into product changes.
 
-[#689](https://github.com/rubhern/videogame-platform/issues/689) designs its next roles,
-and [#690](https://github.com/rubhern/videogame-platform/issues/690) its weekly growth loop.
+The [growth system design](growth-system.md) sets its next roles and how work passes
+between the two departments.
 
 ## Measurement
 

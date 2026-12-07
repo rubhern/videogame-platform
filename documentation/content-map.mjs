@@ -19,6 +19,7 @@ export const groups = [
     ['docs/marketing/utm-convention.md', 'UTM convention for shared links'],
     ['docs/marketing/brand-voice.md', 'Brand voice and editorial guide'],
     ['docs/marketing/departments.md', 'Growth departments'],
+    ['docs/marketing/growth-system.md', 'Agent-run growth system'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
   ]],
   ['Architecture & contracts', [
