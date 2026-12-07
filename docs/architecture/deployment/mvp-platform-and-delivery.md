@@ -478,21 +478,21 @@ acceptance. These sources do not authorize deploying or opening public productio
 
 ### Public domain and names
 
-**Approved names; only the domain and its mail records exist (#274).** The owner
-registered `gameometro.com` at OVHcloud, which is registrar and DNS provider. On
-2026-10-16 public DNS showed OVHcloud name servers, OVHcloud mail exchangers and the
-registrar's placeholder address on the apex, and the Mailjet SPF, DKIM and DMARC
-(`p=none`) records on the sending subdomain. No application, identity or certificate
-uses these names yet.
+**Approved names, live in public production since 2026-11-08 (#276).** The owner
+registered `gameometro.com` at OVHcloud, which is registrar and DNS provider. The apex and
+`auth` point at the production host, and `www` is a `CNAME` to the apex (#654). The
+Mailjet SPF, DKIM and DMARC (`p=none`) records sit on the sending subdomain. Every web name
+is served by the production edge with its own ACME certificate; no other name is served.
 
 | Use | Approved name | Status |
 |---|---|---|
-| Web application and same-origin BFF/API | `https://gameometro.com` | Not configured; needs the VPS, DNS and edge (#275/#276) |
-| Keycloak identity origin | `https://auth.gameometro.com` | No DNS record |
-| OIDC issuer | `https://auth.gameometro.com/realms/gameometro` | Fixed by this table; validated on the real host before the first real account ([contract](#canonical-issuer-contract)) |
+| Web application and same-origin BFF/API | `https://gameometro.com` | Live; plain HTTP redirects to HTTPS |
+| Registrar-default `www` name | `https://www.gameometro.com` | Live as a permanent redirect to the apex that keeps path and query; it serves no content (#654) |
+| Keycloak identity origin | `https://auth.gameometro.com` | Live; only allowlisted realm paths are routed |
+| OIDC issuer | `https://auth.gameometro.com/realms/gameometro` | Live; fixed by this table ([contract](#canonical-issuer-contract)) |
 | Transactional-email sending subdomain | `mail.gameometro.com` | Verified in Mailjet with SPF, DKIM and DMARC |
-| Verification and recovery sender | `no-reply@mail.gameometro.com` | Used by the private-dev relay transport; production delivery unproven |
-| Reply-To contact | `hola@gameometro.com` | Used by the private-dev relay transport; the public privacy and rights contact (D1) is not yet published |
+| Verification and recovery sender | `no-reply@mail.gameometro.com` | Used by production verification and recovery mail |
+| Reply-To contact | `hola@gameometro.com` | The public privacy and rights contact published in the legal texts |
 
 Private-dev keeps its own tailnet issuer and never uses these names for identity.
 The [#274 research](../../research/public-release-rights-and-privacy.md#domain-and-sending-subdomain-2026-10-16)

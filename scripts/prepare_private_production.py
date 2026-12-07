@@ -36,11 +36,13 @@ def command(args, *, env=None):
 
 
 def private_caddy(source):
-    for host in ('gameometro.com', 'auth.gameometro.com'):
+    # The www redirect (#654) is optional: releases before it, which an upgrade or rollback
+    # still renders, have no such site.
+    for host, required in (('gameometro.com', True), ('auth.gameometro.com', True), ('www.gameometro.com', False)):
         source, count = re.subn(r'^' + re.escape(host) + r' \{',
                                host + ' {\n\ttls /run/private-tls/edge.crt /run/private-tls/edge.key',
                                source, flags=re.M)
-        require(count == 1, 'Candidate canonical TLS host is missing or ambiguous.')
+        require(count == 1 or (count == 0 and not required), 'Candidate canonical TLS host is missing or ambiguous.')
     return source + admin.caddy()
 
 
