@@ -138,3 +138,24 @@ owner accepts the added rights uncertainty of redistribution by players.
 Reopen this extension together with the carousel's, and return the profile image to product-owned
 imagery, on a rights complaint, on an IGDB or Twitch terms change that covers redistribution, or
 when an image is published or stored by Gameómetro rather than exported by the player.
+
+## Amendment 2026-12-07
+
+Owner decision ([#691](https://github.com/rubhern/videogame-platform/issues/691)): IGDB covers
+and artwork may appear in any piece published on Gameómetro's own social profiles, in any format,
+including video, whether the owner or an agent prepares it and whether it is posted by hand or by
+a scheduling tool. This widens the 2026-11-22 exception beyond the weekly carousel export and
+removes its reopening on automated publishing. The owner's reasoning is that the profiles are
+non-commercial: nothing earns money from the images and nothing sells them. That narrows the
+rights uncertainty but does not remove it, and the owner accepts what remains.
+
+The 2026-11-22 conditions still apply to every piece. Gameómetro stores no image binary for it,
+and its server makes no provider call. The images stay whole or cropped, never altered or
+presented as product-owned. The piece itself credits **Datos e imágenes: IGDB**, on a slide or
+in a video frame, as the [brand voice guide](../marketing/brand-voice.md#credits-and-facts)
+requires.
+
+Withdraw the affected piece on a rights complaint. Reopen the exception on an IGDB or Twitch
+terms change that covers redistribution, on any commercial use of a profile that shows the
+images (monetization, sponsorship, paid promotion), or before the images are published from an
+account that is not Gameómetro's.

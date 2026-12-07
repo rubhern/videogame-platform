@@ -42,6 +42,133 @@
       ]
     },
     {
+      "name": "In-app release notices",
+      "item": [
+        {
+          "name": "Read the bounded private inbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/me/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().items;",
+                  "pm.test(\"Inbox has at most five notices\", () => pm.expect(items).to.be.an(\"array\").with.lengthOf.at.most(5));",
+                  "for (const item of items) {",
+                  "  pm.expect(item).to.have.all.keys(\"gameId\", \"slug\", \"title\", \"cover\", \"releaseDay\");",
+                  "  pm.expect(item.releaseDay).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "}",
+                  "pm.collectionVariables.set(\"noticeGameId\", items[0]?.gameId ?? pm.collectionVariables.get(\"wishlistGameId\"));",
+                  "pm.collectionVariables.set(\"noticeReleaseDay\", items[0]?.releaseDay ?? \"2026-11-26\");",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an acknowledgment without CSRF",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/me/notifications/releases/{{noticeGameId}}/{{noticeReleaseDay}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Stable CSRF problem\", () => pm.expect(pm.response.json().code).to.eql(\"CSRF_VALIDATION_FAILED\"));",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Acknowledge the first notice if present",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/notifications/releases/{{noticeGameId}}/{{noticeReleaseDay}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeat the same acknowledgment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/notifications/releases/{{noticeGameId}}/{{noticeReleaseDay}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm the acknowledged notice is gone",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/me/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const game = pm.collectionVariables.get(\"noticeGameId\");",
+                  "const through = pm.collectionVariables.get(\"noticeReleaseDay\");",
+                  "pm.test(\"An acknowledged launch day is absent\", () => pm.expect(pm.response.json().items.some(notice => notice.gameId === game && notice.releaseDay <= through)).to.eql(false));",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Reject a wish without CSRF",
       "request": {
         "method": "PUT",

@@ -59,6 +59,11 @@ class Derivation(unittest.TestCase):
         with self.assertRaises(ingress.trust.Refused):
             ingress.public_caddyfile(self.canonical)
 
+    def test_www_redirect_is_delta_covered_and_optional_for_earlier_releases(self):
+        self.assertIn('www.gameometro.com {\n\ttls /run/private-tls/', self.private)
+        earlier = self.canonical[:self.canonical.index('www.gameometro.com {')]
+        self.assertEqual(ingress.public_caddyfile(prepare.private_caddy(earlier)), earlier + admin.caddy())
+
     def test_only_the_edge_changes_and_publishes_exactly_80_and_443_on_the_public_ipv4(self):
         tls = Path('/etc/gameometro/production/private-tls')
         private = private_config(Path('/b/Caddyfile.private'), tls)

@@ -1,10 +1,10 @@
 # Gameómetro: textos legales aprobados
 
-- **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance on 2026-12-06 and awaits owner approval; it takes effect on deployment.
+- **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance and approved by the owner on 2026-12-06; it took effect on deployment.
 - **Owner:** Rubén Hernández López; publication of the legal name and all five public text sections authorized.
 - **Scope:** Approved wording for a public, free, non-commercial service. This document is not evidence that production has been deployed or that supplier/operational claims have been independently validated.
 
-These Spanish texts are the canonical source for public legal pages. The feedback, wishlist, game-state (#591) and public-profile (#593) additions require wording approval before public activation.
+These Spanish texts are the canonical source for public legal pages. The feedback, wishlist, game-state (#591), public-profile (#593) and launch-day email (#592) additions require wording approval before public activation.
 Publish only the corresponding public sections through product routes; do not expose
 this combined source document or the editorial checklist at the end. The
 [publication checklist and integration plan](../development/data-protection.md#publication-and-product-integration)
@@ -68,7 +68,19 @@ puedes entrar con tu email creando una contraseña desde «¿Has olvidado tu con
 Guardamos tus puntuaciones, el juego al que corresponden y las fechas de creación y
 modificación. Si guardas un juego en «Mis deseados», conservamos el juego y la fecha en
 que lo guardaste para mostrarte tu lista y filtrar tus lanzamientos. Guardamos también
-el orden de tu lista. Si eliges el estado de un juego en «Mis juegos» (Deseado,
+el orden de tu lista. Al iniciar sesión puedes ver avisos de lanzamientos de juegos
+que ya habías guardado. Cuando marcas un aviso como leído, guardamos la fecha de
+lanzamiento asociada para que el mismo aviso no vuelva a aparecer.
+Si activas los avisos por email en «Mi perfil», usaremos tu dirección verificada y
+tus juegos deseados para enviarte un solo correo el día en que salga algún juego de
+tu lista. La activación es voluntaria y se basa en tu consentimiento (artículo 6.1.a
+RGPD). Guardamos la fecha de activación, la versión del texto que se mostró y, si
+retiras el consentimiento, la fecha de baja. Puedes desactivarlos en «Mi perfil»
+o desde cualquier aviso. Conservamos constancia de tu última elección mientras
+mantengas la cuenta. Al darte de baja dejamos de usar la dirección guardada para
+estos avisos. Los mensajes de cuenta siguen su curso habitual.
+
+Si eliges el estado de un juego en «Mis juegos» (Deseado,
 Pendiente, Jugando, Completado o Abandonado), conservamos el juego, su estado y la fecha
 del último cambio. Tu lista de deseados y tus puntuaciones individuales son privadas
 por defecto. Los estados de juego distintos de Deseado son privados. Cada puntuación
@@ -151,8 +163,9 @@ alojados bajo el control del titular. Los proyectos que desarrollan ese software
 reciben tus datos simplemente por usar sus programas. Utilizamos netcup para el
 alojamiento, OVHcloud para el dominio, el correo de contacto y el almacenamiento de
 copias de seguridad cifradas en OVHcloud Object Storage, y Mailjet (grupo Sinch) para
-los mensajes transaccionales de verificación y recuperación. Esos mensajes
-incluyen tu dirección de correo, el contenido necesario y datos de entrega.
+los mensajes de verificación y recuperación, y los avisos de lanzamiento si los
+activas. Esos mensajes incluyen tu dirección, el contenido necesario y datos de
+entrega. Los avisos se envían sin seguimiento de aperturas ni clics.
 Cuando se habilite el formulario de contacto, el servicio de correo tramitará
 también tus mensajes al buzón del titular. Solo incluirán tu dirección si la
 escribes en el formulario. Ninguno de estos mensajes se usa para publicidad.
@@ -280,8 +293,10 @@ Puedes consultar y modificar tus puntuaciones en «Mis puntuaciones». En «Mi p
 puedes descargar un JSON versionado con los datos de cuenta disponibles para el
 producto, tus puntuaciones y las de cada plataforma, sus juegos y fechas, y tus
 plataformas preferidas, los juegos que guardaste en «Mis deseados» con sus fechas y
-el estado de cada juego en «Mis juegos» con la fecha de su último cambio. Incluye
-también el alias y los ajustes del perfil público si los has guardado.
+el estado de cada juego en «Mis juegos» con la fecha de su último cambio y la
+fecha de lanzamiento del último aviso marcado como leído por juego, si la hay.
+Incluye también tu elección sobre avisos por email y el alias y los ajustes del
+perfil público si los has guardado.
 La descarga es privada y no se almacena en cachés; si no puede
 prepararse completa, se informa del error. No incluye contraseñas, tokens ni secretos
 de autenticación. Puedes pedir por email la información adicional de acceso, incluida
@@ -332,6 +347,8 @@ Puedes guardar y quitar juegos de «Mis deseados» y elegir el estado de cada ju
 «Mis juegos». Allí también puedes marcar como Completado, de una vez y solo si lo
 confirmas, los juegos que has puntuado y aún no tienen estado. Ni los deseados ni los
 estados influyen en las puntuaciones ni en las clasificaciones.
+Puedes activar los avisos por email para los lanzamientos de tus juegos deseados.
+Puedes desactivarlos en «Mi perfil» o desde cualquier aviso.
 Puedes compartir un perfil con alias si lo activas. Usa un alias que respete a
 otras personas y evita incluir datos personales. Están prohibidos los alias
 ofensivos, el acoso y la suplantación. Usa «Denunciar perfil» para informar de

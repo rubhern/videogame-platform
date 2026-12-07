@@ -382,6 +382,9 @@ def env_example_violations(config):
                      f"missing {sorted(referenced - documented)}, unused {sorted(documented - referenced)}")
     example = dict(line.split("=", 1) for line in ENV_EXAMPLE.read_text().splitlines()
                    if line and not line.startswith("#"))
+    if (example.get("PRODUCTION_WISHLIST_EMAIL_ENABLED") != "true"
+            or config["services"]["application"]["environment"].get("WISHLIST_EMAIL_ENABLED") != "true"):
+        found.append("The default production runtime must enable wishlist launch email")
     directory = example.get("PRODUCTION_SECRETS_DIR", "")
     if not directory.startswith("/") or directory == PRIVATE_DEV_SECRETS or pathlib.Path(directory).is_relative_to(ROOT):
         found.append("the example secrets directory must be absolute and independent of private-dev and Git")
@@ -556,7 +559,7 @@ def edge_test_config(config):
     """The adapted production config with a disposable internal CA instead of ACME."""
     patched = copy.deepcopy(config)
     patched.setdefault("apps", {})["tls"] = {"automation": {"policies": [
-        {"subjects": ["gameometro.com", "auth.gameometro.com"], "issuers": [{"module": "internal"}]}]}}
+        {"subjects": ["gameometro.com", "auth.gameometro.com", "www.gameometro.com"], "issuers": [{"module": "internal"}]}]}}
     patched["apps"]["pki"] = {"certificate_authorities": {"local": {"install_trust": False}}}
     return patched
 
@@ -606,7 +609,7 @@ def overlay(directory, caddy_config):
                 "command": ["caddy", "run", "--config", "/etc/caddy/caddy.json"],
                 "volumes": [f"{caddy_config}:/etc/caddy/caddy.json:ro", "caddy-data:/data", "caddy-config:/config",
                             "recovery-state:/run/recovery:ro"],
-                "networks": {"probe": {"aliases": ["gameometro.com", "auth.gameometro.com"],
+                "networks": {"probe": {"aliases": ["gameometro.com", "auth.gameometro.com", "www.gameometro.com"],
                                        "ipv4_address": PROBE_EDGE["ipv4"], "ipv6_address": PROBE_EDGE["ipv6"]}},
             },
             "application-stub": {**hardened, "command": [*command, "serve", "application"],

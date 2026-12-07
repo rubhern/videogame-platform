@@ -159,6 +159,7 @@ async function stubHome(page: Page, options: { session?: object; failFeatured?: 
   await page.route(apiPath("/api/v1/me/library"), (route) => route.fulfill({ json: library }));
   await page.route(apiPath("/api/v1/me/wishlist"), (route) => route.fulfill({ json: wishlist }));
   await page.route(apiPath("/api/v1/me/ratings"), (route) => route.fulfill({ json: ratings }));
+  await page.route(apiPath("/api/v1/me/notifications"), (route) => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/featured-releases*", (route) =>
     options.failFeatured
       ? route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR", correlationId: "home-featured" } })
@@ -286,14 +287,18 @@ for (const width of [320, 390, 834, 1320]) {
     const product = page.getByRole("contentinfo").getByRole("navigation", { name: "Gameómetro" });
     const social = product.getByRole("group", { name: "Redes sociales de Gameómetro" });
     const instagram = social.getByRole("link", { name: "Gameómetro en Instagram (se abre en otra pestaña)" });
+    const tiktok = social.getByRole("link", { name: "Gameómetro en TikTok (se abre en otra pestaña)" });
+    const youtube = social.getByRole("link", { name: "Gameómetro en YouTube (se abre en otra pestaña)" });
     const x = social.getByRole("link", { name: "Gameómetro en X (se abre en otra pestaña)" });
-    await expect(social.getByRole("link")).toHaveCount(2);
+    const profiles = [instagram, tiktok, youtube, x];
+    await expect(social.getByRole("link")).toHaveCount(4);
     await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/gameometro/");
+    await expect(tiktok).toHaveAttribute("href", "https://www.tiktok.com/@gameometro");
+    await expect(youtube).toHaveAttribute("href", "https://www.youtube.com/@gameometro");
     await expect(x).toHaveAttribute("href", "https://x.com/gameometro");
     await social.scrollIntoViewIfNeeded();
-    await expect(instagram).toBeInViewport({ ratio: 1 });
-    await expect(x).toBeInViewport({ ratio: 1 });
-    for (const link of [instagram, x]) {
+    for (const link of profiles) await expect(link).toBeInViewport({ ratio: 1 });
+    for (const link of profiles) {
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", "noopener");
       await expect(link).toHaveText("");
@@ -304,9 +309,10 @@ for (const width of [320, 390, 834, 1320]) {
     }
     await product.getByRole("link", { name: "Contacto y sugerencias" }).focus();
     await page.keyboard.press("Tab");
-    await expect(instagram).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(x).toBeFocused();
+    for (const link of profiles) {
+      await expect(link).toBeFocused();
+      if (link !== x) await page.keyboard.press("Tab");
+    }
     await expect(x).toHaveCSS("outline-style", "solid");
 
     const siteData = await page.locator('script[type="application/ld+json"]').evaluate(
@@ -387,7 +393,7 @@ test("sign-in destination waits through the home loading surface and first-run w
   });
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("Cargando Gameómetro…");
+  await expect(page.getByRole("status").filter({ hasText: "Cargando Gameómetro…" })).toBeAttached();
   let entered = false;
   const destination = reachHomeAfterSignIn(page, new URL(page.url()).origin).then(() => { entered = true; });
   try {
@@ -590,13 +596,14 @@ test("a signed-in player gets their own activity and no sign-in invitation", asy
   await expect(page.getByRole("button", { name: `La quiero: ${LEAD}` }))
     .toHaveAttribute("aria-pressed", "false");
 
-  // Three bounded first pages beside the hearts' status read, and nothing else personal.
+  // Three bounded first pages, the shared inbox, and the hearts' status read.
   const personalReads = requests
     .map((path) => new URL(path, "https://gameometro.test"))
     .filter((url) => url.pathname.startsWith("/api/v1/me/") && url.pathname !== "/api/v1/me/platform-preferences");
   expect(personalReads.map((url) => url.pathname + url.search).filter((read) => !read.startsWith("/api/v1/me/wishlist/status")).sort())
     .toEqual([
       "/api/v1/me/library?state=playing&page=1&pageSize=3",
+      "/api/v1/me/notifications",
       "/api/v1/me/ratings?page=1&pageSize=1",
       "/api/v1/me/wishlist?page=1&pageSize=3",
     ]);

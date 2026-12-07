@@ -13,6 +13,7 @@ function bff({ authenticated = true, profile = {}, deletion = 202, deletionState
     const path = new URL(request.url).pathname;
     if (path.endsWith("/session")) return Response.json(authenticated ? { authenticated: true, csrfToken: "proof" } : { authenticated: false });
     if (path.endsWith("/me/public-profile")) return Response.json({ published: false, shareRatings: false, shareWishlist: false });
+    if (path.endsWith("/me/notifications/preferences")) return Response.json({ emailEnabled: false, canEnableEmail: true });
     if (path.endsWith("/me/profile")) return Response.json({ deletionAvailable: true, ...profile });
     if (path.endsWith("/me/account-deletion")) {
       commands.push(request.clone());
@@ -71,10 +72,10 @@ describe("Mi perfil", () => {
     expect(deletionInfo).toBeVisible();
     expect(moreInfo("sobre el borrado").closest("details")).toHaveAttribute("open");
   });
-  it("keeps account, sharing, export and erasure as separate sections", async () => {
+  it("keeps account, sharing, launch emails, export and erasure as separate sections", async () => {
     bff(); renderApp("/mi-perfil");
     const zones = await screen.findAllByRole("heading", { level: 2 });
-    expect(zones.map(zone => zone.textContent)).toEqual(["Tu cuenta", "Perfil público", "Tus datos, contigo", "Eliminar mi cuenta"]);
+    expect(zones.map(zone => zone.textContent)).toEqual(["Tu cuenta", "Perfil público", "Notificaciones", "Tus datos, contigo", "Eliminar mi cuenta"]);
     expect(screen.queryByText(/copias de seguridad/)).not.toBeInTheDocument();
     expect(screen.queryByText(/obligaciones legales/)).not.toBeInTheDocument();
   });

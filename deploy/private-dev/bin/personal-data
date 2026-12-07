@@ -372,6 +372,26 @@ class Runtime:
                 raise ProvisioningError("Wishlist erasure row budget reached; retry the same ledger entry")
         return total
 
+    def has_wishlist_email(self, user_id: str) -> bool:
+        return self.sql("SELECT to_regclass('catalogue.wishlist_email_subscription') IS NOT NULL;\n",
+                        user_id) == "t"
+
+    def wishlist_email(self, user_id: str) -> dict[str, object] | None:
+        if not self.has_wishlist_email(user_id):
+            return None
+        row = self.sql("""
+            SELECT jsonb_strip_nulls(jsonb_build_object(
+                'enabled', recipient IS NOT NULL, 'acceptedAt', accepted_at,
+                'withdrawnAt', withdrawn_at, 'noticeVersion', notice_version))
+            FROM catalogue.wishlist_email_subscription WHERE user_id = :'user_id';
+            """, user_id)
+        return json.loads(row) if row else None
+
+    def erase_wishlist_email(self, user_id: str) -> None:
+        if self.has_wishlist_email(user_id):
+            self.sql("DELETE FROM catalogue.wishlist_email_subscription WHERE user_id = :'user_id';\n",
+                     user_id)
+
     def has_public_profiles(self, user_id: str) -> bool:
         # Restore candidates can predate #593.
         return self.sql("SELECT to_regclass('identity.player_alias') IS NOT NULL;\n", user_id) == "t"
@@ -563,6 +583,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
           "providerUsername": link.get("userName")} for link in runtime.linked_providers(keycloak_user_id)),
         key=lambda link: str(link["provider"]))
     public_profile = runtime.public_profile(user_id)
+    wishlist_email = runtime.wishlist_email(user_id)
     return {
         "format": EXPORT_FORMAT,
         "version": 1,
@@ -575,6 +596,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
         "preferredPlatforms": runtime.preferred_platforms(user_id),
         "wishlist": runtime.wishlist(user_id),
         "library": runtime.library(user_id),
+        **({"wishlistEmail": wishlist_email} if wishlist_email is not None else {}),
         **({"publicProfile": public_profile} if public_profile is not None else {}),
     }
 
@@ -613,6 +635,7 @@ def delete_ratings(runtime: Runtime, keycloak_user_id: str, user_id: str, must_b
     account = runtime.account(keycloak_user_id)
     if account is not None and account.get("enabled"):
         raise ProvisioningError("The account is enabled; revoke it before deleting its ratings")
+    runtime.erase_wishlist_email(user_id)
     # The step keeps its recorded name; it removes every product-owned personal row, the
     # preferred platforms, library and public profile included. Existing ledger entries still replay.
     return {"step": "delete-ratings", "deletedRatings": runtime.delete_ratings(user_id),
@@ -627,6 +650,8 @@ def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_
         raise ProvisioningError("The account still has ratings; delete them before the identity")
     if runtime.wish_count(user_id):
         raise ProvisioningError("The account still has saved games; erase them before deleting its identity")
+    if runtime.wishlist_email(user_id) is not None:
+        raise ProvisioningError("The account still has a wishlist email subscription; erase it before deleting its identity")
     if runtime.has_player_alias(user_id):
         raise ProvisioningError("The account still has a player alias; erase it before deleting its identity")
     if runtime.account(keycloak_user_id) is None:
@@ -648,6 +673,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("preferred platforms remain")
     if runtime.wish_count(user_id):
         failures.append("saved games remain")
+    if runtime.wishlist_email(user_id) is not None:
+        failures.append("a wishlist email subscription remains")
     if runtime.has_player_alias(user_id):
         failures.append("a player alias is still linked to the account")
     if running and runtime.revoke_bff_sessions(user_id):

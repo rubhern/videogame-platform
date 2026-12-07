@@ -200,21 +200,18 @@ block real-data operation and public exposure. A local pass authorizes neither.
 
 ## Feedback receiving channel
 
-Prepared for review in #383. The default leaves real SMTP feedback disabled. A first
-installation provides the two feedback files in the [secret inventory](#secret-inventory),
-empty while the channel is disabled. An existing runtime needs no host step: the
-[in-place upgrade](#reviewed-runtime-additions) adds the disabled inputs and creates both
-files empty. Preserve the recovery and public-exposure gates.
+Feedback delivery is off by default. The [secret inventory](#secret-inventory)
+lists the application relay files, which also serve [wishlist launch emails](#wishlist-launch-emails).
+They can remain empty only while both channels are disabled.
 
 To enable it, first complete the [privacy review](../../docs/development/data-protection.md)
-and operator acceptance. Use the existing transactional relay with credentials dedicated to
-feedback; the relay host, port and verified sender are shared with identity configuration.
+and operator acceptance. Use the existing application relay credentials. The relay
+host, port and verified sender are shared with identity configuration.
 Keep STARTTLS and authentication enabled. In this order:
 
 1. Write the relay username and password into `feedback-smtp-username` and
    `feedback-smtp-password`, replacing the empty files. Keep the same owner, group and mode
-   (`root`, the secret group, `0640`), with one line each and no trailing spaces. The running
-   application ignores them while feedback is off.
+   (`root`, the secret group, `0640`), with one line each and no trailing spaces.
 2. Create the owner input file `/etc/gameometro/production/runtime-inputs.env` (`root`,
    `0600`) containing `PRODUCTION_FEEDBACK_ENABLED=true` and
    `PRODUCTION_FEEDBACK_INBOX=` followed by the owner-controlled mailbox.
@@ -246,7 +243,7 @@ is file delivery on one host, not an encrypted vault.
 | `keycloak-admin-password` | Temporary master-realm bootstrap administrator | `keycloak` | Used only while no administrator exists |
 | `keycloak-bff-client-secret` | Confidential BFF client credential | `keycloak` (realm import), `application` | Client secret in Keycloak plus file |
 | `keycloak-smtp-username`, `keycloak-smtp-password` | Transactional relay credentials | `keycloak` (realm import) | Stored in the realm, inside the identity database |
-| `feedback-smtp-username`, `feedback-smtp-password` | Dedicated feedback relay credentials | `application` | File only; may be empty while feedback is disabled |
+| `feedback-smtp-username`, `feedback-smtp-password` | Application relay credentials for feedback and wishlist launch email | `application` | File only; may be empty when both channels are disabled |
 | `account-deletion-executor-capability` | Self-service deletion executor capability, shared with the host runner | `application` | File only; may be empty while self-service deletion is off. When on, 64 lowercase hex characters, owned by UID 10001 with mode `0600` ([#543](#self-service-account-deletion)) |
 | `igdb-client-id`, `igdb-client-secret` | Provider credentials for bounded synchronization | `application` | File only; required and non-empty while recurring synchronization is on (#484), as the installer and upgrader check |
 
@@ -2334,6 +2331,23 @@ last-known-good, `9242103` as current and `642df6b` as incompatible:
 
 A VPS rollback has not run; its duration on the production host is unmeasured.
 
+#### Wishlist launch emails
+
+The #592 release enables the optional launch-day email channel on the next
+approved deployment. The in-place upgrader fills in
+`PRODUCTION_WISHLIST_EMAIL_ENABLED=true` when the installed runtime lacks it.
+An explicit `false` in the protected owner inputs pauses the channel on a
+subsequent deployment. Players opt in individually from **Mi perfil**.
+
+This channel uses the application relay files listed under
+[Feedback receiving channel](#feedback-receiving-channel) and links to the public
+HTTPS origin. The upgrade plan checks the files before backup or fencing.
+Complete the legal wording review as part of release acceptance. Check an owner
+test message for delivery, lack of tracking and whether Mailjet's DKIM signature
+covers both one-click headers. The
+[use case](../../docs/architecture/application/mvp-use-cases.md#in-app-wishlist-release-notifications-uc-028-post-mvp-592)
+owns consent, delivery and withdrawal semantics.
+
 #### Reviewed runtime additions
 
 The upgrader's reviewed-addition tables (`INPUT_DEFAULTS`, `OWNER_INPUT_KEYS`,
@@ -2812,7 +2826,7 @@ captures follow the real runtime, and `ingress/INGRESS.json` keeps the private f
 A later in-place upgrade preserves the public edge: it derives the same delta for the target, stages
 `Caddyfile.public` and a `compose.private.json` twin, and updates the ingress record before
 `ACTIVE.json`. After publication run [`check-public-edge-external.py`](../../scripts/check-public-edge-external.py)
-from outside the VPS: certificates, redirection, catalogue, refusals, closed admin console, denied
+from outside the VPS: certificates, redirection, the `www` redirect to the apex, catalogue, refusals, closed admin console, denied
 management and database ports on IPv4 and IPv6, and the per-source search limit with and without
 forged forwarding headers. SSH exposure is reported for the owner's firewall decision, not judged.
 

@@ -15,10 +15,10 @@ entries that are done or dropped instead of keeping a completed checklist.
 | **1. Measure** | Know where visitors come from, what search engines index and how pages perform | Read and propose | Three consecutive weekly reports, with at least one decision taken from them, and the first targets set |
 | **2. Voice and drafts** | Have consistent, grounded social posts ready each week with little owner effort | Draft and approve | A month of weekly posts published from approved drafts |
 | **3. Automate what works** | Publish recurring formats without manual steps where the channel allows it | Publish recurring formats | Owner decision per format and channel |
-| **4. Paid promotion** | Optional; only if the owner decides to spend | Never delegated | An explicit owner decision on budget, which reopens the Product Brief's sustainability section |
+| **4. Paid promotion** | Spend where it gives the most impact per euro | Never delegated | An owner decision per proposal; marketing has no fixed budget for now ([guardrail 1](README.md#guardrails)) |
 
-Phases 1 and 2 can overlap. Phase 3 needs evidence from phase 2, and phase 4 is not
-planned.
+Phases 1 and 2 can overlap. Phase 3 needs evidence from phase 2. Phase 4 has no plan of
+its own: each paid proposal is decided when it is made.
 
 ## Growth expectations and review
 
@@ -89,15 +89,27 @@ indicator it should move; a revised range, with the reason; or an explicit decis
 wait, with a date to look again. Corrections are hypotheses too, and the next review
 checks whether they moved the indicator.
 
+## Autonomy decisions
+
+Owner decisions that change what an agent may do, for both [departments](departments.md):
+
+| Date | Decision | Level |
+|---|---|---|
+| 2026-12-07 | Agents may contact anyone who can help Gameómetro grow (creators, press, curators, directories, other sites), under [guardrail 8](README.md#guardrails) | Act and report |
+| 2026-12-07 | Posts on Gameómetro's own profiles may use IGDB images in any format, including scheduled publishing ([ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)) | Unchanged: each post is still approved |
+| 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
+
+Scheduling an approved post in the publishing tool stays at **Draft and approve**.
+No format has qualified yet.
+
 ## Next actions
 
 | # | Action | Who | Depends on |
 |---|---|---|---|
 | A1 | Look at Search Console again on 2026-12-15 and close #649 | Owner, with the agent | — |
 | A2 | Finish the weekly visibility report (#647); its GA4 section needs the numeric property ID | Agent; owner provides the ID | — |
-| A3 | Reserve the `gameometro` name on the planned networks and decide the active profiles | Owner | — |
-| A4 | Write the brand voice guide (#648) | Agent drafts, owner approves | — |
-| A5 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
+| A3 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
+| A4 | Analyse no-cost publishing routes beyond Metricool's free cap ([#692](https://github.com/rubhern/videogame-platform/issues/692)) | Agent | — |
 
 ## Issues
 
@@ -105,43 +117,38 @@ checks whether they moved the indicator.
 
 - [#647](https://github.com/rubhern/videogame-platform/issues/647) — weekly visibility
   report from Search Console, GA4 and PageSpeed Insights.
-- [#648](https://github.com/rubhern/videogame-platform/issues/648) — brand voice and
-  editorial guide.
 - [#649](https://github.com/rubhern/videogame-platform/issues/649) — first Search Console
   indexing baseline.
-- [#650](https://github.com/rubhern/videogame-platform/issues/650) — UTM convention for
-  shared links.
 - [#651](https://github.com/rubhern/videogame-platform/issues/651) — growth baseline and
   first quarterly ranges, after four weekly reports (#647, #649).
-- [#588](https://github.com/rubhern/videogame-platform/issues/588) — footer social links
-  and site-level JSON-LD, actionable once A5 decides the active profiles.
+- [#689](https://github.com/rubhern/videogame-platform/issues/689) — design of the
+  agent-run growth system ([accepted design](growth-system.md)); its increments order
+  the issues below.
+- [#690](https://github.com/rubhern/videogame-platform/issues/690) — weekly growth loop
+  with a strategist and a private experiment log.
 
-### Proposed, not created
+### Next
 
-Sizes and risks are estimates for the owner to confirm.
-
-- **Weekly social post drafts from public data.** *enabler · product · Risk Low ·
-  Size M.* A skill prepares the week's posts from Destacados, Próximos destacados,
-  calendar and TOPómetro changes, including the carousel caption, and follows the voice
-  guide. The owner approves every draft. Depends on #648 and #650.
-- **Platform pages in the sitemap.** *feature · backend · Risk Low · Size M.* Platform
-  catalogue, TOPómetro and Próximos pages are crawlable but not listed, because the
-  valid keys are frontend-owned
-  ([route inventory](../research/search-engine-discoverability.md#route-inventory)).
-  A server-owned key list would let the sitemap include them. Confirm the value with
-  #649 first.
-- **Spike: automated publishing to Bluesky and Instagram.** *spike · platform · Risk
-  Medium · Size S.* Compare the APIs, account requirements, automation rules, where
-  publishing would run and how its credentials are stored. Any runtime outcome needs
-  its own ADR. It is an input to phase 3, not a commitment.
+- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing capacity
+  beyond Metricool's free cap, then controls and automatic publishing of qualified
+  formats.
+- [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
+  videos from Gameómetro's data.
+- [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
+  with prioritized fixes; it needs #649.
+- [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and
+  outreach that earn links.
 
 ### Later
 
-- **Community listening summary.** A weekly read of mentions and questions on the
-  active profiles, with suggested replies for the owner. It needs active profiles and
-  some audience first.
-- **Paid promotion decision.** Not an issue until the owner decides to consider spend
-  (phase 4).
+- [#695](https://github.com/rubhern/videogame-platform/issues/695) — platform pages in the
+  sitemap; confirm the value with #649 first.
+- [#696](https://github.com/rubhern/videogame-platform/issues/696) — community listening
+  with replies drafted for the owner.
+- [#698](https://github.com/rubhern/videogame-platform/issues/698) — free directories and
+  curated lists.
+- **Paid promotion.** Each proposal becomes an issue or an owner decision when an agent
+  makes it (phase 4).
 
 ## Related existing work
 

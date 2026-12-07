@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, Outlet, useLocation, useNavigation } from "react-router-dom";
 
+import { NotificationArrival, NotificationBell } from "../features/notifications/release-notifications";
+import { useNotifications } from "../features/notifications/use-notifications";
 import { AnalyticsBoundary } from "../features/analytics/analytics-boundary";
 import { ReleasesNavigation } from "./releases-navigation";
 import { BrandLogo, BrandMark } from "../shared/brand/brand-logo";
@@ -15,7 +17,10 @@ export function AppShell() {
   const mainContentRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigation = useNavigation();
+  const inbox = useNotifications();
+  const bellRef = useRef<HTMLButtonElement>(null);
   const pageIdentity = location.pathname;
+  const arrivalNotice = pageIdentity === "/" ? inbox.items[0] : undefined;
   const previousPage = useRef(pageIdentity);
   // Below tablet width the sections and the account each open a sheet instead of shrinking links.
   const compactHeader = useMediaQuery("(max-width: 719px)");
@@ -59,19 +64,19 @@ export function AppShell() {
 
           <CatalogueSearch key={`${location.pathname}?${location.search}`} />
 
-          {compactHeader ? (
-            <>
-              <AccountSheet />
-              <NavigationMenu />
-            </>
-          ) : (
-            <AccountControl />
-          )}
+          <div className="header-account-actions">
+            <NotificationBell key={inbox.scope} inbox={inbox} bellRef={bellRef} />
+            {compactHeader ? <AccountSheet /> : <AccountControl />}
+          </div>
+          {compactHeader ? <NavigationMenu /> : null}
         </div>
       </header>
 
       <NavigationLoading pending={navigation.state !== "idle"} />
       <main aria-busy={navigation.state !== "idle"} id="main-content" ref={mainContentRef} tabIndex={-1}>
+        {inbox.csrfToken !== null && (
+          <NotificationArrival key={inbox.scope} item={arrivalNotice} bellRef={bellRef} />
+        )}
         <Outlet />
       </main>
 

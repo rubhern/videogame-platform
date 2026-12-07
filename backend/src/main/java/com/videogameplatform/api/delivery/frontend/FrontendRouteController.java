@@ -107,6 +107,7 @@ class FrontendRouteController {
         "/mis-deseados",
         "/mis-juegos",
         "/mi-perfil",
+        "/baja-avisos",
         "/mi-perfil/borrado",
         "/bienvenida",
         "/administracion/catalogo"

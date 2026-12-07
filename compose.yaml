@@ -107,6 +107,7 @@ services:
       # Mandatory packaged runtime profile (host default leaves this empty).
       SPRING_PROFILES_ACTIVE: oidc
       FEEDBACK_ENABLED: "true"
+      WISHLIST_EMAIL_ENABLED: ${WISHLIST_EMAIL_ENABLED:-false}
       FEEDBACK_SMTP_HOST: mailpit
       FEEDBACK_SMTP_PORT: 1025
       FEEDBACK_SMTP_AUTH: "false"

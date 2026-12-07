@@ -844,8 +844,8 @@ valid publication keeps serving.
 Once a week, an operator can post a **Lanzamientos de la semana** carousel to Gameómetro's social
 profiles (#589). The slides come from the same public featured-releases read as Destacados.
 The application calls no provider API. The browser loads the IGDB covers and artwork from
-IGDB's CDN, as the site does. Nothing is posted automatically: X's API is paid, and Instagram
-needs a professional account and Meta's API.
+IGDB's CDN, as the site does. The application posts nothing itself: the slides are published
+by hand or through the scheduling tool the [growth departments](../marketing/departments.md) use.
 
 1. Sign in with a catalogue-operator account and open **Redes sociales** in
    `/administracion/catalogo`. It opens on the current week; **Semana anterior** and **Semana
@@ -865,7 +865,7 @@ needs a professional account and Meta's API.
    [UTM convention](../marketing/utm-convention.md#links-to-copy).
 
 The slides include IGDB covers and artwork by owner decision, with **Datos e imágenes: IGDB** on
-the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22)
+the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
 records that decision and when to reopen it. If a slide shows the product fallback instead of
 the game's image, IGDB's CDN did not answer the browser's cross-origin request. Reload the
 page, and post that slide only if the fallback is acceptable. The

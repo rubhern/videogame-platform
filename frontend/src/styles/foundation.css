@@ -1646,6 +1646,7 @@
 
   .site-footer-social {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
   }
@@ -1842,7 +1843,7 @@
     .brand { grid-area: brand; justify-self: start; }
     .primary-nav { grid-area: nav; margin-inline-start: -14px; }
     .catalogue-search-control { grid-area: search; }
-    .account-control { grid-area: account; }
+    .header-account-actions { grid-area: account; }
 
     .brand-logo svg {
       height: 36px;
