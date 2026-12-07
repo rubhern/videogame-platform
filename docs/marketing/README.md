@@ -7,7 +7,8 @@ This area owns how Gameómetro is made discoverable and promoted: search visibil
 social channels, community, measurement of reach, and the agent-assisted way that work
 is done. The [roadmap](roadmap.md) owns the phases, the growth indicators and their
 review, the next actions and the issues. The [UTM convention](utm-convention.md)
-owns the campaign values of every link Gameómetro shares.
+owns the campaign values of every link Gameómetro shares. The [brand voice guide](brand-voice.md) owns
+how Gameómetro sounds and what its social channels publish.
 
 Everything here is a **hypothesis** until evidence or an explicit owner decision
 supports it. No channel, audience or growth figure is validated yet.
