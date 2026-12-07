@@ -287,14 +287,18 @@ for (const width of [320, 390, 834, 1320]) {
     const product = page.getByRole("contentinfo").getByRole("navigation", { name: "Gameómetro" });
     const social = product.getByRole("group", { name: "Redes sociales de Gameómetro" });
     const instagram = social.getByRole("link", { name: "Gameómetro en Instagram (se abre en otra pestaña)" });
+    const tiktok = social.getByRole("link", { name: "Gameómetro en TikTok (se abre en otra pestaña)" });
+    const youtube = social.getByRole("link", { name: "Gameómetro en YouTube (se abre en otra pestaña)" });
     const x = social.getByRole("link", { name: "Gameómetro en X (se abre en otra pestaña)" });
-    await expect(social.getByRole("link")).toHaveCount(2);
+    const profiles = [instagram, tiktok, youtube, x];
+    await expect(social.getByRole("link")).toHaveCount(4);
     await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/gameometro/");
+    await expect(tiktok).toHaveAttribute("href", "https://www.tiktok.com/@gameometro");
+    await expect(youtube).toHaveAttribute("href", "https://www.youtube.com/@gameometro");
     await expect(x).toHaveAttribute("href", "https://x.com/gameometro");
     await social.scrollIntoViewIfNeeded();
-    await expect(instagram).toBeInViewport({ ratio: 1 });
-    await expect(x).toBeInViewport({ ratio: 1 });
-    for (const link of [instagram, x]) {
+    for (const link of profiles) await expect(link).toBeInViewport({ ratio: 1 });
+    for (const link of profiles) {
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(link).toHaveAttribute("rel", "noopener");
       await expect(link).toHaveText("");
@@ -305,9 +309,10 @@ for (const width of [320, 390, 834, 1320]) {
     }
     await product.getByRole("link", { name: "Contacto y sugerencias" }).focus();
     await page.keyboard.press("Tab");
-    await expect(instagram).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(x).toBeFocused();
+    for (const link of profiles) {
+      await expect(link).toBeFocused();
+      if (link !== x) await page.keyboard.press("Tab");
+    }
     await expect(x).toHaveCSS("outline-style", "solid");
 
     const siteData = await page.locator('script[type="application/ld+json"]').evaluate(

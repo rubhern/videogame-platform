@@ -10,7 +10,7 @@ does not own:
 
 - the guardrails and the agent autonomy levels ([growth and promotion](README.md#guardrails));
 - product names and labels ([glossary](../product/glossary.md));
-- the rules for IGDB images outside the site ([ADR-0001 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22));
+- the rules for IGDB images outside the site ([ADR-0001 amendments](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07));
 - the link parameters ([UTM convention](utm-convention.md));
 - the visual rules for branded images ([frontend design guidelines](../development/frontend-design.md)).
 
@@ -118,8 +118,9 @@ and logo. Editorially:
 ## Credits and facts
 
 - **IGDB.** Every image that contains IGDB covers or artwork carries **Datos e
-  imágenes: IGDB**, as the [ADR-0001 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22)
-  requires. The credit goes in the artwork, not in the caption.
+  imágenes: IGDB**, as the [ADR-0001 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
+  requires. The credit goes in the piece itself, on a slide or a video frame, not only in
+  the caption.
 - **Other images.** Stock photography or another third party's images keep the credit
   their licence asks for.
 - **Facts.** Every date, score and ranking comes from Gameómetro's own data or the
