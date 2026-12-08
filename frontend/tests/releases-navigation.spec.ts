@@ -127,6 +127,10 @@ for (const forcedColors of ["none", "active"] as const) {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
+    const navigation = page.getByRole("navigation", { name: "Principal" });
+    await expect(navigation.getByRole("link", { name: /^Más esperados/ })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(navigation.getByRole("link", { name: "Explorar", exact: true })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(main).toBeFocused();

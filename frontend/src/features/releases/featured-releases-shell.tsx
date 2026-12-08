@@ -192,10 +192,6 @@ export function FeaturedReleasesShell({
           <FeaturedPeriodSelector model={showsModel ? model : null} search={search} />
           {platform === undefined ? null : <Link className="view-action" to={featuredSearchPath({ granularity: search.granularity, period: search.period })}>{platform.name} · Quitar filtro</Link>}
         </div>
-        <Link className="view-action next-year-entry" to={NEXT_YEAR_HIGHLIGHTS_PATH}>
-          {year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
-        </Link>
-
         <p className="sr-only" role="status">
           {liveStatus(state, search)}
         </p>
@@ -272,6 +268,9 @@ export function FeaturedReleasesShell({
             )}
           </>
         ) : null}
+        <Link className="view-action next-year-entry" to={NEXT_YEAR_HIGHLIGHTS_PATH}>
+          {year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   );

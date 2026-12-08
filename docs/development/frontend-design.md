@@ -1090,7 +1090,7 @@ their own room.
 
 Post-MVP (#611, implemented and awaiting owner review): **Más esperados de [año]** is a
 shareable page reached from Lanzamientos and Destacados. The Destacados link reads
-**Los más esperados de [año]**. Lanzamientos remains active.
+**Los más esperados de [año]** below the period's featured content. Lanzamientos remains active.
 The year in the only `h1` comes from the API and has no period selector. **El más esperado**
 leads with panoramic art, the product wordmark treatment, known release timing and the
 outlined wishlist heart. Use the existing featured-image fallbacks and preserve each date's
