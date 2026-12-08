@@ -278,17 +278,43 @@
   }
 
   /* In Lo mejor, TOPómetro is named by its lockup at the rows' cap height. */
-  .nav-topometro-logo {
+  .navigation-topometro-logo {
     display: block;
   }
 
   /* Scoped past the rows' icon size and tint, which would shrink and recolour the lockup. */
-  .account-option .nav-topometro-logo svg {
+  .account-option .navigation-topometro-logo svg {
     display: block;
     width: auto;
     height: 15px;
     overflow: visible;
     color: inherit;
+  }
+
+  .navigation-row-readout {
+    margin-inline-start: auto;
+    padding-inline-start: 0.75rem;
+    color: var(--color-ice);
+    font-size: 0.875rem;
+    font-stretch: 75%;
+    font-weight: 800;
+  }
+
+  .releases-panel .navigation-option-with-readout[aria-current="page"] {
+    background: var(--color-raised);
+  }
+
+  .releases-panel .navigation-option-with-readout[aria-current="page"]::before {
+    inset-block: 0;
+    background: var(--color-ice);
+  }
+
+  .navigation-menu-section-rows > li + li {
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .navigation-menu-section-rows .header-sheet-row::after {
+    content: none;
   }
 
   .releases-navigation {
@@ -664,6 +690,10 @@
     transform: rotate(45deg);
   }
 
+  .account-panel a.account-option.navigation-option-with-readout::after {
+    margin-inline-start: 0;
+  }
+
   .account-panel a.account-option:is(:hover, :focus-visible)::after,
   .account-panel .account-option-platforms:hover .account-platforms-link::after,
   .account-panel .account-platforms-link:focus-visible::after {
@@ -957,7 +987,7 @@
   }
 
   /* TOPómetro is named by its lockup at the rows' cap height. */
-  .navigation-menu-topometro-logo svg {
+  .header-sheet-row .navigation-topometro-logo svg {
     display: block;
     width: auto;
     height: 18px;

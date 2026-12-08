@@ -291,6 +291,7 @@ public interface CatalogueSynchronizationStore {
         record Observe(
                 Optional<java.time.LocalDate> firstReleaseDate,
                 boolean eligibleProduct,
+                boolean originalWork,
                 Optional<Long> hypes)
                 implements FeaturedEvidenceWrite {
             public Observe {

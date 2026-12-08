@@ -41,6 +41,7 @@ const FIXED: Readonly<Record<string, RouteName>> = {
   "/lanzamientos": "explore",
   "/lanzamientos/calendario": "calendar",
   "/topometro": "topometro",
+  "/topometro/mejores-del-ano": "topometro",
   "/plataformas": "platforms",
   "/search": "search",
   "/mis-deseados": "my_wishlist",

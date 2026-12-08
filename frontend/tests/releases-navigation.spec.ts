@@ -7,6 +7,22 @@ test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
+  await page.route("**/api/v1/next-year-highlights", route => route.fulfill({ json: {
+    evaluatedOn: "2026-08-13",
+    window: { from: "2027-01-01", to: "2027-12-31" },
+    selection: { status: "no_qualifying_releases" },
+    items: [],
+  } }));
+  await page.route("**/api/v1/game-rankings?*", route => {
+    const source = new URL(route.request().url()).searchParams.get("source");
+    return route.fulfill({ json: {
+      source,
+      minimumRatings: source === "gameometro_community" ? 1 : 50,
+      items: [],
+      page: { number: 1, size: 20, totalItems: 0, totalPages: 0 },
+    } });
+  });
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/featured-releases?*", route => {
     const params = new URL(route.request().url()).searchParams;
     return route.fulfill({ json: params.has("month") || params.get("granularity") === "month"

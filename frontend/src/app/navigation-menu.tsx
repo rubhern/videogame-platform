@@ -1,11 +1,10 @@
 import { useId, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
-import { TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
-import { TopometroLogo } from "../shared/brand/brand-logo";
 import { HeaderSheet } from "./header-sheet";
 import { NextYearNavigationLabel } from "./next-year-navigation-label";
+import { TopometroNavigationLabel } from "./topometro-navigation-label";
 import { PlatformShortcuts } from "./platform-shortcuts";
 import { usePrimaryDestinations } from "./primary-destinations";
 
@@ -19,7 +18,7 @@ const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
  * catalogue shortcuts and the index.
  */
 export function NavigationMenu() {
-  const { releases, current } = usePrimaryDestinations();
+  const { releases, rankings, current } = usePrimaryDestinations();
   const releasesId = useId();
   const bestId = useId();
   const platformsId = useId();
@@ -30,7 +29,7 @@ export function NavigationMenu() {
       <nav aria-label="Principal">
         <div className="header-sheet-group" style={step(0)}>
           <h2 className="header-sheet-label" id={releasesId}>Lanzamientos</h2>
-          <ul className="header-sheet-rows navigation-menu-release-rows" aria-labelledby={releasesId}>
+          <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={releasesId}>
             {releases.map(destination => (
               <li key={destination.path}>
                 <Link className="header-sheet-row" to={destination.to} aria-current={current(destination.path)}>
@@ -44,14 +43,14 @@ export function NavigationMenu() {
         </div>
         <div className="header-sheet-group" style={step(1)}>
           <h2 className="header-sheet-label" id={bestId}>Lo mejor</h2>
-          <ul className="header-sheet-rows" aria-labelledby={bestId}>
-            <li>
-              <Link className="header-sheet-row navigation-menu-topometro" to={TOPOMETRO_PATH}
-                aria-current={current(TOPOMETRO_PATH)}>
-                <span className="sr-only">TOPómetro</span>
-                <TopometroLogo className="navigation-menu-topometro-logo" />
-              </Link>
-            </li>
+          <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={bestId}>
+            {rankings.map(({ path, scope }) => (
+              <li key={path}>
+                <Link className="header-sheet-row" to={path} aria-current={current(path)}>
+                  <TopometroNavigationLabel scope={scope} />
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div className="header-sheet-group" style={step(2)}>

@@ -247,6 +247,17 @@ count does. The sparse page grows with the scored games ranked above the platfor
 so a per-publication projection of ranked games per platform is the remedy when a measured
 platform scope exceeds the page budget.
 
+Post-MVP (#612, implemented; awaiting owner review), the annual scope applies
+[`RNK-006`](../domain/mvp-domain-model.md#canonical-invariant-register) against the current
+publication and the locally synchronized original-work evidence. A subsequent synchronization
+records the new eligibility signal for existing works. Until it does, a work whose signal has
+yet to be observed counts as original when it is an eligible product without a parent product's
+attention signals, so the year is not emptied of every work observed before the signal existed;
+an observed signal always wins. PostgreSQL takes the first ten positions
+after filtering and ordering. The response describes only these positions. Each source reads its
+own annual minimum from `UC-024`, independently of the global and platform TOPómetro minimums.
+The server returns the evaluated year even for an empty result.
+
 Post-MVP (#574, implemented; awaiting owner review), each `UC-018` page also states the source's
 minimum number of ratings it applied, the operator's current `UC-024` setting, so a client shows
 the actual entry rule (#538) rather than a remembered default. The ranking itself stays public and

@@ -12,7 +12,7 @@ export function NextYearNavigationLabel({ label }: { label: string }) {
   return (
     <>
       <span>{label}</span>
-      {year && <>{" "}<span className="release-navigation-year">{year}</span></>}
+      {year && <>{" "}<span className="navigation-row-readout">{year}</span></>}
     </>
   );
 }

@@ -71,6 +71,11 @@ final class PageMetadataResolver {
                 "TOPómetro · Gameómetro",
                 "Los juegos mejor puntuados por la comunidad de Gameómetro y por los jugadores de"
                         + " IGDB."),
+        ANNUAL_RANKING(
+                "/topometro/mejores-del-ano",
+                "Mejores juegos del año · Gameómetro",
+                "Los diez juegos del año mejor puntuados por la comunidad de Gameómetro o por los"
+                        + " jugadores de IGDB."),
         RELEASES(
                 "/lanzamientos",
                 "Lanzamientos · Gameómetro",

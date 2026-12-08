@@ -44,14 +44,17 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
   await user.click(best);
   expect(releases).toHaveAttribute("aria-expanded", "false");
   expect(best).toHaveAttribute("aria-expanded", "true");
-  const topometro = within(nav).getByRole("link", { name: "TOPómetro" });
-  expect(within(nav).getAllByRole("link")).toEqual([topometro]);
+  const topometro = within(nav).getByRole("link", { name: "TOPómetro General" });
+  const annual = within(nav).getByRole("link", { name: /^TOPómetro \d{4}$/ });
+  expect(within(nav).getAllByRole("link")).toEqual([topometro, annual]);
+  expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
   expect(topometro).toHaveAttribute("href", "/topometro");
   expect(topometro).not.toHaveAttribute("aria-current");
 });
 
 it.each([
-  ["/topometro?source=gameometro", "Lo mejor", "TOPómetro"],
+  ["/topometro?source=gameometro", "Lo mejor", "TOPómetro General"],
+  ["/topometro/mejores-del-ano", "Lo mejor", /^TOPómetro \d{4}$/],
   ["/plataformas", "Plataformas", "Ver todas las plataformas"],
   ["/lanzamientos/destacados/mas-esperados", "Lanzamientos", /Más esperados.*2027/],
 ] as const)("marks %s current in its own section only", async (path, section, destination) => {

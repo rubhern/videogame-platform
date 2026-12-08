@@ -35,6 +35,31 @@
     overflow: visible;
   }
 
+  .topometro-head-annual .topometro-logo svg {
+    width: min(100%, 166px);
+  }
+
+  .topometro-annual-title {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: clamp(1.75rem, 3.8vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .topometro-annual-controls {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .topometro-annual-controls > .platform-switcher,
+  .topometro-annual-link {
+    justify-self: start;
+  }
+
   .topometro-claim {
     margin: 0;
     color: color-mix(in srgb, var(--color-ink) 86%, var(--color-muted));

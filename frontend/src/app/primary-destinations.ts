@@ -4,7 +4,8 @@ import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/f
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
-import { TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
+import { ANNUAL_RANKING_PATH, annualRankingYear, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
 export { PLATFORMS_PATH };
@@ -18,6 +19,7 @@ export type ReleaseDestination = { label: string; path: string; to: string };
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
+  useAnnualRankingDay();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
     { label: "Más esperados", path: NEXT_YEAR_HIGHLIGHTS_PATH, to: NEXT_YEAR_HIGHLIGHTS_PATH },
@@ -30,6 +32,10 @@ export function usePrimaryDestinations() {
     },
     { label: "Calendario", path: CALENDAR_PATH, to: CALENDAR_PATH },
   ];
+  const rankings = [
+    { path: TOPOMETRO_PATH, scope: "General" },
+    { path: ANNUAL_RANKING_PATH, scope: annualRankingYear() },
+  ];
   // A section is current on its own page and, for Plataformas, on a platform's destinations too.
   const current = (path: string) => {
     if (location.pathname === path) return "page" as const;
@@ -40,7 +46,8 @@ export function usePrimaryDestinations() {
   return {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
-    bestActive: location.pathname === TOPOMETRO_PATH,
+    rankings,
+    bestActive: rankings.some(destination => destination.path === location.pathname),
     current,
   };
 }

@@ -33,7 +33,25 @@ public interface GameRankingReadPort {
             LocalDate evaluatedOn,
             Pagination pagination,
             int summaryPlatformLimit,
-            int minimumRatings) {
+            int minimumRatings,
+            boolean currentYear) {
+        public Criteria(
+                Source source,
+                List<String> platformIds,
+                LocalDate evaluatedOn,
+                Pagination pagination,
+                int summaryPlatformLimit,
+                int minimumRatings) {
+            this(
+                    source,
+                    platformIds,
+                    evaluatedOn,
+                    pagination,
+                    summaryPlatformLimit,
+                    minimumRatings,
+                    false);
+        }
+
         /** The source's approved minimum number of ratings. */
         public Criteria(
                 Source source,

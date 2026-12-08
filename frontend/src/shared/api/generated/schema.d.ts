@@ -479,6 +479,14 @@ export interface paths {
          *     or mean is ranked or shown. Each scoped item adds `platformRelease`, the release that
          *     presents the game on the scope at its own date precision. Without `platformIds` the
          *     ranking and its items are unchanged.
+         *
+         *     Since 5.26.0, `currentYear=true` returns the ten best qualifying games of the current
+         *     calendar year in Europe/Madrid, as a single page of at most ten places. `page` and
+         *     `pageSize` do not affect this scope. The first commercial launch must be evidenced
+         *     within the year through the evaluation day. Remakes qualify as separate works; ports,
+         *     remasters and expanded reissues do not qualify. A platform filter also requires an
+         *     effective commercial release on that platform. Each source applies its own annual
+         *     minimum (50 IGDB player ratings or 1 community rating by default).
          */
         get: operations["rankGames"];
         put?: never;
@@ -2567,9 +2575,16 @@ export interface components {
         /**
          * @description One page of one source's ranking. Items follow their `position`, consecutive from
          *     `(page.number - 1) * page.size + 1`; a page beyond the last is empty.
+         *     In the current-year scope `page.number` is 1, `page.size` is 10, and `page.totalItems`
+         *     counts only the returned places.
          */
         GameRankingPage: {
             source: components["schemas"]["RankingSource"];
+            /**
+             * Format: int32
+             * @description The evaluated calendar year in Europe/Madrid, present only for the current-year ranking.
+             */
+            year?: number;
             /**
              * Format: int32
              * @description Since 5.18.0: the minimum number of ratings from `source` a released game needs to
@@ -3421,7 +3436,7 @@ export interface components {
          * @description The stable key of a registered product setting.
          * @enum {string}
          */
-        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
+        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
         ProductSettingsOverview: {
             /**
              * Format: int64
@@ -5364,6 +5379,8 @@ export interface operations {
                  *     ]
                  */
                 platformIds?: components["parameters"]["FeaturedPlatformIdsQuery"];
+                /** @description Select the fixed top ten of the current calendar year. */
+                currentYear?: boolean;
                 /**
                  * @description One-based page; a page beyond the last returns an empty page.
                  * @example 1

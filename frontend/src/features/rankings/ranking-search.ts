@@ -1,4 +1,4 @@
-import { PLATFORMS_PATH } from "../platforms/platform-context";
+import { PLATFORM_PARAM, PLATFORMS_PATH } from "../platforms/platform-context";
 
 /**
  * TOPómetro's URL state (#386): only the ranking source, so a shared link always opens on the
@@ -8,6 +8,26 @@ import { PLATFORMS_PATH } from "../platforms/platform-context";
  * starts at the podium.
  */
 export const TOPOMETRO_PATH = "/topometro";
+export const ANNUAL_RANKING_PATH = `${TOPOMETRO_PATH}/mejores-del-ano`;
+export const ANNUAL_PREFERRED_PLATFORM = "mis-plataformas";
+
+const madridYear = new Intl.DateTimeFormat("es-ES", { year: "numeric", timeZone: "Europe/Madrid" });
+
+export function annualRankingYear(): string {
+  return madridYear.format();
+}
+
+export function annualRankingTitle(year?: number): string {
+  return `Mejores juegos de ${year ?? annualRankingYear()}`;
+}
+
+export function annualRankingPath(source: RankingSource, platformKey?: string): string {
+  const params = new URLSearchParams();
+  if (source !== DEFAULT_RANKING_SOURCE) params.set(SOURCE_PARAMETER, source);
+  if (platformKey !== undefined) params.set(PLATFORM_PARAM, platformKey);
+  const search = params.toString();
+  return search === "" ? ANNUAL_RANKING_PATH : `${ANNUAL_RANKING_PATH}?${search}`;
+}
 
 /** The destination's own segment under a platform. */
 const TOPOMETRO_SEGMENT = "topometro";

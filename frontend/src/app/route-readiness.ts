@@ -22,9 +22,12 @@ import { gameSearchQueryOptions } from "../features/search/use-game-search-query
 import {
   DEFAULT_RANKING_SOURCE,
   readPlatformRankingKey,
+  ANNUAL_PREFERRED_PLATFORM,
+  ANNUAL_RANKING_PATH,
   readRankingSource,
   TOPOMETRO_PATH,
 } from "../features/rankings/ranking-search";
+import { annualRankingDay } from "../features/rankings/annual-ranking-date";
 import { gameRankingQueryOptions } from "../features/rankings/use-game-ranking-query";
 import { getSession } from "../features/session/session-api";
 import { SESSION_QUERY_KEY } from "../features/session/use-session";
@@ -38,6 +41,7 @@ import {
 } from "../features/platform-preferences/use-platform-preferences";
 import {
   featuredPlatforms,
+  readDiscoveryPlatformKey,
   PLATFORMS_PATH,
   resolvePlatformContext,
 } from "../features/platforms/platform-context";
@@ -140,6 +144,24 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
             releasesQueryOptions(explorerRequestSearch(search, interestsSwitch.enabled(), interests)),
           );
         }
+      }
+    } else if (url.pathname === ANNUAL_RANKING_PATH) {
+      const key = readDiscoveryPlatformKey(url.searchParams);
+      const source = readRankingSource(url.searchParams);
+      const prefetch = (ids: readonly string[]) =>
+        queryClient
+          .ensureInfiniteQueryData(gameRankingQueryOptions(source, ids, annualRankingDay()))
+          .catch(() => undefined);
+      if (key === ANNUAL_PREFERRED_PLATFORM) {
+        const interests = await loadInterests(queryClient);
+        if (interests.status === "ready") {
+          await prefetch(interests.platforms.map((option) => option.platformId).sort());
+        }
+      } else if (key === undefined) {
+        await prefetch([]);
+      } else {
+        const platform = await readPlatformContext(queryClient, key);
+        if (platform !== null) await prefetch(platform.platformIds);
       }
     } else if (url.pathname === TOPOMETRO_PATH) {
       // The global ranking never reads preferences or the session (#386). Pages already loaded in

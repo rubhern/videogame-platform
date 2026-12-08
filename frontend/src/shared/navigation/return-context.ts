@@ -1,5 +1,5 @@
 import { isPlatformCataloguePath } from "../../features/platform-catalogue/platform-catalogue-search";
-import { readPlatformRankingKey } from "../../features/rankings/ranking-search";
+import { ANNUAL_RANKING_PATH, readPlatformRankingKey } from "../../features/rankings/ranking-search";
 import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../../features/releases/featured-search";
 import { readPlatformUpcomingKey } from "../../features/upcoming-highlights/upcoming-highlights-path";
 import { HOME_PATH, homeSearchPath, legacyHomeRedirect, readHomeSearch } from "../../features/home/home-path";
@@ -18,6 +18,7 @@ export type ReturnOrigin =
   | "featured"
   | "next-year-highlights"
   | "topometro"
+  | "annual-ranking"
   | "platform-catalogue"
   | "platform-upcoming"
   | "releases"
@@ -52,6 +53,7 @@ const ORIGINS: Record<string, ReturnOrigin> = {
   "/lanzamientos": "releases",
   "/lanzamientos/calendario": "release-calendar",
   "/topometro": "topometro",
+  [ANNUAL_RANKING_PATH]: "annual-ranking",
   "/search": "search",
   "/mis-puntuaciones": "my-ratings",
   "/mis-puntuaciones/estadisticas": "rating-insights",
@@ -64,6 +66,7 @@ const LABELS: Record<ReturnOrigin, string> = {
   releases: "Volver a lanzamientos",
   "release-calendar": "Volver al calendario",
   topometro: "Volver al TOPómetro",
+  "annual-ranking": "Volver a Mejores juegos del año",
   "platform-catalogue": "Volver al catálogo",
   "platform-upcoming": "Volver a Próximos destacados",
   search: "Volver a resultados",

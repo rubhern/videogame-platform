@@ -113,17 +113,51 @@ class ProductSettingsApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.revision").value(0))
-                        .andExpect(jsonPath("$.settings.length()").value(23))
+                        .andExpect(jsonPath("$.settings.length()").value(25))
                         .andExpect(
                                 jsonPath("$.settings[4].key")
                                         .value("upcoming-highlights.horizon-months"))
                         .andExpect(jsonPath("$.settings[4].value").value(6))
                         .andExpect(jsonPath("$.settings[4].origin").value("default"))
-                        .andExpect(jsonPath("$.settings[22].origin").value("deployment"))
+                        .andExpect(
+                                jsonPath("$.settings[13].key")
+                                        .value("rankings.annual-igdb-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[13].value").value(50))
+                        .andExpect(
+                                jsonPath("$.settings[14].key")
+                                        .value("rankings.annual-community-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[14].value").value(1))
+                        .andExpect(jsonPath("$.settings[24].origin").value("deployment"))
                         .andExpect(jsonPath("$.recentChanges").isEmpty())
                         .andReturn()
                         .getResponse();
         READ.assertJsonResponse(read, 200, "ProductSettingsOverview");
+    }
+
+    @Test
+    void updatesBothAnnualThresholdsIndependentlyOfTheGeneralRanking() throws Exception {
+        var annual =
+                List.<Map<String, Object>>of(
+                        Map.of("key", "rankings.annual-igdb-minimum-ratings", "value", 125),
+                        Map.of("key", "rankings.annual-community-minimum-ratings", "value", 4));
+        mockMvc.perform(update(0, annual).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.settings[13].value").value(125))
+                .andExpect(jsonPath("$.settings[14].value").value(4));
+
+        mockMvc.perform(
+                        get("/api/v1/game-rankings?currentYear=true")
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimumRatings").value(125));
+        mockMvc.perform(
+                        get("/api/v1/game-rankings?currentYear=true&source=gameometro_community")
+                                .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimumRatings").value(4));
+        mockMvc.perform(get("/api/v1/game-rankings").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimumRatings").value(50));
     }
 
     @Test

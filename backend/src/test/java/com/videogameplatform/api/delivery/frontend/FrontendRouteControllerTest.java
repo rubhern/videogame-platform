@@ -246,6 +246,9 @@ class FrontendRouteControllerTest {
                 Map.ofEntries(
                         Map.entry("/", "Gameómetro"),
                         Map.entry("/topometro", "TOPómetro · Gameómetro"),
+                        Map.entry(
+                                "/topometro/mejores-del-ano",
+                                "Mejores juegos del año · Gameómetro"),
                         Map.entry("/lanzamientos", "Lanzamientos · Gameómetro"),
                         Map.entry("/lanzamientos/destacados", "Destacados · Gameómetro"),
                         Map.entry(
