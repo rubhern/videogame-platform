@@ -1,4 +1,6 @@
-import { featuredSearchPath } from "./featured-search";
+import { useQuery } from "@tanstack/react-query";
+import { featuredSearchPath, NEXT_YEAR_HIGHLIGHTS_PATH } from "./featured-search";
+import { nextYearHighlightsQueryOptions } from "./featured-releases-api";
 import type { PlatformContext } from "../platforms/platform-context";
 import { Link } from "react-router-dom";
 
@@ -176,6 +178,11 @@ export function FeaturedReleasesShell({
 }: FeaturedReleasesShellProps) {
   const model = state.status === "ready" ? state.model : null;
   const showsModel = state.status === "ready" && !state.isPlaceholderData;
+  const year = useQuery({
+    ...nextYearHighlightsQueryOptions,
+    staleTime: 60_000,
+    select: (data) => data?.window?.from.slice(0, 4),
+  }).data;
 
   return (
     <section aria-labelledby="featured-title" className="hero-page featured-page">
@@ -185,7 +192,6 @@ export function FeaturedReleasesShell({
           <FeaturedPeriodSelector model={showsModel ? model : null} search={search} />
           {platform === undefined ? null : <Link className="view-action" to={featuredSearchPath({ granularity: search.granularity, period: search.period })}>{platform.name} · Quitar filtro</Link>}
         </div>
-
         <p className="sr-only" role="status">
           {liveStatus(state, search)}
         </p>
@@ -262,6 +268,9 @@ export function FeaturedReleasesShell({
             )}
           </>
         ) : null}
+        <Link className="view-action next-year-entry" to={NEXT_YEAR_HIGHLIGHTS_PATH}>
+          {year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </section>
   );

@@ -249,6 +249,9 @@ class FrontendRouteControllerTest {
                         Map.entry("/lanzamientos", "Lanzamientos · Gameómetro"),
                         Map.entry("/lanzamientos/destacados", "Destacados · Gameómetro"),
                         Map.entry(
+                                "/lanzamientos/destacados/mas-esperados",
+                                "Los juegos más esperados · Gameómetro"),
+                        Map.entry(
                                 "/lanzamientos/calendario",
                                 "Calendario de lanzamientos · Gameómetro"),
                         Map.entry("/plataformas", "Plataformas · Gameómetro"),

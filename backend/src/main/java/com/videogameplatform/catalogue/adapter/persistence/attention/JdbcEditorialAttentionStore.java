@@ -1,5 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.attention;
 
+import com.videogameplatform.catalogue.adapter.persistence.releases.AnnualUpcomingReleaseSql;
+import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListDetail;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListEntry;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListSummary;
@@ -126,24 +128,35 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
 
     @Override
     public Map<String, RangeReleases> releasesInRange(
-            Set<String> gameIds, LocalDate from, LocalDate to) {
+            Set<String> gameIds,
+            LocalDate from,
+            LocalDate to,
+            Optional<LocalDate> annualEvaluation) {
         Map<String, Set<LocalDate>> days = new LinkedHashMap<>();
+        String datePredicate =
+                annualEvaluation.isPresent()
+                        ? AnnualUpcomingReleaseSql.PREDICATE
+                        : """
+                rs.release_status <> 'cancelled'
+                AND rs.period_start IS NOT NULL AND rs.period_end IS NOT NULL
+                AND daterange(rs.period_start, rs.period_end, '[]')
+                    && daterange(CAST(:rangeFrom AS date), CAST(:rangeTo AS date), '[]')
+                """;
         jdbc.query(
                 """
-                SELECT rs.game_id::text, rs.exact_date
+                SELECT DISTINCT rs.game_id::text, rs.exact_date
                 FROM catalogue.release_snapshot rs
                 JOIN catalogue.catalogue_publication publication
                   ON publication.publication_id = rs.publication_id AND publication.is_current
                 WHERE rs.game_id = ANY(CAST(:ids AS uuid[]))
-                  AND rs.release_status <> 'cancelled'
-                  AND rs.period_start IS NOT NULL AND rs.period_end IS NOT NULL
-                  AND daterange(rs.period_start, rs.period_end, '[]')
-                      && daterange(CAST(:from AS date), CAST(:to AS date), '[]')
-                """,
+                  AND %s
+                """
+                        .formatted(datePredicate),
                 new MapSqlParameterSource()
                         .addValue("ids", uuids(gameIds))
-                        .addValue("from", from)
-                        .addValue("to", to),
+                        .addValue("rangeFrom", from)
+                        .addValue("rangeTo", to)
+                        .addValue("evaluatedOn", annualEvaluation.orElse(null)),
                 (ResultSet rs) -> {
                     Set<LocalDate> gameDays =
                             days.computeIfAbsent(rs.getString(1), game -> new HashSet<>());
@@ -163,21 +176,23 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                 "SELECT "
                         + SUMMARY_COLUMNS
                         + " FROM catalogue.editorial_attention_list l"
-                        + " WHERE daterange(l.range_from, l.range_to, '[]')"
-                        + " && daterange(CAST(:from AS date), CAST(:to AS date), '[]')"
+                        + (EditorialAttentionLists.annualRange(from, to)
+                                ? " WHERE l.annual AND l.range_from = CAST(:from AS date)"
+                                : " WHERE NOT l.annual AND daterange(l.range_from, l.range_to, '[]')"
+                                        + " && daterange(CAST(:from AS date), CAST(:to AS date), '[]')")
                         + " ORDER BY l.range_from, l.list_id",
                 new MapSqlParameterSource().addValue("from", from).addValue("to", to),
                 (rs, row) -> summary(rs));
     }
 
     @Override
-    public List<ListSummary> lists(int limit) {
+    public List<ListSummary> lists(int limit, boolean annual) {
         return jdbc.query(
                 "SELECT "
                         + SUMMARY_COLUMNS
                         + " FROM catalogue.editorial_attention_list l"
-                        + " ORDER BY l.range_from DESC, l.list_id LIMIT :limit",
-                Map.of("limit", limit),
+                        + " WHERE l.annual = :annual ORDER BY l.range_from DESC, l.list_id LIMIT :limit",
+                Map.of("limit", limit, "annual", annual),
                 (rs, row) -> summary(rs));
     }
 
@@ -314,7 +329,9 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
 
     private static boolean isOverlap(DataIntegrityViolationException failure) {
         Throwable cause = failure.getMostSpecificCause();
-        return cause.getMessage() != null && cause.getMessage().contains("ex_editorial_list_range");
+        return cause.getMessage() != null
+                && (cause.getMessage().contains("ex_editorial_list_range")
+                        || cause.getMessage().contains("uq_editorial_annual_year"));
     }
 
     private static ListSummary summary(ResultSet rs) throws SQLException {

@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.application.attention.internal;
 
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Prompt;
+import java.time.LocalDate;
 
 /**
  * The prompt an operator gives a language model with web access to obtain an editorial
@@ -77,5 +78,36 @@ final class EditorialAttentionPrompt {
 
     static Prompt prompt() {
         return new Prompt(VERSION, TEMPLATE);
+    }
+
+    static Prompt annual(LocalDate evaluatedOn) {
+        return new Prompt(
+                "editorial-annual-anticipation@1",
+                """
+                Research the most anticipated games that have not commercially launched anywhere +                as of {{TODAY}} and are expected between {{FROM}} and {{TO}}, inclusive.
+                Use at least four independent outlets and confirm release status against current +                publisher or developer announcements. Exclude ports of already released games, +                cancelled games, DLC, bundles, and games with no credible release year. Early +                access, beta and demo dates are not commercial launch dates. A window of a month, +                quarter or year is acceptable; never turn it into a day.
+
+                Rank up to 15 games by public and press anticipation, with scores from 1 to 100. +                Use fewer when the evidence is limited. Copy igdbSlug from a real IGDB page you +                opened, or use null. Give at least two source URLs you read per game and a short +                rationale. Use releaseDate only for an exact date IGDB shows; otherwise use null. +                The catalogue will provide all displayed dates and platforms.
+
+                Return a downloadable JSON file or the JSON document alone, with this structure:
+                {
+                  "schemaVersion": 1,
+                  "range": { "from": "{{FROM}}", "to": "{{TO}}" },
+                  "generatedAt": "<ISO-8601 instant>",
+                  "generator": { "prompt": "editorial-annual-anticipation@1", "model": "<model>" },
+                  "entries": [
+                    {
+                      "rank": 1,
+                      "igdbSlug": "<verified slug or null>",
+                      "title": "<IGDB game title>",
+                      "releaseDate": null,
+                      "score": 100,
+                      "rationale": "<why it is anticipated>",
+                      "sources": ["<source URL>", "<another source URL>"]
+                    }
+                  ]
+                }
+                """
+                        .replace("{{TODAY}}", evaluatedOn.toString()));
     }
 }

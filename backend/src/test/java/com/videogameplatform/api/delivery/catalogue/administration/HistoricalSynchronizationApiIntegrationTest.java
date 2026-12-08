@@ -13,6 +13,7 @@ import com.videogameplatform.api.delivery.OpenApiResponseContract;
 import com.videogameplatform.identity.adapter.web.ProductRoleAuthorities;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -113,9 +114,38 @@ class HistoricalSynchronizationApiIntegrationTest {
     }
 
     @Test
+    void operatorCanDiscardAStoppedTargetAndItsStatusReturnsToNotStarted() throws Exception {
+        UUID id = UUID.randomUUID();
+        jdbc().update(
+                        """
+                INSERT INTO catalogue.historical_backfill(backfill_id,execution_id,window_from,window_to,
+                  covered_months,state,next_from,started_at,activity_at)
+                VALUES(?,gen_random_uuid(),DATE '2024-01-01',DATE '2024-02-29','skip','stopped',
+                  DATE '2024-01-01',now(),now())
+                """,
+                        id);
+        var response =
+                mvc.perform(
+                                command("/" + id + "/cancel")
+                                        .with(session(true))
+                                        .with(csrf().asHeader()))
+                        .andExpect(status().isAccepted())
+                        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                        .andExpect(jsonPath("$.state").value("not_started"))
+                        .andExpect(jsonPath("$.backfillId").doesNotExist())
+                        .andReturn()
+                        .getResponse();
+        OpenApiResponseContract.load(
+                        "/admin/catalogue/historical-synchronization/{backfillId}/cancel", "post")
+                .assertJsonResponse(response, 202, "HistoricalSynchronizationStatus");
+        mvc.perform(get(PATH).with(session(true)))
+                .andExpect(jsonPath("$.state").value("not_started"));
+    }
+
+    @Test
     void everyHistoricalCommandRequiresAnOperatorSessionCsrfAndSameOriginBeforeValidation()
             throws Exception {
-        for (String suffix : List.of("", "/missing/stop", "/missing/resume")) {
+        for (String suffix : List.of("", "/missing/stop", "/missing/resume", "/missing/cancel")) {
             mvc.perform(command(suffix)).andExpect(status().isUnauthorized());
             mvc.perform(command(suffix).with(session(false)).with(csrf().asHeader()))
                     .andExpect(status().isForbidden())
@@ -159,7 +189,7 @@ class HistoricalSynchronizationApiIntegrationTest {
         mvc.perform(get(PATH + "?unsupported=true").with(session(true)))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("REQUEST_PARAMETER_UNKNOWN"));
-        for (String action : List.of("stop", "resume")) {
+        for (String action : List.of("stop", "resume", "cancel")) {
             var rejected =
                     mvc.perform(
                                     command("/missing/" + action)

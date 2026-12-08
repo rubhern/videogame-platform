@@ -177,7 +177,7 @@ class ReleaseCalendarApiIntegrationTest {
     }
 
     @Test
-    void calendarThresholdChangesInterestButKeepsTheCount() throws Exception {
+    void dailyInterestIncludesEditorialScoresBelowTheLegacyHypesThreshold() throws Exception {
         try (var connection = PostgreSqlTestDatabase.adminConnection(DATABASE_NAME);
                 var statement = connection.createStatement()) {
             statement.executeUpdate(
@@ -200,6 +200,45 @@ class ReleaseCalendarApiIntegrationTest {
                         json(get("/api/v1/release-calendar?month=2026-09")).path("days");
                 assertThat(belowThreshold.get(0).path("gameCount").longValue()).isEqualTo(1);
                 assertThat(belowThreshold.get(0).path("totalHype").longValue()).isZero();
+                double providerAttention =
+                        belowThreshold.get(0).path("totalAttention").doubleValue();
+                assertThat(providerAttention).isPositive();
+                statement.executeUpdate(
+                        """
+                        INSERT INTO catalogue.editorial_attention_list
+                          (list_id, range_from, range_to, prompt_version, loaded_at)
+                        VALUES ('40000000-0000-4000-8000-000000000026', DATE '2026-01-01',
+                          DATE '2026-12-31', 'editorial-annual-anticipation@1', now());
+                        INSERT INTO catalogue.editorial_attention_entry
+                          (list_id, game_id, entry_rank, score, file_title)
+                        VALUES ('40000000-0000-4000-8000-000000000026',
+                          '30000000-0000-4000-8000-00000000000c', 1, 100, 'Wolverine')
+                        """);
+                var annualFallback =
+                        json(get("/api/v1/release-calendar?month=2026-09")).path("days").get(0);
+                assertThat(annualFallback.path("totalAttention").doubleValue())
+                        .isCloseTo(
+                                providerAttention + 50,
+                                org.assertj.core.api.Assertions.within(0.0001));
+                statement.executeUpdate(
+                        """
+                        INSERT INTO catalogue.editorial_attention_list
+                          (list_id, range_from, range_to, prompt_version, loaded_at)
+                        VALUES ('40000000-0000-4000-8000-000000000025', DATE '2026-09-25',
+                          DATE '2026-09-25', 'editorial-anticipation@2', now());
+                        INSERT INTO catalogue.editorial_attention_entry
+                          (list_id, game_id, entry_rank, score, file_title)
+                        VALUES ('40000000-0000-4000-8000-000000000025',
+                          '30000000-0000-4000-8000-00000000000c', 1, 90, 'Wolverine')
+                        """);
+                var editorial = get("/api/v1/release-calendar?month=2026-09");
+                OPENAPI.assertJsonResponse(editorial, 200, "ReleaseCalendar");
+                var day = json(editorial).path("days").get(0);
+                assertThat(day.path("totalHype").longValue()).isZero();
+                assertThat(day.path("totalAttention").doubleValue())
+                        .isCloseTo(
+                                providerAttention + 45,
+                                org.assertj.core.api.Assertions.within(0.0001));
                 assertThat(
                                 json(get("/api/v1/releases?from=2026-09-25&to=2026-09-25"))
                                         .path("page")
@@ -207,6 +246,11 @@ class ReleaseCalendarApiIntegrationTest {
                                         .longValue())
                         .isEqualTo(1);
             } finally {
+                statement.executeUpdate(
+                        """
+                        DELETE FROM catalogue.editorial_attention_list WHERE list_id IN
+                          ('40000000-0000-4000-8000-000000000025','40000000-0000-4000-8000-000000000026')
+                        """);
                 statement.executeUpdate(
                         "UPDATE catalogue.game_featured_evidence SET hypes = 61 WHERE game_id = '30000000-0000-4000-8000-00000000000c'");
             }

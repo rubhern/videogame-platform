@@ -13,7 +13,12 @@ import { renderApp } from "../test/render-app";
 afterEach(() => vi.unstubAllGlobals());
 
 function stubSession(session: object) {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(session)));
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (input) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return Response.json(url.endsWith("/next-year-highlights")
+      ? { window: { from: "2027-01-01" } }
+      : session);
+  }));
 }
 
 /** The compact header's two disclosures in their order: the account, then Menú. */
@@ -48,15 +53,16 @@ describe("compact navigation menu", () => {
     const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
     expect(panel).not.toBeNull();
     const nav = screen.getByRole("navigation", { name: "Principal" });
+    await within(nav).findByText("2027");
     expect(panel).toContainElement(nav);
     expect(within(nav).getAllByRole("heading", { level: 2 }).map(heading => heading.textContent))
       .toEqual(["Lanzamientos", "Lo mejor", "Plataformas"]);
     const links = within(nav).getAllByRole("link");
     expect(links.map(link => link.textContent)).toEqual([
-      "Destacados", "Explorar", "Calendario", "TOPómetro", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →",
+      "Destacados", "Más esperados 2027", "Explorar", "Calendario", "TOPómetro", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →",
     ]);
     expect(links.map(link => link.getAttribute("href"))).toEqual([
-      "/lanzamientos/destacados", "/lanzamientos", "/lanzamientos/calendario", "/topometro", "/plataformas/nintendo-switch-2/catalogo", "/plataformas/playstation-5/catalogo", "/plataformas/xbox-series-x-s/catalogo", "/plataformas/windows-pc/catalogo", "/plataformas",
+      "/lanzamientos/destacados", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario", "/topometro", "/plataformas/nintendo-switch-2/catalogo", "/plataformas/playstation-5/catalogo", "/plataformas/xbox-series-x-s/catalogo", "/plataformas/windows-pc/catalogo", "/plataformas",
     ]);
     expect(within(nav).getByRole("list", { name: "Lanzamientos" })).toBeInTheDocument();
     expect(within(within(nav).getByRole("list", { name: "Lo mejor" })).getByRole("link")).toHaveTextContent("TOPómetro");
@@ -81,8 +87,8 @@ describe("compact navigation menu", () => {
 
     await user.keyboard(" ");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    // Nine destinations, then focus leaves for the page.
-    await user.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}");
+    // Ten destinations, then focus leaves for the page.
+    await user.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}");
     expect(screen.getByRole("button", { name: "Next control" })).toHaveFocus();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 

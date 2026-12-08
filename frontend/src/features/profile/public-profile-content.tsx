@@ -31,7 +31,7 @@ const ratingOrders = [
   { value: "scoreDesc", label: "Nota más alta", icon: "descending" },
   { value: "score", label: "Nota más baja", icon: "ascending" },
   { value: "releaseDate", label: "Lanzamientos recientes", icon: "descending" },
-  { value: "interest", label: "Mayor interés", icon: "rating" },
+  { value: "interest", label: "Más visitas en IGDB", icon: "rating" },
 ] as const satisfies readonly (AppSelectOption & { value: PublicProfileRatingSort })[];
 
 type ProfileGame = Awaited<ReturnType<typeof getPublicProfileSection>>["items"][number];

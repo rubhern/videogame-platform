@@ -24,6 +24,11 @@ public interface FeaturedReleaseReadPort {
     /** Empty when no catalogue publication exists yet. */
     Optional<Result> findFeaturedReleases(Criteria criteria);
 
+    enum Scope {
+        WEEK_OR_MONTH,
+        NEXT_YEAR
+    }
+
     /**
      * The period as its inclusive first and last day, the evaluation date that splits it, the
      * ranking bound and the release bound. A release qualifies as it does in the release explorer
@@ -38,8 +43,10 @@ public interface FeaturedReleaseReadPort {
             int limit,
             int releaseGroupLimit,
             List<String> platformIds,
-            AttentionWeights attention) {
+            AttentionWeights attention,
+            Scope scope) {
         public Criteria {
+            java.util.Objects.requireNonNull(scope, "scope");
             platformIds = platformIds == null ? List.of() : List.copyOf(platformIds);
             attention = attention == null ? AttentionWeights.DEFAULT : attention;
             if (periodStart == null || periodEnd == null || periodEnd.isBefore(periodStart)) {
@@ -51,6 +58,25 @@ public interface FeaturedReleaseReadPort {
             if (limit < 1 || releaseGroupLimit < 1) {
                 throw new IllegalArgumentException("A featured ranking must be bounded");
             }
+        }
+
+        public Criteria(
+                LocalDate periodStart,
+                LocalDate periodEnd,
+                LocalDate evaluatedOn,
+                int limit,
+                int releaseGroupLimit,
+                List<String> platformIds,
+                AttentionWeights attention) {
+            this(
+                    periodStart,
+                    periodEnd,
+                    evaluatedOn,
+                    limit,
+                    releaseGroupLimit,
+                    platformIds,
+                    attention,
+                    Scope.WEEK_OR_MONTH);
         }
 
         /** The approved attention weights. */

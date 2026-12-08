@@ -30,3 +30,18 @@ export async function getFeaturedReleases(
 }
 
 export type FeaturedReleasesResponse = Awaited<ReturnType<typeof getFeaturedReleases>>;
+
+export async function getNextYearHighlights(client: ProductApiClient = productApiClient) {
+  const { data, error, response } = await client.GET("/next-year-highlights");
+  if (data !== undefined) return data;
+  throw new ReleasesApiError(
+    response.status,
+    error?.code ?? "RELEASES_REQUEST_FAILED",
+    error?.correlationId ?? response.headers.get("X-Correlation-ID"),
+  );
+}
+
+export const nextYearHighlightsQueryOptions = {
+  queryKey: ["next-year-highlights"],
+  queryFn: () => getNextYearHighlights(),
+};

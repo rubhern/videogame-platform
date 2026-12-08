@@ -11,6 +11,7 @@ import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult
 import com.videogameplatform.catalogue.application.releases.FeaturedPeriodOutOfRangeException;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.Selection;
+import com.videogameplatform.catalogue.application.releases.NextYearHighlightsResult;
 import com.videogameplatform.catalogue.application.releases.ReleaseQueryValidationException;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort.Item;
@@ -19,6 +20,7 @@ import com.videogameplatform.catalogue.application.settings.ProductSettings;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -29,6 +31,8 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
 
     /** The period's featured release and up to five other featured releases. */
     static final int FEATURED_LIMIT = 6;
+
+    static final int NEXT_YEAR_LIMIT = 15;
 
     private final FeaturedReleaseReadPort readPort;
     private final CatalogueCoverPolicy coverPolicy;
@@ -87,11 +91,7 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                     ReleaseQueryValidationException.Code.PLATFORM_NOT_SUPPORTED);
         }
 
-        List<FeaturedReleasesResult.Item> items =
-                java.util.stream.IntStream.range(0, result.items().size())
-                        .mapToObj(
-                                index -> toItem(result.items().get(index), index == 0, evaluatedOn))
-                        .toList();
+        List<FeaturedReleasesResult.Item> items = mapItems(result, evaluatedOn);
         return new FeaturedReleasesResult(
                 granularity,
                 evaluatedOn,
@@ -101,6 +101,43 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                         adjacent(periodPolicy, granularity, start, 1, evaluatedOn)),
                 selection(result, evaluatedAt),
                 items);
+    }
+
+    public NextYearHighlightsResult browseNextYear() {
+        return browseNextYear(day -> Year.from(day).plusYears(1));
+    }
+
+    public NextYearHighlightsResult browseNextYear(
+            java.util.function.Function<LocalDate, Year> chooseYear) {
+        Instant evaluatedAt = clock.instant();
+        LocalDate evaluatedOn = LocalDate.ofInstant(evaluatedAt, clock.getZone());
+        Year year = chooseYear.apply(evaluatedOn);
+        LocalDate from = year.atDay(1);
+        LocalDate to = year.atMonth(12).atEndOfMonth();
+        FeaturedReleaseReadPort.Result result =
+                readPort.findFeaturedReleases(
+                                new FeaturedReleaseReadPort.Criteria(
+                                        from,
+                                        to,
+                                        evaluatedOn,
+                                        NEXT_YEAR_LIMIT,
+                                        browsePolicy.releaseGroupLimit(),
+                                        List.of(),
+                                        settings.current().attention(),
+                                        FeaturedReleaseReadPort.Scope.NEXT_YEAR))
+                        .orElseThrow(CatalogueNotReadyException::new);
+        return new NextYearHighlightsResult(
+                evaluatedOn,
+                new BrowseReleasesResult.Window(from, to),
+                selection(result, evaluatedAt),
+                mapItems(result, evaluatedOn));
+    }
+
+    private List<FeaturedReleasesResult.Item> mapItems(
+            FeaturedReleaseReadPort.Result result, LocalDate evaluatedOn) {
+        return java.util.stream.IntStream.range(0, result.items().size())
+                .mapToObj(index -> toItem(result.items().get(index), index == 0, evaluatedOn))
+                .toList();
     }
 
     /** The same deterministic normalization as release exploration: trimmed, distinct, sorted. */

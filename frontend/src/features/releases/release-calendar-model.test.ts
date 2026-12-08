@@ -34,24 +34,25 @@ describe("release calendar model", () => {
   it.each([
     [0, 0], [9, 0], [10, 1], [29, 1], [30, 2], [99, 2],
     [100, 3], [149, 3], [150, 4], [1102, 4],
-  ])("places total Hype %i at colour level %i", (hype, level) => {
-    expect(densityLevel(hype)).toBe(level);
+  ])("places total attention %i at colour level %i", (attention, level) => {
+    expect(densityLevel(attention)).toBe(level);
   });
 
   it("colours by the operator's thresholds and carries the preview size", () => {
     const model = toReleaseCalendarModel(calendar({
       days: [
-        { date: "2026-11-01", gameCount: 1, totalHype: 150 },
-        { date: "2026-11-02", gameCount: 1, totalHype: 400 },
-        { date: "2026-11-03", gameCount: 1, totalHype: 25 },
+        { date: "2026-11-01", gameCount: 1, totalHype: 0, totalAttention: 150 },
+        { date: "2026-11-02", gameCount: 5, totalHype: 20, totalAttention: 400 },
+        { date: "2026-11-03", gameCount: 1, totalHype: 500, totalAttention: 25 },
+        { date: "2026-11-04", gameCount: 1, totalHype: 500, totalAttention: 0 },
       ],
       presentation: { interestThresholds: [25, 50, 200, 400], dayPreviewSize: 5 },
     }));
-    expect(model.days.slice(0, 3).map((day) => day.density)).toEqual([2, 4, 1]);
+    expect(model.days.slice(0, 4).map((day) => day.density)).toEqual([2, 4, 1, 0]);
     expect(model.dayPreviewSize).toBe(5);
   });
 
-  it("colours by total Hype independently of the release count", () => {
+  it("accepts the legacy aggregate when an older API does not provide total attention", () => {
     const model = toReleaseCalendarModel(calendar({ days: [
       { date: "2026-11-01", gameCount: 1, totalHype: 1102 },
       { date: "2026-11-02", gameCount: 4, totalHype: 40 },

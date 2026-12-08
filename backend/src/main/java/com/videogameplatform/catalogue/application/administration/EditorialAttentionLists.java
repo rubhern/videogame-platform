@@ -23,6 +23,8 @@ public interface EditorialAttentionLists {
     /** The most entries one file may hold. */
     int MAX_ENTRIES = 50;
 
+    int MAX_ANNUAL_ENTRIES = 15;
+
     /** The longest range one list may cover: a calendar quarter. */
     int MAX_RANGE_DAYS = 92;
 
@@ -33,6 +35,8 @@ public interface EditorialAttentionLists {
     int SCHEMA_VERSION = 1;
 
     Prompt prompt();
+
+    AnnualOverview annual();
 
     /** The retained lists, newest range first, bounded by {@link #OVERVIEW_LIMIT}. */
     List<ListSummary> lists();
@@ -58,6 +62,13 @@ public interface EditorialAttentionLists {
     /** The prompt template; {@code {{FROM}}} and {@code {{TO}}} stand for the range's ISO days. */
     record Prompt(String version, String template) {}
 
+    record AnnualOverview(LocalDate from, LocalDate to, Prompt prompt, List<ListSummary> lists) {}
+
+    static boolean annualRange(LocalDate from, LocalDate to) {
+        return from.getDayOfYear() == 1
+                && to.equals(from.with(java.time.temporal.TemporalAdjusters.lastDayOfYear()));
+    }
+
     /** A validated editorial anticipation file. */
     record EditorialFile(
             LocalDate from,
@@ -73,9 +84,13 @@ public interface EditorialAttentionLists {
             if (to == null) {
                 throw invalid("/range/to", "The range needs a last day.");
             }
+            boolean annual = annualRange(from, to);
             if (to.isBefore(from)
-                    || java.time.temporal.ChronoUnit.DAYS.between(from, to) >= MAX_RANGE_DAYS) {
-                throw invalid("/range", "The range must be ordered and at most 92 days long.");
+                    || (!annual
+                            && java.time.temporal.ChronoUnit.DAYS.between(from, to)
+                                    >= MAX_RANGE_DAYS)) {
+                throw invalid(
+                        "/range", "The range must span up to 92 days or one full calendar year.");
             }
             promptVersion =
                     text(promptVersion, 64, "/generator/prompt")
@@ -89,15 +104,24 @@ public interface EditorialAttentionLists {
                             .flatMap(value -> text(value, 100, "/generator/model"));
             generatedAt = Objects.requireNonNull(generatedAt, "generatedAt");
             entries = List.copyOf(entries);
-            if (entries.isEmpty() || entries.size() > MAX_ENTRIES) {
-                throw invalid("/entries", "A file holds between 1 and 50 entries.");
+            int limit = annual ? MAX_ANNUAL_ENTRIES : MAX_ENTRIES;
+            if (entries.isEmpty() || entries.size() > limit) {
+                throw invalid("/entries", "A file holds between 1 and " + limit + " entries.");
             }
             Set<Integer> ranks = new java.util.HashSet<>();
             for (int index = 0; index < entries.size(); index++) {
+                if (entries.get(index).rank() > limit) {
+                    throw invalid(
+                            "/entries/" + index + "/rank", "The rank is outside the list's limit.");
+                }
                 if (!ranks.add(entries.get(index).rank())) {
                     throw invalid("/entries/" + index + "/rank", "Each rank appears once.");
                 }
             }
+        }
+
+        public boolean annual() {
+            return annualRange(from, to);
         }
     }
 

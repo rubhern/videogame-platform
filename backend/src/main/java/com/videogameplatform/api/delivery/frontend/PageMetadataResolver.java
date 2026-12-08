@@ -79,6 +79,10 @@ final class PageMetadataResolver {
                 "/lanzamientos/destacados",
                 "Destacados · Gameómetro",
                 "Los lanzamientos más esperados de la semana y del mes."),
+        NEXT_YEAR_HIGHLIGHTS(
+                "/lanzamientos/destacados/mas-esperados",
+                "Los juegos más esperados · Gameómetro",
+                "Descubre los próximos videojuegos más esperados, sus fechas y plataformas."),
         CALENDAR(
                 "/lanzamientos/calendario",
                 "Calendario de lanzamientos · Gameómetro",

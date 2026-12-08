@@ -1,6 +1,6 @@
 import { isPlatformCataloguePath } from "../../features/platform-catalogue/platform-catalogue-search";
 import { readPlatformRankingKey } from "../../features/rankings/ranking-search";
-import { FEATURED_PATH } from "../../features/releases/featured-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../../features/releases/featured-search";
 import { readPlatformUpcomingKey } from "../../features/upcoming-highlights/upcoming-highlights-path";
 import { HOME_PATH, homeSearchPath, legacyHomeRedirect, readHomeSearch } from "../../features/home/home-path";
 import type { Location } from "react-router-dom";
@@ -16,6 +16,7 @@ import type { Location } from "react-router-dom";
 export type ReturnOrigin =
   | "home"
   | "featured"
+  | "next-year-highlights"
   | "topometro"
   | "platform-catalogue"
   | "platform-upcoming"
@@ -47,6 +48,7 @@ export type ReturnContext = {
 const ORIGINS: Record<string, ReturnOrigin> = {
   [HOME_PATH]: "home",
   [FEATURED_PATH]: "featured",
+  [NEXT_YEAR_HIGHLIGHTS_PATH]: "next-year-highlights",
   "/lanzamientos": "releases",
   "/lanzamientos/calendario": "release-calendar",
   "/topometro": "topometro",
@@ -58,6 +60,7 @@ const ORIGINS: Record<string, ReturnOrigin> = {
 const LABELS: Record<ReturnOrigin, string> = {
   home: "Volver al inicio",
   featured: "Volver a Destacados",
+  "next-year-highlights": "Volver a Más esperados",
   releases: "Volver a lanzamientos",
   "release-calendar": "Volver al calendario",
   topometro: "Volver al TOPómetro",
