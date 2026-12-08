@@ -120,6 +120,7 @@ Load the primary skill for the area before making a material change:
 | Implementing a GitHub issue end to end | `issue-implement` |
 | Selecting which checks to run | `validate` |
 | Weekly visibility (SEO, traffic, performance) report | `visibility-report` |
+| Weekly growth loop and strategist report | `growth-loop` |
 
 `scalability-by-design` is mandatory in addition to the primary skill before
 designing or modifying any API, persistence query, repository, pagination,
