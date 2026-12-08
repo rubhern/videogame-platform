@@ -60,6 +60,11 @@
     justify-self: start;
   }
 
+  /* The trigger starts the row, so its panel opens from that edge and stays on screen. */
+  .topometro-annual-controls > .platform-switcher .platform-switcher-panel {
+    inset-inline: 0 auto;
+  }
+
   .topometro-claim {
     margin: 0;
     color: color-mix(in srgb, var(--color-ink) 86%, var(--color-muted));
