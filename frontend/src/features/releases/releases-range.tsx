@@ -19,7 +19,7 @@ type ReleasesRangeProps = {
 const problems: Record<RangeProblem, string> = {
   incomplete: "Elige el día de inicio y el de fin",
   reversed: "El día de fin no puede ser anterior al de inicio",
-  "too-long": `Elige como máximo ${MAX_RANGE_DAYS} días`,
+  "too-long": `Elige como máximo ${MAX_RANGE_DAYS} días o un año natural completo`,
 };
 
 /**

@@ -29,7 +29,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "attention",
     title: "Fórmula de interés",
-    lead: "Pesos del interés que ordena Destacados, Explorar por interés, el calendario y Próximos destacados. Las tres señales de IGDB pesan entre sí; el peso editorial es la parte del interés que aporta la lista editorial.",
+    lead: "Pesos del interés de Destacados, Más esperados, Explorar, Deseados, el calendario y Próximos destacados. Las tres señales de IGDB pesan entre sí. El peso editorial es la parte que aporta la lista editorial.",
   },
   {
     id: "rankings",
@@ -39,7 +39,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "calendar",
     title: "Calendario",
-    lead: "Qué juegos cuentan en un día, cuántos se muestran al elegirlo y a partir de qué suma de Hypes se colorea cada nivel de interés. Los umbrales deben crecer de azul a rojo.",
+    lead: "Cuántos juegos se muestran al elegir un día y a partir de qué suma de puntos de interés se colorea cada nivel. Los umbrales deben crecer de azul a rojo.",
   },
   {
     id: "synchronization",
@@ -62,12 +62,14 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "attention.re-release-share": { label: "Parte que conserva un relanzamiento", unit: "de 0 a 1" },
   "rankings.igdb-minimum-ratings": { label: "Mínimo de puntuaciones IGDB", unit: "puntuaciones" },
   "rankings.community-minimum-ratings": { label: "Mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
-  "calendar.minimum-hypes": { label: "Hypes mínimos para sumar a la expectación", unit: "Hypes" },
+  "rankings.annual-igdb-minimum-ratings": { label: "Mejores juegos del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.annual-community-minimum-ratings": { label: "Mejores juegos del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "calendar.minimum-hypes": { label: "Hypes mínimos para el cálculo antiguo del calendario", unit: "Hypes" },
   "calendar.day-preview-size": { label: "Juegos mostrados al elegir un día", unit: "juegos" },
-  "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Hypes al día" },
-  "calendar.moderate-interest-hypes": { label: "Interés moderado (amarillo) desde", unit: "Hypes al día" },
-  "calendar.high-interest-hypes": { label: "Interés alto (naranja) desde", unit: "Hypes al día" },
-  "calendar.very-high-interest-hypes": { label: "Interés muy alto (rojo) desde", unit: "Hypes al día" },
+  "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Puntos de interés al día" },
+  "calendar.moderate-interest-hypes": { label: "Interés moderado (amarillo) desde", unit: "Puntos de interés al día" },
+  "calendar.high-interest-hypes": { label: "Interés alto (naranja) desde", unit: "Puntos de interés al día" },
+  "calendar.very-high-interest-hypes": { label: "Interés muy alto (rojo) desde", unit: "Puntos de interés al día" },
   "synchronization.near-term.past-days": { label: "Diaria: días hacia atrás", unit: "días" },
   "synchronization.near-term.future-days": { label: "Diaria: días hacia delante", unit: "días" },
   "synchronization.upcoming.past-days": { label: "Semanal: días hacia atrás", unit: "días" },

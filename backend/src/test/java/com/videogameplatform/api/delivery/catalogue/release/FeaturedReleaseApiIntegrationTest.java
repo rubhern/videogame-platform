@@ -80,6 +80,22 @@ class FeaturedReleaseApiIntegrationTest {
     }
 
     @Test
+    void servesTheNextMadridYearPubliclyWithItsOwnContractAndValidator() throws Exception {
+        var contract = OpenApiResponseContract.load("/next-year-highlights");
+        var response = get("/api/v1/next-year-highlights");
+        contract.assertJsonResponse(response, 200, "NextYearHighlights");
+        var body = json(response);
+        assertThat(body.path("evaluatedOn").stringValue()).isEqualTo("2026-08-13");
+        assertThat(body.path("window").path("from").stringValue()).isEqualTo("2027-01-01");
+        assertThat(body.path("window").path("to").stringValue()).isEqualTo("2027-12-31");
+        assertThat(body.path("items").size()).isLessThanOrEqualTo(15);
+        assertThat(response.headers().firstValue("Cache-Control")).contains("public, no-cache");
+        String etag = response.headers().firstValue("ETag").orElseThrow();
+        contract.assertEmptyResponse(
+                get("/api/v1/next-year-highlights", "If-None-Match", etag), 304);
+    }
+
+    @Test
     void featuresTheCurrentMadridMonthByDefaultWithContractHeadersAndConditionalRead()
             throws Exception {
         HttpResponse<String> response = get("/api/v1/featured-releases");

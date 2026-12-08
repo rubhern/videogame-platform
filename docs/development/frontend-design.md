@@ -260,8 +260,11 @@ runs out the layout changes, never the type.
 **Sections.** The primary navigation holds three sections, in this order on every width and named
 in the [product glossary](../product/glossary.md#user-facing-terms):
 
-1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Explorar** and
-   **Calendario**, in that order. The native button exposes its expanded state and controlled
+1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Más esperados**,
+   **Explorar** and **Calendario**, in that order in both header layouts. **Más esperados**
+   pairs its label with the API's year in ice at the trailing edge. Its desktop current row
+   uses a raised fill and an ice rule. The compact Lanzamientos rows use hairline separators
+   with the annual year as the trailing readout. The native button exposes its expanded state and controlled
    panel; native links use Tab, Enter and normal browser navigation. Escape closes it and returns
    focus to the button; leaving it, pressing outside or navigating closes it. The active release
    section keeps the short fire rule and is announced as current; its active destination is
@@ -269,10 +272,10 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
    and focus language.
 2. **Lo mejor**, a disclosure in the same interaction and surface language as Lanzamientos,
    for what Gameómetro presents as the best games; each destination names whose judgement it
-   shows and never mixes sources. Today it holds only **TOPómetro** (#386), named by its lockup
-   at the rows' cap height. The owner accepted the extra click this costs while TOPómetro is
-   alone, so the section is in place for the rankings that follow (2026-11-26). Lo mejor is
-   current, as `aria-current="true"`, while TOPómetro is shown.
+   shows and never mixes sources. Both rows use the **TOPómetro** lockup at cap height and
+   the trailing readout style of **Más esperados**. The first reads **General** (#386) and the
+   second reads the current year in Madrid, linking to [**Mejores juegos de [año]**](#annual-topómetro)
+   (#612). Lo mejor is current, as `aria-current="true"`, while either ranking is shown.
 3. **Plataformas**, a disclosure in the same interaction and surface language as Lanzamientos.
    **Descubre juegos para tu plataforma** introduces four logo/name tiles in two columns, in the
    featured order, directly to their catalogues, followed by **Ver todas las plataformas** to the
@@ -336,10 +339,9 @@ only one shows at a time.
 - **Menú** follows it. Its glyph is three bars that cross into a close mark while open. Its sheet
   holds the `Principal` navigation only: **Lanzamientos**, **Lo mejor** and **Plataformas**, each
   a small heading (`h2`) in the instrument's condensed uppercase voice over uniform rows of at
-  least 48px, one trailing chevron each. Lanzamientos lists its three destinations, Lo mejor
-  lists **TOPómetro** by its lockup at row height, and Plataformas keeps its four logo/name
-  catalogue tiles in a two-column grid, without the lead, then **Ver todas las plataformas** as a
-  row. The current page carries the fire rule at its row's edge. All destinations are visible
+  least 48px. Lanzamientos and Lo mejor keep their desktop labels and trailing readouts.
+  Plataformas keeps its four logo/name catalogue tiles in a two-column grid, without the lead,
+  then **Ver todas las plataformas** as a row. The current page carries the fire rule at its row's edge. All destinations are visible
   without nested menus.
 
 Focus stays on the button when a sheet opens, and the sheet follows it in the tab order.
@@ -881,6 +883,11 @@ date slot and explicit platform can be restored from the home URL. A temporary p
 choice leaves the saved preferences intact. The account's preference switch also applies
 to the home.
 
+**Más esperados.** After release discovery, a compact strip shows the first three games of the
+current annual selection with the same artwork fallbacks. Each image and title opens its game.
+**Ver la lista completa** opens the annual edition. The year comes from that edition and the
+strip appears when there is a selection to show.
+
 **TOPómetro.** Under the lockup, **Jugadores IGDB** and **Comunidad Gameómetro** each show
 their own first three places, source mark and link to the full ranking. The podiums sit side
 by side on wider screens. On phones a two-option selector opens one podium at a time, starting
@@ -1025,6 +1032,10 @@ attribution remains a separate native link above that target; links never nest. 
 release dates keep their overflow control immediately below and outside the linked frame.
 Developer, publisher and game modes stay absent from featured discovery.
 
+The annual **Más esperados** lead uses the same art, soft edge treatment and image fallbacks.
+The annual title, release facts and wishlist heart sit over the stage on wide screens and just
+under its faded edge on narrow screens.
+
 Score readings (#255 phase 2) are set as the instrument's readouts, without boxes: the G-meter
 or IGDB's [locally served official mark](../../frontend/public/assets/providers/README.md), the
 value with its /10 scale and the count beneath, the two sources side by side in the hero and
@@ -1073,6 +1084,23 @@ facts, a fact starting a line drops its separator, and nothing is spread apart, 
 truncated to hold one line. A period the G cannot draw keeps the date in the row. Below 480px each card takes the full column. Forced colours keep the art
 beside or above the copy, never behind it: the page opening, the art and the seal each keep
 their own room.
+
+### Next-year highlights
+
+Post-MVP (#611, implemented and awaiting owner review): **Más esperados de [año]** is a
+shareable page reached from Lanzamientos and Destacados. The Destacados link reads
+**Los más esperados de [año]** below the period's featured content. Lanzamientos remains active.
+The year in the only `h1` comes from the API and has no period selector. **El más esperado**
+leads with panoramic art, the product wordmark treatment, known release timing and the
+outlined wishlist heart. Use the existing featured-image fallbacks and preserve each date's
+precision. Up to six landscape cards follow, in a three-column grid on desktop and two
+columns on phones. Any remaining games follow in one compact list with portrait covers and
+hairline separators under the same section heading. Rows carry no visible ranking positions.
+Place the unboxed wishlist heart beside each card or row title, and keep it independently
+operable from the game link. The game page's return action restores the annual selection.
+**Ver todos los lanzamientos de [año]** opens the paginated explorer for the full calendar year
+with approximate dates included. Its date-range controls and readout stay available. The daily
+bar is omitted for the year.
 
 ## TOPómetro
 
@@ -1209,6 +1237,21 @@ assistive technology). An empty source says no game released on the platform has
 it yet and offers the other source on the same platform and the global TOPómetro. **Volver al
 TOPómetro** returns to the same platform, source and places. The shared navigation keeps the platform visible above the podium.
 
+### Annual TOPómetro
+
+Post-MVP (#612, implemented; awaiting owner review), **Mejores juegos de [año]** is available
+from **Lo mejor** on every width and from the global TOPómetro. Its stable path is
+`/topometro/mejores-del-ano`. The current year in Madrid names the heading, below the TOPómetro
+lockup. The screen reuses the TOPómetro podium, rows, ratings and game links for a single list
+of up to ten places. The game page's return link restores the same source and platform.
+
+The source selector starts on **Jugadores IGDB**. The **Plataforma** selector uses the home
+disclosure and starts on **Todas**, including for a signed-in visitor. The visitor can expressly
+choose **Mis plataformas**, when available, or one featured or other platform. The choice carries
+through source changes and the URL. The entry line uses the server's own annual voting minimum.
+An empty result names the eligibility threshold through the entry line and offers the other source
+with the same platform. A short list shows only the existing places.
+
 ## Plataformas
 
 Post-MVP (#287, implemented; awaiting owner review), **Plataformas** (`/plataformas`) is a
@@ -1296,10 +1339,10 @@ game art, so the canvas stays plain night, without a stage, a lead or a claim.
 **Controls.** Always at hand, in this order: **Todos | Ya lanzados | Próximos**, one night control
 parted in three native links with the chosen one lit in ice; the platform's own title search
 (**Buscar en <plataforma>…**), applied on Enter and explained in place when it could not be sent;
-**Ordenar por** — **Fecha (descendente)**, **Fecha (ascendente)**, **Título (A-Z)**, **Título
+**Ordenar por** — **Interés**, **Fecha (descendente)**, **Fecha (ascendente)**, **Título (A-Z)**, **Título
 (Z-A)**, **Puntuación Gameómetro** and **Jugadores IGDB**, each with its mark — and **Filtros**,
-which counts what it holds. Without a chosen order the latest dates lead, and among **Próximos** the
-soonest. One row from 1024px; from 620px the state beside the search and the order with **Filtros**
+which counts what it holds. **Interés** is the default in all three release states. One row from
+1024px; from 620px the state beside the search and the order with **Filtros**
 beneath; on phones the search leads, the state spans its row and the order shares the next with
 **Filtros**, its `Ordenar por` read but not drawn.
 
@@ -1380,8 +1423,8 @@ technology reads it in full (`Llega a PlayStation 5 el 19 de noviembre de 2026, 
 show no score, Hype value, status chip or provenance, and fewer games show fewer places.
 
 **Close.** **Ver todos los próximos juegos**, a native link in the control voice with an ice edge,
-full width on phones, opening the platform's [Explorar catálogo](#explorar-catálogo) on **Próximos** with its own soonest
-first order. A game page returns with **Volver a Próximos destacados** to the same platform and
+full width on phones, opening the platform's [Explorar catálogo](#explorar-catálogo) on **Próximos**
+ordered by **Interés**. A game page returns with **Volver a Próximos destacados** to the same platform and
 reading position.
 
 **States.** Loading keeps the horizon's readout and line and the ranking's frames as placeholders
@@ -1877,6 +1920,11 @@ the outcome. **Listas cargadas** shows hairline cards, latest range first, with 
 games, prompt version and model. **Ver juegos** expands the scores and rationales, and
 **Eliminar** opens an inline confirmation whose safe **Conservar lista** comes first and takes
 focus.
+
+In **Interés editorial**, **Más esperados de [año]** has its own prompt, JSON preview and
+**Listas cargadas**. The server supplies the year. The prompt needs no period fields.
+Reuse the ordinary controls for copying, uploading, matching and replacing a list. A preview
+for the wrong section explains where the file belongs and disables saving.
 
 Post-MVP (#450, implemented; awaiting owner review), **Ajustes** follows **Interés editorial** (`UC-024`). It
 holds one form: a section per group (**Destacados**, **Próximos destacados**, **Fórmula de

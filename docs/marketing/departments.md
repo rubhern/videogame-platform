@@ -105,6 +105,8 @@ runs:
 
 - the weekly [visibility report](../../tools/visibility-report/README.md) from
   Search Console, GA4 and PageSpeed Insights ([#647](https://github.com/rubhern/videogame-platform/issues/647));
+- the [weekly growth loop](growth-system.md#weekly-loop) with the strategist and the
+  private experiment log ([#690](https://github.com/rubhern/videogame-platform/issues/690));
 - SEO, structured data and directory work with the growth skills;
 - issues that turn growth findings into product changes.
 

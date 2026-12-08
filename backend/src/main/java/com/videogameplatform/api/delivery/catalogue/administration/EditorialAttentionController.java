@@ -9,12 +9,14 @@ import com.videogameplatform.api.generated.model.EditorialAttentionListEntry;
 import com.videogameplatform.api.generated.model.EditorialAttentionListSummary;
 import com.videogameplatform.api.generated.model.EditorialAttentionLoad;
 import com.videogameplatform.api.generated.model.EditorialAttentionOverview;
+import com.videogameplatform.api.generated.model.EditorialAttentionOverviewAnnual;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreview;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreviewEntry;
 import com.videogameplatform.api.generated.model.EditorialAttentionPrompt;
 import com.videogameplatform.api.generated.model.EditorialAttentionUpload;
 import com.videogameplatform.api.generated.model.EditorialAttentionWarning;
 import com.videogameplatform.api.generated.model.ProblemCode;
+import com.videogameplatform.api.generated.model.ReleaseWindow;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Assignment;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListDetail;
@@ -53,12 +55,22 @@ public class EditorialAttentionController implements EditorialAttentionApi {
     @Override
     public ResponseEntity<EditorialAttentionOverview> getEditorialAttention() {
         EditorialAttentionLists.Prompt prompt = lists.prompt();
+        var annual = lists.annual();
         return ok(
                 new EditorialAttentionOverview(
-                        new EditorialAttentionPrompt(prompt.version(), prompt.template()),
-                        lists.lists().stream()
-                                .map(EditorialAttentionController::summary)
-                                .toList()));
+                                new EditorialAttentionPrompt(prompt.version(), prompt.template()),
+                                lists.lists().stream()
+                                        .map(EditorialAttentionController::summary)
+                                        .toList())
+                        .annual(
+                                new EditorialAttentionOverviewAnnual(
+                                        new ReleaseWindow(annual.from(), annual.to()),
+                                        new EditorialAttentionPrompt(
+                                                annual.prompt().version(),
+                                                annual.prompt().template()),
+                                        annual.lists().stream()
+                                                .map(EditorialAttentionController::summary)
+                                                .toList())));
     }
 
     @Override

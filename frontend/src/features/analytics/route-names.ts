@@ -7,6 +7,7 @@
 export type RouteName =
   | "home"
   | "featured"
+  | "next_year_highlights"
   | "explore"
   | "calendar"
   | "topometro"
@@ -36,9 +37,11 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIXED: Readonly<Record<string, RouteName>> = {
   "/": "home",
   "/lanzamientos/destacados": "featured",
+  "/lanzamientos/destacados/mas-esperados": "next_year_highlights",
   "/lanzamientos": "explore",
   "/lanzamientos/calendario": "calendar",
   "/topometro": "topometro",
+  "/topometro/mejores-del-ano": "topometro",
   "/plataformas": "platforms",
   "/search": "search",
   "/mis-deseados": "my_wishlist",

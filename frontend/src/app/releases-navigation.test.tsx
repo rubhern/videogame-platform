@@ -4,13 +4,17 @@ import { expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { ReleasesNavigation } from "./releases-navigation";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { nextYearHighlightsQueryOptions } from "../features/releases/featured-releases-api";
 
 function Navigation() {
   return <><ReleasesNavigation /><h1>Outside</h1><button>Next control</button></>;
 }
 function renderNavigation(path: string) {
   const router = createMemoryRouter([{ path: "*", element: <Navigation /> }], { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(nextYearHighlightsQueryOptions.queryKey, { window: { from: "2027-01-01" } });
+  render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
   return { router };
 }
 
@@ -30,9 +34,9 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
 
   await user.click(releases);
   const links = within(nav).getAllByRole("link");
-  expect(links.map(link => link.textContent)).toEqual(["Destacados", "Explorar", "Calendario"]);
+  expect(links.map(link => link.textContent)).toEqual(["Destacados", "Más esperados 2027", "Explorar", "Calendario"]);
   expect(links.map(link => link.getAttribute("href"))).toEqual([
-    "/lanzamientos/destacados", "/lanzamientos", "/lanzamientos/calendario",
+    "/lanzamientos/destacados", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario",
   ]);
   expect(links[0]).toHaveAttribute("aria-current", "page");
 
@@ -40,21 +44,25 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
   await user.click(best);
   expect(releases).toHaveAttribute("aria-expanded", "false");
   expect(best).toHaveAttribute("aria-expanded", "true");
-  const topometro = within(nav).getByRole("link", { name: "TOPómetro" });
-  expect(within(nav).getAllByRole("link")).toEqual([topometro]);
+  const topometro = within(nav).getByRole("link", { name: "TOPómetro General" });
+  const annual = within(nav).getByRole("link", { name: /^TOPómetro \d{4}$/ });
+  expect(within(nav).getAllByRole("link")).toEqual([topometro, annual]);
+  expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
   expect(topometro).toHaveAttribute("href", "/topometro");
   expect(topometro).not.toHaveAttribute("aria-current");
 });
 
 it.each([
-  ["/topometro?source=gameometro", "Lo mejor", "TOPómetro"],
+  ["/topometro?source=gameometro", "Lo mejor", "TOPómetro General"],
+  ["/topometro/mejores-del-ano", "Lo mejor", /^TOPómetro \d{4}$/],
   ["/plataformas", "Plataformas", "Ver todas las plataformas"],
-])("marks %s current in its own section only", async (path, section, destination) => {
+  ["/lanzamientos/destacados/mas-esperados", "Lanzamientos", /Más esperados.*2027/],
+] as const)("marks %s current in its own section only", async (path, section, destination) => {
   const user = userEvent.setup();
   renderNavigation(path);
   const nav = screen.getByRole("navigation", { name: "Principal" });
   const trigger = within(nav).getByRole("button", { name: section });
-  expect(trigger).toHaveAttribute("aria-current", section === "Lo mejor" ? "true" : "page");
+  expect(trigger).toHaveAttribute("aria-current", section === "Plataformas" ? "page" : "true");
   expect(within(nav).getAllByRole("button").filter(button => button.hasAttribute("aria-current"))).toEqual([trigger]);
   await user.click(trigger);
   expect(within(nav).getByRole("link", { name: destination })).toHaveAttribute("aria-current", "page");
@@ -72,7 +80,7 @@ it("supports Enter, Space, Tab, Escape with focus return, blur and outside dismi
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   await user.keyboard(" ");
   expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await user.keyboard("{Tab}{Tab}{Tab}{Tab}");
+  await user.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}");
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   await user.click(trigger);
   await user.click(screen.getByRole("heading", { name: "Outside" }));

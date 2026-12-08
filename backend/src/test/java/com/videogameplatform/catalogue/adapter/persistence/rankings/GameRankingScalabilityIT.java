@@ -95,10 +95,41 @@ class GameRankingScalabilityIT {
                     source == Source.IGDB_PLAYERS
                             ? "ix_game_external_score_player_rank"
                             : "ix_game_community_score_rank");
-            assertUsesIndex(page, "ix_release_snapshot_publication_game_period");
+            assertUsesIndex(
+                    page,
+                    "ix_release_snapshot_publication_game_period",
+                    "ix_release_snapshot_presentation_game");
+
+            for (var scope :
+                    Map.of("annual", List.<String>of(), "annual-sparse", List.of(SPARSE_PLATFORM))
+                            .entrySet()) {
+                var ids = scope.getValue();
+                var annual =
+                        new GameRankingReadPort.Criteria(
+                                source,
+                                ids,
+                                TODAY,
+                                new GameRankingReadPort.Pagination(1, 10, 0),
+                                3,
+                                source.minimumRatings(),
+                                true);
+                var result = adapter.findRankedGames(annual).orElseThrow();
+                assertThat(result.items()).hasSize(10);
+                assertThat(result.totalItems()).isEqualTo(10);
+                assertThat(result.items())
+                        .extracting(GameRankingReadPort.Item::gameId)
+                        .doesNotHaveDuplicates();
+                recordPlan(
+                        games,
+                        name + "-" + scope.getKey(),
+                        explain(
+                                jdbc,
+                                GameRankingSql.page(source, !ids.isEmpty(), true),
+                                GameRankingSql.parameters(PUBLICATION_ID, annual, ids)));
+            }
 
             // A platform scope (RNK-005): one platform holding every game, and a sparse one
-            // holding one game in a hundred, whose page has to look further down the rank.
+            // holding two games in a hundred, whose page has to look further down the rank.
             for (var scope :
                     Map.of("broad", BROAD_PLATFORM, "sparse", SPARSE_PLATFORM).entrySet()) {
                 var scoped = criteria(source, List.of(scope.getValue()), 1);
@@ -140,9 +171,9 @@ class GameRankingScalabilityIT {
 
     /**
      * Every game has three releases, one on each of the first three platforms; one in ten has only
-     * future releases, one in fifty a cancelled one. One game in a hundred also came out on the
+     * future releases, one in fifty a cancelled one. Two games in a hundred also came out on the
      * sparse fourth platform. Four in five carry an IGDB score drawn from a narrow band, so ties on the
-     * mean are common; one in ten holds a community score.
+     * mean are common; one in ten holds a community score. One in ten has annual launch evidence.
      */
     private static void seed(JdbcTemplate jdbc, int games) {
         jdbc.update(
@@ -168,22 +199,24 @@ class GameRankingScalabilityIT {
                 INSERT INTO catalogue.release_snapshot (publication_id, release_id, game_id, platform_id, region_id, date_precision, exact_date, release_status, source_kind, source_name, source_entity_type, last_synchronized_at, verification_level, review_status)
                 SELECT ?::uuid, md5('ranking-release-' || n || '-' || r)::uuid, md5('ranking-game-' || n)::uuid,
                        ('91000000-0000-4000-8000-00000000000' || r)::uuid, '92000000-0000-4000-8000-000000000386', 'day',
-                       CASE WHEN n % 10 = 0 THEN DATE '2027-01-01' + r ELSE DATE '2005-01-01' + ((n * 3 + r) % 7000) END,
+                       CASE WHEN n % 10 = 0 THEN DATE '2027-01-01' + r
+                            WHEN n % 20 IN (3, 7) THEN DATE '2026-01-01' + (n % 240) + r - 1
+                            ELSE DATE '2005-01-01' + ((n * 3 + r) % 7000) END,
                        CASE WHEN n % 50 = 1 THEN 'cancelled' ELSE 'announced' END,
                        'external_provider', 'IGDB', 'release_date', now(), 'provider_only', 'not_required'
                 FROM generate_series(1, ?) n, generate_series(1, 3) r
                 """,
                 PUBLICATION_ID, games);
         jdbc.update(
-                "INSERT INTO catalogue.game_release (release_id, game_id, created_at) SELECT md5('ranking-release-' || n || '-4')::uuid, md5('ranking-game-' || n)::uuid, now() FROM generate_series(1, ?) n WHERE n % 100 = 7",
+                "INSERT INTO catalogue.game_release (release_id, game_id, created_at) SELECT md5('ranking-release-' || n || '-4')::uuid, md5('ranking-game-' || n)::uuid, now() FROM generate_series(1, ?) n WHERE n % 100 IN (3, 7)",
                 games);
         jdbc.update(
                 """
                 INSERT INTO catalogue.release_snapshot (publication_id, release_id, game_id, platform_id, region_id, date_precision, exact_date, release_status, source_kind, source_name, source_entity_type, last_synchronized_at, verification_level, review_status)
                 SELECT ?::uuid, md5('ranking-release-' || n || '-4')::uuid, md5('ranking-game-' || n)::uuid,
-                       ?::uuid, '92000000-0000-4000-8000-000000000386', 'day', DATE '2025-01-01' + n % 300,
+                       ?::uuid, '92000000-0000-4000-8000-000000000386', 'day', DATE '2026-09-01' + n % 30,
                        'announced', 'external_provider', 'IGDB', 'release_date', now(), 'provider_only', 'not_required'
-                FROM generate_series(1, ?) n WHERE n % 100 = 7
+                FROM generate_series(1, ?) n WHERE n % 100 IN (3, 7)
                 """,
                 PUBLICATION_ID, SPARSE_PLATFORM, games);
         jdbc.update(
@@ -201,9 +234,19 @@ class GameRankingScalabilityIT {
                 FROM generate_series(1, ?) n WHERE n % 10 = 3
                 """,
                 games);
+        jdbc.update(
+                """
+                INSERT INTO catalogue.game_featured_evidence
+                    (game_id, first_release_date, eligible_product, original_work, source_name, observed_at)
+                SELECT md5('ranking-game-' || n)::uuid, DATE '2026-01-01' + n % 240,
+                       true, true, 'IGDB', now()
+                FROM generate_series(1, ?) n WHERE n % 20 IN (3, 7)
+                """,
+                games);
         for (String table :
                 List.of(
                         "game_snapshot",
+                        "game_featured_evidence",
                         "release_snapshot",
                         "game_external_score",
                         "game_community_score")) {
@@ -243,13 +286,13 @@ class GameRankingScalabilityIT {
                 output);
     }
 
-    private static void assertUsesIndex(JsonNode plan, String indexName) {
+    private static void assertUsesIndex(JsonNode plan, String... indexNames) {
         assertThat(
                         planNodes(plan).stream()
                                 .map(node -> node.path("Index Name"))
                                 .filter(JsonNode::isString)
                                 .map(JsonNode::stringValue))
-                .contains(indexName);
+                .containsAnyOf(indexNames);
     }
 
     private static List<JsonNode> planNodes(JsonNode explain) {

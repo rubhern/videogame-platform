@@ -40,14 +40,15 @@ final class GameRankingApiMapper {
 
     GameRankingPage toResponse(GameRanking ranking, RankingSource source) {
         return new GameRankingPage(
-                source,
-                ranking.minimumRatings(),
-                ranking.items().stream().map(this::toItem).toList(),
-                new PageMetadata(
-                        ranking.page().number(),
-                        ranking.page().size(),
-                        ranking.page().totalItems(),
-                        ranking.page().totalPages()));
+                        source,
+                        ranking.minimumRatings(),
+                        ranking.items().stream().map(this::toItem).toList(),
+                        new PageMetadata(
+                                ranking.page().number(),
+                                ranking.page().size(),
+                                ranking.page().totalItems(),
+                                ranking.page().totalPages()))
+                .year(ranking.year());
     }
 
     private GameRankingItem toItem(GameRanking.Item item) {

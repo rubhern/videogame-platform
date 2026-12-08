@@ -155,8 +155,10 @@ class Client:
 # Authentication
 
 
-def mint_token(service_account: str, transport: Transport, run: Callable = subprocess.run) -> str:
-    """Return a 15-minute read-only token for the service account. Never logged."""
+def mint_token(
+    service_account: str, transport: Transport, run: Callable = subprocess.run, scopes: tuple[str, ...] = SCOPES
+) -> str:
+    """Return a 15-minute token for the service account, limited to `scopes`. Never logged."""
     if shutil.which("gcloud") is None and run is subprocess.run:
         raise ConfigError("gcloud CLI not found: install it and run `gcloud auth login`")
     result = run(["gcloud", "auth", "print-access-token"], capture_output=True, text=True, check=False)
@@ -168,7 +170,7 @@ def mint_token(service_account: str, transport: Transport, run: Callable = subpr
         f"{urllib.parse.quote(service_account)}:generateAccessToken"
     )
     try:
-        payload = Client(transport, user_token).call("POST", url, payload={"scope": list(SCOPES), "lifetime": "900s"})
+        payload = Client(transport, user_token).call("POST", url, payload={"scope": list(scopes), "lifetime": "900s"})
     except HttpError as error:
         raise ConfigError(
             f"cannot impersonate {service_account} ({error}). Check the account name, that the IAM "

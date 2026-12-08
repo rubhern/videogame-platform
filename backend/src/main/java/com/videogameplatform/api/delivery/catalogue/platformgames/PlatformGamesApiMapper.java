@@ -40,6 +40,7 @@ final class PlatformGamesApiMapper {
             case title_desc -> BrowsePlatformGamesUseCase.Sort.TITLE_DESC;
             case community_score -> BrowsePlatformGamesUseCase.Sort.COMMUNITY_SCORE;
             case external_player_score -> BrowsePlatformGamesUseCase.Sort.EXTERNAL_PLAYER_SCORE;
+            case interest -> BrowsePlatformGamesUseCase.Sort.INTEREST;
         };
     }
 

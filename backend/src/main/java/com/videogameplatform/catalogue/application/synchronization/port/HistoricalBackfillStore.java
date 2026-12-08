@@ -19,11 +19,16 @@ public interface HistoricalBackfillStore {
 
     Status status(Instant now);
 
-    void create(UUID id, LocalDate from, LocalDate to, CoveredMonths coveredMonths, Instant now);
+    boolean create(UUID id, LocalDate from, LocalDate to, CoveredMonths coveredMonths, Instant now);
 
-    void resume(UUID id, Instant now);
+    boolean resume(UUID id, Instant now);
 
     void stop(UUID id, Instant now);
+
+    boolean requestCancellation(UUID id, Instant now);
+
+    /** Requires lease ownership. Keeps the target while its linked run is still open. */
+    void finishCancellation(UUID id);
 
     void state(UUID id, UUID executionId, State state, String reason, Instant now);
 

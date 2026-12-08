@@ -106,10 +106,15 @@ public final class ReleaseCatalogueService implements BrowseReleasesUseCase {
             throw new ReleaseQueryValidationException(
                     ReleaseQueryValidationException.Code.RANGE_END_MISSING);
         }
+        boolean calendarYear =
+                query.from().getDayOfYear() == 1
+                        && query.to().equals(query.from().with(TemporalAdjusters.lastDayOfYear()));
         if (query.to().isBefore(query.from())
                 || query.from().getYear() < 1
                 || query.to().getYear() > 9999
-                || ChronoUnit.DAYS.between(query.from(), query.to()) + 1 > MAX_RANGE_DAYS) {
+                || (!calendarYear
+                        && ChronoUnit.DAYS.between(query.from(), query.to()) + 1
+                                > MAX_RANGE_DAYS)) {
             throw new ReleaseQueryValidationException(
                     ReleaseQueryValidationException.Code.RANGE_INVALID);
         }

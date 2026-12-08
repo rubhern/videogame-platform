@@ -139,7 +139,7 @@ describe("TOPómetro page", () => {
     const best = within(primary).getByRole("button", { name: "Lo mejor" });
     expect(best).toHaveAttribute("aria-current", "true");
     await userEvent.setup().click(best);
-    expect(within(primary).getByRole("link", { name: "TOPómetro" })).toHaveAttribute("aria-current", "page");
+    expect(within(primary).getByRole("link", { name: "TOPómetro General" })).toHaveAttribute("aria-current", "page");
   });
 
   it("loads the next page on request, keeps one place per game and focuses the first new game", async () => {

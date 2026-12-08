@@ -17,7 +17,7 @@ restart-safe orchestration.
 
 Keep one explicit current historical target and its month checkpoint in Catalogue's
 PostgreSQL schema, independent of pruned ordinary run history. A completed target may be
-replaced explicitly; an unfinished one must be resumed. Clip boundary months to requested
+replaced explicitly; an unfinished one may be resumed or explicitly cancelled. Clip boundary months to requested
 dates. Replay an incomplete month through UC-009, preserving completed months, including
 legitimately empty months. Continue through known data-quality outcomes only according to
 the existing assessment; operational failures pause for explicit resume.
@@ -30,12 +30,16 @@ policies, retain due windows when UC-009 is occupied. Repeated due events coales
 the existing scheduler thread drains them under a scheduled-turn reservation before another
 historical month. Startup performs no historical start or resume.
 
-Expose local status and explicit start/stop/resume through the existing operator BFF and
+Expose local status and explicit start, stop, resume and cancel through the existing operator BFF and
 OpenAPI boundary; poll rather than add a push channel. Ordinary run controls and coverage
 remain available. The [solution architecture](../architecture/mvp-solution-architecture.md#historical-acquisition-orchestration)
 owns placement and resource bounds; the
 [use case](../architecture/application/mvp-use-cases.md#historical-catalogue-synchronization-uc-017-post-mvp-246)
 owns guarantees.
+
+Cancellation persists its intent on the same target. Deletion holds the orchestration
+lease and checks the linked run by its primary key before removing the checkpoint.
+An interrupted cancellation is retryable after the linked run closes.
 
 ## Alternatives and consequences
 

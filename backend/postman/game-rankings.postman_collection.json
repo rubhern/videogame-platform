@@ -587,6 +587,79 @@
         "description": "A parameter outside the closed query is rejected; a platform scope is named only by `platformIds`."
       },
       "response": []
+    },
+    {
+      "name": "Current year top ten from community ratings",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"The annual scope returns one bounded page in the Madrid year\", () => {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    const year = Number(new Intl.DateTimeFormat(\"en\", {year: \"numeric\", timeZone: \"Europe/Madrid\"}).format(new Date()));",
+              "    pm.expect(body.year).to.eql(year);",
+              "    pm.expect(body.source).to.eql(\"gameometro_community\");",
+              "    pm.expect(body.page.number).to.eql(1);",
+              "    pm.expect(body.page.size).to.eql(10);",
+              "    pm.expect(body.items.length).to.be.at.most(10);",
+              "    pm.expect(body.page.totalItems).to.eql(body.items.length);",
+              "    pm.expect(body.page.totalPages).to.eql(body.items.length === 0 ? 0 : 1);",
+              "    pm.expect(new Set(body.items.map(item => item.gameId)).size).to.eql(body.items.length);",
+              "    body.items.forEach((item, index) => {",
+              "        pm.expect(item.position).to.eql(index + 1);",
+              "        pm.expect(item.score.source).to.eql(\"gameometro\");",
+              "        pm.expect(item.score.count).to.be.at.least(body.minimumRatings);",
+              "    });",
+              "});"
+            ],
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/game-rankings?currentYear=true&source=gameometro_community&page=2&pageSize=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "game-rankings"
+          ],
+          "query": [
+            {
+              "key": "currentYear",
+              "value": "true"
+            },
+            {
+              "key": "source",
+              "value": "gameometro_community"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "pageSize",
+              "value": "50"
+            }
+          ]
+        },
+        "description": "The annual scope always returns its one top ten, with evidence of a current-year original launch. An empty page is valid."
+      },
+      "response": []
     }
   ]
 }

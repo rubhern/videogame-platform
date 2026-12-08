@@ -5,7 +5,8 @@ import { gameDetailsQueryOptions } from "../features/game-details/game-details-a
 import { HOME_PATH, legacyHomeRedirect, readHomeSearch } from "../features/home/home-path";
 import { getRatingInsights } from "../features/ratings/rating-insights-api";
 import { initialMyRatingsQuery, listMyRatings } from "../features/ratings/my-ratings-api";
-import { FEATURED_PATH, readFeaturedSearch } from "../features/releases/featured-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH, readFeaturedSearch } from "../features/releases/featured-search";
+import { nextYearHighlightsQueryOptions } from "../features/releases/featured-releases-api";
 import { readReleasesSearch, RELEASES_PATH } from "../features/releases/releases-search";
 import { featuredReleasesQueryOptions } from "../features/releases/use-featured-releases-query";
 import { releasesQueryOptions } from "../features/releases/use-releases-query";
@@ -21,9 +22,12 @@ import { gameSearchQueryOptions } from "../features/search/use-game-search-query
 import {
   DEFAULT_RANKING_SOURCE,
   readPlatformRankingKey,
+  ANNUAL_PREFERRED_PLATFORM,
+  ANNUAL_RANKING_PATH,
   readRankingSource,
   TOPOMETRO_PATH,
 } from "../features/rankings/ranking-search";
+import { annualRankingDay } from "../features/rankings/annual-ranking-date";
 import { gameRankingQueryOptions } from "../features/rankings/use-game-ranking-query";
 import { getSession } from "../features/session/session-api";
 import { SESSION_QUERY_KEY } from "../features/session/use-session";
@@ -37,6 +41,7 @@ import {
 } from "../features/platform-preferences/use-platform-preferences";
 import {
   featuredPlatforms,
+  readDiscoveryPlatformKey,
   PLATFORMS_PATH,
   resolvePlatformContext,
 } from "../features/platforms/platform-context";
@@ -100,6 +105,8 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
         ),
         queryClient.prefetchQuery(platformListQueryOptions()),
       ]);
+    } else if (url.pathname === NEXT_YEAR_HIGHLIGHTS_PATH) {
+      await queryClient.prefetchQuery(nextYearHighlightsQueryOptions);
     } else if (url.pathname === FEATURED_PATH || url.pathname === RELEASES_PATH || url.pathname === CALENDAR_PATH) {
       const interests = await loadInterests(queryClient);
       const preferences = queryClient.getQueryData<PlatformPreferences>(PLATFORM_PREFERENCES_QUERY_KEY);
@@ -137,6 +144,24 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
             releasesQueryOptions(explorerRequestSearch(search, interestsSwitch.enabled(), interests)),
           );
         }
+      }
+    } else if (url.pathname === ANNUAL_RANKING_PATH) {
+      const key = readDiscoveryPlatformKey(url.searchParams);
+      const source = readRankingSource(url.searchParams);
+      const prefetch = (ids: readonly string[]) =>
+        queryClient
+          .ensureInfiniteQueryData(gameRankingQueryOptions(source, ids, annualRankingDay()))
+          .catch(() => undefined);
+      if (key === ANNUAL_PREFERRED_PLATFORM) {
+        const interests = await loadInterests(queryClient);
+        if (interests.status === "ready") {
+          await prefetch(interests.platforms.map((option) => option.platformId).sort());
+        }
+      } else if (key === undefined) {
+        await prefetch([]);
+      } else {
+        const platform = await readPlatformContext(queryClient, key);
+        if (platform !== null) await prefetch(platform.platformIds);
       }
     } else if (url.pathname === TOPOMETRO_PATH) {
       // The global ranking never reads preferences or the session (#386). Pages already loaded in

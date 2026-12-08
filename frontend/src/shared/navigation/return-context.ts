@@ -1,6 +1,6 @@
 import { isPlatformCataloguePath } from "../../features/platform-catalogue/platform-catalogue-search";
-import { readPlatformRankingKey } from "../../features/rankings/ranking-search";
-import { FEATURED_PATH } from "../../features/releases/featured-search";
+import { ANNUAL_RANKING_PATH, readPlatformRankingKey } from "../../features/rankings/ranking-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../../features/releases/featured-search";
 import { readPlatformUpcomingKey } from "../../features/upcoming-highlights/upcoming-highlights-path";
 import { HOME_PATH, homeSearchPath, legacyHomeRedirect, readHomeSearch } from "../../features/home/home-path";
 import type { Location } from "react-router-dom";
@@ -16,7 +16,9 @@ import type { Location } from "react-router-dom";
 export type ReturnOrigin =
   | "home"
   | "featured"
+  | "next-year-highlights"
   | "topometro"
+  | "annual-ranking"
   | "platform-catalogue"
   | "platform-upcoming"
   | "releases"
@@ -47,9 +49,11 @@ export type ReturnContext = {
 const ORIGINS: Record<string, ReturnOrigin> = {
   [HOME_PATH]: "home",
   [FEATURED_PATH]: "featured",
+  [NEXT_YEAR_HIGHLIGHTS_PATH]: "next-year-highlights",
   "/lanzamientos": "releases",
   "/lanzamientos/calendario": "release-calendar",
   "/topometro": "topometro",
+  [ANNUAL_RANKING_PATH]: "annual-ranking",
   "/search": "search",
   "/mis-puntuaciones": "my-ratings",
   "/mis-puntuaciones/estadisticas": "rating-insights",
@@ -58,9 +62,11 @@ const ORIGINS: Record<string, ReturnOrigin> = {
 const LABELS: Record<ReturnOrigin, string> = {
   home: "Volver al inicio",
   featured: "Volver a Destacados",
+  "next-year-highlights": "Volver a Más esperados",
   releases: "Volver a lanzamientos",
   "release-calendar": "Volver al calendario",
   topometro: "Volver al TOPómetro",
+  "annual-ranking": "Volver a Mejores juegos del año",
   "platform-catalogue": "Volver al catálogo",
   "platform-upcoming": "Volver a Próximos destacados",
   search: "Volver a resultados",

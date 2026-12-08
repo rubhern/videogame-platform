@@ -205,7 +205,7 @@ type Handler = (url: URL) => Response | Promise<Response>;
 export type HomeApi = Partial<
   Record<
     | "session" | "preferences" | "featured" | "calendar" | "releases" | "rankings" | "platforms" | "votes" | "visits"
-    | "library" | "wishlist" | "ratings",
+    | "library" | "wishlist" | "ratings" | "annual",
     Handler
   >
 >;
@@ -214,6 +214,11 @@ const defaults: Required<HomeApi> = {
   session: () => Response.json({ authenticated: false }),
   preferences: () => Response.json({ configured: true, platforms: [] }),
   featured: () => Response.json(homeFeatured),
+  annual: () => Response.json({
+    window: { from: "2027-01-01", to: "2027-12-31" },
+    selection: { status: "no_qualifying_releases" },
+    items: [],
+  }),
   calendar: (url) => Response.json(url.searchParams.get("month") === "2026-11" ? homeNextCalendar : homeCalendar),
   releases: (url) =>
     Response.json(homeDayReleases(url.searchParams.get("from") ?? "", ["Phantom Blade Zero", "Atmosfar", "Tom the Postgirl", "Terrible Lizards"])),
@@ -231,6 +236,7 @@ const routes: [string, keyof HomeApi][] = [
   ["/api/v1/session", "session"],
   ["/api/v1/me/platform-preferences", "preferences"],
   ["/api/v1/featured-releases", "featured"],
+  ["/api/v1/next-year-highlights", "annual"],
   ["/api/v1/release-calendar", "calendar"],
   ["/api/v1/releases", "releases"],
   ["/api/v1/game-rankings", "rankings"],

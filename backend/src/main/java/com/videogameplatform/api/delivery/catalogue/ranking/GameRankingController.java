@@ -44,6 +44,7 @@ public class GameRankingController implements RankingsApi {
     public ResponseEntity<GameRankingPage> rankGames(
             RankingSource source,
             Set<String> platformIds,
+            Boolean currentYear,
             Integer page,
             Integer pageSize,
             String ifNoneMatch) {
@@ -52,7 +53,11 @@ public class GameRankingController implements RankingsApi {
         GameRanking ranking =
                 useCase.rank(
                         new RankGamesUseCase.Query(
-                                GameRankingApiMapper.toSource(requested), scope, page, pageSize));
+                                GameRankingApiMapper.toSource(requested),
+                                scope,
+                                page,
+                                pageSize,
+                                Boolean.TRUE.equals(currentYear)));
         GameRankingPage body = mapper.toResponse(ranking, requested);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

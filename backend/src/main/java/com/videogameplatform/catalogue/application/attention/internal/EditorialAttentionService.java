@@ -8,6 +8,7 @@ import com.videogameplatform.catalogue.application.attention.port.EditorialAtten
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore.NewList;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore.RangeReleases;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,16 +45,40 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
 
     @Override
     public List<ListSummary> lists() {
-        return store.lists(OVERVIEW_LIMIT);
+        return store.lists(OVERVIEW_LIMIT, false);
+    }
+
+    @Override
+    public AnnualOverview annual() {
+        LocalDate today = LocalDate.now(clock);
+        var year = store.annualYear(today);
+        return new AnnualOverview(
+                year.atDay(1),
+                year.atMonth(12).atEndOfMonth(),
+                EditorialAttentionPrompt.annual(today),
+                store.lists(OVERVIEW_LIMIT, true));
+    }
+
+    private Optional<LocalDate> annualEvaluation(EditorialFile file) {
+        if (!file.annual()) return Optional.empty();
+        LocalDate today = LocalDate.now(clock);
+        if (file.from().getYear() != store.annualYear(today).getValue()) {
+            throw new EditorialAttentionFileInvalidException(
+                    "/range", "Use the year shown in the annual prompt.");
+        }
+        return Optional.of(today);
     }
 
     @Override
     public Preview preview(EditorialFile file) {
+        var annualEvaluation = annualEvaluation(file);
         Map<Integer, Match> matches = match(file);
         Set<String> games = new HashSet<>();
         matches.values().forEach(match -> match.game().ifPresent(game -> games.add(game.gameId())));
         Map<String, RangeReleases> releases =
-                games.isEmpty() ? Map.of() : store.releasesInRange(games, file.from(), file.to());
+                games.isEmpty()
+                        ? Map.of()
+                        : store.releasesInRange(games, file.from(), file.to(), annualEvaluation);
         Set<String> seen = new HashSet<>();
         List<PreviewEntry> entries = new ArrayList<>();
         for (FileEntry entry : file.entries()) {
@@ -94,6 +119,7 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
 
     @Override
     public LoadOutcome load(EditorialFile file, List<Assignment> assignments) {
+        var annualEvaluation = annualEvaluation(file);
         Map<Integer, FileEntry> byRank = new LinkedHashMap<>();
         file.entries().forEach(entry -> byRank.put(entry.rank(), entry));
         Map<Integer, Optional<String>> chosen = new HashMap<>();
@@ -144,9 +170,22 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                                                     ? offered
                                                     : kept));
         }
+        if (annualEvaluation.isPresent() && !entries.isEmpty()) {
+            entries.keySet()
+                    .retainAll(
+                            store.releasesInRange(
+                                            entries.keySet(),
+                                            file.from(),
+                                            file.to(),
+                                            annualEvaluation)
+                                    .keySet());
+        }
         if (entries.isEmpty()) {
             throw new EditorialAttentionFileInvalidException(
-                    "/entries", "No entry names a catalogued Game.");
+                    "/entries",
+                    file.annual()
+                            ? "No entry names an upcoming catalogue Game for this year."
+                            : "No entry names a catalogued Game.");
         }
         Neighbours neighbours = neighbours(file);
         if (neighbours.conflict().isPresent()) {

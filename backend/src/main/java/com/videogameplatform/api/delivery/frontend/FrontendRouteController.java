@@ -70,6 +70,11 @@ class FrontendRouteController {
         return serve(pages.publicPage(PublicPage.TOPOMETRO, plainPath(request)), request);
     }
 
+    @GetMapping("/topometro/mejores-del-ano")
+    ResponseEntity<String> annualRanking(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.ANNUAL_RANKING), request);
+    }
+
     @GetMapping("/lanzamientos")
     ResponseEntity<String> releases(HttpServletRequest request) {
         return serve(pages.publicPage(PublicPage.RELEASES, plainPath(request)), request);
@@ -78,6 +83,11 @@ class FrontendRouteController {
     @GetMapping("/lanzamientos/destacados")
     ResponseEntity<String> featured(HttpServletRequest request) {
         return serve(pages.publicPage(PublicPage.FEATURED), request);
+    }
+
+    @GetMapping("/lanzamientos/destacados/mas-esperados")
+    ResponseEntity<String> nextYearHighlights(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.NEXT_YEAR_HIGHLIGHTS), request);
     }
 
     @GetMapping("/lanzamientos/calendario")

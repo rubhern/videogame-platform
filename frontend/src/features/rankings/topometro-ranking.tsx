@@ -1,8 +1,9 @@
 import { WishlistActions } from "../wishlist/wishlist-controls";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
+import { useDocumentTitle } from "../../shared/browser/use-document-title";
 import { trackEvent } from "../analytics/events";
 import { PLATFORMS_PATH } from "../platforms/platform-context";
 import { useSession } from "../session/use-session";
@@ -13,7 +14,7 @@ import { toRankingView, type RankedGame } from "./game-ranking-view-model";
 import { QuickRatePop } from "./quick-rate-pop";
 import { QuickRateSheet } from "./quick-rate-sheet";
 import { QuickRateStamp } from "./quick-rate-stamp";
-import { rankingPath, type RankingSource } from "./ranking-search";
+import { annualRankingPath, annualRankingTitle, rankingPath, type RankingSource } from "./ranking-search";
 import { TopometroShell, type TopometroPlatform, type TopometroState } from "./topometro-shell";
 import { useGameRankingQuery } from "./use-game-ranking-query";
 import { useListRatingResume } from "./use-list-rating-resume";
@@ -58,19 +59,38 @@ type Rating =
   /** The run holds the list as it was when it opened, so a refreshed page never reorders it. */
   | { mode: "run"; startGameId: string; games: readonly RankedGame[] }
   | { mode: "platforms"; gameId: string; details: GameDetails };
-export function TopometroRanking({ source, platform }: { source: RankingSource; platform?: TopometroPlatform }) {
-  const platformIds = platform?.context.platformIds ?? [];
-  const query = useGameRankingQuery(source, platformIds);
+type AnnualRanking = {
+  day: string;
+  platformIds: readonly string[];
+  platformName?: string | undefined;
+  platformKey?: string | undefined;
+  platformSelector: ReactNode;
+  platformPending: boolean;
+};
+
+export function TopometroRanking({ source, platform, annual }: {
+  source: RankingSource;
+  platform?: TopometroPlatform;
+  annual?: AnnualRanking;
+}) {
+  const platformIds = annual?.platformIds ?? platform?.context.platformIds ?? [];
+  const query = useGameRankingQuery(source, platformIds, annual?.day, !annual?.platformPending);
+  const annualTitle = annual === undefined ? null : annualRankingTitle(query.data?.pages[0]?.year);
+
+  useDocumentTitle(annualTitle === null ? null : `${annualTitle} · Gameómetro`);
   const queryClient = useQueryClient();
   const session = useSession();
   const csrfToken = session.data?.authenticated === true ? session.data.csrfToken : null;
-  const pages = (query.data?.pages ?? []).map((page) => page.items.map((item) => item.gameId));
+  const rankingPages = annual?.platformPending ? [] : query.data?.pages ?? [];
+  const pages = rankingPages.map((page) => page.items.map((item) => item.gameId));
   const personalOf = useListPersonalRatings(pages, csrfToken !== null);
   const stamps = useRef(new Map<string, HTMLButtonElement>());
   const [rating, setRating] = useState<Rating | null>(null);
   // A visitor who rates here signs in and comes back to this same list.
-  const listPath = rankingPath(source, platform?.context.key);
-  const loadedGames = (query.data?.pages ?? []).flatMap((page) => page.items);
+  const listPath = annual === undefined
+    ? rankingPath(source, platform?.context.key)
+    : annualRankingPath(source, annual.platformKey);
+  const loadedGames = rankingPages.flatMap((page) => page.items);
   const resume = useListRatingResume({
     csrfToken,
     sessionPending: session.isPending,
@@ -86,7 +106,7 @@ export function TopometroRanking({ source, platform }: { source: RankingSource; 
   }
 
   let state: TopometroState;
-  if (query.isPending) {
+  if (annual?.platformPending || query.isPending) {
     state = { status: "loading" };
   } else if (query.isError && query.data === undefined) {
     state = query.error instanceof GameRankingApiError && query.error.code === "CATALOGUE_NOT_READY"
@@ -96,7 +116,7 @@ export function TopometroRanking({ source, platform }: { source: RankingSource; 
     const last = query.data?.pages.at(-1)?.page;
     state = {
       status: "ready",
-      view: toRankingView(query.data?.pages ?? [], source, platform === undefined ? undefined : { platformIds }),
+      view: toRankingView(rankingPages, source, platformIds.length === 0 ? undefined : { platformIds }),
       next: query.hasNextPage && last !== undefined
         ? { from: last.number * last.size + 1, to: Math.min((last.number + 1) * last.size, last.totalItems) }
         : null,
@@ -137,7 +157,7 @@ export function TopometroRanking({ source, platform }: { source: RankingSource; 
 
   return (
     <>
-      <WishlistActions batches={(query.data?.pages ?? []).map((page) => page.items.map((item) => item.gameId))}>
+      <WishlistActions batches={pages}>
         <TopometroShell
           renderStamp={(game, variant) => (
             <QuickRateStamp
@@ -160,6 +180,12 @@ export function TopometroRanking({ source, platform }: { source: RankingSource; 
         }}
         onRetry={() => {
           void query.refetch();
+        }}
+        annual={annual === undefined || annualTitle === null ? undefined : {
+          title: annualTitle,
+          platformName: annual.platformName,
+          platformSelector: annual.platformSelector,
+          pathForSource: (nextSource) => annualRankingPath(nextSource, annual.platformKey),
         }}
         platform={platform}
         source={source}

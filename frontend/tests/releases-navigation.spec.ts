@@ -7,6 +7,22 @@ test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
+  await page.route("**/api/v1/next-year-highlights", route => route.fulfill({ json: {
+    evaluatedOn: "2026-08-13",
+    window: { from: "2027-01-01", to: "2027-12-31" },
+    selection: { status: "no_qualifying_releases" },
+    items: [],
+  } }));
+  await page.route("**/api/v1/game-rankings?*", route => {
+    const source = new URL(route.request().url()).searchParams.get("source");
+    return route.fulfill({ json: {
+      source,
+      minimumRatings: source === "gameometro_community" ? 1 : 50,
+      items: [],
+      page: { number: 1, size: 20, totalItems: 0, totalPages: 0 },
+    } });
+  });
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/featured-releases?*", route => {
     const params = new URL(route.request().url()).searchParams;
     return route.fulfill({ json: params.has("month") || params.get("granularity") === "month"
@@ -29,7 +45,7 @@ for (const width of [720, 834, 1320]) {
     await expect(nav.getByRole("button", { name: "Lo mejor" })).toHaveAttribute("aria-expanded", "false");
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Explorar", "Calendario"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario"]);
     await expect(nav.getByRole("link", { name: "Destacados", exact: true })).toHaveAttribute("aria-current", "page");
     const panel = page.locator(".releases-panel").filter({ visible: true });
     const box = await panel.boundingBox();
@@ -48,6 +64,7 @@ for (const width of [720, 834, 1320]) {
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toBeFocused();
@@ -71,7 +88,7 @@ for (const width of [720, 834, 1320]) {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await trigger.click();
     await trigger.focus();
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 }
@@ -126,6 +143,10 @@ for (const forcedColors of ["none", "active"] as const) {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
+    const navigation = page.getByRole("navigation", { name: "Principal" });
+    await expect(navigation.getByRole("link", { name: /^Más esperados/ })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(navigation.getByRole("link", { name: "Explorar", exact: true })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(main).toBeFocused();

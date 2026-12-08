@@ -28,14 +28,14 @@ const loaded: EditorialAttentionListDetail = {
   entries: [],
 };
 
-function stub() {
+function stub(annual?: NonNullable<EditorialAttentionOverview["annual"]>) {
   const posts: { path: string; body: unknown; csrf: string | null }[] = [];
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const request = input instanceof Request ? input : new Request(input);
     const url = new URL(request.url);
     if (url.pathname === "/api/v1/session") return Response.json({ authenticated: true, csrfToken: "csrf-proof", capabilities: ["catalogue_administration"] });
     if (url.pathname === "/api/v1/admin/catalogue/synchronization") return Response.json({ recentRuns: [] });
-    if (url.pathname === "/api/v1/admin/catalogue/editorial-attention") return Response.json(overview);
+    if (url.pathname === "/api/v1/admin/catalogue/editorial-attention") return Response.json({ ...overview, annual });
     if (url.pathname === "/api/v1/games") {
       return Response.json({
         items: [{ gameId: "30000000-0000-4000-8000-000000000003", canonicalTitle: "Kingdom Hearts III" }],
@@ -44,8 +44,10 @@ function stub() {
     }
     if (request.method === "POST") {
       posts.push({ path: url.pathname, body: await request.clone().json(), csrf: request.headers.get("X-CSRF-Token") });
-      if (url.pathname.endsWith("/previews")) return Response.json(preview);
-      if (url.pathname.endsWith("/lists")) return Response.json(loaded, { status: 201 });
+      if (url.pathname.endsWith("/previews")) return Response.json({ ...preview, ...annual?.window });
+      if (url.pathname.endsWith("/lists")) return Response.json({
+        ...loaded, list: { ...loaded.list, ...annual?.window },
+      }, { status: 201 });
     }
     return Response.json({}, { status: 404 });
   }));
@@ -55,6 +57,25 @@ function stub() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("editorial attention administration", () => {
+  it("uses the edition from the API for its separate prompt and upload", async () => {
+    const user = userEvent.setup();
+    const posts = stub({
+      window: { from: "2027-01-01", to: "2027-12-31" },
+      prompt: { version: "editorial-annual-anticipation@2", template: "Up to 25 games from {{FROM}} to {{TO}}." },
+      lists: [],
+    });
+    renderApp("/administracion/catalogo?tab=interes");
+    const annual = within(await screen.findByRole("region", { name: "Más esperados de 2027" }));
+    expect(annual.getByLabelText("Prompt")).toHaveValue("Up to 25 games from 2027-01-01 to 2027-12-31.");
+    expect(annual.queryByLabelText("Desde")).not.toBeInTheDocument();
+    await user.click(annual.getByLabelText("Respuesta del modelo"));
+    await user.paste("{\"schemaVersion\":1}");
+    await user.click(annual.getByRole("button", { name: "Previsualizar" }));
+    await user.click(await annual.findByRole("button", { name: "Cargar lista" }));
+    expect(await annual.findByText(/Ya aporta interés en Más esperados/)).toBeVisible();
+    expect(posts).toHaveLength(2);
+  });
+
   it("shows the prompt with the chosen range ready to copy", async () => {
     stub();
     renderApp("/administracion/catalogo?tab=interes");

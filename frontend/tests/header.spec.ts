@@ -91,7 +91,7 @@ for (const width of [320, 360, 390]) {
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas"]);
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Explorar", "Calendario", "TOPómetro", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro General", /TOPómetro\s*\d{4}/, "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toHaveAttribute("aria-current", "page");
     // Menú holds the navigation only; the account keeps its own sheet.
     await expect(page.getByRole("group", { name: "Mi cuenta" })).toHaveCount(0);
@@ -285,9 +285,9 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
 
       // Lo mejor holds TOPómetro, named by its lockup at the rows' cap height, never an icon's.
       await best.click();
-      const topometro = nav.getByRole("link", { name: "TOPómetro" });
+      const topometro = nav.getByRole("link", { name: "TOPómetro General" });
       await expect(topometro).toHaveAttribute("href", "/topometro");
-      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro" }) }));
+      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro General" }) }));
       expect(Math.round((await topometro.locator("svg").first().boundingBox())?.width ?? 0)).toBeGreaterThan(60);
       await page.keyboard.press("Escape");
       await expect(best).toHaveAttribute("aria-expanded", "false");

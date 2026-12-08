@@ -9,6 +9,7 @@ import java.util.List;
 public interface RankGamesUseCase {
 
     int MAX_PAGE_SIZE = 100;
+    int ANNUAL_SIZE = 10;
 
     /**
      * @throws com.videogameplatform.catalogue.application.releases.ReleaseQueryValidationException
@@ -49,7 +50,16 @@ public interface RankGamesUseCase {
      * {@code platformIds} scopes the ranking to games released on those product platforms
      * (RNK-005), combining its values with OR; empty ranks every platform.
      */
-    record Query(Source source, List<String> platformIds, int pageNumber, int pageSize) {
+    record Query(
+            Source source,
+            List<String> platformIds,
+            int pageNumber,
+            int pageSize,
+            boolean currentYear) {
+        public Query(Source source, List<String> platformIds, int pageNumber, int pageSize) {
+            this(source, platformIds, pageNumber, pageSize, false);
+        }
+
         public Query {
             if (source == null) {
                 throw new IllegalArgumentException("A ranking source is required");

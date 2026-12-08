@@ -18,9 +18,11 @@ export function RankingSourceSwitch({
   source,
   platformKey,
   note,
+  pathForSource,
 }: {
   source: RankingSource;
   platformKey?: string;
+  pathForSource?: ((source: RankingSource) => string) | undefined;
   /** What the chosen source lets into this TOPómetro, beneath the choice (#538). */
   note?: ReactNode;
 }) {
@@ -35,7 +37,7 @@ export function RankingSourceSwitch({
                 className="ranking-source"
                 data-source={entry.source}
                 preventScrollReset
-                to={rankingPath(entry.source, platformKey)}
+                to={pathForSource?.(entry.source) ?? rankingPath(entry.source, platformKey)}
               >
                 {entry.source === "igdb" ? (
                   <img alt="" className="ranking-source-mark" height="22" src="/assets/providers/igdb.svg" width="44" />

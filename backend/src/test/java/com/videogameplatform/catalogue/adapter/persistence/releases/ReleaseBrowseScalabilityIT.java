@@ -67,7 +67,7 @@ class ReleaseBrowseScalabilityIT {
                         new NamedParameterJdbcTemplate(runtimeDataSource),
                         readTransaction(runtimeDataSource));
 
-        // The widest range a request may name, wholly before today, in the default order.
+        // A 92-day range wholly before today, in the default order.
         assertScenario(
                 admin,
                 adapter,
@@ -77,7 +77,7 @@ class ReleaseBrowseScalabilityIT {
                 LocalDate.of(2026, 8, 13),
                 false,
                 BrowseReleasesUseCase.Sort.RELEASE_DATE);
-        // The widest range after today with approximate periods, ordered by Hype.
+        // A 92-day range after today with approximate periods, ordered by Hype.
         assertScenario(
                 admin,
                 adapter,
@@ -85,6 +85,15 @@ class ReleaseBrowseScalabilityIT {
                 "future-max-range-approximate-hype",
                 LocalDate.of(2026, 8, 14),
                 LocalDate.of(2026, 11, 13),
+                true,
+                BrowseReleasesUseCase.Sort.HYPE);
+        assertScenario(
+                admin,
+                adapter,
+                rows,
+                "next-calendar-year-approximate-hype",
+                LocalDate.of(2027, 1, 1),
+                LocalDate.of(2027, 12, 31),
                 true,
                 BrowseReleasesUseCase.Sort.HYPE);
         // A past range ordered by the stored external player score.

@@ -43,6 +43,7 @@ run_case() {
 }
 
 run_case "visibility collector" "tools/visibility-report/collect.py" "documentation" "frontend,backend,browser,identity,container,ci"
+run_case "growth log tool" "tools/growth-loop/growth_log.py" "documentation" "frontend,backend,browser,identity,container,ci"
 run_case "catalogue localization" "tools/catalogue-localization/helper.py" "backend,container,codeql_java" "frontend,identity,browser"
 run_case "localization dependencies" "tools/catalogue-localization/runtime-requirements.txt" "backend,container,dependencies,codeql_java" "frontend,identity,browser"
 

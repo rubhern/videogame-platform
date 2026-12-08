@@ -7,6 +7,51 @@
   },
   "item": [
     {
+      "name": "Next calendar year highlights",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('The active Madrid year has a bounded upcoming selection', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
+              "    const body = pm.response.json();",
+              "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
+              "    const year = Number(body.window.from.slice(0, 4));",
+              "    pm.expect([currentYear, currentYear + 1]).to.include(year);",
+              "    pm.expect(body.window.to).to.eql(year + '-12-31');",
+              "    // The edition is ranked from tomorrow once its year has begun.",
+              "    const tomorrow = new Date(Date.parse(body.evaluatedOn) + 86400000).toISOString().slice(0, 10);",
+              "    const start = [year + '-01-01', tomorrow].sort()[1];",
+              "    pm.expect(body.window.from).to.eql(start > body.window.to ? body.window.to : start);",
+              "    pm.expect(body.items.length).to.be.at.most(15);",
+              "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
+              "    body.items.flatMap(game => game.releases).forEach(release => {",
+              "        pm.expect(['day', 'month', 'quarter', 'year']).to.include(release.releaseDate.precision);",
+              "        pm.expect(['full_release', 'unknown']).to.include(release.stage);",
+              "        pm.expect(['delayed', 'cancelled']).not.to.include(release.status);",
+              "        if (release.releaseDate.precision === 'day') pm.expect(release.releaseDate.value > body.evaluatedOn).to.be.true;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/next-year-highlights"
+      }
+    },
+    {
       "name": "Current month featured releases",
       "event": [
         {

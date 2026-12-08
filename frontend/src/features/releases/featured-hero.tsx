@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { platformIcon } from "../../shared/catalogue/taxonomy-icons";
 import { DiscoveryScores } from "../../shared/score/discovery-scores";
 import { SelectIcon } from "../../shared/ui/select-icon";
-import { FeaturedArtFrame } from "./featured-art";
+import { FeaturedHeroArt } from "./featured-art";
 import { NeedleIcon } from "../../shared/brand/needle-icon";
 import { CalendarIcon } from "./featured-icons";
 import type { FeaturedLead } from "./featured-releases-view-model";
@@ -96,7 +96,6 @@ export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: Feat
   const morePlatforms = (primaryGroup?.platforms.length ?? 0) - COMPACT_PLATFORMS;
   const markLabel = primaryGroup?.shortDate ?? "Por confirmar";
   const style = {
-    "--art": `url(${JSON.stringify(lead.lightUrl)})`,
     "--title-word": String(longestWord(wordmark.main)),
     "--title-length": String(wordmark.main.length),
   } as CSSProperties;
@@ -104,12 +103,7 @@ export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: Feat
   return (
     <article aria-labelledby="featured-lead-title" className="featured-hero-section" data-analytics-list="featured_hero" data-analytics-position="1" style={style}>
       <div className="featured-hero">
-        {/* The game's own light washes the stage; its art runs up behind the header on wide
-            screens and sits above the copy on narrow ones. */}
-        <div aria-hidden="true" className="featured-hero-light" />
-        <div className="featured-hero-visual">
-          <FeaturedArtFrame art={lead.art} scale="hero" />
-        </div>
+        <FeaturedHeroArt art={lead.art} lightUrl={lead.lightUrl} />
         <div className="featured-dial">
           <p className="featured-badge">
             <NeedleIcon className="featured-icon featured-needle-icon" />

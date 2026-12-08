@@ -64,6 +64,8 @@ public final class AuthenticationReturnTarget {
                 allowed = RELEASES_QUERY;
             } else if ("/lanzamientos/calendario".equals(path)) {
                 allowed = CALENDAR_QUERY;
+            } else if ("/topometro/mejores-del-ano".equals(path)) {
+                allowed = Set.of("source", "plataforma");
             } else if ("/topometro".equals(path)
                     || (path != null && path.matches("/plataformas/[a-z0-9-]{1,100}/topometro"))) {
                 allowed = Set.of("source");
@@ -74,6 +76,7 @@ public final class AuthenticationReturnTarget {
             } else if ("/search".equals(path)) {
                 allowed = SEARCH_QUERY;
             } else if ("/mis-puntuaciones".equals(path)
+                    || "/lanzamientos/destacados/mas-esperados".equals(path)
                     || "/mi-perfil".equals(path)
                     || "/mis-plataformas".equals(path)
                     || "/mis-puntuaciones/estadisticas".equals(path)) {

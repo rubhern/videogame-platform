@@ -1,5 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.synchronization;
 
+import static com.videogameplatform.catalogue.application.administration.HistoricalSynchronization.CANCELLATION_REQUESTED;
+
 import com.videogameplatform.catalogue.application.administration.HistoricalSynchronization.CoveredMonths;
 import com.videogameplatform.catalogue.application.administration.HistoricalSynchronization.State;
 import com.videogameplatform.catalogue.application.administration.HistoricalSynchronization.Status;
@@ -226,15 +228,18 @@ public final class JdbcHistoricalBackfillStore
                     s.startedAt(),
                     s.lastActivityAt(),
                     Math.max(0, ChronoUnit.SECONDS.between(s.startedAt(), s.lastActivityAt())),
-                    "HISTORICAL_WORKER_INTERRUPTED");
+                    CANCELLATION_REQUESTED.equals(s.lastReason())
+                            ? s.lastReason()
+                            : "HISTORICAL_WORKER_INTERRUPTED");
         }
         return s;
     }
 
     @Override
-    public void create(UUID id, LocalDate from, LocalDate to, CoveredMonths intent, Instant now) {
-        jdbc.update(
-                """
+    public boolean create(
+            UUID id, LocalDate from, LocalDate to, CoveredMonths intent, Instant now) {
+        return jdbc.update(
+                        """
             INSERT INTO catalogue.historical_backfill(singleton,backfill_id,execution_id,window_from,window_to,
               covered_months,state,next_from,started_at,activity_at)
             VALUES(true,?,?,?,?,?,'running',?,?,?)
@@ -246,27 +251,31 @@ public final class JdbcHistoricalBackfillStore
               current_quality_failures=null,current_provider_requests=null,finished_at=null,last_reason=null
             WHERE historical_backfill.state='completed'
             """,
-                id,
-                UUID.randomUUID(),
-                from,
-                to,
-                intent.name().toLowerCase(Locale.ROOT),
-                from,
-                java.sql.Timestamp.from(now),
-                java.sql.Timestamp.from(now));
+                        id,
+                        UUID.randomUUID(),
+                        from,
+                        to,
+                        intent.name().toLowerCase(Locale.ROOT),
+                        from,
+                        java.sql.Timestamp.from(now),
+                        java.sql.Timestamp.from(now))
+                == 1;
     }
 
     @Override
-    public void resume(UUID id, Instant now) {
-        jdbc.update(
-                """
+    public boolean resume(UUID id, Instant now) {
+        return jdbc.update(
+                        """
             UPDATE catalogue.historical_backfill SET execution_id=?,state='running',finished_at=null,last_reason=null,
               run_id=null,current_to=null,current_games=null,current_releases=null,current_failures=null,
               current_quality_failures=null,current_provider_requests=null,activity_at=? WHERE backfill_id=?
+              AND last_reason IS DISTINCT FROM ?
             """,
-                UUID.randomUUID(),
-                java.sql.Timestamp.from(now),
-                id);
+                        UUID.randomUUID(),
+                        java.sql.Timestamp.from(now),
+                        id,
+                        CANCELLATION_REQUESTED)
+                == 1;
     }
 
     @Override
@@ -274,15 +283,43 @@ public final class JdbcHistoricalBackfillStore
         jdbc.update(
                 """
             UPDATE catalogue.historical_backfill SET state='stopping',last_reason='HISTORICAL_STOP_REQUESTED',activity_at=?
-            WHERE backfill_id=? AND state<>'completed'
+            WHERE backfill_id=? AND state<>'completed' AND last_reason IS DISTINCT FROM ?
             """,
                 java.sql.Timestamp.from(now),
-                id);
+                id,
+                CANCELLATION_REQUESTED);
         if (!held(BACKFILL))
             jdbc.update(
-                    "UPDATE catalogue.historical_backfill SET state='stopped',finished_at=?,last_reason='HISTORICAL_STOPPED' WHERE backfill_id=? AND state='stopping'",
+                    "UPDATE catalogue.historical_backfill SET state='stopped',finished_at=?,last_reason='HISTORICAL_STOPPED' WHERE backfill_id=? AND state='stopping' AND last_reason IS DISTINCT FROM ?",
                     java.sql.Timestamp.from(now),
-                    id);
+                    id,
+                    CANCELLATION_REQUESTED);
+    }
+
+    @Override
+    public boolean requestCancellation(UUID id, Instant now) {
+        return jdbc.update(
+                        """
+            UPDATE catalogue.historical_backfill SET state='stopping',last_reason=?,activity_at=?,finished_at=null
+            WHERE backfill_id=?
+            """,
+                        CANCELLATION_REQUESTED,
+                        java.sql.Timestamp.from(now),
+                        id)
+                == 1;
+    }
+
+    @Override
+    public void finishCancellation(UUID id) {
+        jdbc.update(
+                """
+            DELETE FROM catalogue.historical_backfill AS target
+            WHERE target.backfill_id=? AND target.last_reason=?
+              AND NOT EXISTS (SELECT 1 FROM catalogue.synchronization_run AS run
+                WHERE run.run_id=target.run_id AND run.run_status='running')
+            """,
+                id,
+                CANCELLATION_REQUESTED);
     }
 
     @Override
@@ -292,7 +329,7 @@ public final class JdbcHistoricalBackfillStore
             UPDATE catalogue.historical_backfill SET state=?,last_reason=?,activity_at=?,
               finished_at=CASE WHEN ? IN ('completed','attention','stopped','interrupted') THEN ?::timestamptz ELSE null END
             WHERE backfill_id=? AND execution_id=? AND (state<>'stopping' OR ? IN ('stopped','interrupted','attention'))
-              AND (state<>? OR last_reason IS DISTINCT FROM ?)
+              AND (state<>? OR last_reason IS DISTINCT FROM ?) AND last_reason IS DISTINCT FROM ?
             """,
                 state.name().toLowerCase(Locale.ROOT),
                 reason,
@@ -303,7 +340,8 @@ public final class JdbcHistoricalBackfillStore
                 executionId,
                 state.name().toLowerCase(Locale.ROOT),
                 state.name().toLowerCase(Locale.ROOT),
-                reason);
+                reason,
+                CANCELLATION_REQUESTED);
     }
 
     @Override

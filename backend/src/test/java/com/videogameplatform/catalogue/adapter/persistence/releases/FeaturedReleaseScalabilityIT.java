@@ -3,6 +3,7 @@ package com.videogameplatform.catalogue.adapter.persistence.releases;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
+import com.videogameplatform.catalogue.domain.AttentionWeights;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -128,6 +129,34 @@ class FeaturedReleaseScalabilityIT {
                                                                                 .class)));
         assertThat(indexNames(weekPlan)).contains("ix_release_browse_period");
         assertThat(sequentialScans(weekPlan)).filteredOn(unboundedTables::contains).isEmpty();
+
+        var annualCriteria =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2026, 12, 31),
+                        LocalDate.of(2025, 12, 7),
+                        15,
+                        25,
+                        List.of(),
+                        AttentionWeights.DEFAULT,
+                        FeaturedReleaseReadPort.Scope.NEXT_YEAR);
+        var annual = adapter.findFeaturedReleases(annualCriteria).orElseThrow();
+        JsonNode annualPlan =
+                explain(
+                        admin,
+                        pageSql(
+                                "NEXT_YEAR_PAGE_SQL",
+                                "2026-01-01",
+                                "2026-12-31",
+                                "2025-12-07",
+                                15));
+        recordPlan(rows, "next-year", annualPlan);
+        assertThat(annual.items())
+                .extracting(FeaturedReleaseReadPort.Item::gameId)
+                .hasSize(15)
+                .doesNotHaveDuplicates();
+        assertThat(indexNames(annualPlan)).contains("ix_release_browse_period");
+        assertThat(sequentialScans(annualPlan)).filteredOn(unboundedTables::contains).isEmpty();
     }
 
     @Test
@@ -280,7 +309,13 @@ class FeaturedReleaseScalabilityIT {
 
     /** The adapter's SQL with literal parameters, so EXPLAIN plans exactly what it runs. */
     private static String pageSql(String periodStart, String periodEnd) throws Exception {
-        var field = JdbcFeaturedReleaseReadAdapter.class.getDeclaredField("PAGE_SQL");
+        return pageSql("PAGE_SQL", periodStart, periodEnd, "2026-07-01", 6);
+    }
+
+    private static String pageSql(
+            String query, String periodStart, String periodEnd, String evaluatedOn, int limit)
+            throws Exception {
+        var field = JdbcFeaturedReleaseReadAdapter.class.getDeclaredField(query);
         field.setAccessible(true);
         return ((String) field.get(null))
                 .replace(":genreLimit", "2")
@@ -296,9 +331,9 @@ class FeaturedReleaseScalabilityIT {
                 .replace(":attentionEditorialWeight", "0.5")
                 .replace(":attentionInheritedShare", "0.5")
                 .replace(":attentionReReleaseShare", "0.5")
-                .replace(":evaluatedOn", "'2026-07-01'")
+                .replace(":evaluatedOn", "'" + evaluatedOn + "'")
                 .replace(":releaseGroupLimit", "25")
-                .replace(":limit", "6");
+                .replace(":limit", Integer.toString(limit));
     }
 
     private static JsonNode explain(JdbcTemplate jdbc, String sql) {

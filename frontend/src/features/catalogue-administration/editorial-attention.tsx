@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { searchGames } from "../search/game-search-api";
+import { nextYearHighlightsQueryOptions } from "../releases/featured-releases-api";
 import {
   AdministrationError,
   deleteEditorialAttentionList,
@@ -20,6 +21,7 @@ import {
 /** The longest range one list may cover, as the server enforces it. */
 const MAX_RANGE_DAYS = 92;
 const SEARCH_RESULTS = 5;
+type AnnualWindow = { from: string; to: string };
 
 const WARNINGS: Record<EditorialAttentionWarning, string> = {
   unmatched: "Sin coincidencia en el catálogo",
@@ -93,14 +95,18 @@ function Failure({ error }: { error: unknown }) {
   return <p className={`notice notice-${message.tone}`} role="alert">{message.text}</p>;
 }
 
-function PromptSection({ version, template, now }: { version: string; template: string; now: Date }) {
+function PromptSection({ version, template, now, annual }: {
+  version: string; template: string; now: Date; annual?: AnnualWindow;
+}) {
   const initial = nextMonth(now);
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
-  const error = rangeError(from, to);
-  const prompt = template.replaceAll("{{FROM}}", from).replaceAll("{{TO}}", to);
-  const errorId = useId();
+  const error = annual ? null : rangeError(from, to);
+  const prompt = template.replaceAll("{{FROM}}", annual?.from ?? from).replaceAll("{{TO}}", annual?.to ?? to);
+  const id = useId();
+  const errorId = `${id}-error`;
+  const Heading = annual ? "h3" : "h2";
 
   async function copy() {
     try {
@@ -111,30 +117,30 @@ function PromptSection({ version, template, now }: { version: string; template: 
     }
   }
 
-  return <section className="admin-section" aria-labelledby="editorial-prompt-title">
-    <h2 id="editorial-prompt-title">Prompt para el modelo</h2>
+  return <section className="admin-section" aria-labelledby={`${id}-title`}>
+    <Heading id={`${id}-title`}>Prompt para el modelo</Heading>
     <p className="admin-lead">
-      Elige el periodo, copia el prompt y pégalo en un modelo con búsqueda web. El modelo entrega un
+      {annual ? "Copia el prompt anual y pégalo en un modelo con búsqueda web. " : "Elige el periodo, copia el prompt y pégalo en un modelo con búsqueda web. "}El modelo entrega un
       fichero JSON descargable, que se carga abajo. Versión del prompt: <span className="admin-code">{version}</span>.
     </p>
-    <div className="admin-request-fields">
+    {!annual && <div className="admin-request-fields">
       <div className="admin-field">
-        <label htmlFor="editorial-from">Desde</label>
-        <input id="editorial-from" type="date" value={from} aria-invalid={error ? true : undefined}
+        <label htmlFor={`${id}-from`}>Desde</label>
+        <input id={`${id}-from`} type="date" value={from} aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           onChange={(event) => { setFrom(event.target.value); setCopied(null); }} />
       </div>
       <div className="admin-field">
-        <label htmlFor="editorial-to">Hasta</label>
-        <input id="editorial-to" type="date" value={to} aria-invalid={error ? true : undefined}
+        <label htmlFor={`${id}-to`}>Hasta</label>
+        <input id={`${id}-to`} type="date" value={to} aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           onChange={(event) => { setTo(event.target.value); setCopied(null); }} />
       </div>
-    </div>
+    </div>}
     {error ? <p className="admin-field-error" id={errorId}>{error}</p> : null}
     <div className="admin-field">
-      <label htmlFor="editorial-prompt">Prompt</label>
-      <textarea id="editorial-prompt" className="admin-prompt" readOnly rows={14} value={prompt} />
+      <label htmlFor={`${id}-prompt`}>Prompt</label>
+      <textarea id={`${id}-prompt`} className="admin-prompt" readOnly rows={14} value={prompt} />
     </div>
     <div className="admin-control-actions">
       <button className="button button-primary" type="button" disabled={error !== null}
@@ -151,6 +157,7 @@ function GamePicker({ rank, onPick, onCancel }: {
   onPick: (game: { gameId: string; title: string }) => void;
   onCancel: () => void;
 }) {
+  const searchId = useId();
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
   const results = useQuery({
@@ -168,8 +175,8 @@ function GamePicker({ rank, onPick, onCancel }: {
   return <div className="admin-confirm" role="group" aria-label={`Elegir juego para la entrada ${rank}`}>
     <form className="admin-request-form" onSubmit={search}>
       <div className="admin-field">
-        <label htmlFor={`editorial-search-${rank}`}>Buscar en el catálogo</label>
-        <input id={`editorial-search-${rank}`} type="search" value={query} autoFocus
+        <label htmlFor={searchId}>Buscar en el catálogo</label>
+        <input id={searchId} type="search" value={query} autoFocus
           onChange={(event) => setQuery(event.target.value)} />
       </div>
       <div className="admin-confirm-actions">
@@ -191,10 +198,11 @@ function GamePicker({ rank, onPick, onCancel }: {
   </div>;
 }
 
-function PreviewTable({ preview, choices, onChoose }: {
+function PreviewTable({ preview, choices, onChoose, annual }: {
   preview: EditorialAttentionPreview;
   choices: Record<number, Choice>;
   onChoose: (rank: number, choice: Choice) => void;
+  annual: boolean;
 }) {
   const [picking, setPicking] = useState<number | null>(null);
 
@@ -231,7 +239,9 @@ function PreviewTable({ preview, choices, onChoose }: {
               <td>{choice.kind === "match" && entry.match?.releaseInRange ? formatDay(entry.match.releaseInRange) : "—"}</td>
               <td>
                 {choice.kind === "match" && entry.warnings.length > 0 ? <ul className="admin-warning">
-                  {entry.warnings.map((warning) => <li key={warning}>{WARNINGS[warning]}</li>)}
+                  {entry.warnings.map((warning) => <li key={warning}>{annual && warning === "no_release_in_range"
+                    ? "Sin lanzamiento pendiente en el catálogo para este año: se excluirá"
+                    : WARNINGS[warning]}</li>)}
                 </ul> : null}
                 <div className="admin-control-actions">
                   <button className="button" type="button" onClick={() => setPicking(entry.rank)}>Elegir juego</button>
@@ -256,8 +266,9 @@ function assignments(choices: Record<number, Choice>): EditorialAttentionAssignm
       : choice.kind === "exclude" ? [{ rank: Number(rank) }] : []);
 }
 
-function LoadSection({ csrfToken }: { csrfToken: string }) {
+function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: AnnualWindow }) {
   const queryClient = useQueryClient();
+  const id = useId();
   const [content, setContent] = useState("");
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const feedback = useRef<HTMLDivElement>(null);
@@ -269,6 +280,7 @@ function LoadSection({ csrfToken }: { csrfToken: string }) {
     mutationFn: () => loadEditorialAttention(content, assignments(choices), csrfToken),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
+      void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
       feedback.current?.focus();
     },
     onSuccess: () => { preview.reset(); setContent(""); setChoices({}); },
@@ -281,20 +293,24 @@ function LoadSection({ csrfToken }: { csrfToken: string }) {
   }
 
   const current = preview.data;
-  return <section className="admin-section" aria-labelledby="editorial-load-title">
-    <h2 id="editorial-load-title">Cargar lista</h2>
+  const wrongSection = current !== undefined && (annual
+    ? current.from !== annual.from || current.to !== annual.to
+    : rangeError(current.from, current.to) !== null);
+  const Heading = annual ? "h3" : "h2";
+  return <section className="admin-section" aria-labelledby={`${id}-title`}>
+    <Heading id={`${id}-title`}>Cargar lista</Heading>
     <p className="admin-lead">
       Elige el fichero JSON que entrega el modelo, o pega su respuesta si no pudo crearlo. La previsualización empareja cada juego con el
       catálogo sin guardar nada; después puedes corregir las entradas y cargar la lista. Cargar el
       mismo periodo otra vez sustituye su lista entera.
     </p>
     <div className="admin-field">
-      <label htmlFor="editorial-file">Fichero</label>
-      <input id="editorial-file" type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
+      <label htmlFor={`${id}-file`}>Fichero</label>
+      <input id={`${id}-file`} type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
     </div>
     <div className="admin-field">
-      <label htmlFor="editorial-content">Respuesta del modelo</label>
-      <textarea id="editorial-content" className="admin-prompt" rows={8} value={content}
+      <label htmlFor={`${id}-content`}>Respuesta del modelo</label>
+      <textarea id={`${id}-content`} className="admin-prompt" rows={8} value={content}
         onChange={(event) => { setContent(event.target.value); preview.reset(); load.reset(); }} />
     </div>
     <div className="admin-control-actions">
@@ -304,7 +320,9 @@ function LoadSection({ csrfToken }: { csrfToken: string }) {
       </button>
     </div>
     {preview.isError ? <Failure error={preview.error} /> : null}
-    {current ? <>
+    {wrongSection ? <p className="notice notice-warning" role="alert">
+      {annual ? "Usa el JSON del año indicado en esta sección." : "Carga el JSON de un año completo en Más esperados."}
+    </p> : current ? <>
       <p className="admin-lead">
         Periodo {period(current)} · prompt <span className="admin-code">{current.promptVersion}</span>
         {current.model ? <> · modelo {current.model}</> : null}
@@ -314,7 +332,7 @@ function LoadSection({ csrfToken }: { csrfToken: string }) {
       </p> : current.replaces ? <p className="notice" role="status">
         Sustituirá la lista cargada para este periodo ({current.replaces.entryCount} entradas).
       </p> : null}
-      <PreviewTable preview={current} choices={choices}
+      <PreviewTable preview={current} choices={choices} annual={annual !== undefined}
         onChoose={(rank, choice) => setChoices((previous) => ({ ...previous, [rank]: choice }))} />
       <div className="admin-control-actions">
         <button className="button button-primary" type="button"
@@ -326,7 +344,7 @@ function LoadSection({ csrfToken }: { csrfToken: string }) {
     <div className="admin-request-feedback" ref={feedback} tabIndex={-1}>
       {load.isError ? <Failure error={load.error} />
         : load.isSuccess ? <p className="notice" role="status">
-          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. Ya ordena Destacados y Explorar.
+          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. {annual ? "Ya aporta interés en Más esperados." : "Ya ordena Destacados y Explorar."}
         </p> : null}
     </div>
   </section>;
@@ -348,7 +366,8 @@ function ListDetail({ listId }: { listId: string }) {
   </ol>;
 }
 
-function LoadedLists({ lists, csrfToken }: { lists: EditorialAttentionListSummary[]; csrfToken: string }) {
+function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAttentionListSummary[]; csrfToken: string; annual?: boolean }) {
+  const id = useId();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -357,22 +376,25 @@ function LoadedLists({ lists, csrfToken }: { lists: EditorialAttentionListSummar
     onSettled: () => {
       setConfirming(null);
       void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
+      void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
     },
   });
 
-  return <section className="admin-section" aria-labelledby="editorial-lists-title">
-    <h2 id="editorial-lists-title">Listas cargadas</h2>
+  const Heading = annual ? "h3" : "h2";
+  const ListHeading = annual ? "h4" : "h3";
+  return <section className="admin-section" aria-labelledby={`${id}-title`}>
+    <Heading id={`${id}-title`}>Listas cargadas</Heading>
     <p className="admin-lead">
-      Cada lista puntúa de 1 a 100 los juegos de su periodo y aporta el peso editorial de Ajustes (la mitad por defecto) del interés en Destacados,
+      {annual ? "La lista anual aporta interés editorial a Más esperados y a los estrenos sin puntuación en su lista de periodo. Las fechas y la disponibilidad vienen del catálogo." : <>Cada lista puntúa de 1 a 100 los juegos de su periodo y aporta el peso editorial de Ajustes (la mitad por defecto) del interés en Destacados,
       Explorar, el calendario y Próximos destacados. Al eliminarla, ese periodo vuelve a ordenarse solo
-      con las señales de IGDB.
+      con las señales de IGDB.</>}
     </p>
     {remove.isError ? <Failure error={remove.error} /> : null}
     {lists.length === 0 ? <p className="admin-quiet">Todavía no hay listas cargadas.</p>
       : <ul className="admin-runs">
         {lists.map((list) => <li key={list.listId} className="admin-run">
           <div className="admin-run-head">
-            <h3>{period(list)}</h3>
+            <ListHeading>{period(list)}</ListHeading>
             <p className="admin-run-time">Cargada {dateTime.format(new Date(list.loadedAt))}</p>
           </div>
           <p>{list.entryCount} juegos · prompt <span className="admin-code">{list.promptVersion}</span>{list.model ? <> · {list.model}</> : null}</p>
@@ -384,7 +406,9 @@ function LoadedLists({ lists, csrfToken }: { lists: EditorialAttentionListSummar
             <button className="button button-danger" type="button" onClick={() => setConfirming(list.listId)}>Eliminar</button>
           </div>
           {confirming === list.listId ? <div className="admin-confirm" role="group" aria-label={`Eliminar la lista del ${period(list)}`}>
-            <p>¿Eliminar la lista del {period(list)}? Su periodo se ordenará solo con las señales de IGDB.</p>
+            <p>¿Eliminar la lista del {period(list)}? {annual
+              ? "Más esperados dejará de aplicar estos puntos de interés."
+              : "Su periodo se ordenará solo con las señales de IGDB."}</p>
             <div className="admin-confirm-actions">
               <button className="button" type="button" autoFocus onClick={() => setConfirming(null)}>Conservar lista</button>
               <button className="button button-danger" type="button" disabled={remove.isPending}
@@ -402,6 +426,7 @@ function LoadedLists({ lists, csrfToken }: { lists: EditorialAttentionListSummar
  * answer, and the loaded lists. The server validates, matches and stores; this tab presents.
  */
 export function EditorialAttention({ csrfToken, now }: { csrfToken: string; now: Date }) {
+  const annualTitle = useId();
   const overview = useQuery({
     queryKey: EDITORIAL_ATTENTION_KEY,
     queryFn: ({ signal }) => getEditorialAttention(signal),
@@ -412,9 +437,17 @@ export function EditorialAttention({ csrfToken, now }: { csrfToken: string; now:
     <p>No se pudo leer el interés editorial.</p>
     <button className="button button-danger" type="button" onClick={() => { void overview.refetch(); }}>Reintentar</button>
   </div>;
+  const annual = overview.data.annual;
   return <>
     <PromptSection version={overview.data.prompt.version} template={overview.data.prompt.template} now={now} />
     <LoadSection csrfToken={csrfToken} />
     <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
+    {annual && <section className="admin-section" aria-labelledby={annualTitle}>
+      <h2 id={annualTitle}>Más esperados de {annual.window.from.slice(0, 4)}</h2>
+      <p className="admin-lead">Eleva el interés editorial de hasta 25 juegos pendientes de lanzamiento.</p>
+      <PromptSection {...annual.prompt} now={now} annual={annual.window} />
+      <LoadSection csrfToken={csrfToken} annual={annual.window} />
+      <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
+    </section>}
   </>;
 }

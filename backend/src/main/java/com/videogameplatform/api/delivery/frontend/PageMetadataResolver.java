@@ -71,6 +71,11 @@ final class PageMetadataResolver {
                 "TOPómetro · Gameómetro",
                 "Los juegos mejor puntuados por la comunidad de Gameómetro y por los jugadores de"
                         + " IGDB."),
+        ANNUAL_RANKING(
+                "/topometro/mejores-del-ano",
+                "Mejores juegos del año · Gameómetro",
+                "Los diez juegos del año mejor puntuados por la comunidad de Gameómetro o por los"
+                        + " jugadores de IGDB."),
         RELEASES(
                 "/lanzamientos",
                 "Lanzamientos · Gameómetro",
@@ -79,6 +84,10 @@ final class PageMetadataResolver {
                 "/lanzamientos/destacados",
                 "Destacados · Gameómetro",
                 "Los lanzamientos más esperados de la semana y del mes."),
+        NEXT_YEAR_HIGHLIGHTS(
+                "/lanzamientos/destacados/mas-esperados",
+                "Los juegos más esperados · Gameómetro",
+                "Descubre los próximos videojuegos más esperados, sus fechas y plataformas."),
         CALENDAR(
                 "/lanzamientos/calendario",
                 "Calendario de lanzamientos · Gameómetro",
