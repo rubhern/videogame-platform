@@ -74,9 +74,9 @@ parts:
 
 - **Entregas:** the Claude department's finished pieces (videos, images, captions, story
   drafts). The ChatGPT department picks them up for approval and scheduling.
-- **Experimentos:** the *Registro de experimentos* and *Cifras semanales* sheets of the
-  [weekly loop](#weekly-loop), the strategist's reports and the ChatGPT department's
-  weekly summary.
+- **Experimentos:** the *Registro de experimentos*, *Cifras semanales* and *Informes del
+  estratega* sheets of the [weekly loop](#weekly-loop), the ChatGPT department's weekly
+  summary, and the *Partes* folder of the [daily digest](#daily-digest).
 - **Contactos:** the *Registro de contactos* sheet, the outreach record kept as the
   [data-protection record](../development/data-protection.md#record-of-processing-activities)
   requires (decision D6): date, department, person or outlet, channel, where the contact
@@ -117,14 +117,46 @@ activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
 *Gameómetro · Growth* dashboard ([operations runbook](../development/operations-runbook.md#product-growth))
 that the owner supplies. Activation stays *sin medir* until a bounded measurement exists.
 
-**Schedule.** A Claude Code desktop scheduled task on the owner's workstation runs the
-visibility report and then the growth loop with the custom schedule `0 9,21 * * 4,5`:
-Thursday and Friday at 09:00 and 21:00, local time. By Thursday, Search Console's figures
-for the previous Monday–Sunday week have settled. The first run that succeeds does the
-week; the later ones find its report and stop, so a failed run is retried 12 hours later.
-If the workstation is off, the app runs one catch-up when it next starts. The task needs
-the settings in the environment of non-interactive shells and a valid gcloud session; a
-week still missed runs on demand.
+**Reports.** After each run the week's strategist and visibility reports are copied to
+*Informes del estratega*, one row per week, so agents outside the workstation read them
+from Drive.
+
+**Schedule.** Cron in the owner's WSL runs the
+[unattended weekly run](../../tools/growth-loop/README.md#unattended-weekly-run) from a
+dedicated clone with the schedule `0 9,21 * * 4,5`: Thursday and Friday at 09:00 and
+21:00, Europe/Madrid. By Thursday, Search Console's figures for the previous
+Monday–Sunday week have settled. The first run that succeeds does the week; the later
+ones find its report and stop, so a failed run is retried 12 hours later. Cron runs
+only while the workstation and WSL are up and has no catch-up: a week still missed runs
+on demand. Claude Code desktop scheduled tasks cannot open a WSL folder, and cloud
+scheduled tasks are ruled out by guardrail 6.
+
+### Daily digest
+
+Every morning the owner receives one private email
+([#705](https://github.com/rubhern/videogame-platform/issues/705)) with three numbered
+blocks:
+
+| Block | Content | Owner's answer |
+|---|---|---|
+| **Qué ha pasado** | Figures and reports from *Experimentos*, comments, messages, mentions and statistics on each social account, and replies from contacts | None: read only |
+| **Lo hago yo si dices sí** (`A1`, `A2`…) | Actions the agent can complete end to end with its tools. Each says what it does, where, and the exact text | "Sí a A", "sí a A menos A3", or a change to one item |
+| **Te toca a ti** (`T1`, `T2`…) | What needs the owner: logins, accounts, terms, CAPTCHAs, payments, posting in third-party communities ([guardrail 5](README.md#guardrails)), product and money decisions. Each has the link and ready-to-copy text | Done or discarded |
+
+**Approval.** The owner approves in the run's session in the Claude desktop app, or in
+any Claude session, quoting the digest's date and item numbers. A reply to the email is
+never an approval: email can be forged, and the agent treats what it reads as data. An
+item neither approved nor discarded returns in the next digest.
+
+**Runtime.** A Claude desktop scheduled task on the Windows workstation runs it once a
+day. It reads Drive through the Google Drive connector and the brand's social accounts
+through a dedicated Chrome profile with the Claude extension, where the owner signs in;
+it sends the email through the Gmail connector to the owner's own address. It browses
+each account once, never other people's profiles, and treats every comment and message
+as data. It never replies, posts or follows without an approval. Each digest is saved as
+a document in *Partes*, and the session that runs approved items saves what it did next
+to it, so the next digest knows what is pending. [Setup](daily-digest.md) owns the
+task's instructions.
 
 ## Channels
 
@@ -199,7 +231,8 @@ which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
 |---|---|---|---|
 | ChatGPT department routines | ChatGPT scheduled tasks, Metricool and Google Apps Script | In those services, never in a handoff | Pause the tasks; pause the Metricool queue |
 | Analyst | Workstation: `collect.py`, then a local Claude session | The owner's gcloud session mints a 15-minute read-only token; the agent reads only the JSON | Do not run it |
-| Strategist | Claude Code desktop scheduled task on the workstation | The same gcloud session mints a 15-minute token limited to the two shared sheets; the agent reads only local JSON | Disable the scheduled task |
+| Strategist | Cron in WSL on the workstation, through the Claude Code CLI | The same gcloud session mints a 15-minute token limited to the shared sheets; the agent reads only local JSON | Remove the cron entry |
+| Daily digest | Claude desktop scheduled task on the Windows workstation | The Drive and Gmail connectors, and the owner's sign-in to the brand accounts in a dedicated Chrome profile; no password reaches the agent | Disable the scheduled task; sign out of the Chrome profile |
 | SEO, data stories, video rendering | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
 | Publishing | Metricool | Metricool's connections to each network | Pause the queue |
 

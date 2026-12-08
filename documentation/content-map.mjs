@@ -20,6 +20,7 @@ export const groups = [
     ['docs/marketing/brand-voice.md', 'Brand voice and editorial guide'],
     ['docs/marketing/departments.md', 'Growth departments'],
     ['docs/marketing/growth-system.md', 'Agent-run growth system'],
+    ['docs/marketing/daily-digest.md', 'Daily growth digest setup'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
     ['tools/growth-loop/README.md', 'Growth log tool'],
   ]],
