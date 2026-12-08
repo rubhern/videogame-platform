@@ -95,12 +95,18 @@ scale, the launch rule and the editorial list are unchanged, so a tuned weight k
 
 ## Annual editorial attention
 
-Owner decision for #611 (2026-12-07). Annual highlights have a separate editorial list of up to
-fifteen upcoming games. The annual view uses that selection with the existing editorial weight.
-Other release-discovery views use the annual entry for a launch when no period-list entry is
-available for that Game and no earlier launch makes it a re-release. A full-year list can
-coexist with the shorter lists and only one annual list
-per year can be active. Period lists retain their existing non-overlap rule.
+Owner decision for #611 (2026-12-07, amended 2026-12-08). Annual highlights have a separate
+editorial list of up to twenty-five upcoming games, so the games just below the fifteen the
+annual view shows also keep their editorial score in the release explorer. Every attention order
+resolves a Game's editorial block the same way, with the existing editorial weight: its annual
+list's score when an annual list overlapping the range names it and no earlier launch makes it a
+re-release, otherwise its period list's score, otherwise none. A full-year list can coexist with
+the shorter lists and only one annual list per year can be active. Period lists retain their
+existing non-overlap rule.
+
+The annual view ranks attention over the rest of its edition: the whole calendar year before it
+begins, then from the day after the evaluation date to December 31. Its link to the release
+explorer opens that same range across all platforms, so the shared games keep the same order.
 
 The public annual view and the annual prompt use the current Madrid calendar year while an
 annual list exists for it. In the absence of that list they use the next calendar year. This

@@ -119,6 +119,22 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                 .containsExactly(
                         new ReleaseDate.Quarter(2041, 4),
                         new ReleaseDate.YearOnly(java.time.Year.of(2041)));
+
+        // Once the edition's year has begun its attention range starts tomorrow, yet a month,
+        // quarter or year date of that year still qualifies.
+        var inYear =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.parse("2041-06-10"),
+                        LocalDate.parse("2041-12-31"),
+                        LocalDate.parse("2041-06-09"),
+                        15,
+                        25,
+                        List.of(),
+                        AttentionWeights.DEFAULT,
+                        FeaturedReleaseReadPort.Scope.NEXT_YEAR);
+        assertThat(adapter.findFeaturedReleases(inYear).orElseThrow().items())
+                .extracting(Item::canonicalTitle)
+                .containsExactly("Annual release");
     }
 
     @BeforeAll

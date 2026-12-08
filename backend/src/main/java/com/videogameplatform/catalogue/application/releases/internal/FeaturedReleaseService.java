@@ -112,8 +112,14 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
         Instant evaluatedAt = clock.instant();
         LocalDate evaluatedOn = LocalDate.ofInstant(evaluatedAt, clock.getZone());
         Year year = chooseYear.apply(evaluatedOn);
-        LocalDate from = year.atDay(1);
+        // Interest is ranked over what is still to come: the whole year before it begins, then
+        // from tomorrow to its end.
+        LocalDate tomorrow = evaluatedOn.plusDays(1);
         LocalDate to = year.atMonth(12).atEndOfMonth();
+        LocalDate from =
+                year.atDay(1).isBefore(tomorrow)
+                        ? (tomorrow.isAfter(to) ? to : tomorrow)
+                        : year.atDay(1);
         FeaturedReleaseReadPort.Result result =
                 readPort.findFeaturedReleases(
                                 new FeaturedReleaseReadPort.Criteria(

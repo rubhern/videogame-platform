@@ -16,6 +16,7 @@ import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,10 +68,10 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, false);
+    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE);
     private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, false);
-    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE, true);
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
+    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE);
     private static final String NEXT_YEAR_EXISTS_SQL =
             "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
                     + NEXT_YEAR_PREDICATE
@@ -79,7 +80,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(String qualifyingPredicate, boolean annual) {
+    private static String pageSql(String qualifyingPredicate) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
@@ -137,7 +138,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                 ReleaseRangeGameSql.releaseOrder("p"),
                                 ReleaseRangeGameSql.gameOrder(Sort.HYPE, "rg"),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                ReleaseAttentionSql.signals("game_top", annual));
+                                ReleaseAttentionSql.signals("game_top"));
     }
 
     private static final String SUMMARY_SQL =
@@ -186,12 +187,15 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         if (restricted) {
             parameters.put("platformIds", "{" + String.join(",", platformIds) + "}");
         }
+        // The annual edition's releases qualify across its whole year; once the year has begun,
+        // only its attention range starts tomorrow, so a month or year date still qualifies.
+        LocalDate qualifyingFrom =
+                criteria.scope() == Scope.NEXT_YEAR
+                        ? criteria.periodStart().withDayOfYear(1)
+                        : criteria.periodStart();
         parameters.putAll(
                 ReleaseRangeSql.range(
-                                criteria.periodStart(),
-                                criteria.periodEnd(),
-                                criteria.evaluatedOn(),
-                                false)
+                                qualifyingFrom, criteria.periodEnd(), criteria.evaluatedOn(), false)
                         .parameters());
         parameters.putAll(
                 ReleaseAttentionSql.parameters(
