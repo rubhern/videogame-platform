@@ -21,6 +21,7 @@ export const groups = [
     ['docs/marketing/departments.md', 'Growth departments'],
     ['docs/marketing/growth-system.md', 'Agent-run growth system'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
+    ['tools/growth-loop/README.md', 'Growth log tool'],
   ]],
   ['Architecture & contracts', [
     ['docs/architecture/mvp-solution-architecture.md', 'Solution architecture'],

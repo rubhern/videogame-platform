@@ -69,16 +69,62 @@ department that already holds its inputs, so the two departments do not duplicat
 ### Handoff between departments
 
 The departments exchange work through one private place, not through each other's
-tools. The place is a **Claude folder in the private marketing drive** with three parts:
+tools. The place is the **06 Claude** folder in the private marketing drive, with three
+parts:
 
 - **Entregas:** the Claude department's finished pieces (videos, images, captions, story
   drafts). The ChatGPT department picks them up for approval and scheduling.
-- **Experimentos:** the shared experiment log, one row per experiment with its
-  hypothesis, role, channel, start date, metric, expected range, result and decision.
-- **Contactos:** the outreach record, kept as the
-  [data-protection record](../development/data-protection.md#record-of-processing-activities) requires (decision D6).
+- **Experimentos:** the *Registro de experimentos* and *Cifras semanales* sheets of the
+  [weekly loop](#weekly-loop), the strategist's reports and the ChatGPT department's
+  weekly summary.
+- **Contactos:** the *Registro de contactos* sheet, the outreach record kept as the
+  [data-protection record](../development/data-protection.md#record-of-processing-activities)
+  requires (decision D6): date, department, person or outlet, channel, where the contact
+  was published, reason, experiment, reply, do-not-contact flag and review date.
 
 Figures and contact details never enter the repository.
+
+### Weekly loop
+
+The strategist role ([#690](https://github.com/rubhern/videogame-platform/issues/690))
+closes every week in one pass:
+
+1. The [visibility report](../../tools/visibility-report/README.md) collects and reports
+   the latest settled week.
+2. The `growth-loop` skill reads that report, the two sheets through the
+   [growth log tool](../../tools/growth-loop/README.md) and the ChatGPT department's
+   weekly summary.
+3. It records the week's figures, reviews the experiments that are due, proposes at most
+   three new ones and writes a private strategist report.
+
+**Experiment log.** One row per experiment. Its columns are ID (`E1`, `E2`…), hypothesis,
+department, role, channel, start, review date, metric, baseline, expected range, owner
+action, state, result, decision, decision date and notes. Its states:
+
+| State | Meaning | Who sets it |
+|---|---|---|
+| `Propuesto` | Proposed by either department | The department that proposes it |
+| `En curso` | Approved and running, with a start date | The owner, or an agent on the owner's instruction |
+| `Cerrado` | Reviewed, with a result and a decision | The strategist |
+| `Descartado` | Not approved | The owner |
+
+A row is never deleted, and a running experiment keeps its hypothesis, metric and range.
+The ChatGPT department adds its own experiments as `Propuesto` rows and leaves a weekly
+summary in *Experimentos* after its Sunday review.
+
+**Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
+activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
+*Gameómetro · Growth* dashboard ([operations runbook](../development/operations-runbook.md#product-growth))
+that the owner supplies. Activation stays *sin medir* until a bounded measurement exists.
+
+**Schedule.** A Claude Code desktop scheduled task on the owner's workstation runs the
+visibility report and then the growth loop with the custom schedule `0 9,21 * * 4,5`:
+Thursday and Friday at 09:00 and 21:00, local time. By Thursday, Search Console's figures
+for the previous Monday–Sunday week have settled. The first run that succeeds does the
+week; the later ones find its report and stop, so a failed run is retried 12 hours later.
+If the workstation is off, the app runs one catch-up when it next starts. The task needs
+the settings in the environment of non-interactive shells and a valid gcloud session; a
+week still missed runs on demand.
 
 ## Channels
 
@@ -153,7 +199,8 @@ which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
 |---|---|---|---|
 | ChatGPT department routines | ChatGPT scheduled tasks, Metricool and Google Apps Script | In those services, never in a handoff | Pause the tasks; pause the Metricool queue |
 | Analyst | Workstation: `collect.py`, then a local Claude session | The owner's gcloud session mints a 15-minute read-only token; the agent reads only the JSON | Do not run it |
-| SEO, data stories, video rendering, strategist | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
+| Strategist | Claude Code desktop scheduled task on the workstation | The same gcloud session mints a 15-minute token limited to the two shared sheets; the agent reads only local JSON | Disable the scheduled task |
+| SEO, data stories, video rendering | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
 | Publishing | Metricool | Metricool's connections to each network | Pause the queue |
 
 **Cloud scheduled tasks only do work that needs no credentials and no private

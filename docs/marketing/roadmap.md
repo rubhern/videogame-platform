@@ -62,7 +62,9 @@ the private reports, because the repository is public.
 
 ### Review cadence
 
-- **Weekly:** the visibility report (#647) flags any indicator below its lower bound.
+- **Weekly:** the visibility report (#647) flags any indicator below its lower bound,
+  and the [weekly growth loop](growth-system.md#weekly-loop) (#690) closes the
+  experiments that are due and proposes at most three new ones.
 - **Monthly:** the owner and the agent review the month against the ranges and decide
   actions.
 - **Quarterly:** targets are re-set and the phase plan is revisited.
