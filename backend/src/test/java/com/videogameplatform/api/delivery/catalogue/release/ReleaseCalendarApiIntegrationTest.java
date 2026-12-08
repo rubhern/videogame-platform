@@ -207,23 +207,6 @@ class ReleaseCalendarApiIntegrationTest {
                         """
                         INSERT INTO catalogue.editorial_attention_list
                           (list_id, range_from, range_to, prompt_version, loaded_at)
-                        VALUES ('40000000-0000-4000-8000-000000000026', DATE '2026-01-01',
-                          DATE '2026-12-31', 'editorial-annual-anticipation@1', now());
-                        INSERT INTO catalogue.editorial_attention_entry
-                          (list_id, game_id, entry_rank, score, file_title)
-                        VALUES ('40000000-0000-4000-8000-000000000026',
-                          '30000000-0000-4000-8000-00000000000c', 1, 100, 'Wolverine')
-                        """);
-                var annualFallback =
-                        json(get("/api/v1/release-calendar?month=2026-09")).path("days").get(0);
-                assertThat(annualFallback.path("totalAttention").doubleValue())
-                        .isCloseTo(
-                                providerAttention + 50,
-                                org.assertj.core.api.Assertions.within(0.0001));
-                statement.executeUpdate(
-                        """
-                        INSERT INTO catalogue.editorial_attention_list
-                          (list_id, range_from, range_to, prompt_version, loaded_at)
                         VALUES ('40000000-0000-4000-8000-000000000025', DATE '2026-09-25',
                           DATE '2026-09-25', 'editorial-anticipation@2', now());
                         INSERT INTO catalogue.editorial_attention_entry
@@ -238,6 +221,24 @@ class ReleaseCalendarApiIntegrationTest {
                 assertThat(day.path("totalAttention").doubleValue())
                         .isCloseTo(
                                 providerAttention + 45,
+                                org.assertj.core.api.Assertions.within(0.0001));
+                statement.executeUpdate(
+                        """
+                        INSERT INTO catalogue.editorial_attention_list
+                          (list_id, range_from, range_to, prompt_version, loaded_at)
+                        VALUES ('40000000-0000-4000-8000-000000000026', DATE '2026-01-01',
+                          DATE '2026-12-31', 'editorial-annual-anticipation@1', now());
+                        INSERT INTO catalogue.editorial_attention_entry
+                          (list_id, game_id, entry_rank, score, file_title)
+                        VALUES ('40000000-0000-4000-8000-000000000026',
+                          '30000000-0000-4000-8000-00000000000c', 1, 100, 'Wolverine')
+                        """);
+                // ATT-004: the annual list's score wins over the period list's.
+                var annualFirst =
+                        json(get("/api/v1/release-calendar?month=2026-09")).path("days").get(0);
+                assertThat(annualFirst.path("totalAttention").doubleValue())
+                        .isCloseTo(
+                                providerAttention + 50,
                                 org.assertj.core.api.Assertions.within(0.0001));
                 assertThat(
                                 json(get("/api/v1/releases?from=2026-09-25&to=2026-09-25"))

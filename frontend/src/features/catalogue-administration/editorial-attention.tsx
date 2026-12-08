@@ -444,7 +444,7 @@ export function EditorialAttention({ csrfToken, now }: { csrfToken: string; now:
     <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
     {annual && <section className="admin-section" aria-labelledby={annualTitle}>
       <h2 id={annualTitle}>Más esperados de {annual.window.from.slice(0, 4)}</h2>
-      <p className="admin-lead">Eleva el interés editorial de hasta 15 juegos pendientes de lanzamiento.</p>
+      <p className="admin-lead">Eleva el interés editorial de hasta 25 juegos pendientes de lanzamiento.</p>
       <PromptSection {...annual.prompt} now={now} annual={annual.window} />
       <LoadSection csrfToken={csrfToken} annual={annual.window} />
       <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />

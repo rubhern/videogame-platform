@@ -21,7 +21,11 @@
               "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
               "    const year = Number(body.window.from.slice(0, 4));",
               "    pm.expect([currentYear, currentYear + 1]).to.include(year);",
-              "    pm.expect(body.window).to.eql({ from: year + '-01-01', to: year + '-12-31' });",
+              "    pm.expect(body.window.to).to.eql(year + '-12-31');",
+              "    // The edition is ranked from tomorrow once its year has begun.",
+              "    const tomorrow = new Date(Date.parse(body.evaluatedOn) + 86400000).toISOString().slice(0, 10);",
+              "    const start = [year + '-01-01', tomorrow].sort()[1];",
+              "    pm.expect(body.window.from).to.eql(start > body.window.to ? body.window.to : start);",
               "    pm.expect(body.items.length).to.be.at.most(15);",
               "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
               "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
@@ -38,7 +42,12 @@
       ],
       "request": {
         "method": "GET",
-        "header": [{ "key": "Accept", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
         "url": "{{baseUrl}}/api/v1/next-year-highlights"
       }
     },
