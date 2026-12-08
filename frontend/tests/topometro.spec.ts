@@ -358,6 +358,11 @@ for (const width of [320, 1320]) {
     const platform = page.getByRole("button", { name: "Plataforma Todas" });
     await platform.click();
     await expect(page.getByRole("button", { name: "Todas", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // The open panel stays inside the viewport, also when the trigger is narrower than it.
+    const panel = page.locator(`[id="${await platform.getAttribute("aria-controls")}"]`);
+    const panelBox = await panel.boundingBox();
+    expect(panelBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((panelBox?.x ?? 0) + (panelBox?.width ?? Infinity)).toBeLessThanOrEqual(width);
     const featured = page.getByRole("list", { name: "Destacadas" });
     await featured.getByRole("link", { name: "PlayStation 5" }).click();
     await expect(page.getByRole("button", { name: "Plataforma PlayStation 5" })).toBeVisible();
