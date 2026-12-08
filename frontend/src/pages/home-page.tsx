@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { legacyHomeRedirect } from "../features/home/home-path";
+import { HomeNextYearHighlights } from "../features/home/home-next-year-highlights";
 import { HomePersonal } from "../features/home/home-personal";
 import { HomePlatforms } from "../features/home/home-platforms";
 import { HomeIntro, PreviewBoundary } from "../features/home/home-section";
@@ -34,6 +35,9 @@ export function HomePage() {
           <HomeIntro />
           <PreviewBoundary name="Lanzamientos">
             <HomeReleaseDiscovery />
+          </PreviewBoundary>
+          <PreviewBoundary name="Más esperados">
+            <HomeNextYearHighlights />
           </PreviewBoundary>
         </div>
       </div>

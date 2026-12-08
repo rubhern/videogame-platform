@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.adapter.persistence.platformgames;
 
+import com.videogameplatform.catalogue.adapter.persistence.releases.ReleaseAttentionSql;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.Sort;
 import com.videogameplatform.catalogue.application.platformgames.port.PlatformGamesReadPort.Criteria;
 import java.util.ArrayList;
@@ -119,7 +120,6 @@ final class PlatformGamesSql {
                     ) facet
                     JOIN catalogue.genre g USING (genre_id)
                 ),
-                page AS MATERIALIZED (
                 """
                         .formatted(
                                 yearMatch,
@@ -131,6 +131,10 @@ final class PlatformGamesSql {
                                 platformMatch,
                                 yearMatch,
                                 scope)
+                + (criteria.sort() == Sort.INTEREST
+                        ? attentionCandidates(scope, platformMatch, yearMatch, genreMatch)
+                        : "")
+                + "page AS MATERIALIZED (\n"
                 + page(criteria.sort(), family, scope, platformMatch, yearMatch, genreMatch)
                 + """
                 )
@@ -169,6 +173,11 @@ final class PlatformGamesSql {
             String platformMatch,
             String years,
             String genres) {
+        if (sort == Sort.INTEREST) {
+            return "SELECT p.* FROM game_signal p ORDER BY "
+                    + order(sort, "p")
+                    + "\nLIMIT :pageSize OFFSET :offset\n";
+        }
         String candidates =
                 "SELECT p.* FROM catalogue.platform_game_presentation p\n"
                         + "WHERE "
@@ -198,6 +207,30 @@ final class PlatformGamesSql {
                 + ") candidate\nORDER BY "
                 + order(sort, "candidate")
                 + "\nLIMIT :pageSize OFFSET :offset\n";
+    }
+
+    private static String attentionCandidates(
+            String scope, String platformMatch, String years, String genres) {
+        return """
+                attention_candidates AS (
+                    SELECT p.publication_id, p.game_id, p.platform_id, p.release_id, p.period_end,
+                           p.precision_rank, p.normalized_title,
+                           rs.period_start AS attention_from, rs.period_end AS attention_to,
+                           rs.release_stage IN %s AS full_launch
+                    FROM catalogue.platform_game_presentation p
+                    JOIN catalogue.release_snapshot rs
+                        ON rs.publication_id = p.publication_id AND rs.release_id = p.release_id
+                    WHERE %s AND %s AND %s AND %s
+                ),
+                """
+                        .formatted(
+                                ReleaseAttentionSql.LAUNCH_STAGES,
+                                scope,
+                                platformMatch,
+                                years,
+                                genres)
+                + ReleaseAttentionSql.platformSignals("attention_candidates")
+                + ",\n";
     }
 
     /** The approved alias explaining a match the canonical title does not. */
@@ -254,9 +287,10 @@ final class PlatformGamesSql {
                 + ".game_id";
     }
 
-    /** Each order matches its projection index and ends in the unique game. */
+    /** Orders end in the unique game. Attention uses the scored candidates of the filtered scope. */
     static String order(Sort sort, String alias) {
         return switch (sort) {
+            case INTEREST -> alias + ".attention DESC NULLS LAST, " + datesFirst(alias, "DESC");
             case RELEASE_DATE_DESC -> datesFirst(alias, "DESC");
             case RELEASE_DATE_ASC -> datesFirst(alias, "ASC");
             case TITLE_ASC -> alias + ".normalized_title ASC, " + alias + ".game_id";
@@ -302,6 +336,9 @@ final class PlatformGamesSql {
         }
         parameters.put("pageSize", criteria.pagination().pageSize());
         parameters.put("offset", criteria.pagination().offset());
+        if (criteria.sort() == Sort.INTEREST) {
+            parameters.putAll(ReleaseAttentionSql.weightParameters(criteria.attention()));
+        }
         return parameters;
     }
 

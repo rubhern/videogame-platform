@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 
-import { FEATURED_PATH } from "../features/releases/featured-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
@@ -13,13 +13,14 @@ export type ReleaseDestination = { label: string; path: string; to: string };
 
 /**
  * The primary sections, shared by the header's visible navigation and the compact menu so both
- * name, order and mark the same destinations: **Lanzamientos** (Destacados, Explorar,
+ * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
  * Calendario), **Lo mejor** (TOPómetro) and **Plataformas**.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
+    { label: "Más esperados", path: NEXT_YEAR_HIGHLIGHTS_PATH, to: NEXT_YEAR_HIGHLIGHTS_PATH },
     {
       label: "Explorar", path: RELEASES_PATH,
       // Explorar from the explorer itself keeps its filters and returns to the first page.

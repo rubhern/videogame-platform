@@ -4,6 +4,7 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
 import { PLATFORM_TOPOMETRO_ROUTE } from "../features/rankings/ranking-search";
 import { PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
+import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { legalRoutes } from "../shared/legal/legal-routes";
 import type { InterestsSwitch } from "../features/platform-preferences/interests-switch";
 import { routeReadiness } from "./route-readiness";
@@ -21,6 +22,7 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, lazy: async () => ({ Component: (await import("../pages/home-page")).HomePage }) },
       { path: "lanzamientos/destacados", lazy: async () => ({ Component: (await import("../pages/featured-releases-page")).FeaturedReleasesPage }) },
+      { path: NEXT_YEAR_HIGHLIGHTS_PATH, lazy: async () => ({ Component: (await import("../pages/next-year-highlights-page")).NextYearHighlightsPage }) },
       { path: "lanzamientos", lazy: async () => ({ Component: (await import("../pages/releases-page")).ReleasesPage }) },
       { path: "lanzamientos/calendario", lazy: async () => ({ Component: (await import("../pages/release-calendar-page")).ReleaseCalendarPage }) },
       { path: "topometro", lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },

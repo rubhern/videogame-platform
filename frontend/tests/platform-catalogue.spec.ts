@@ -192,7 +192,7 @@ test("works by keyboard: state, search, filters and pages live in the URL", asyn
   await page.getByRole("link", { name: "Próximos", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\?releaseState=upcoming$/);
-  await expect.poll(() => requested.at(-1)?.searchParams.get("sort")).toBe("release_date_asc");
+  await expect.poll(() => requested.at(-1)?.searchParams.get("sort")).toBe("interest");
 
   const search = page.getByRole("searchbox", { name: "Buscar por título en Nintendo Switch 2" });
   await search.focus();

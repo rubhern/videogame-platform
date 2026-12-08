@@ -15,6 +15,7 @@ import com.videogameplatform.api.generated.model.FeaturedReleaseItem;
 import com.videogameplatform.api.generated.model.FeaturedReleases;
 import com.videogameplatform.api.generated.model.FeaturedSelection;
 import com.videogameplatform.api.generated.model.Genre;
+import com.videogameplatform.api.generated.model.NextYearHighlights;
 import com.videogameplatform.api.generated.model.ProblemCode;
 import com.videogameplatform.api.generated.model.ProviderFeaturedImage;
 import com.videogameplatform.api.generated.model.ReleaseItem;
@@ -22,7 +23,9 @@ import com.videogameplatform.api.generated.model.ReleaseWindow;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase.Granularity;
+import com.videogameplatform.catalogue.application.releases.BrowseNextYearHighlightsUseCase;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult;
+import com.videogameplatform.catalogue.application.releases.NextYearHighlightsResult;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
@@ -46,6 +49,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
     private static final String MONTH_POINTER = "/query/month";
 
     private final BrowseFeaturedReleasesUseCase useCase;
+    private final BrowseNextYearHighlightsUseCase nextYear;
     private final ReleaseApiMapper releases;
     private final ConditionalRequestSupport conditionalRequests;
     private final FeaturedReleaseApiMetrics metrics;
@@ -54,12 +58,14 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
 
     public FeaturedReleaseController(
             BrowseFeaturedReleasesUseCase useCase,
+            BrowseNextYearHighlightsUseCase nextYear,
             ReleaseApiMapper releases,
             ConditionalRequestSupport conditionalRequests,
             FeaturedReleaseApiMetrics metrics,
             ReleaseHttpProperties properties,
             DiscoveryScoresReader scores) {
         this.useCase = useCase;
+        this.nextYear = nextYear;
         this.releases = releases;
         this.conditionalRequests = conditionalRequests;
         this.metrics = metrics;
@@ -98,6 +104,25 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                 result.selection(),
                 query.periodStart().isPresent(),
                 result.items());
+        return ResponseEntity.ok().headers(headers).body(body);
+    }
+
+    @Override
+    public ResponseEntity<NextYearHighlights> getNextYearHighlights(String ifNoneMatch) {
+        NextYearHighlightsResult result = nextYear.browseNextYear();
+        NextYearHighlights body =
+                new NextYearHighlights(
+                        result.evaluatedOn(),
+                        new ReleaseWindow(result.window().from(), result.window().to()),
+                        toSelection(result.selection()),
+                        result.items().stream().map(this::toItem).toList());
+        String entityTag = conditionalRequests.strongEntityTag(body);
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.CACHE_CONTROL, properties.cacheControl());
+        headers.setETag(entityTag);
+        if (conditionalRequests.matches(ifNoneMatch, entityTag)) {
+            return ResponseEntity.status(304).headers(headers).build();
+        }
         return ResponseEntity.ok().headers(headers).body(body);
     }
 

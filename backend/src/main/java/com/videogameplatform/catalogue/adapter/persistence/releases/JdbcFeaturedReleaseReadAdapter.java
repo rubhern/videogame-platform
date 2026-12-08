@@ -50,6 +50,9 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // identifiers were validated to exist before they reach the cast.
     private static final String PLATFORM_PREDICATE = " AND " + ReleaseRangeSql.PLATFORM_PREDICATE;
 
+    private static final String NEXT_YEAR_PREDICATE =
+            ReleaseRangeSql.PUBLICATION_PREDICATE + " AND " + AnnualUpcomingReleaseSql.PREDICATE;
+
     private static final String QUALIFYING_EXISTS_SQL = qualifyingExistsSql(QUALIFYING_PREDICATE);
     private static final String RESTRICTED_QUALIFYING_EXISTS_SQL =
             qualifyingExistsSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
@@ -64,14 +67,19 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE);
+    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, false);
     private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, false);
+    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE, true);
+    private static final String NEXT_YEAR_EXISTS_SQL =
+            "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
+                    + NEXT_YEAR_PREDICATE
+                    + ")";
 
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(String qualifyingPredicate) {
+    private static String pageSql(String qualifyingPredicate, boolean annual) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
@@ -129,7 +137,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                 ReleaseRangeGameSql.releaseOrder("p"),
                                 ReleaseRangeGameSql.gameOrder(Sort.HYPE, "rg"),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                ReleaseAttentionSql.signals("game_top"));
+                                ReleaseAttentionSql.signals("game_top", annual));
     }
 
     private static final String SUMMARY_SQL =
@@ -191,24 +199,24 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         parameters.put("limit", criteria.limit());
         parameters.put("releaseGroupLimit", criteria.releaseGroupLimit());
 
+        String pageSql;
+        String existsSql;
+        if (criteria.scope() == Scope.NEXT_YEAR) {
+            pageSql = NEXT_YEAR_PAGE_SQL;
+            existsSql = NEXT_YEAR_EXISTS_SQL;
+        } else {
+            pageSql = restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL;
+            existsSql = restricted ? RESTRICTED_QUALIFYING_EXISTS_SQL : QUALIFYING_EXISTS_SQL;
+        }
         List<Item> items =
-                enrich(
-                        jdbcOperations.query(
-                                restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL,
-                                parameters,
-                                this::mapPage),
-                        parameters);
+                enrich(jdbcOperations.query(pageSql, parameters, this::mapPage), parameters);
         // A ranked game proves the period qualifies; only an empty ranking needs the cheap probe
         // that tells an unranked period apart from a period without qualifying releases.
         boolean qualifying =
                 !items.isEmpty()
                         || Boolean.TRUE.equals(
                                 jdbcOperations.queryForObject(
-                                        restricted
-                                                ? RESTRICTED_QUALIFYING_EXISTS_SQL
-                                                : QUALIFYING_EXISTS_SQL,
-                                        parameters,
-                                        Boolean.class));
+                                        existsSql, parameters, Boolean.class));
         return Optional.of(new Result(publication.orElseThrow().version(), qualifying, items));
     }
 

@@ -116,10 +116,9 @@ export async function startHistoricalSynchronization(target: HistoricalTarget, c
   throw failure(response, error);
 }
 
-export async function controlHistoricalSynchronization(action: "stop" | "resume", backfillId: string,
+export async function controlHistoricalSynchronization(action: "stop" | "resume" | "cancel", backfillId: string,
   csrfToken: string, client: ProductApiClient = productApiClient): Promise<HistoricalStatus> {
-  const path = action === "stop" ? "/admin/catalogue/historical-synchronization/{backfillId}/stop"
-    : "/admin/catalogue/historical-synchronization/{backfillId}/resume";
+  const path = `/admin/catalogue/historical-synchronization/{backfillId}/${action}` as const;
   const { data, error, response } = await client.POST(path, {
     params: { path: { backfillId }, header: { "X-CSRF-Token": csrfToken } }, cache: "no-store",
   }).catch(() => { throw new AdministrationError(null, null); });

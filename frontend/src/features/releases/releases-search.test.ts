@@ -75,6 +75,9 @@ describe("release explorer navigable state", () => {
     expect(read("from=2026-12-28&to=2027-01-03").to).toBe("2027-01-03");
     expect(read("from=2026-08-01&to=2026-10-31").to).toBe("2026-10-31");
     expect(rangeDays("2026-08-01", "2026-10-31")).toBe(92);
+    expect(read("from=2028-01-01&to=2028-12-31&page=2")).toMatchObject({
+      from: "2028-01-01", to: "2028-12-31", page: 2,
+    });
     expect(rangeDays("2026-12-28", "2027-01-03")).toBe(7);
   });
 
@@ -82,6 +85,7 @@ describe("release explorer navigable state", () => {
     expect(rangeProblem("", "2026-08-31")).toBe("incomplete");
     expect(rangeProblem("2026-08-31", "2026-08-01")).toBe("reversed");
     expect(rangeProblem("2026-08-01", "2026-11-01")).toBe("too-long");
+    expect(rangeProblem("2028-02-01", "2029-01-31")).toBe("too-long");
     expect(rangeProblem("2026-08-01", "2026-08-01")).toBeNull();
   });
 

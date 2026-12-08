@@ -77,7 +77,7 @@ afterEach(() => {
 });
 
 describe("Explorar catálogo", () => {
-  it("opens a featured platform's games without typing, latest first, each with its state", async () => {
+  it("opens a featured platform's games without typing, by interest, each with its state", async () => {
     const requests = stubApi(() => Response.json(pageOf(items, 49)));
     renderApp("/plataformas/nintendo-switch-2/catalogo");
 
@@ -97,7 +97,7 @@ describe("Explorar catálogo", () => {
 
     const sent = requests.at(-1) as URL;
     expect(sent.searchParams.getAll("platformIds")).toEqual([SWITCH_2]);
-    expect(sent.searchParams.get("sort")).toBe("release_date_desc");
+    expect(sent.searchParams.get("sort")).toBe("interest");
     expect(sent.searchParams.get("pageSize")).toBe("24");
     expect(sent.searchParams.has("q")).toBe(false);
 
@@ -110,7 +110,7 @@ describe("Explorar catálogo", () => {
       .toHaveAttribute("aria-current", "true");
   });
 
-  it("switches the release state in the URL and orders the games still to come soonest first", async () => {
+  it("switches the release state in the URL and keeps interest as the default order", async () => {
     const user = userEvent.setup();
     const requests = stubApi(() => Response.json(pageOf(items)));
     const { router } = renderApp("/plataformas/nintendo-switch-2/catalogo?page=2");
@@ -122,7 +122,7 @@ describe("Explorar catálogo", () => {
 
     expect(router.state.location.search).toBe("?releaseState=upcoming");
     await waitFor(() => expect(requests.at(-1)?.searchParams.get("releaseState")).toBe("upcoming"));
-    expect(requests.at(-1)?.searchParams.get("sort")).toBe("release_date_asc");
+    expect(requests.at(-1)?.searchParams.get("sort")).toBe("interest");
     expect(within(states).getByRole("link", { name: "Próximos" })).toHaveAttribute("aria-current", "true");
   });
 

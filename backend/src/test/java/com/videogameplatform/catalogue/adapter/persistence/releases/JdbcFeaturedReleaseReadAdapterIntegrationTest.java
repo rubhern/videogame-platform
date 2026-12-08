@@ -64,6 +64,63 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
 
     private static final YearMonth MAY_2037 = YearMonth.of(2037, 5);
 
+    @Test
+    void nextYearKeepsApproximateLaunchesAndExcludesUnreliableDates() {
+        game(91, "Annual release", "100");
+        insertRelease(
+                911,
+                91,
+                WINDOWS,
+                WORLDWIDE,
+                "year",
+                null,
+                2041,
+                null,
+                null,
+                "announced",
+                "not_required",
+                "unknown");
+        quarter(912, 91, PS5, WORLDWIDE, 2041, 4);
+        day(913, 91, XBOX, WORLDWIDE, "2041-04-04", "announced", "not_required", "early_access");
+        day(914, 91, SWITCH_2, WORLDWIDE, "2041-01-01", "delayed", "not_required", "full_release");
+        game(92, "Unreliable release", "900");
+        day(921, 92, PS5, WORLDWIDE, "2041-03-04", "cancelled", "not_required", "full_release");
+        day(922, 92, WINDOWS, WORLDWIDE, "2041-06-05", "announced", "required", "full_release");
+        day(923, 92, XBOX, WORLDWIDE, "2042-01-01", "announced", "not_required", "full_release");
+        insertRelease(
+                924,
+                92,
+                SWITCH_2,
+                WORLDWIDE,
+                "unknown",
+                null,
+                null,
+                null,
+                null,
+                "announced",
+                "not_required",
+                "unknown");
+
+        var criteria =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.parse("2041-01-01"),
+                        LocalDate.parse("2041-12-31"),
+                        LocalDate.parse("2040-12-31"),
+                        15,
+                        25,
+                        List.of(),
+                        AttentionWeights.DEFAULT,
+                        FeaturedReleaseReadPort.Scope.NEXT_YEAR);
+        var items = adapter.findFeaturedReleases(criteria).orElseThrow().items();
+
+        assertThat(items).extracting(Item::canonicalTitle).containsExactly("Annual release");
+        assertThat(items.getFirst().releases())
+                .extracting(ReleaseRow::releaseDate)
+                .containsExactly(
+                        new ReleaseDate.Quarter(2041, 4),
+                        new ReleaseDate.YearOnly(java.time.Year.of(2041)));
+    }
+
     @BeforeAll
     static void prepareDatabases() throws Exception {
         String database = PostgreSqlTestDatabase.isolatedDatabaseName("featured_releases");
@@ -235,7 +292,8 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         editorialStore.releasesInRange(
                                 java.util.Set.of(gameId(60), gameId(1), "not-a-uuid"),
                                 MAY_2037.atDay(1),
-                                MAY_2037.atEndOfMonth()))
+                                MAY_2037.atEndOfMonth(),
+                                java.util.Optional.empty()))
                 .containsOnlyKeys(gameId(60))
                 .extractingByKey(gameId(60))
                 .satisfies(
@@ -749,6 +807,43 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     /** Every kind of release a game can feature with, far from the other fixtures. */
+    @Test
+    void annualHighlightsReadRescheduledDatesAndDropGamesThatHaveLaunched() {
+        game(93, "Launch moved", "200");
+        day(931, 93, PS5, WORLDWIDE, "2043-06-14", "announced", "not_required", "full_release");
+        day(932, 93, WINDOWS, WORLDWIDE, "2043-10-01", "announced", "not_required", "full_release");
+        game(94, "Already released elsewhere", "300");
+        day(941, 94, PS5, WORLDWIDE, "2042-06-01", "released", "not_required", "full_release");
+        day(942, 94, WINDOWS, WORLDWIDE, "2043-05-01", "announced", "not_required", "full_release");
+
+        assertThat(annualItems("2043-06-13"))
+                .extracting(Item::canonicalTitle)
+                .containsExactly("Launch moved");
+        admin.update(
+                "UPDATE catalogue.release_snapshot SET exact_date = DATE '2043-06-16'"
+                        + " WHERE game_id = CAST(? AS uuid) AND platform_id = CAST(? AS uuid)",
+                gameId(93),
+                PS5);
+        assertThat(annualItems("2043-06-14").getFirst().releases().getFirst().releaseDate())
+                .isEqualTo(new ReleaseDate.Day(LocalDate.parse("2043-06-16")));
+        assertThat(annualItems("2043-06-16")).isEmpty();
+    }
+
+    private List<Item> annualItems(String evaluatedOn) {
+        return adapter.findFeaturedReleases(
+                        new FeaturedReleaseReadPort.Criteria(
+                                LocalDate.parse("2043-01-01"),
+                                LocalDate.parse("2043-12-31"),
+                                LocalDate.parse(evaluatedOn),
+                                15,
+                                25,
+                                List.of(),
+                                AttentionWeights.DEFAULT,
+                                FeaturedReleaseReadPort.Scope.NEXT_YEAR))
+                .orElseThrow()
+                .items();
+    }
+
     private static void seedEveryKindOfRelease() {
         kind(40, "Old Port", "900", "2018-11-14", true, "full_release", "2035-03-20");
         day(401, 40, PS5, WORLDWIDE, "2018-11-14", "released", "not_required", "full_release");

@@ -29,7 +29,7 @@ for (const width of [720, 834, 1320]) {
     await expect(nav.getByRole("button", { name: "Lo mejor" })).toHaveAttribute("aria-expanded", "false");
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Explorar", "Calendario"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario"]);
     await expect(nav.getByRole("link", { name: "Destacados", exact: true })).toHaveAttribute("aria-current", "page");
     const panel = page.locator(".releases-panel").filter({ visible: true });
     const box = await panel.boundingBox();
@@ -48,6 +48,7 @@ for (const width of [720, 834, 1320]) {
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toBeFocused();
@@ -71,7 +72,7 @@ for (const width of [720, 834, 1320]) {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await trigger.click();
     await trigger.focus();
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+    for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 }

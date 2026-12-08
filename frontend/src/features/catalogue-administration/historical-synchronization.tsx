@@ -13,6 +13,7 @@ const STATES: Record<HistoricalStatus["state"], string> = {
   completed: "Completada", attention: "Requiere atención",
 };
 const ACTIVE: HistoricalStatus["state"][] = ["running", "waiting", "stopping"];
+const CANCELLATION_REQUESTED = "HISTORICAL_CANCELLATION_REQUESTED";
 const number = (value: number | undefined) => value === undefined ? "No disponible" : value.toLocaleString("es-ES");
 const instant = (value: string | undefined) => value ? new Date(value).toLocaleString("es-ES") : "No disponible";
 
@@ -21,6 +22,7 @@ const REASONS: Record<string, string> = {
   HISTORICAL_INTERRUPTED: "La aplicación se detuvo antes de completar el histórico.",
   HISTORICAL_STOPPED: "La detención conserva los meses completados y los juegos ya guardados.",
   HISTORICAL_STOP_REQUESTED: "La detención está registrada; espera al siguiente punto seguro.",
+  [CANCELLATION_REQUESTED]: "El histórico se eliminará cuando su ejecución se cierre en un punto seguro.",
   HISTORICAL_EXECUTION_FAILED: "Falló la orquestación. Revisa la ejecución vinculada antes de reanudar.",
   HISTORICAL_DISPATCH_FAILED: "No se pudo poner en marcha la ejecución. Revisa el estado antes de reanudar.",
   SYNCHRONIZATION_INTERRUPTED: "No terminó el recorrido del mes. Los meses anteriores se conservan.",
@@ -32,7 +34,7 @@ const REASONS: Record<string, string> = {
   SYNCHRONIZATION_STOPPED: "La ejecución se detuvo en un punto seguro; el mes parcial se repetirá al reanudar.",
 };
 
-type Command = { action: "start"; target: HistoricalTarget } | { action: "stop" | "resume"; id: string };
+type Command = { action: "start"; target: HistoricalTarget } | { action: "stop" | "resume" | "cancel"; id: string };
 function commandError(error: AdministrationError) {
   switch (error.code) {
     case "HISTORICAL_SYNCHRONIZATION_CONFLICT": return "Otra ejecución sigue activa o el estado ha cambiado. Consulta el estado antes de repetir. Conservamos el histórico pendiente.";
@@ -76,9 +78,10 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
     trigger.current = element; setConfirmation(command);
     requestAnimationFrame(() => safeButton.current?.focus());
   }
-  function cancel() { setConfirmation(null); trigger.current?.focus(); }
+  function dismissConfirmation() { setConfirmation(null); trigger.current?.focus(); }
   const data = query.data;
   const unfinished = data && data.state !== "not_started" && data.state !== "completed";
+  const cancelling = data?.lastReason === CANCELLATION_REQUESTED;
   const busy = mutation.isPending || query.isFetching || query.isError;
   const otherRun = ordinary.currentRun && ordinary.currentRun.runId !== data?.currentRunId;
   const invalidRange = !from || !to || from > to || from < "1950-01-01" || to > "2099-12-31";
@@ -93,7 +96,9 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
       {query.error.correlationId ? <p>Referencia: {query.error.correlationId}</p> : null}
       <button className="button" onClick={() => { void query.refetch(); }}>Reintentar carga</button></div> : null}
     {data ? <>
-      <p className="admin-lead" role="status">Estado: <strong>{STATES[data.state]}</strong></p>
+      <p className="admin-lead" role="status">Estado: <strong>{cancelling
+        ? data.state === "interrupted" ? "Cancelación pendiente" : "Cancelando"
+        : STATES[data.state]}</strong></p>
       {data.backfillId ? <>
         <dl className="admin-glossary">
           <div><dt>Intervalo solicitado</dt><dd>{data.from} — {data.to}</dd></div>
@@ -120,16 +125,24 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
             ? "No disponible" : number(Math.max(0, data.currentFailedGames - data.currentDataQualityFailedGames))}</dd></div>
           <div><dt>Fallos del mes actual</dt><dd>{number(data.currentFailedGames)}; {number(data.currentDataQualityFailedGames)} de calidad conocida</dd></div>
         </dl> : null}
-        {data.state === "attention" || data.state === "interrupted" ? <div className="notice notice-warning" role="status">
+        {cancelling && data.state === "interrupted" && data.currentRunId ? <div className="notice notice-warning" role="status">
+          <p>Si la ejecución vinculada sigue activa, espera a su cierre. Si su proceso ya no existe, usa el abandono de
+            ejecuciones estancadas y después pulsa «Completar cancelación».</p>
+        </div> : null}
+        {!cancelling && (data.state === "attention" || data.state === "interrupted") ? <div className="notice notice-warning" role="status">
           <p>La progresión está pausada. Revisa la causa antes de reanudar. Si la ejecución vinculada sigue activa,
             detenla y espera a su cierre; si su proceso ya no existe, usa el abandono de ejecuciones estancadas.</p>
         </div> : null}
         {data.lastReason ? <p className="admin-lead">{REASONS[data.lastReason] ?? "Consulta el resultado de la ejecución vinculada antes de continuar."} <span>Último motivo: <code>{data.lastReason}</code></span></p> : null}
         <div className="admin-history-actions">
-          {ACTIVE.includes(data.state) && data.state !== "stopping" ? <button className="button" disabled={busy}
+          {!cancelling && ACTIVE.includes(data.state) && data.state !== "stopping" ? <button className="button" disabled={busy}
             onClick={(event) => confirm({ action: "stop", id: data.backfillId ?? "" }, event.currentTarget)}>Detener histórico</button> : null}
-          {["stopped", "interrupted", "attention"].includes(data.state) ? <button className="button button-primary" disabled={busy}
+          {!cancelling && ["stopped", "interrupted", "attention"].includes(data.state) ? <button className="button button-primary" disabled={busy}
             onClick={(event) => confirm({ action: "resume", id: data.backfillId ?? "" }, event.currentTarget)}>Reanudar histórico</button> : null}
+          {unfinished && (!cancelling || data.state === "interrupted") ? <button className="button button-danger" disabled={busy}
+            onClick={(event) => confirm({ action: "cancel", id: data.backfillId ?? "" }, event.currentTarget)}>
+            {cancelling ? "Completar cancelación" : "Cancelar histórico"}
+          </button> : null}
           <button className="button" disabled={query.isFetching} onClick={() => { void query.refetch(); }}>Actualizar histórico</button>
         </div>
       </> : null}
@@ -148,19 +161,26 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
       </form> : null}
     </> : null}
     {confirmation ? <div className="notice notice-warning" role="group" aria-label="Confirmar operación histórica"
-      onKeyDown={(event) => { if (event.key === "Escape" && !mutation.isPending) cancel(); }}>
+      onKeyDown={(event) => { if (event.key === "Escape" && !mutation.isPending) dismissConfirmation(); }}>
       <p>{confirmation.action === "start" ? `¿Iniciar el histórico entre ${confirmation.target.from} y ${confirmation.target.to}?`
-        : confirmation.action === "stop" ? "¿Detener el histórico en su próximo punto seguro?" : "¿Reanudar desde el último mes pendiente?"}</p>
-      <p>Puede realizar muchas solicitudes al proveedor. Los meses completados y los juegos guardados se conservan.
-        Un mes parcial se repite al reanudar. Las sincronizaciones periódicas mantienen sus propios controles.</p>
-      <button className="button" type="button" ref={safeButton} disabled={mutation.isPending} onClick={cancel}>Cancelar</button>
-      <button className="button button-primary" type="button" disabled={mutation.isPending}
-        onClick={() => mutation.mutate(confirmation)}>Confirmar {confirmation.action === "start" ? "inicio" : confirmation.action === "stop" ? "detención" : "reanudación"}</button>
+        : confirmation.action === "stop" ? "¿Detener el histórico en su próximo punto seguro?"
+          : confirmation.action === "cancel" ? "¿Cancelar y eliminar este histórico?" : "¿Reanudar desde el último mes pendiente?"}</p>
+      {confirmation.action === "cancel" ? <p>Se eliminarán el intervalo y el progreso de este histórico cuando se cierre su ejecución.
+        Los juegos ya importados y la cobertura registrada se conservan. Después podrás iniciar otro histórico.</p>
+        : <p>Puede realizar muchas solicitudes al proveedor. Los meses completados y los juegos guardados se conservan.
+          Un mes parcial se repite al reanudar. Las sincronizaciones periódicas mantienen sus propios controles.</p>}
+      <button className="button" type="button" ref={safeButton} disabled={mutation.isPending} onClick={dismissConfirmation}>
+        {confirmation.action === "cancel" ? "Volver" : "Cancelar"}
+      </button>
+      <button className={confirmation.action === "cancel" ? "button button-danger" : "button button-primary"} type="button" disabled={mutation.isPending}
+        onClick={() => mutation.mutate(confirmation)}>Confirmar {confirmation.action === "start" ? "inicio"
+          : confirmation.action === "stop" ? "detención" : confirmation.action === "cancel" ? "cancelación" : "reanudación"}</button>
     </div> : null}
     <div ref={outcome} tabIndex={-1} role={mutation.isError ? "alert" : "status"}>
       {mutation.isPending ? "Registrando operación…" : mutation.isError ? <div className="notice notice-danger">
         <p>{commandError(mutation.error)}</p>{mutation.error.correlationId ? <p>Referencia: {mutation.error.correlationId}</p> : null}
-      </div> : mutation.isSuccess ? <p>Solicitud registrada. El estado persistido indica cuándo termina.</p> : null}
+      </div> : mutation.isSuccess ? <p>{mutation.variables.action === "cancel" && data?.state === "not_started"
+        ? "Histórico cancelado. Ya puedes iniciar otro." : "Solicitud registrada. El estado persistido indica cuándo termina."}</p> : null}
     </div>
   </section>;
 }

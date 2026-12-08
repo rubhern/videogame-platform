@@ -50,14 +50,8 @@
               "    pm.collectionVariables.set(\"platformGamesEtag\", pm.response.headers.get(\"ETag\"));",
               "});",
               "",
-              "pm.test(\"The default order puts the latest known date first and an unknown date last\", function () {",
-              "    const items = pm.response.json().items;",
-              "    let seenUnknown = false;",
-              "    items.forEach(function (item) {",
-              "        const unknown = item.platformRelease.releaseDate.precision === \"unknown\";",
-              "        if (!unknown) pm.expect(seenUnknown).to.eql(false);",
-              "        seenUnknown = seenUnknown || unknown;",
-              "    });",
+              "pm.test(\"The interest order keeps the internal ranking signal private\", function () {",
+              "    pm.response.json().items.forEach(item => pm.expect(item).not.to.have.property(\"attention\"));",
               "});"
             ],
             "type": "text/javascript",
@@ -75,7 +69,7 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/api/v1/platform-games?platformIds=10000000-0000-4000-8000-000000000001&pageSize=24",
+          "raw": "{{baseUrl}}/api/v1/platform-games?platformIds=10000000-0000-4000-8000-000000000001&sort=interest&pageSize=24",
           "host": [
             "{{baseUrl}}"
           ],
@@ -90,12 +84,16 @@
               "value": "10000000-0000-4000-8000-000000000001"
             },
             {
+              "key": "sort",
+              "value": "interest"
+            },
+            {
               "key": "pageSize",
               "value": "24"
             }
           ]
         },
-        "description": "UC-019: every locally known game of PlayStation 5, without typing. PostgreSQL keeps one presented release per game on the scope, filters, counts, orders by the latest presented date and pages; a fresh seeded database may hold few games, and an empty page is a valid outcome."
+        "description": "UC-019: every locally known game of PlayStation 5, without typing. PostgreSQL keeps one presented release per game on the scope, filters, counts, orders by shared release interest and pages; a fresh seeded database may hold few games, and an empty page is a valid outcome."
       },
       "response": []
     },
@@ -132,7 +130,7 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/api/v1/platform-games?platformIds=10000000-0000-4000-8000-000000000001&pageSize=24",
+          "raw": "{{baseUrl}}/api/v1/platform-games?platformIds=10000000-0000-4000-8000-000000000001&sort=interest&pageSize=24",
           "host": [
             "{{baseUrl}}"
           ],
@@ -145,6 +143,10 @@
             {
               "key": "platformIds",
               "value": "10000000-0000-4000-8000-000000000001"
+            },
+            {
+              "key": "sort",
+              "value": "interest"
             },
             {
               "key": "pageSize",

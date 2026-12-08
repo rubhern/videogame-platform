@@ -5,7 +5,8 @@ import { gameDetailsQueryOptions } from "../features/game-details/game-details-a
 import { HOME_PATH, legacyHomeRedirect, readHomeSearch } from "../features/home/home-path";
 import { getRatingInsights } from "../features/ratings/rating-insights-api";
 import { initialMyRatingsQuery, listMyRatings } from "../features/ratings/my-ratings-api";
-import { FEATURED_PATH, readFeaturedSearch } from "../features/releases/featured-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH, readFeaturedSearch } from "../features/releases/featured-search";
+import { nextYearHighlightsQueryOptions } from "../features/releases/featured-releases-api";
 import { readReleasesSearch, RELEASES_PATH } from "../features/releases/releases-search";
 import { featuredReleasesQueryOptions } from "../features/releases/use-featured-releases-query";
 import { releasesQueryOptions } from "../features/releases/use-releases-query";
@@ -100,6 +101,8 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
         ),
         queryClient.prefetchQuery(platformListQueryOptions()),
       ]);
+    } else if (url.pathname === NEXT_YEAR_HIGHLIGHTS_PATH) {
+      await queryClient.prefetchQuery(nextYearHighlightsQueryOptions);
     } else if (url.pathname === FEATURED_PATH || url.pathname === RELEASES_PATH || url.pathname === CALENDAR_PATH) {
       const interests = await loadInterests(queryClient);
       const preferences = queryClient.getQueryData<PlatformPreferences>(PLATFORM_PREFERENCES_QUERY_KEY);

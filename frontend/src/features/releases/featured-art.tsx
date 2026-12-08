@@ -8,6 +8,18 @@ type FeaturedArtFrameProps = {
   scale: "hero" | "card";
 };
 
+export function FeaturedHeroArt({ art, lightUrl }: { art: FeaturedArt[]; lightUrl: string }) {
+  const light = { "--art": `url(${JSON.stringify(lightUrl)})` } as CSSProperties;
+  return (
+    <>
+      <div aria-hidden="true" className="featured-hero-light" style={light} />
+      <div className="featured-hero-visual">
+        <FeaturedArtFrame art={art} scale="hero" />
+      </div>
+    </>
+  );
+}
+
 /**
  * From this width-to-height ratio a loaded image is a panoramic banner. Provider banners place
  * their subject anywhere across a 3:1 strip, so the hero shows most of their width instead of a

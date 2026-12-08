@@ -93,7 +93,8 @@ export function rangeProblem(from: string, to: string): RangeProblem | null {
   const days = rangeDays(from, to);
   if (days === null) return "incomplete";
   if (days < 1) return "reversed";
-  return days > MAX_RANGE_DAYS ? "too-long" : null;
+  const calendarYear = from.endsWith("-01-01") && to === `${from.slice(0, 4)}-12-31`;
+  return days > MAX_RANGE_DAYS && !calendarYear ? "too-long" : null;
 }
 
 function readSort(value: string | null): ReleaseSort {

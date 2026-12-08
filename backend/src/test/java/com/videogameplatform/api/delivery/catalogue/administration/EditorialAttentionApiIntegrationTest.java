@@ -257,6 +257,53 @@ class EditorialAttentionApiIntegrationTest {
         assertThat(lists()).isZero();
     }
 
+    @Test
+    void annualListBoostsUnreleasedGamesWithoutConflictingWithMonthlyLists() throws Exception {
+        var overview =
+                JSON.readTree(
+                        mockMvc.perform(get(ROOT).with(operator()))
+                                .andExpect(status().isOk())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        String from = overview.path("annual").path("window").path("from").stringValue();
+        String to = overview.path("annual").path("window").path("to").stringValue();
+        String year = from.substring(0, 4);
+        String title = "Annual unreleased fixture";
+        String gameId = "30000000-0000-4000-8000-000000000084";
+        game(gameId, title, "annual-unreleased-fixture", year + "-07-01");
+        String file =
+                """
+                {"schemaVersion":1,"range":{"from":"%s","to":"%s"},
+                "generator":{"prompt":"editorial-annual-anticipation@1"},
+                "entries":[{"rank":1,"igdbSlug":"annual-unreleased-fixture","title":"%s","score":100}]}
+                """
+                        .formatted(from, to, title);
+        expectInvalid(
+                preview(file.replace("\"rank\":1", "\"rank\":16")), "/content/entries/0/rank");
+        var monthly = file.replace(from, year + "-07-01").replace(to, year + "-07-31");
+        mockMvc.perform(load(monthly, List.of()).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(preview(file).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[0].match.gameId").value(gameId))
+                .andExpect(jsonPath("$.conflict").doesNotExist());
+        mockMvc.perform(load(file, List.of()).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(ROOT).with(operator()))
+                .andExpect(jsonPath("$.annual.lists[0].from").value(from))
+                .andExpect(jsonPath("$.lists[0].from").value(year + "-07-01"));
+        mockMvc.perform(get("/api/v1/next-year-highlights"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].gameId").value(gameId));
+        admin.update(
+                "UPDATE catalogue.release_snapshot SET release_status = 'released' WHERE game_id = CAST(? AS uuid)",
+                gameId);
+        mockMvc.perform(get("/api/v1/next-year-highlights"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
+    }
+
     private void expectInvalid(MockHttpServletRequestBuilder request, String pointer)
             throws Exception {
         MockHttpServletResponse response =

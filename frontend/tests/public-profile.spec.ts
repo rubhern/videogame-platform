@@ -259,7 +259,7 @@ test("separates both shared sections into keyboard tabs and only loads the activ
   await page.getByRole("option", { name: "Lanzamientos recientes", exact: true }).click();
   await expect.poll(() => sorts.at(-1)).toBe("releaseDate");
   await order.click();
-  await page.getByRole("option", { name: "Mayor interés", exact: true }).click();
+  await page.getByRole("option", { name: "Más visitas en IGDB", exact: true }).click();
   await expect.poll(() => sorts.at(-1)).toBe("interest");
   await expect(ratings.getByText("Según las visitas registradas por IGDB en el catálogo.")).toBeVisible();
 

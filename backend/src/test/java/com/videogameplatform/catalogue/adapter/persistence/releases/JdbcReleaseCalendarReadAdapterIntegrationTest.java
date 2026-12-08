@@ -106,10 +106,10 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
         // No day before the 10th, no approximate period and no other month is counted.
         assertThat(result.days())
                 .containsExactly(
-                        new DayCount(LocalDate.of(2028, 2, 14), 1, 10),
-                        new DayCount(LocalDate.of(2028, 2, 15), 2, 20),
-                        new DayCount(LocalDate.of(2028, 2, 20), 1, 10),
-                        new DayCount(LocalDate.of(2028, 2, 29), 1, 10));
+                        new DayCount(LocalDate.of(2028, 2, 14), 1, 10, 16.6667),
+                        new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334),
+                        new DayCount(LocalDate.of(2028, 2, 20), 1, 10, 16.6667),
+                        new DayCount(LocalDate.of(2028, 2, 29), 1, 10, 16.6667));
     }
 
     @Test
@@ -118,7 +118,7 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
                 new ReleaseCalendarReadPort.Criteria(
                         FROM.withDayOfMonth(1), TO, TODAY, List.of(PS5), List.of());
         assertThat(adapter.countPublishedReleases(fullMonth).orElseThrow().days())
-                .contains(new DayCount(LocalDate.of(2028, 2, 5), 1, 10))
+                .contains(new DayCount(LocalDate.of(2028, 2, 5), 1, 10, 16.6667))
                 .noneMatch(day -> day.date().equals(TODAY));
     }
 
@@ -133,8 +133,8 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
             var result =
                     adapter.countPublishedReleases(criteria(List.of(), List.of())).orElseThrow();
             assertThat(result.days())
-                    .contains(new DayCount(LocalDate.of(2028, 2, 15), 2, 10))
-                    .doesNotContain(new DayCount(LocalDate.of(2028, 2, 15), 2, 20));
+                    .contains(new DayCount(LocalDate.of(2028, 2, 15), 2, 10, 16.6667))
+                    .doesNotContain(new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334));
         } finally {
             jdbcTemplate.update(
                     "UPDATE catalogue.release_snapshot SET release_stage = 'unknown' WHERE release_id = ?::uuid",
@@ -151,10 +151,10 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
                         .orElseThrow();
 
         assertThat(playStation.days())
-                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 2, 20));
+                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334));
         // Game 1 is on PlayStation 5 only in Europe, so the worldwide selection leaves game 2.
         assertThat(playStationWorldwide.days())
-                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 1, 10));
+                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 1, 10, 16.6667));
         // Facets stay contextual: the region selection does not narrow its own options.
         assertThat(playStationWorldwide.regions())
                 .extracting(Taxonomy::id)
@@ -202,7 +202,7 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
     }
 
     @Test
-    void countsGamesWithLowMissingAndAbsentHypeWithoutAddingTheirInterest() {
+    void includesLowHypeInAttentionAndCountsGamesWithMissingEvidence() {
         jdbcTemplate.update(
                 "UPDATE catalogue.game_featured_evidence SET hypes = 9 WHERE game_id = ?::uuid",
                 gameId("1"));
@@ -217,8 +217,8 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
                     adapter.countPublishedReleases(criteria(List.of(), List.of())).orElseThrow();
             assertThat(result.days())
                     .contains(
-                            new DayCount(LocalDate.of(2028, 2, 15), 2, 0),
-                            new DayCount(LocalDate.of(2028, 2, 29), 1, 0));
+                            new DayCount(LocalDate.of(2028, 2, 15), 2, 0, 16.6667),
+                            new DayCount(LocalDate.of(2028, 2, 29), 1, 0, 0));
             var all =
                     explorer.findPublishedReleases(
                                     new ReleaseBrowseReadPort.Criteria(

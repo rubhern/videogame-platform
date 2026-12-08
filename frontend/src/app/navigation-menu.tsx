@@ -2,8 +2,10 @@ import { useId, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { TopometroLogo } from "../shared/brand/brand-logo";
 import { HeaderSheet } from "./header-sheet";
+import { NextYearNavigationLabel } from "./next-year-navigation-label";
 import { PlatformShortcuts } from "./platform-shortcuts";
 import { usePrimaryDestinations } from "./primary-destinations";
 
@@ -13,7 +15,7 @@ const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
 /**
  * The compact header's navigation (#358): one **Menú** button, after the account's own, opening
  * the primary sections only. Each section is a small heading over uniform rows: **Lanzamientos**
- * with its three destinations, **Lo mejor** with TOPómetro, and **Plataformas** with its four
+ * with its release destinations, **Lo mejor** with TOPómetro, and **Plataformas** with its four
  * catalogue shortcuts and the index.
  */
 export function NavigationMenu() {
@@ -28,11 +30,13 @@ export function NavigationMenu() {
       <nav aria-label="Principal">
         <div className="header-sheet-group" style={step(0)}>
           <h2 className="header-sheet-label" id={releasesId}>Lanzamientos</h2>
-          <ul className="header-sheet-rows" aria-labelledby={releasesId}>
+          <ul className="header-sheet-rows navigation-menu-release-rows" aria-labelledby={releasesId}>
             {releases.map(destination => (
               <li key={destination.path}>
                 <Link className="header-sheet-row" to={destination.to} aria-current={current(destination.path)}>
-                  {destination.label}
+                  {destination.path === NEXT_YEAR_HIGHLIGHTS_PATH
+                    ? <NextYearNavigationLabel label={destination.label} />
+                    : destination.label}
                 </Link>
               </li>
             ))}

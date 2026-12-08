@@ -1,3 +1,5 @@
+import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../releases/featured-search";
+
 /** Presentation guard; the BFF independently validates every destination before storing it. */
 export function safeReturnTo(candidate: string | null): string {
   if (!candidate || candidate.length > 2048 || !candidate.startsWith("/")) return "/";
@@ -14,7 +16,7 @@ export function safeReturnTo(candidate: string | null): string {
     : path === "/mis-deseados" ? ["page"]
     : path === "/mis-juegos" ? ["estado", "page"]
     : path === "/search" ? ["q", "page", "pageSize"]
-      : path === "/mi-perfil" || path === "/mis-puntuaciones" || path === "/mis-plataformas" || path === "/mis-puntuaciones/estadisticas" ? []
+      : path === NEXT_YEAR_HIGHLIGHTS_PATH || path === "/mi-perfil" || path === "/mis-puntuaciones" || path === "/mis-plataformas" || path === "/mis-puntuaciones/estadisticas" ? []
         : path === "/administracion/catalogo" ? ["tab", "year", "month"]
         : /^\/games\/[a-z0-9-]{1,100}(?:\/[a-z0-9-]{1,200})?$/.test(path ?? "") ? ["platformId", "regionId"]
           : null;

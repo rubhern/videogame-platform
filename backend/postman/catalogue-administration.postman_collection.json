@@ -614,6 +614,73 @@
       ]
     },
     {
+      "name": "Historical cancel: unknown target cannot affect any run",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/catalogue/historical-synchronization/not-a-real-target/cancel"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Stable missing-target code\", () => pm.expect(pm.response.json().code).to.eql(\"HISTORICAL_SYNCHRONIZATION_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Historical cancel: explicitly selected disposable target",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/v1/admin/catalogue/historical-synchronization/{{historicalCancelBackfillId}}/cancel"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const target = pm.collectionVariables.get(\"historicalCancelBackfillId\");",
+              "if (!target) pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202 and no-store\", () => {",
+              "    pm.response.to.have.status(202);",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+              "});",
+              "pm.test(\"Removed or awaiting a safe close\", () => {",
+              "    const body = pm.response.json();",
+              "    if (body.state === \"not_started\") pm.expect(body).not.to.have.property(\"backfillId\");",
+              "    else {",
+              "        pm.expect(body.state).to.be.oneOf([\"stopping\", \"interrupted\"]);",
+              "        pm.expect(body.lastReason).to.eql(\"HISTORICAL_CANCELLATION_REQUESTED\");",
+              "        pm.expect(body.backfillId).to.eql(pm.collectionVariables.get(\"historicalCancelBackfillId\"));",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Historical start: explicit opt-in small acceptance range",
       "request": {
         "method": "POST",
@@ -993,9 +1060,54 @@
                   "    pm.expect(body.prompt.version).to.eql(\"editorial-anticipation@2\");",
                   "    pm.expect(body.prompt.template).to.include(\"{{FROM}}\").and.to.include(\"{{TO}}\");",
                   "});",
+                  "pm.test(\"Annual highlights have a separate prompt and list history\", () => {",
+                  "    const annual = body.annual;",
+                  "    pm.expect(annual.prompt.version).to.eql(\"editorial-annual-anticipation@1\");",
+                  "    pm.expect(annual.prompt.template).to.include(\"15 games\");",
+                  "    pm.expect(annual.window.from).to.match(/^\\d{4}-01-01$/);",
+                  "    pm.expect(annual.window.to).to.eql(annual.window.from.slice(0, 4) + \"-12-31\");",
+                  "    pm.collectionVariables.set(\"editorialAnnualFrom\", annual.window.from);",
+                  "    pm.collectionVariables.set(\"editorialAnnualTo\", annual.window.to);",
+                  "    pm.expect(annual.lists).to.have.lengthOf.at.most(36);",
+                  "    annual.lists.forEach(list => pm.expect(list.entryCount).to.be.at.most(15));",
+                  "});",
                   "pm.test(\"At most 36 lists, latest range first\", () => {",
                   "    pm.expect(body.lists.length).to.be.at.most(36);",
                   "    for (let i = 1; i < body.lists.length; i++) pm.expect(body.lists[i].from <= body.lists[i - 1].from).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview an annual editorial file",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention/previews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\":\"{\\\"schemaVersion\\\":1,\\\"range\\\":{\\\"from\\\":\\\"{{editorialAnnualFrom}}\\\",\\\"to\\\":\\\"{{editorialAnnualTo}}\\\"},\\\"generator\\\":{\\\"prompt\\\":\\\"editorial-annual-anticipation@1\\\"},\\\"entries\\\":[{\\\"rank\\\":1,\\\"title\\\":\\\"Fictitious annual preview fixture\\\",\\\"score\\\":80}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The annual file can be previewed without a conflicting period list', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const preview = pm.response.json();",
+                  "    pm.expect(preview.from).to.eql(pm.collectionVariables.get('editorialAnnualFrom'));",
+                  "    pm.expect(preview.to).to.eql(pm.collectionVariables.get('editorialAnnualTo'));",
+                  "    pm.expect(preview).not.to.have.property('conflict');",
+                  "    pm.expect(preview.entries[0].warnings).to.include('unmatched');",
                   "});"
                 ]
               }
@@ -1526,6 +1638,10 @@
     {
       "key": "productSettingsRevision",
       "value": "0"
+    },
+    {
+      "key": "historicalCancelBackfillId",
+      "value": ""
     }
   ]
 }
