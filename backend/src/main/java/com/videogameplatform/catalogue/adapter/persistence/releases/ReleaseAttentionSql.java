@@ -14,7 +14,8 @@ import java.util.Map;
  * identically (ATT-001 to ATT-006).
  *
  * <p>Each candidate Game reads its Hypes, its Want to Play and Visits shares and its editorial
- * score through primary-key or indexed probes, so the work follows the range's candidates, never
+ * score (ATT-004: its annual list's score first, else a period list's score) through primary-key or
+ * indexed probes, so the work follows the range's candidates, never
  * the catalogue or the evidence tables. The scale is relative to the strongest candidate of the
  * same set, which the window maximum reads once over the candidates the order already sorts. The
  * operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement text
@@ -51,27 +52,20 @@ public final class ReleaseAttentionSql {
      *     and whether a launch release of it is in the range ({@code full_launch})
      */
     static String signals(String source) {
-        return signals(source, false);
-    }
-
-    static String signals(String source, boolean annual) {
-        return signals(
-                source, annual, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "");
+        return signals(source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "");
     }
 
     /** One candidate set per exact date, equivalent to browsing each date separately. */
     static String dailySignals(String source) {
-        return signals(
-                source, false, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date");
+        return signals(source, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date");
     }
 
     /** Scales the filtered platform scope and uses each candidate's presented release period. */
     public static String platformSignals(String source) {
-        return signals(source, false, "src.attention_from", "src.attention_to", "");
+        return signals(source, "src.attention_from", "src.attention_to", "");
     }
 
-    private static String signals(
-            String source, boolean annual, String from, String to, String partition) {
+    private static String signals(String source, String from, String to, String partition) {
         String rerelease = "earlier.launched";
         return """
                 attention_raw AS MATERIALIZED (
@@ -106,8 +100,8 @@ public final class ReleaseAttentionSql {
                             FROM catalogue.release_snapshot launch
                             WHERE launch.publication_id = CAST(:publicationId AS uuid)
                               AND launch.game_id = src.game_id
-                              AND launch.period_start < %11$s
-                              AND launch.period_end < %11$s
+                              AND launch.period_start < %10$s
+                              AND launch.period_end < %10$s
                               AND launch.release_stage IN %9$s
                               AND launch.release_status NOT IN ('cancelled', 'delayed')
                         ) AS launched
@@ -124,18 +118,18 @@ public final class ReleaseAttentionSql {
                     ) share ON true
                     LEFT JOIN LATERAL (
                         SELECT coalesce(
-                                   max(entry.score) FILTER (WHERE NOT list.annual),
-                                   max(entry.score) FILTER (WHERE list.annual)) AS score,
+                                   max(entry.score) FILTER (WHERE list.annual),
+                                   max(entry.score) FILTER (WHERE NOT list.annual)) AS score,
                                coalesce(
-                                   min(list.loaded_at) FILTER (WHERE NOT list.annual),
-                                   min(list.loaded_at) FILTER (WHERE list.annual)) AS loaded_at
+                                   min(list.loaded_at) FILTER (WHERE list.annual),
+                                   min(list.loaded_at) FILTER (WHERE NOT list.annual)) AS loaded_at
                         FROM catalogue.editorial_attention_entry entry
                         JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
                         WHERE entry.game_id = src.game_id
-                          AND (list.annual = %10$s OR (list.annual AND NOT earlier.launched))
-                          AND %11$s IS NOT NULL AND %12$s IS NOT NULL
+                          AND (NOT list.annual OR NOT earlier.launched)
+                          AND %10$s IS NOT NULL AND %11$s IS NOT NULL
                           AND daterange(list.range_from, list.range_to, '[]')
-                              && daterange(%11$s, %12$s, '[]')
+                              && daterange(%10$s, %11$s, '[]')
                     ) editorial ON true
                 ),
                 game_signal AS (
@@ -146,11 +140,11 @@ public final class ReleaseAttentionSql {
                            THEN round(CAST(
                                (1 - %7$s) * 100 * (
                                    :attentionHypeWeight
-                                     * coalesce(ar.hype_level / nullif(max(ar.hype_level) OVER (%13$s), 0), 0)
+                                     * coalesce(ar.hype_level / nullif(max(ar.hype_level) OVER (%12$s), 0), 0)
                                    + :attentionWantToPlayWeight
-                                     * coalesce(ar.want_level / nullif(max(ar.want_level) OVER (%13$s), 0), 0)
+                                     * coalesce(ar.want_level / nullif(max(ar.want_level) OVER (%12$s), 0), 0)
                                    + :attentionVisitsWeight
-                                     * coalesce(ar.visit_level / nullif(max(ar.visit_level) OVER (%13$s), 0), 0)
+                                     * coalesce(ar.visit_level / nullif(max(ar.visit_level) OVER (%12$s), 0), 0)
                                ) / %6$s
                                + %7$s * coalesce(ar.editorial_score, 0) AS numeric), %8$d)
                            END AS attention
@@ -168,7 +162,6 @@ public final class ReleaseAttentionSql {
                         "CAST(:attentionEditorialWeight AS numeric)",
                         ReleaseAttentionPolicy.SCALE,
                         LAUNCH_STAGES,
-                        annual,
                         from,
                         to,
                         partition);

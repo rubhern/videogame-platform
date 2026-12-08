@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 5.26.0
+  version: 5.27.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -1485,8 +1485,9 @@ paths:
         Returns up to fifteen distinct games from the last valid local catalogue, across all
         platforms. The server uses the current January–December window if it has an annual
         editorial list, otherwise the next calendar year, in Europe/Madrid. The
-        usual Destacados attention ordering applies, with the unique gameId as the final
-        tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+        usual Destacados attention ordering applies over the rest of that edition, the
+        returned `window`: the whole year before it begins, then from the day after
+        `evaluatedOn` to December 31. The unique gameId is the final tie-breaker. Each listed game has a qualifying launch and a local attention signal.
         Attention describes interest, never quality, and its numeric value is not exposed.
 
         A release qualifies when its entire known date period falls in the selected year and
@@ -5204,7 +5205,9 @@ components:
         evaluatedOn: { type: string, format: date }
         window:
           $ref: '#/components/schemas/ReleaseWindow'
-          description: The inclusive first and last days of the selected calendar year.
+          description: |
+            The inclusive range attention is ranked over: the selected calendar year, starting
+            the day after `evaluatedOn` once that year has begun.
         selection: { $ref: '#/components/schemas/FeaturedSelection' }
         items:
           type: array
@@ -6558,8 +6561,8 @@ components:
             The file text exactly as the language model returned it. Version 1 of the file is a
             JSON object with `schemaVersion` 1, `range` (`from`, `to`, inclusive ISO days, at most
             92 days, or the full annual overview window), `generatedAt`, `generator` (`prompt`,
-            `model`) and 1 to 50 `entries` (1 to 15 for the annual list), each
-            with a unique `rank` (1–50, or 1–15 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
+            `model`) and 1 to 50 `entries` (1 to 25 for the annual list), each
+            with a unique `rank` (1–50, or 1–25 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
             an integer `score` (1–100), `rationale` (at most 500 characters) and at most 10
             `sources`. The prompt template states it in full.
       additionalProperties: false

@@ -280,7 +280,7 @@ class EditorialAttentionApiIntegrationTest {
                 """
                         .formatted(from, to, title);
         expectInvalid(
-                preview(file.replace("\"rank\":1", "\"rank\":16")), "/content/entries/0/rank");
+                preview(file.replace("\"rank\":1", "\"rank\":26")), "/content/entries/0/rank");
         var monthly = file.replace(from, year + "-07-01").replace(to, year + "-07-31");
         mockMvc.perform(load(monthly, List.of()).with(operator()).with(csrf().asHeader()))
                 .andExpect(status().isCreated());

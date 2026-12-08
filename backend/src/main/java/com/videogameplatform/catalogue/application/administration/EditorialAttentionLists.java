@@ -23,7 +23,7 @@ public interface EditorialAttentionLists {
     /** The most entries one file may hold. */
     int MAX_ENTRIES = 50;
 
-    int MAX_ANNUAL_ENTRIES = 15;
+    int MAX_ANNUAL_ENTRIES = 25;
 
     /** The longest range one list may cover: a calendar quarter. */
     int MAX_RANGE_DAYS = 92;

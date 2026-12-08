@@ -82,19 +82,28 @@ final class EditorialAttentionPrompt {
 
     static Prompt annual(LocalDate evaluatedOn) {
         return new Prompt(
-                "editorial-annual-anticipation@1",
+                "editorial-annual-anticipation@2",
                 """
-                Research the most anticipated games that have not commercially launched anywhere +                as of {{TODAY}} and are expected between {{FROM}} and {{TO}}, inclusive.
-                Use at least four independent outlets and confirm release status against current +                publisher or developer announcements. Exclude ports of already released games, +                cancelled games, DLC, bundles, and games with no credible release year. Early +                access, beta and demo dates are not commercial launch dates. A window of a month, +                quarter or year is acceptable; never turn it into a day.
+                Research the most anticipated games that have not commercially launched anywhere \
+                as of {{TODAY}} and are expected between {{FROM}} and {{TO}}, inclusive.
+                Use at least four independent outlets and confirm release status against current \
+                publisher or developer announcements. Exclude ports of already released games, \
+                cancelled games, DLC, bundles, and games with no credible release year. Early \
+                access, beta and demo dates are not commercial launch dates. A window of a month, \
+                quarter or year is acceptable; never turn it into a day.
 
-                Rank up to 15 games by public and press anticipation, with scores from 1 to 100. +                Use fewer when the evidence is limited. Copy igdbSlug from a real IGDB page you +                opened, or use null. Give at least two source URLs you read per game and a short +                rationale. Use releaseDate only for an exact date IGDB shows; otherwise use null. +                The catalogue will provide all displayed dates and platforms.
+                Rank up to 25 games by public and press anticipation, with scores from 1 to 100. \
+                Use fewer when the evidence is limited. Copy igdbSlug from a real IGDB page you \
+                opened, or use null. Give at least two source URLs you read per game and a short \
+                rationale. Use releaseDate only for an exact date IGDB shows; otherwise use null. \
+                The catalogue will provide all displayed dates and platforms.
 
                 Return a downloadable JSON file or the JSON document alone, with this structure:
                 {
                   "schemaVersion": 1,
                   "range": { "from": "{{FROM}}", "to": "{{TO}}" },
                   "generatedAt": "<ISO-8601 instant>",
-                  "generator": { "prompt": "editorial-annual-anticipation@1", "model": "<model>" },
+                  "generator": { "prompt": "editorial-annual-anticipation@2", "model": "<model>" },
                   "entries": [
                     {
                       "rank": 1,

@@ -564,8 +564,9 @@ export interface paths {
          * @description Returns up to fifteen distinct games from the last valid local catalogue, across all
          *     platforms. The server uses the current January–December window if it has an annual
          *     editorial list, otherwise the next calendar year, in Europe/Madrid. The
-         *     usual Destacados attention ordering applies, with the unique gameId as the final
-         *     tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+         *     usual Destacados attention ordering applies over the rest of that edition, the
+         *     returned `window`: the whole year before it begins, then from the day after
+         *     `evaluatedOn` to December 31. The unique gameId is the final tie-breaker. Each listed game has a qualifying launch and a local attention signal.
          *     Attention describes interest, never quality, and its numeric value is not exposed.
          *
          *     A release qualifies when its entire known date period falls in the selected year and
@@ -2281,7 +2282,10 @@ export interface components {
         NextYearHighlights: {
             /** Format: date */
             evaluatedOn: string;
-            /** @description The inclusive first and last days of the selected calendar year. */
+            /**
+             * @description The inclusive range attention is ranked over: the selected calendar year, starting
+             *     the day after `evaluatedOn` once that year has begun.
+             */
             window: components["schemas"]["ReleaseWindow"];
             selection: components["schemas"]["FeaturedSelection"];
             /** @description Ranked by release attention. Empty unless the selection is ranked. */
@@ -3288,8 +3292,8 @@ export interface components {
              * @description The file text exactly as the language model returned it. Version 1 of the file is a
              *     JSON object with `schemaVersion` 1, `range` (`from`, `to`, inclusive ISO days, at most
              *     92 days, or the full annual overview window), `generatedAt`, `generator` (`prompt`,
-             *     `model`) and 1 to 50 `entries` (1 to 15 for the annual list), each
-             *     with a unique `rank` (1–50, or 1–15 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
+             *     `model`) and 1 to 50 `entries` (1 to 25 for the annual list), each
+             *     with a unique `rank` (1–50, or 1–25 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
              *     an integer `score` (1–100), `rationale` (at most 500 characters) and at most 10
              *     `sources`. The prompt template states it in full.
              */

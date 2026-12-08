@@ -61,12 +61,12 @@ describe("editorial attention administration", () => {
     const user = userEvent.setup();
     const posts = stub({
       window: { from: "2027-01-01", to: "2027-12-31" },
-      prompt: { version: "editorial-annual-anticipation@1", template: "Up to 15 games from {{FROM}} to {{TO}}." },
+      prompt: { version: "editorial-annual-anticipation@2", template: "Up to 25 games from {{FROM}} to {{TO}}." },
       lists: [],
     });
     renderApp("/administracion/catalogo?tab=interes");
     const annual = within(await screen.findByRole("region", { name: "Más esperados de 2027" }));
-    expect(annual.getByLabelText("Prompt")).toHaveValue("Up to 15 games from 2027-01-01 to 2027-12-31.");
+    expect(annual.getByLabelText("Prompt")).toHaveValue("Up to 25 games from 2027-01-01 to 2027-12-31.");
     expect(annual.queryByLabelText("Desde")).not.toBeInTheDocument();
     await user.click(annual.getByLabelText("Respuesta del modelo"));
     await user.paste("{\"schemaVersion\":1}");

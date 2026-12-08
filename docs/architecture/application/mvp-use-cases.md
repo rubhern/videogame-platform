@@ -190,7 +190,8 @@ presents a cover, so no frame ever stretches or crops a portrait cover.
 **Annual highlights (#611, post-MVP).** A separate public read derives the calendar year
 from the Madrid evaluation date using [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
 and ranks up to fifteen distinct games using
-the same local attention policy and total ordering. It accepts known day, month, quarter and
+the same local attention policy and total ordering over the rest of the edition: the whole year
+before it begins, then from the day after the evaluation date to December 31. It accepts known day, month, quarter and
 year precision when the complete period falls inside the target year. Full or unknown-stage
 upcoming launches qualify. A previous commercial launch on any platform excludes the game.
 Every read uses the latest published release evidence. An exact due day removes the game as
@@ -901,7 +902,7 @@ database exclusion constraint as the guarantee. From the next read, the list's s
 operator's editorial weight (half by default, `UC-024`) of release attention for every range that overlaps it (`ATT-004`, `ATT-005`).
 Deleting a list returns its ranges to provider signals alone. All work is bounded by one file's
 50 entries and keyed lookups, and no provider or model is called by the application.
-For the annual list the separate prompt supplies the active year and accepts up to 15 entries.
+For the annual list the separate prompt supplies the active year and accepts up to 25 entries.
 Preview and load apply the same upcoming release rules as the public read. Load excludes games
 that are missing, have already launched or lack a qualifying release. A file with no eligible
 games is rejected and the loaded list remains active.
