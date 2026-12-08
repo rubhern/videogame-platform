@@ -20,7 +20,7 @@ import java.util.Map;
  * operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement text
  * serves every setting and a change applies from the next read on.
  */
-final class ReleaseAttentionSql {
+public final class ReleaseAttentionSql {
 
     /** The binding names of the range the attention is computed for. */
     static final String FROM_PARAMETER = "attentionFrom";
@@ -28,7 +28,7 @@ final class ReleaseAttentionSql {
     static final String TO_PARAMETER = "attentionTo";
 
     /** The launch stages as an SQL list of trusted literals (ATT-007). */
-    static final String LAUNCH_STAGES =
+    public static final String LAUNCH_STAGES =
             ReleaseAttentionPolicy.LAUNCH_STAGES.stream()
                     .map(stage -> "'" + stage.value() + "'")
                     .collect(java.util.stream.Collectors.joining(", ", "(", ")"));
@@ -51,10 +51,32 @@ final class ReleaseAttentionSql {
      *     and whether a launch release of it is in the range ({@code full_launch})
      */
     static String signals(String source) {
+        return signals(source, false);
+    }
+
+    static String signals(String source, boolean annual) {
+        return signals(
+                source, annual, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "");
+    }
+
+    /** One candidate set per exact date, equivalent to browsing each date separately. */
+    static String dailySignals(String source) {
+        return signals(
+                source, false, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date");
+    }
+
+    /** Scales the filtered platform scope and uses each candidate's presented release period. */
+    public static String platformSignals(String source) {
+        return signals(source, false, "src.attention_from", "src.attention_to", "");
+    }
+
+    private static String signals(
+            String source, boolean annual, String from, String to, String partition) {
         String rerelease = "earlier.launched";
         return """
                 attention_raw AS MATERIALIZED (
                     SELECT src.*,
+                           hype.hypes AS local_hypes,
                            least(hype.observed_at, share.observed_at, editorial.loaded_at)
                                AS signal_observed_at,
                            editorial.score AS editorial_score,
@@ -84,8 +106,8 @@ final class ReleaseAttentionSql {
                             FROM catalogue.release_snapshot launch
                             WHERE launch.publication_id = CAST(:publicationId AS uuid)
                               AND launch.game_id = src.game_id
-                              AND launch.period_start < CAST(:attentionFrom AS date)
-                              AND launch.period_end < CAST(:attentionFrom AS date)
+                              AND launch.period_start < %11$s
+                              AND launch.period_end < %11$s
                               AND launch.release_stage IN %9$s
                               AND launch.release_status NOT IN ('cancelled', 'delayed')
                         ) AS launched
@@ -101,12 +123,19 @@ final class ReleaseAttentionSql {
                         LIMIT 1
                     ) share ON true
                     LEFT JOIN LATERAL (
-                        SELECT max(entry.score) AS score, min(list.loaded_at) AS loaded_at
+                        SELECT coalesce(
+                                   max(entry.score) FILTER (WHERE NOT list.annual),
+                                   max(entry.score) FILTER (WHERE list.annual)) AS score,
+                               coalesce(
+                                   min(list.loaded_at) FILTER (WHERE NOT list.annual),
+                                   min(list.loaded_at) FILTER (WHERE list.annual)) AS loaded_at
                         FROM catalogue.editorial_attention_entry entry
                         JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
                         WHERE entry.game_id = src.game_id
+                          AND (list.annual = %10$s OR (list.annual AND NOT earlier.launched))
+                          AND %11$s IS NOT NULL AND %12$s IS NOT NULL
                           AND daterange(list.range_from, list.range_to, '[]')
-                              && daterange(CAST(:attentionFrom AS date), CAST(:attentionTo AS date), '[]')
+                              && daterange(%11$s, %12$s, '[]')
                     ) editorial ON true
                 ),
                 game_signal AS (
@@ -117,11 +146,11 @@ final class ReleaseAttentionSql {
                            THEN round(CAST(
                                (1 - %7$s) * 100 * (
                                    :attentionHypeWeight
-                                     * coalesce(ar.hype_level / nullif(max(ar.hype_level) OVER (), 0), 0)
+                                     * coalesce(ar.hype_level / nullif(max(ar.hype_level) OVER (%13$s), 0), 0)
                                    + :attentionWantToPlayWeight
-                                     * coalesce(ar.want_level / nullif(max(ar.want_level) OVER (), 0), 0)
+                                     * coalesce(ar.want_level / nullif(max(ar.want_level) OVER (%13$s), 0), 0)
                                    + :attentionVisitsWeight
-                                     * coalesce(ar.visit_level / nullif(max(ar.visit_level) OVER (), 0), 0)
+                                     * coalesce(ar.visit_level / nullif(max(ar.visit_level) OVER (%13$s), 0), 0)
                                ) / %6$s
                                + %7$s * coalesce(ar.editorial_score, 0) AS numeric), %8$d)
                            END AS attention
@@ -138,7 +167,11 @@ final class ReleaseAttentionSql {
                                 + " + CAST(:attentionVisitsWeight AS numeric))",
                         "CAST(:attentionEditorialWeight AS numeric)",
                         ReleaseAttentionPolicy.SCALE,
-                        LAUNCH_STAGES);
+                        LAUNCH_STAGES,
+                        annual,
+                        from,
+                        to,
+                        partition);
     }
 
     /** The bindings of the range the attention is computed for, with the approved weights. */
@@ -151,6 +184,12 @@ final class ReleaseAttentionSql {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put(FROM_PARAMETER, from);
         parameters.put(TO_PARAMETER, to);
+        parameters.putAll(weightParameters(weights));
+        return parameters;
+    }
+
+    public static Map<String, Object> weightParameters(AttentionWeights weights) {
+        Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("attentionHypeWeight", numeric(weights.hypes()));
         parameters.put("attentionWantToPlayWeight", numeric(weights.wantToPlay()));
         parameters.put("attentionVisitsWeight", numeric(weights.visits()));

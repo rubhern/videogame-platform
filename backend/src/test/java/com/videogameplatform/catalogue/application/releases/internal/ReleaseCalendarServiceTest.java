@@ -122,7 +122,7 @@ class ReleaseCalendarServiceTest {
                 new ReleaseCalendarReadPort.Result(
                         List.of(PS5),
                         List.of(EUROPE),
-                        List.of(new DayCount(LocalDate.of(2026, 10, 30), 12, 260)));
+                        List.of(new DayCount(LocalDate.of(2026, 10, 30), 12, 260, 182.25)));
         ReleaseCalendarService calendar = service(port, "2026-10-21T10:00:00Z", 5);
 
         ReleaseCalendarResult current =
@@ -140,7 +140,7 @@ class ReleaseCalendarServiceTest {
         assertThat(current.activeFilters().platformIds()).containsExactly("platform-ps5");
         assertThat(current.days())
                 .containsExactly(
-                        new ReleaseCalendarResult.Day(LocalDate.of(2026, 10, 30), 12, 260));
+                        new ReleaseCalendarResult.Day(LocalDate.of(2026, 10, 30), 12, 260, 182.25));
 
         calendar.browse(query("2026-11"));
         assertThat(port.criteria.from()).isEqualTo(LocalDate.of(2026, 11, 1));

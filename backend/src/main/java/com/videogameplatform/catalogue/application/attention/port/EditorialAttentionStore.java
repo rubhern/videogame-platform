@@ -4,6 +4,7 @@ import com.videogameplatform.catalogue.application.administration.EditorialAtten
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListSummary;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -30,13 +31,24 @@ public interface EditorialAttentionStore {
     Map<String, GameCandidate> findByIds(Set<String> gameIds);
 
     /** What each given Game releases inside the inclusive range; a Game without one is absent. */
-    Map<String, RangeReleases> releasesInRange(Set<String> gameIds, LocalDate from, LocalDate to);
+    Map<String, RangeReleases> releasesInRange(
+            Set<String> gameIds,
+            LocalDate from,
+            LocalDate to,
+            Optional<LocalDate> annualEvaluation);
 
     /** The lists whose range overlaps the inclusive range, earliest first. */
     List<ListSummary> overlapping(LocalDate from, LocalDate to);
 
     /** At most {@code limit} lists, newest range first. */
-    List<ListSummary> lists(int limit);
+    List<ListSummary> lists(int limit, boolean annual);
+
+    default Year annualYear(LocalDate evaluatedOn) {
+        var current = Year.from(evaluatedOn);
+        return overlapping(current.atDay(1), current.atMonth(12).atEndOfMonth()).isEmpty()
+                ? current.plusYears(1)
+                : current;
+    }
 
     Optional<ListDetail> find(UUID listId);
 

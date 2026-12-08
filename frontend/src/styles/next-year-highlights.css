@@ -1,0 +1,239 @@
+@layer components {
+  .release-navigation-year {
+    margin-inline-start: auto;
+    padding-inline-start: 0.75rem;
+    color: var(--color-ice);
+    font-size: 0.875rem;
+    font-stretch: 75%;
+    font-weight: 800;
+  }
+
+  .releases-panel .release-navigation-annual[aria-current="page"] {
+    background: var(--color-raised);
+  }
+
+  .releases-panel .release-navigation-annual[aria-current="page"]::before {
+    inset-block: 0;
+    background: var(--color-ice);
+  }
+
+  .navigation-menu-release-rows > li + li {
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .navigation-menu-release-rows .header-sheet-row::after {
+    content: none;
+  }
+
+  .next-year-page {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .next-year-entry {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.4rem;
+    margin-block-start: 1.25rem;
+  }
+
+  .next-year-hero {
+    min-width: 0;
+  }
+
+  .next-year-hero-copy {
+    position: relative;
+  }
+
+  @media (min-width: 1024px) {
+    .next-year-hero-copy {
+      padding-block: clamp(8rem, 13vw, 13rem) clamp(4rem, 8vw, 8rem);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .next-year-hero-copy {
+      margin-block-start: clamp(-6rem, -10vw, -2rem);
+      padding-block-end: 1rem;
+    }
+  }
+
+  .next-year-lead-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--color-ice-light);
+    font-size: 0.8rem;
+    font-stretch: 75%;
+    font-weight: 750;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .next-year-needle {
+    width: 1rem;
+    height: 1rem;
+    color: var(--color-fire);
+  }
+
+  .next-year-wordmark {
+    max-width: 19ch;
+    margin: 0.4rem 0 0.65rem;
+    overflow-wrap: anywhere;
+    color: var(--color-ink);
+    font-size: clamp(2.1rem, 6vw, 5rem);
+    font-stretch: 125%;
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-transform: uppercase;
+  }
+
+  .next-year-subtitle {
+    display: block;
+    margin-block-start: 0.24em;
+    color: var(--color-ice-light);
+    font-size: 0.45em;
+    font-stretch: normal;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .next-year-hero-facts,
+  .next-year-more-heading,
+  .next-year-facts,
+  .next-year-release {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.7rem;
+  }
+
+  .next-year-hero-facts {
+    position: relative;
+    z-index: 2;
+  }
+
+  .next-year-release {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  .next-year-date {
+    color: var(--color-fire-light);
+    font-weight: 700;
+  }
+
+  .next-year-more-heading {
+    justify-content: space-between;
+    margin-block-end: 0.85rem;
+  }
+
+  .next-year-more-heading h2 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.8vw, 1.55rem);
+    font-weight: 780;
+  }
+
+  .next-year-grid,
+  .next-year-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .next-year-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.3rem 1rem;
+  }
+
+  .next-year-card {
+    position: relative;
+    min-width: 0;
+  }
+
+  .next-year-card-art {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+  }
+
+  .next-year-card-art .featured-art {
+    width: 100%;
+    height: 100%;
+  }
+
+  .next-year-game-link::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+  }
+
+  .next-year-game-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .next-year-card:has(.next-year-game-link:hover, .next-year-game-link:focus-visible) .next-year-card-art {
+    border-color: var(--color-ice);
+  }
+
+  .next-year-item-body {
+    min-width: 0;
+  }
+
+  .next-year-item-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+  }
+
+  .next-year-page .release-overflow {
+    position: relative;
+    z-index: 3;
+  }
+
+  .next-year-rows {
+    margin-block-start: 1.5rem;
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .next-year-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.85rem;
+    padding-block: 0.65rem;
+    border-block-end: 1px solid var(--color-line);
+  }
+
+  .next-year-row .cover-figure {
+    margin: 0;
+  }
+
+  .next-year-row .next-year-date {
+    color: var(--color-ice-light);
+  }
+
+  @media (max-width: 719px) {
+    .next-year-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem 0.65rem;
+    }
+
+    .next-year-row {
+      grid-template-columns: 2.5rem minmax(0, 1fr);
+      gap: 0.65rem;
+    }
+  }
+}

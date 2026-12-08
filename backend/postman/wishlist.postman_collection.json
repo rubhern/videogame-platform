@@ -460,7 +460,7 @@
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
-              "pm.test(\"Bounded days and no validator\", () => { pm.expect(pm.response.json().days.length).to.be.at.most(31); pm.expect(pm.response.headers.has(\"ETag\")).to.eql(false); });"
+              "pm.test(\"Bounded days with Wishlist attention and no validator\", () => { const days = pm.response.json().days; pm.expect(days.length).to.be.at.most(31); days.forEach(day => pm.expect(day.totalAttention).to.be.a(\"number\").and.at.least(0)); pm.expect(pm.response.headers.has(\"ETag\")).to.eql(false); });"
             ]
           }
         }

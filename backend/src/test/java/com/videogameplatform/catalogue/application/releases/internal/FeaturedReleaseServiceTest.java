@@ -60,6 +60,31 @@ class FeaturedReleaseServiceTest {
             new AtomicReference<>();
 
     @Test
+    void rollsTheNextYearAtMadridMidnightAndBoundsTheSelection() {
+        var empty = port(new FeaturedReleaseReadPort.Result("v1", false, List.of()));
+        var before =
+                service(
+                                empty,
+                                Clock.fixed(Instant.parse("2026-12-31T22:59:59Z"), MADRID),
+                                TestProductSettings.defaults())
+                        .browseNextYear();
+        var after =
+                service(
+                                empty,
+                                Clock.fixed(Instant.parse("2026-12-31T23:00:00Z"), MADRID),
+                                TestProductSettings.defaults())
+                        .browseNextYear();
+
+        assertThat(before.window().from()).isEqualTo(LocalDate.parse("2027-01-01"));
+        assertThat(before.window().to()).isEqualTo(LocalDate.parse("2027-12-31"));
+        assertThat(after.window().from()).isEqualTo(LocalDate.parse("2028-01-01"));
+        assertThat(after.window().to()).isEqualTo(LocalDate.parse("2028-12-31"));
+        assertThat(captured.get().limit()).isEqualTo(15);
+        assertThat(captured.get().scope()).isEqualTo(FeaturedReleaseReadPort.Scope.NEXT_YEAR);
+        assertThat(after.selection()).isInstanceOf(Selection.NoQualifyingReleases.class);
+    }
+
+    @Test
     void featuresTheCurrentMadridMonthByDefaultWithABoundedRanking() {
         var result =
                 service(port(new FeaturedReleaseReadPort.Result("v1", false, List.of())))

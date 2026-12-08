@@ -18,6 +18,7 @@ class AuthenticationReturnTargetTest {
                 "/?week=2026-W42",
                 "/?granularity=month",
                 "/lanzamientos/destacados",
+                "/lanzamientos/destacados/mas-esperados",
                 "/lanzamientos/destacados?month=2026-10",
                 "/lanzamientos/destacados?week=2026-W42",
                 "/lanzamientos/destacados?granularity=month",

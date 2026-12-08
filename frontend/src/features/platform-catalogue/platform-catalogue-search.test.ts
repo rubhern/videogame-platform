@@ -45,14 +45,14 @@ describe("platform catalogue URL state", () => {
     expect([reversed.fromYear, reversed.toYear]).toEqual([2020, 2027]);
   });
 
-  it("orders the latest first by default and the soonest first among the games still to come", () => {
-    expect(effectiveSort(defaultPlatformCatalogueSearch)).toBe("release_date_desc");
-    expect(effectiveSort({ ...defaultPlatformCatalogueSearch, state: "released" })).toBe("release_date_desc");
-    expect(effectiveSort({ ...defaultPlatformCatalogueSearch, state: "upcoming" })).toBe("release_date_asc");
-    // A chosen order wins, and the state's own default never reaches the URL.
+  it("uses interest by default across release states and preserves an explicit sort", () => {
+    expect(effectiveSort(defaultPlatformCatalogueSearch)).toBe("interest");
+    expect(effectiveSort({ ...defaultPlatformCatalogueSearch, state: "released" })).toBe("interest");
+    expect(effectiveSort({ ...defaultPlatformCatalogueSearch, state: "upcoming" })).toBe("interest");
+    // A chosen order wins, and the default never reaches the URL.
     expect(effectiveSort({ ...defaultPlatformCatalogueSearch, state: "upcoming", sort: "title_asc" })).toBe("title_asc");
     expect(writePlatformCatalogueSearch({ ...defaultPlatformCatalogueSearch, state: "upcoming", sort: "release_date_asc" }).toString())
-      .toBe("releaseState=upcoming");
+      .toBe("releaseState=upcoming&sort=release_date_asc");
   });
 
   it("builds shareable paths per platform key and reads them back", () => {
@@ -69,7 +69,7 @@ describe("platform catalogue URL state", () => {
   it("sends the platform family, the effective order and only the active filters", () => {
     expect(toPlatformGamesQuery(defaultPlatformCatalogueSearch, { platformIds: ["p1", "p2"] })).toEqual({
       platformIds: ["p1", "p2"],
-      sort: "release_date_desc",
+      sort: "interest",
       page: 1,
       pageSize: 24,
     });
@@ -84,7 +84,7 @@ describe("platform catalogue URL state", () => {
       releaseState: "upcoming",
       toYear: 2027,
       genreIds: ["platform"],
-      sort: "release_date_asc",
+      sort: "interest",
       page: 1,
       pageSize: 24,
     });

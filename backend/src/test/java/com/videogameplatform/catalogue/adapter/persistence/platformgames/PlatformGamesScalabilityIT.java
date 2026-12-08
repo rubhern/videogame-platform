@@ -91,7 +91,8 @@ class PlatformGamesScalabilityIT {
                                         null,
                                         List.of("scale-genre-3"),
                                         1),
-                        "search-title", criteria(Sort.TITLE_ASC, null, "juego 12", List.of(), 1));
+                        "search-title", criteria(Sort.TITLE_ASC, null, "juego 12", List.of(), 1),
+                        "default-interest", criteria(Sort.INTEREST, null, null, List.of(), 1));
         for (var entry : cases.entrySet()) {
             Criteria criteria = entry.getValue();
             var result = adapter.findPlatformGames(criteria).orElseThrow();
@@ -142,7 +143,7 @@ class PlatformGamesScalabilityIT {
     /**
      * Every game is on the large platform with two regional releases, one in five also on a
      * second platform; one in ten is still to come, one in fifty undated and one in a hundred
-     * cancelled there. Each game holds two of twenty genres, four in five an IGDB score, one in
+     * cancelled there. Each game holds two of twenty genres, four in five IGDB score and Hypes evidence, one in
      * seven an approved alias.
      */
     private static void seed(JdbcTemplate jdbc, int games) {
@@ -191,6 +192,14 @@ class PlatformGamesScalabilityIT {
                 PUBLICATION_ID, LARGE_PLATFORM, games);
         jdbc.update(
                 """
+                INSERT INTO catalogue.game_featured_evidence
+                  (game_id, hypes, eligible_product, source_name, observed_at)
+                SELECT md5('scale-game-' || n)::uuid, (n * 7) % 1000, true, 'IGDB', now()
+                FROM generate_series(1, ?) n WHERE n % 5 <> 0
+                """,
+                games);
+        jdbc.update(
+                """
                 INSERT INTO catalogue.game_external_score (game_id, source_name, score_kind, score, score_count, source_url, observed_at, changed_at)
                 SELECT md5('scale-game-' || n)::uuid, 'IGDB', 'player', 60 + (n % 400) / 10.0, 1 + (n * 7) % 1000,
                        'https://www.igdb.com/games/scale-' || n, now(), now()
@@ -203,6 +212,7 @@ class PlatformGamesScalabilityIT {
                         "game_alias",
                         "game_genre",
                         "release_snapshot",
+                        "game_featured_evidence",
                         "game_external_score")) {
             jdbc.execute("ANALYZE catalogue." + table);
         }

@@ -76,9 +76,9 @@ versioned as `attention-v1` and defined once, in `ReleaseAttentionPolicy` and th
 - **One ordering everywhere, for every attention view.** Destacados remains the head of Explorar's order for the same
   period and platforms (#457). The calendar's chosen-day preview is Explorar's head for that
   day. Próximos destacados ranks its unchanged candidates over its horizon, which starts on the
-  evaluation date, so a game already released elsewhere counts as a re-release there. The calendar's day
-  counts and density colours keep the Hypes threshold and sums of `UC-016`, because they count
-  and colour days rather than order games, but they count launches only. Próximos destacados
+  evaluation date, so a game already released elsewhere counts as a re-release there.
+  At introduction the calendar's density colours retained the Hypes aggregate. The later
+  calendar amendment below supersedes that presentation choice. Próximos destacados
   accepts a launch of unknown stage as well as a full release.
 - **Presentation.** The sort keeps its wire value `hype`, so existing links keep working. Its
   label becomes **Interés**, and missing-signal notices read **Sin datos de interés**. The value
@@ -92,6 +92,28 @@ attention, the part of a parent's signal a derived product borrows and the part 
 re-release keeps. The values decided above are the defaults. The shape of the formula, the log
 scale, the launch rule and the editorial list are unchanged, so a tuned weight keeps the version
 `attention-v1`; a new signal or scale is still a new version.
+
+## Annual editorial attention
+
+Owner decision for #611 (2026-12-07). Annual highlights have a separate editorial list of up to
+fifteen upcoming games. The annual view uses that selection with the existing editorial weight.
+Other release-discovery views use the annual entry for a launch when no period-list entry is
+available for that Game and no earlier launch makes it a re-release. A full-year list can
+coexist with the shorter lists and only one annual list
+per year can be active. Period lists retain their existing non-overlap rule.
+
+The public annual view and the annual prompt use the current Madrid calendar year while an
+annual list exists for it. In the absence of that list they use the next calendar year. This
+keeps a loaded edition available while its games launch. Public eligibility and dates come from
+the current catalogue publication, never from an editorial file.
+
+## Calendar interest colors
+
+Owner decision, 2026-12-07. The public and Wishlist calendars and the home timeline use a daily
+aggregate from the same attention policy as the chosen-day explorer. Each exact day has its own
+candidate set, after the corresponding filters. The current thresholds apply to the sum of those
+scores. The [calendar contract](../architecture/api/openapi.yaml) retains the legacy Hypes
+aggregate for compatibility.
 
 ## Alternatives considered
 

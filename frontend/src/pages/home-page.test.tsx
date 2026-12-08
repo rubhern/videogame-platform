@@ -14,6 +14,31 @@ afterEach(() => {
 const section = (name: RegExp | string) => screen.getByRole("region", { name });
 
 describe("home page (#382)", () => {
+  it("previews only the first three annual highlights and links to the full edition", async () => {
+    const user = userEvent.setup();
+    const window = { from: "2028-01-01", to: "2028-12-31" };
+    const items = homeFeatured.items.map((item, index) => ({
+      ...item,
+      canonicalTitle: `Estreno anual ${index + 1}`,
+      featuredImage: { ...item.featuredImage, compactUrl: `/art/annual-${index + 1}.jpg` },
+    }));
+    stubHomeApi({ annual: () => Response.json({
+      window,
+      evaluatedOn: homeFeatured.evaluatedOn,
+      selection: homeFeatured.selection,
+      items,
+    }) });
+    const { router } = renderApp();
+
+    const preview = within(await screen.findByRole("region", { name: "Más esperados de 2028" }));
+    const games = within(preview.getByRole("list")).getAllByRole("link");
+    expect(games.map((game) => game.textContent)).toEqual(["Estreno anual 1", "Estreno anual 2", "Estreno anual 3"]);
+    expect(games[0]?.querySelector("img")).toHaveAttribute("src", "/art/annual-1.jpg");
+    expect(games[0]).toHaveAttribute("href", `/games/${items[0]?.gameId}/${items[0]?.slug}`);
+    await user.click(preview.getByRole("link", { name: "Ver la lista completa" }));
+    expect(router.state.location.pathname).toBe("/lanzamientos/destacados/mas-esperados");
+  });
+
   it("ends the home content with the weekly rankings", async () => {
     stubHomeApi();
     renderApp();

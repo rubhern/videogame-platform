@@ -352,7 +352,7 @@ export interface paths {
          *     By default, days are counted from the evaluation date onward. With includePast=true, the
          *     whole requested month is counted. That mode accepts months intersecting any period
          *     reachable under the featured week or month bounds (UC-010). Both modes read the current
-         *     published catalogue and locally stored Hype.
+         *     published catalogue and locally stored release-attention evidence.
          *
          *     Each day uses the same exact-date
          *     candidates and platform/region filters as GET /releases for that day with approximate dates
@@ -362,9 +362,9 @@ export interface paths {
          *     alpha. The day's gameCount equals the explorer's total for that day and filters. The calendar
          *     reads one bounded page at a time from GET /releases with sort=hype.
          *
-         *     totalHype retains the interest signal: it sums local Hypes at or above the operator's minimum
-         *     (10 by default) once per game with a matching full or unknown-stage release on that day.
-         *     It can be zero. Previously gameCount and the available facets covered only this subset.
+         *     totalAttention is the sum of the game scores from the same exact-day attention policy as
+         *     GET /releases with sort=hype and the same filters. Only full or unknown-stage releases
+         *     contribute. totalHype retains the legacy Hypes aggregate for existing clients.
          *
          *     A release known only to its month, quarter or year, or with an unknown (TBA) date, never
          *     belongs to a day and is not counted; nothing is attributed to an invented day or month.
@@ -527,12 +527,49 @@ export interface paths {
          *     span the presented releases matching every filter except the year range.
          *
          *     PostgreSQL selects, deduplicates, presents, filters, counts, orders and pages the games
-         *     before the page reaches the application. Scores, genres and the matched alias are read
-         *     for the returned page only. The total counts games, not releases, and makes no claim of
+         *     before the page reaches the application. The explorer requests interest by default.
+         *     For that order, the shared release-attention policy uses the filtered platform scope as
+         *     its candidate set and each game's presented release as its editorial period.
+         *     Genres and the matched alias are read for the returned page only.
+         *     The total counts games, not releases, and makes no claim of
          *     exhaustive historical coverage. It never varies on the session or preferred platforms and
          *     never calls a provider.
          */
         get: operations["browsePlatformGames"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/next-year-highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the most anticipated upcoming games of the active calendar edition
+         * @description Returns up to fifteen distinct games from the last valid local catalogue, across all
+         *     platforms. The server uses the current January–December window if it has an annual
+         *     editorial list, otherwise the next calendar year, in Europe/Madrid. The
+         *     usual Destacados attention ordering applies, with the unique gameId as the final
+         *     tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+         *     Attention describes interest, never quality, and its numeric value is not exposed.
+         *
+         *     A release qualifies when its entire known date period falls in the selected year and
+         *     the game has no commercial launch already out on any platform. Day,
+         *     month, quarter and year precision are preserved, and unknown dates, cancelled and
+         *     delayed releases, and releases requiring review are excluded. Full launches and unknown
+         *     stages qualify. A port of a game already released elsewhere is excluded. Early and advance access,
+         *     betas and alphas are excluded from both selection and the presented release rows.
+         *     PostgreSQL ranks and limits candidates and bounds the presented releases per game.
+         *     There are no provider calls, and a sparse selection is returned as it is.
+         */
+        get: operations["getNextYearHighlights"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1334,6 +1371,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/catalogue/historical-synchronization/{backfillId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel and remove the named historical target
+         * @description Requires a catalogue operator and session-bound CSRF proof. Persists the cancellation
+         *     request and cooperatively stops only the target's attached month. Removes the target
+         *     and its checkpoint as soon as the worker and any attached run are quiescent. Published
+         *     games, coverage and ordinary run history remain available. While cancellation is
+         *     pending, the target cannot be resumed or replaced. If its worker was interrupted,
+         *     the operator can repeat the cancellation after the attached run has closed.
+         */
+        post: operations["cancelHistoricalSynchronization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/catalogue/historical-synchronization/{backfillId}/resume": {
         parameters: {
             query?: never;
@@ -1537,10 +1599,11 @@ export interface paths {
          * Read the editorial anticipation prompt and the loaded lists
          * @description Requires an authenticated session holding the catalogue operator authority (`UC-021`).
          *     Returns the versioned prompt an operator gives a language model with web access to
-         *     obtain an editorial anticipation file, and at most 36 loaded lists, latest range first.
-         *     In `prompt.template`, `{{FROM}}` and `{{TO}}` stand for the first and last ISO day of the
-         *     range; the client substitutes them. Lists never overlap: every day belongs to at most
-         *     one list. Nothing here reads the provider.
+         *     obtain an editorial anticipation file, and at most 36 loaded period lists, latest range
+         *     first. The annual section provides its own prompt, the active edition window and up to
+         *     36 annual lists. In both templates the client substitutes `{{FROM}}` and `{{TO}}` with
+         *     the inclusive ISO days. Period lists cannot overlap other period lists. One annual
+         *     list can coexist with them in each year. Nothing here reads the provider.
          */
         get: operations["getEditorialAttention"];
         put?: never;
@@ -1567,7 +1630,9 @@ export interface paths {
          *     and members the schema does not name are ignored), validates it and matches every entry
          *     to a catalogued game: by the IGDB page slug first, else by a title exactly one catalogued
          *     game carries. Each entry states its match and warnings, and the preview names the list
-         *     with the same range that loading would replace and any other list it overlaps. Nothing
+         *     with the same range that loading would replace and any other list it overlaps within
+         *     its own scope. An annual preview checks upcoming launches against the current
+         *     catalogue, and a title without one receives `no_release_in_range`. Nothing
          *     is stored.
          */
         post: operations["previewEditorialAttentionFile"];
@@ -1594,8 +1659,11 @@ export interface paths {
          *     or none, which leaves the entry out. Entries without a game are left out, and a game named
          *     twice keeps its highest score. The list replaces the list with exactly the same range in
          *     one transaction; a list overlapping the range otherwise is refused with `409` and nothing
-         *     changes. From the next read on, the release attention of every range overlapping the list
-         *     includes its scores.
+         *     changes. Period list scores apply to overlapping period reads. The annual list raises
+         *     annual interest and can supply the editorial score of a launch when no period-list
+         *     entry is available. Before storing an annual list, the server removes
+         *     games without a qualifying upcoming launch, even when assigned by hand. A file with
+         *     no eligible games yields 422 and does not replace the existing list.
          */
         post: operations["loadEditorialAttentionList"];
         delete?: never;
@@ -1817,6 +1885,9 @@ export interface components {
          *     release with an unknown date follows every dated one in both directions and is never
          *     treated as a date. `release_date_desc` (the default) puts the latest first,
          *     `release_date_asc` the earliest. The title orders use the normalized canonical title.
+         *     `interest` puts the strongest shared release-attention score first. Only a presented
+         *     full or unknown-stage launch draws interest. Ties and games without a signal follow
+         *     the descending date order.
          *     `community_score` puts the highest Gameómetro community mean, at the one decimal shown,
          *     first, then more ratings; `external_player_score` the highest stored external player
          *     score (currently IGDB players) at the one decimal of its /10 value, then more of that
@@ -1825,7 +1896,7 @@ export interface components {
          * @default release_date_desc
          * @enum {string}
          */
-        PlatformGamesSort: "release_date_desc" | "release_date_asc" | "title_asc" | "title_desc" | "community_score" | "external_player_score";
+        PlatformGamesSort: "release_date_desc" | "release_date_asc" | "title_asc" | "title_desc" | "community_score" | "external_player_score" | "interest";
         /**
          * @description Whether a game's presented release on the platform scope has effectively occurred at the
          *     evaluation date (`released`) or not yet (`upcoming`), derived from its effective date,
@@ -2199,6 +2270,15 @@ export interface components {
              */
             items: components["schemas"]["FeaturedReleaseItem"][];
         };
+        NextYearHighlights: {
+            /** Format: date */
+            evaluatedOn: string;
+            /** @description The inclusive first and last days of the selected calendar year. */
+            window: components["schemas"]["ReleaseWindow"];
+            selection: components["schemas"]["FeaturedSelection"];
+            /** @description Ranked by release attention. Empty unless the selection is ranked. */
+            items: components["schemas"]["FeaturedReleaseItem"][];
+        };
         /**
          * @description One ranked game of the period: the `ReleaseItem` fields, holding the game's qualifying
          *     presented releases inside the period, plus the landscape image and the optional title
@@ -2445,7 +2525,7 @@ export interface components {
          *     for every visitor; it changes only when the operator changes a setting.
          */
         ReleaseCalendarPresentation: {
-            /** @description The four strictly ascending daily total-Hype thresholds above the base band for days with releases. */
+            /** @description The four strictly ascending daily totalAttention thresholds above the base band for days with releases. */
             interestThresholds: number[];
             /** @description How many leading games a chosen day previews before the full list. */
             dayPreviewSize: number;
@@ -2473,8 +2553,16 @@ export interface components {
              * Format: int64
              * @description Sum of local Hypes at or above the operator's minimum (10 by default) for games with
              *     a matching full or unknown-stage release that day. Each game contributes once.
+             *     Retained for compatibility with older calendar clients.
              */
             totalHype: number;
+            /**
+             * Format: double
+             * @description Sum of the shared release-attention scores, once per qualifying game on the day.
+             *     Each game's score uses the same candidates, filters and weights as the chosen-day
+             *     explorer. The value is zero if no game draws attention.
+             */
+            totalAttention?: number;
         };
         /**
          * @description One page of one source's ranking. Items follow their `position`, consecutive from
@@ -3139,7 +3227,10 @@ export interface components {
             lastActivityAt?: string;
             /** Format: int64 */
             elapsedSeconds?: number;
-            /** @description Stable operational code; never a raw error message or provider payload. */
+            /**
+             * @description Stable operational code; never a raw error message or provider payload.
+             *     HISTORICAL_CANCELLATION_REQUESTED means the checkpoint is awaiting removal.
+             */
             lastReason?: string;
         };
         /** @description Opaque identity of one editorial anticipation list; an unknown value is not found. */
@@ -3169,6 +3260,11 @@ export interface components {
         };
         EditorialAttentionOverview: {
             prompt: components["schemas"]["EditorialAttentionPrompt"];
+            annual?: {
+                window: components["schemas"]["ReleaseWindow"];
+                prompt: components["schemas"]["EditorialAttentionPrompt"];
+                lists: components["schemas"]["EditorialAttentionListSummary"][];
+            };
             /** @description The loaded lists, latest range first. */
             lists: components["schemas"]["EditorialAttentionListSummary"][];
         };
@@ -3176,8 +3272,9 @@ export interface components {
             /**
              * @description The file text exactly as the language model returned it. Version 1 of the file is a
              *     JSON object with `schemaVersion` 1, `range` (`from`, `to`, inclusive ISO days, at most
-             *     92 days), `generatedAt`, `generator` (`prompt`, `model`) and 1 to 50 `entries`, each
-             *     with a unique `rank` (1–50), `igdbSlug` (or null), `title`, `releaseDate` (or null),
+             *     92 days, or the full annual overview window), `generatedAt`, `generator` (`prompt`,
+             *     `model`) and 1 to 50 `entries` (1 to 15 for the annual list), each
+             *     with a unique `rank` (1–50, or 1–15 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
              *     an integer `score` (1–100), `rationale` (at most 500 characters) and at most 10
              *     `sources`. The prompt template states it in full.
              */
@@ -3943,7 +4040,8 @@ export interface components {
         };
         /**
          * @description The date range, order, filters, pagination or request parameters are invalid: one range
-         *     bound without the other, an end before the start, a range longer than 92 days, an
+         *     bound without the other, an end before the start, a range longer than 92 days that is
+         *     not exactly one calendar year, an
          *     unsupported sort, an unknown platform or region, or an unknown parameter.
          */
         ReleaseValidationFailed: {
@@ -4220,8 +4318,9 @@ export interface components {
         ReleaseFrom: string;
         /**
          * @description Last day of the inclusive range. It must not precede `from`, and the range spans at most
-         *     92 days; otherwise the request yields 422 `FILTER_INVALID` for `/query/to`. A range may
-         *     lie in the past, in the future or around the evaluation date, and may be a single day.
+         *     92 days or exactly one calendar year (1 January through 31 December of the same year,
+         *     including leap years). Other longer ranges yield 422 `FILTER_INVALID` for `/query/to`.
+         *     A range may lie in the past, in the future or around the evaluation date, and may be a single day.
          * @example 2026-08-31
          */
         ReleaseTo: string;
@@ -5026,8 +5125,9 @@ export interface operations {
                 from?: components["parameters"]["ReleaseFrom"];
                 /**
                  * @description Last day of the inclusive range. It must not precede `from`, and the range spans at most
-                 *     92 days; otherwise the request yields 422 `FILTER_INVALID` for `/query/to`. A range may
-                 *     lie in the past, in the future or around the evaluation date, and may be a single day.
+                 *     92 days or exactly one calendar year (1 January through 31 December of the same year,
+                 *     including leap years). Other longer ranges yield 422 `FILTER_INVALID` for `/query/to`.
+                 *     A range may lie in the past, in the future or around the evaluation date, and may be a single day.
                  * @example 2026-08-31
                  */
                 to?: components["parameters"]["ReleaseTo"];
@@ -5391,6 +5491,42 @@ export interface operations {
             405: components["responses"]["MethodNotAllowed"];
             406: components["responses"]["NotAcceptable"];
             422: components["responses"]["PlatformGamesValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["CatalogueUnavailable"];
+        };
+    };
+    getNextYearHighlights: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Opaque public representation tag for a conditional read.
+                 * @example "catalogue-version-opaque"
+                 */
+                "If-None-Match"?: components["parameters"]["PublicIfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The selected calendar year's upcoming highlights, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["DiscoveryCacheControl"];
+                    ETag: components["headers"]["PublicEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextYearHighlights"];
+                };
+            };
+            304: components["responses"]["PublicNotModified"];
+            400: components["responses"]["MalformedRequest"];
+            405: components["responses"]["MethodNotAllowed"];
+            406: components["responses"]["NotAcceptable"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["CatalogueUnavailable"];
@@ -6037,8 +6173,9 @@ export interface operations {
                 from?: components["parameters"]["ReleaseFrom"];
                 /**
                  * @description Last day of the inclusive range. It must not precede `from`, and the range spans at most
-                 *     92 days; otherwise the request yields 422 `FILTER_INVALID` for `/query/to`. A range may
-                 *     lie in the past, in the future or around the evaluation date, and may be a single day.
+                 *     92 days or exactly one calendar year (1 January through 31 December of the same year,
+                 *     including leap years). Other longer ranges yield 422 `FILTER_INVALID` for `/query/to`.
+                 *     A range may lie in the past, in the future or around the evaluation date, and may be a single day.
                  * @example 2026-08-31
                  */
                 to?: components["parameters"]["ReleaseTo"];
@@ -6868,6 +7005,47 @@ export interface operations {
             404: components["responses"]["HistoricalSynchronizationNotFound"];
             406: components["responses"]["NotAcceptable"];
             409: components["responses"]["HistoricalSynchronizationConflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["HistoricalSynchronizationRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    cancelHistoricalSynchronization: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                backfillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current state. The target is removed when the state is not_started. */
+            202: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalSynchronizationStatus"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["HistoricalSynchronizationNotFound"];
+            406: components["responses"]["NotAcceptable"];
             413: components["responses"]["RequestTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["HistoricalSynchronizationRejected"];

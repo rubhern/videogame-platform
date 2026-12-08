@@ -66,6 +66,7 @@ public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCas
                                         platformIds,
                                         regionIds,
                                         current.calendarMinimumHypes(),
+                                        current.attention(),
                                         query.wishlistOwner()))
                         .orElseThrow(CatalogueNotReadyException::new);
         ReleaseFilters.validate(platformIds, regionIds, result.platforms(), result.regions());
@@ -85,7 +86,10 @@ public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCas
                         .map(
                                 day ->
                                         new ReleaseCalendarResult.Day(
-                                                day.date(), day.gameCount(), day.totalHype()))
+                                                day.date(),
+                                                day.gameCount(),
+                                                day.totalHype(),
+                                                day.totalAttention()))
                         .toList(),
                 new ReleaseCalendarResult.Presentation(
                         current.interestBands(),
