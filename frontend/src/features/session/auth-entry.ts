@@ -1,3 +1,4 @@
+import { ANNUAL_RANKING_PATH } from "../rankings/ranking-search";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../releases/featured-search";
 
 /** Presentation guard; the BFF independently validates every destination before storing it. */
@@ -12,6 +13,7 @@ export function safeReturnTo(candidate: string | null): string {
     : path === "/lanzamientos/destacados" ? ["granularity", "week", "month", "plataforma"]
     : path === "/lanzamientos" ? ["from", "to", "sort", "includeApproximateDates", "platformIds", "regionIds", "page", "pageSize", "wishedOnly"]
     : path === "/lanzamientos/calendario" ? ["month", "day", "platformIds", "regionIds", "page", "wishedOnly"]
+    : path === ANNUAL_RANKING_PATH ? ["source", "plataforma"]
     : path === "/topometro" || /^\/plataformas\/[a-z0-9-]{1,100}\/topometro$/u.test(path ?? "") ? ["source"]
     : path === "/mis-deseados" ? ["page"]
     : path === "/mis-juegos" ? ["estado", "page"]

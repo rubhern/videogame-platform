@@ -26,6 +26,7 @@ class AuthenticationReturnTargetTest {
                 "/lanzamientos?wishedOnly=true",
                 "/lanzamientos/calendario?month=2026-11&day=2026-11-13&page=2&wishedOnly=true",
                 "/topometro?source=gameometro",
+                "/topometro/mejores-del-ano?source=gameometro&plataforma=windows-pc",
                 "/plataformas/ps5/topometro?source=gameometro",
                 "/mis-deseados?page=2",
                 "/mis-juegos?estado=jugando&page=2",

@@ -74,7 +74,60 @@ final class GameRankingSql {
     private static final String ON_SCOPE =
             "                  AND rs.platform_id = ANY(CAST(:platformIds AS uuid[]))\n";
 
-    private static String eligible(boolean scoped) {
+    private static final String COMMERCIAL_RELEASE =
+            "                  AND rs.release_stage IN ('full_release', 'unknown')\n";
+
+    /**
+     * A launch needs corroborating published release evidence at its own precision. The work's
+     * known first date must fall within that release, and earlier-year commercial evidence
+     * prevents a later platform or regional release from restarting the work's year.
+     *
+     * <p>A work observed before its original-work signal existed has no signal yet. Until a later
+     * synchronization records it, an eligible product without a parent product's signals counts as
+     * an original work, so the year is not emptied of every game the signal has not yet reached;
+     * an observed signal always wins.
+     */
+    private static final String ORIGINAL_LAUNCH =
+            """
+                  AND EXISTS (
+                      SELECT 1
+                      FROM catalogue.game_featured_evidence evidence
+                      JOIN catalogue.release_snapshot rs ON rs.game_id = evidence.game_id
+                       AND rs.publication_id = CAST(:publicationId AS uuid)
+                      WHERE evidence.game_id = scored.game_id
+                        AND (evidence.original_work IS TRUE
+                             OR (evidence.original_work IS NULL
+                                 AND evidence.eligible_product IS TRUE
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM catalogue.game_attention_evidence attention
+                                     WHERE attention.game_id = evidence.game_id
+                                       AND (attention.parent_hypes IS NOT NULL
+                                            OR attention.parent_want_to_play IS NOT NULL
+                                            OR attention.parent_visits IS NOT NULL))))
+                        AND evidence.first_release_date BETWEEN :yearStart AND :evaluatedOn
+                        AND rs.period_start >= :yearStart
+                        AND evidence.first_release_date BETWEEN rs.period_start AND rs.period_end
+                        AND
+            """
+                    + ELIGIBLE_RELEASE
+                    + COMMERCIAL_RELEASE
+                    + """
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM catalogue.release_snapshot earlier
+                      WHERE earlier.publication_id = CAST(:publicationId AS uuid)
+                        AND earlier.game_id = scored.game_id
+                        AND earlier.period_start < :yearStart
+                        AND earlier.release_stage IN ('full_release', 'unknown')
+                        AND earlier.release_status NOT IN ('cancelled', 'delayed')
+                        AND earlier.review_status = 'not_required'
+                  )
+            """;
+
+    private static String eligible(boolean scoped, boolean currentYear) {
+        if (currentYear && !scoped) {
+            return " TRUE\n" + ORIGINAL_LAUNCH;
+        }
         return """
                 EXISTS (
                     SELECT 1 FROM catalogue.release_snapshot rs
@@ -82,8 +135,10 @@ final class GameRankingSql {
                       AND rs.game_id = scored.game_id
                       AND"""
                 + ELIGIBLE_RELEASE
+                + (currentYear ? COMMERCIAL_RELEASE : "")
                 + (scoped ? ON_SCOPE : "")
-                + ")\n";
+                + ")\n"
+                + (currentYear ? ORIGINAL_LAUNCH : "");
     }
 
     /**
@@ -91,8 +146,8 @@ final class GameRankingSql {
      * presentation precedence of discovery and game details (REL-013), ending in the earliest date.
      * It is read for the page's games only.
      */
-    private static final String PRESENTED_RELEASE =
-            """
+    private static String presentedRelease(boolean currentYear) {
+        return """
             CROSS JOIN LATERAL (
                 SELECT rs.platform_id, platform.display_name AS platform_name,
                        rs.region_id, release_region.display_name AS region_name,
@@ -104,11 +159,13 @@ final class GameRankingSql {
                 WHERE rs.publication_id = CAST(:publicationId AS uuid)
                   AND rs.game_id = page.game_id
                   AND"""
-                    + ELIGIBLE_RELEASE
-                    + ON_SCOPE
-                    + "    ORDER BY "
-                    + ReleasePresentationOrder.of("rs", "release_region", "rs.period_end")
-                    + "\n    LIMIT 1\n) presented\n";
+                + ELIGIBLE_RELEASE
+                + (currentYear ? COMMERCIAL_RELEASE : "")
+                + ON_SCOPE
+                + "    ORDER BY "
+                + ReleasePresentationOrder.of("rs", "release_region", "rs.period_end")
+                + "\n    LIMIT 1\n) presented\n";
+    }
 
     /** The unrounded mean, then the number of ratings behind it, then the unique game. */
     private static String order(String alias) {
@@ -119,7 +176,7 @@ final class GameRankingSql {
         return "WITH scored AS (\n"
                 + scored(source)
                 + ")\nSELECT count(*) FROM scored WHERE "
-                + eligible(scoped);
+                + eligible(scoped, false);
     }
 
     /**
@@ -128,11 +185,15 @@ final class GameRankingSql {
      * the presented scope release and the genres are read for those games only.
      */
     static String page(Source source, boolean scoped) {
+        return page(source, scoped, false);
+    }
+
+    static String page(Source source, boolean scoped, boolean currentYear) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + "), page AS (\n"
                 + "    SELECT scored.* FROM scored WHERE "
-                + eligible(scoped)
+                + eligible(scoped, currentYear)
                 + "    ORDER BY "
                 + order("scored")
                 + "\n    LIMIT :pageSize OFFSET :offset\n)\n"
@@ -158,7 +219,7 @@ final class GameRankingSql {
                 + "JOIN catalogue.game_snapshot gs\n"
                 + "  ON gs.publication_id = CAST(:publicationId AS uuid)"
                 + " AND gs.game_id = page.game_id\n"
-                + (scoped ? PRESENTED_RELEASE : "")
+                + (scoped ? presentedRelease(currentYear) : "")
                 + CompactReleaseSummarySql.laterals("page.game_id")
                 + "ORDER BY "
                 + order("page");
@@ -187,6 +248,9 @@ final class GameRankingSql {
         parameters.put("publicationId", publicationId);
         parameters.put("minimumRatings", criteria.minimumRatings());
         parameters.put("evaluatedOn", criteria.evaluatedOn());
+        if (criteria.currentYear()) {
+            parameters.put("yearStart", criteria.evaluatedOn().withDayOfYear(1));
+        }
         parameters.put("pageSize", criteria.pagination().pageSize());
         parameters.put("offset", criteria.pagination().offset());
         parameters.put("summaryPlatformLimit", criteria.summaryPlatformLimit());

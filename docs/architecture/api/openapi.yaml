@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 5.25.0
+  version: 5.26.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -1187,10 +1187,23 @@ paths:
         or mean is ranked or shown. Each scoped item adds `platformRelease`, the release that
         presents the game on the scope at its own date precision. Without `platformIds` the
         ranking and its items are unchanged.
+
+        Since 5.26.0, `currentYear=true` returns the ten best qualifying games of the current
+        calendar year in Europe/Madrid, as a single page of at most ten places. `page` and
+        `pageSize` do not affect this scope. The first commercial launch must be evidenced
+        within the year through the evaluation day. Remakes qualify as separate works; ports,
+        remasters and expanded reissues do not qualify. A platform filter also requires an
+        effective commercial release on that platform. Each source applies its own annual
+        minimum (50 IGDB player ratings or 1 community rating by default).
       security: []
       parameters:
         - $ref: '#/components/parameters/RankingSourceQuery'
         - $ref: '#/components/parameters/FeaturedPlatformIdsQuery'
+        - name: currentYear
+          in: query
+          required: false
+          description: Select the fixed top ten of the current calendar year.
+          schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
@@ -5577,6 +5590,12 @@ components:
       required: [source, minimumRatings, items, page]
       properties:
         source: { $ref: '#/components/schemas/RankingSource' }
+        year:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 9999
+          description: The evaluated calendar year in Europe/Madrid, present only for the current-year ranking.
         minimumRatings:
           type: integer
           format: int32
@@ -5594,6 +5613,8 @@ components:
       description: |
         One page of one source's ranking. Items follow their `position`, consecutive from
         `(page.number - 1) * page.size + 1`; a page beyond the last is empty.
+        In the current-year scope `page.number` is 1, `page.size` is 10, and `page.totalItems`
+        counts only the returned places.
     GameRankingItem:
       type: object
       required: [position, gameId, slug, canonicalTitle, primaryCover, genres, releaseSummary, score]
@@ -6739,6 +6760,8 @@ components:
         - attention.re-release-share
         - rankings.igdb-minimum-ratings
         - rankings.community-minimum-ratings
+        - rankings.annual-igdb-minimum-ratings
+        - rankings.annual-community-minimum-ratings
         - calendar.minimum-hypes
         - calendar.day-preview-size
         - calendar.low-interest-hypes

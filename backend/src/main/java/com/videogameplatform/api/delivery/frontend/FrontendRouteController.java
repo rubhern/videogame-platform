@@ -70,6 +70,11 @@ class FrontendRouteController {
         return serve(pages.publicPage(PublicPage.TOPOMETRO, plainPath(request)), request);
     }
 
+    @GetMapping("/topometro/mejores-del-ano")
+    ResponseEntity<String> annualRanking(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.ANNUAL_RANKING), request);
+    }
+
     @GetMapping("/lanzamientos")
     ResponseEntity<String> releases(HttpServletRequest request) {
         return serve(pages.publicPage(PublicPage.RELEASES, plainPath(request)), request);

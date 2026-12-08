@@ -44,19 +44,27 @@ public final class GameRankingService implements RankGamesUseCase {
     }
 
     /** The operator's minimum number of ratings for a source (#450). */
-    private static int minimumRatings(ProductSettings settings, Source source) {
+    private static int minimumRatings(ProductSettings settings, Query query) {
         return settings.integer(
-                switch (source) {
-                    case IGDB_PLAYERS -> ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS;
-                    case GAMEOMETRO_COMMUNITY -> ProductSetting.RANKINGS_COMMUNITY_MINIMUM_RATINGS;
+                switch (query.source()) {
+                    case IGDB_PLAYERS ->
+                            query.currentYear()
+                                    ? ProductSetting.RANKINGS_ANNUAL_IGDB_MINIMUM_RATINGS
+                                    : ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS;
+                    case GAMEOMETRO_COMMUNITY ->
+                            query.currentYear()
+                                    ? ProductSetting.RANKINGS_ANNUAL_COMMUNITY_MINIMUM_RATINGS
+                                    : ProductSetting.RANKINGS_COMMUNITY_MINIMUM_RATINGS;
                 });
     }
 
     @Override
     public GameRanking rank(Query query) {
         LocalDate evaluatedOn = LocalDate.ofInstant(clock.instant(), clock.getZone());
-        long offset = Math.multiplyExact((long) query.pageNumber() - 1, query.pageSize());
-        int minimumRatings = minimumRatings(settings.current(), query.source());
+        int pageNumber = query.currentYear() ? 1 : query.pageNumber();
+        int pageSize = query.currentYear() ? ANNUAL_SIZE : query.pageSize();
+        long offset = Math.multiplyExact((long) pageNumber - 1, pageSize);
+        int minimumRatings = minimumRatings(settings.current(), query);
         GameRankingReadPort.Result result =
                 readPort.findRankedGames(
                                 new GameRankingReadPort.Criteria(
@@ -64,9 +72,10 @@ public final class GameRankingService implements RankGamesUseCase {
                                         normalize(query.platformIds()),
                                         evaluatedOn,
                                         new GameRankingReadPort.Pagination(
-                                                query.pageNumber(), query.pageSize(), offset),
+                                                pageNumber, pageSize, offset),
                                         SUMMARY_PLATFORM_LIMIT,
-                                        minimumRatings))
+                                        minimumRatings,
+                                        query.currentYear()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(
@@ -89,15 +98,14 @@ public final class GameRankingService implements RankGamesUseCase {
                             item.score()));
         }
         long totalPages =
-                result.totalItems() / query.pageSize()
-                        + (result.totalItems() % query.pageSize() == 0 ? 0 : 1);
+                result.totalItems() / pageSize + (result.totalItems() % pageSize == 0 ? 0 : 1);
         return new GameRanking(
                 result.publicationVersion(),
                 query.source(),
                 minimumRatings,
                 items,
-                new GameRanking.PageMetadata(
-                        query.pageNumber(), query.pageSize(), result.totalItems(), totalPages));
+                new GameRanking.PageMetadata(pageNumber, pageSize, result.totalItems(), totalPages),
+                query.currentYear() ? evaluatedOn.getYear() : null);
     }
 
     /** The same deterministic normalization as release discovery: trimmed, distinct, sorted. */

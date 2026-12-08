@@ -62,6 +62,8 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "attention.re-release-share": { label: "Parte que conserva un relanzamiento", unit: "de 0 a 1" },
   "rankings.igdb-minimum-ratings": { label: "Mínimo de puntuaciones IGDB", unit: "puntuaciones" },
   "rankings.community-minimum-ratings": { label: "Mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "rankings.annual-igdb-minimum-ratings": { label: "Mejores juegos del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.annual-community-minimum-ratings": { label: "Mejores juegos del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "calendar.minimum-hypes": { label: "Hypes mínimos para el cálculo antiguo del calendario", unit: "Hypes" },
   "calendar.day-preview-size": { label: "Juegos mostrados al elegir un día", unit: "juegos" },
   "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Puntos de interés al día" },

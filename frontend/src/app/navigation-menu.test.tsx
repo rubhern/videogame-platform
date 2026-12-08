@@ -59,13 +59,13 @@ describe("compact navigation menu", () => {
       .toEqual(["Lanzamientos", "Lo mejor", "Plataformas"]);
     const links = within(nav).getAllByRole("link");
     expect(links.map(link => link.textContent)).toEqual([
-      "Destacados", "Más esperados 2027", "Explorar", "Calendario", "TOPómetro", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →",
+      "Destacados", "Más esperados 2027", "Explorar", "Calendario", "TOPómetro General", expect.stringMatching(/^TOPómetro \d{4}$/), "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →",
     ]);
     expect(links.map(link => link.getAttribute("href"))).toEqual([
-      "/lanzamientos/destacados", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario", "/topometro", "/plataformas/nintendo-switch-2/catalogo", "/plataformas/playstation-5/catalogo", "/plataformas/xbox-series-x-s/catalogo", "/plataformas/windows-pc/catalogo", "/plataformas",
+      "/lanzamientos/destacados", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario", "/topometro", "/topometro/mejores-del-ano", "/plataformas/nintendo-switch-2/catalogo", "/plataformas/playstation-5/catalogo", "/plataformas/xbox-series-x-s/catalogo", "/plataformas/windows-pc/catalogo", "/plataformas",
     ]);
     expect(within(nav).getByRole("list", { name: "Lanzamientos" })).toBeInTheDocument();
-    expect(within(within(nav).getByRole("list", { name: "Lo mejor" })).getByRole("link")).toHaveTextContent("TOPómetro");
+    expect(within(within(nav).getByRole("list", { name: "Lo mejor" })).getByRole("link", { name: "TOPómetro General" })).toHaveTextContent("TOPómetro General");
     expect(within(nav).getByRole("link", { name: "Calendario" })).toHaveAttribute("aria-current", "page");
     expect(links.filter(link => link.hasAttribute("aria-current"))).toHaveLength(1);
 
@@ -87,8 +87,8 @@ describe("compact navigation menu", () => {
 
     await user.keyboard(" ");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    // Ten destinations, then focus leaves for the page.
-    await user.keyboard("{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}");
+    const destinations = within(screen.getByRole("navigation", { name: "Principal" })).getAllByRole("link");
+    await user.keyboard("{Tab}".repeat(destinations.length + 1));
     expect(screen.getByRole("button", { name: "Next control" })).toHaveFocus();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 

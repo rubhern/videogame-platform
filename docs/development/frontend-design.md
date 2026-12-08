@@ -272,10 +272,10 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
    and focus language.
 2. **Lo mejor**, a disclosure in the same interaction and surface language as Lanzamientos,
    for what Gameómetro presents as the best games; each destination names whose judgement it
-   shows and never mixes sources. Today it holds only **TOPómetro** (#386), named by its lockup
-   at the rows' cap height. The owner accepted the extra click this costs while TOPómetro is
-   alone, so the section is in place for the rankings that follow (2026-11-26). Lo mejor is
-   current, as `aria-current="true"`, while TOPómetro is shown.
+   shows and never mixes sources. Both rows use the **TOPómetro** lockup at cap height and
+   the trailing readout style of **Más esperados**. The first reads **General** (#386) and the
+   second reads the current year in Madrid, linking to [**Mejores juegos de [año]**](#annual-topómetro)
+   (#612). Lo mejor is current, as `aria-current="true"`, while either ranking is shown.
 3. **Plataformas**, a disclosure in the same interaction and surface language as Lanzamientos.
    **Descubre juegos para tu plataforma** introduces four logo/name tiles in two columns, in the
    featured order, directly to their catalogues, followed by **Ver todas las plataformas** to the
@@ -339,10 +339,9 @@ only one shows at a time.
 - **Menú** follows it. Its glyph is three bars that cross into a close mark while open. Its sheet
   holds the `Principal` navigation only: **Lanzamientos**, **Lo mejor** and **Plataformas**, each
   a small heading (`h2`) in the instrument's condensed uppercase voice over uniform rows of at
-  least 48px, one trailing chevron each. Lanzamientos lists its three destinations, Lo mejor
-  lists **TOPómetro** by its lockup at row height, and Plataformas keeps its four logo/name
-  catalogue tiles in a two-column grid, without the lead, then **Ver todas las plataformas** as a
-  row. The current page carries the fire rule at its row's edge. All destinations are visible
+  least 48px. Lanzamientos and Lo mejor keep their desktop labels and trailing readouts.
+  Plataformas keeps its four logo/name catalogue tiles in a two-column grid, without the lead,
+  then **Ver todas las plataformas** as a row. The current page carries the fire rule at its row's edge. All destinations are visible
   without nested menus.
 
 Focus stays on the button when a sheet opens, and the sheet follows it in the tab order.
@@ -1237,6 +1236,21 @@ own precision instead of the known years (`Lanzado en PlayStation 5: 11 de junio
 assistive technology). An empty source says no game released on the platform has a score from
 it yet and offers the other source on the same platform and the global TOPómetro. **Volver al
 TOPómetro** returns to the same platform, source and places. The shared navigation keeps the platform visible above the podium.
+
+### Annual TOPómetro
+
+Post-MVP (#612, implemented; awaiting owner review), **Mejores juegos de [año]** is available
+from **Lo mejor** on every width and from the global TOPómetro. Its stable path is
+`/topometro/mejores-del-ano`. The current year in Madrid names the heading, below the TOPómetro
+lockup. The screen reuses the TOPómetro podium, rows, ratings and game links for a single list
+of up to ten places. The game page's return link restores the same source and platform.
+
+The source selector starts on **Jugadores IGDB**. The **Plataforma** selector uses the home
+disclosure and starts on **Todas**, including for a signed-in visitor. The visitor can expressly
+choose **Mis plataformas**, when available, or one featured or other platform. The choice carries
+through source changes and the URL. The entry line uses the server's own annual voting minimum.
+An empty result names the eligibility threshold through the entry line and offers the other source
+with the same platform. A short list shows only the existing places.
 
 ## Plataformas
 

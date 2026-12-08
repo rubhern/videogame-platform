@@ -285,9 +285,9 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
 
       // Lo mejor holds TOPómetro, named by its lockup at the rows' cap height, never an icon's.
       await best.click();
-      const topometro = nav.getByRole("link", { name: "TOPómetro" });
+      const topometro = nav.getByRole("link", { name: "TOPómetro General" });
       await expect(topometro).toHaveAttribute("href", "/topometro");
-      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro" }) }));
+      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro General" }) }));
       expect(Math.round((await topometro.locator("svg").first().boundingBox())?.width ?? 0)).toBeGreaterThan(60);
       await page.keyboard.press("Escape");
       await expect(best).toHaveAttribute("aria-expanded", "false");

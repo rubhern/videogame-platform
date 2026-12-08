@@ -11,26 +11,32 @@ export const RANKING_PAGE_SIZE = 20;
  * switching source or platform starts again at its podium and never shows another ranking in its
  * place. The server ranks the scope; pages continue by number until the API's counted last page.
  */
-export function gameRankingQueryOptions(source: RankingSource, platformIds: readonly string[] = []) {
+export function gameRankingQueryOptions(
+  source: RankingSource,
+  platformIds: readonly string[] = [],
+  annualDay?: string,
+) {
   const scoped = platformIds.length > 0;
+  const currentYear = annualDay !== undefined;
   return infiniteQueryOptions({
-    queryKey: scoped
-      ? [...GAME_RANKING_KEY, source, { platformIds: [...platformIds] }]
-      : [...GAME_RANKING_KEY, source],
+    queryKey: currentYear
+      ? [...GAME_RANKING_KEY, "annual", annualDay, source, { platformIds: [...platformIds] }]
+      : scoped
+        ? [...GAME_RANKING_KEY, source, { platformIds: [...platformIds] }]
+        : [...GAME_RANKING_KEY, source],
     queryFn: ({ pageParam, signal }) =>
       rankGames(
         {
           source: API_RANKING_SOURCE[source],
           ...(scoped ? { platformIds: [...platformIds] } : {}),
-          page: pageParam,
-          pageSize: RANKING_PAGE_SIZE,
+          ...(currentYear ? { currentYear: true } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
         },
         undefined,
         signal,
       ),
     initialPageParam: 1,
     getNextPageParam: (last) =>
-      last.page.number < last.page.totalPages ? last.page.number + 1 : undefined,
+      !currentYear && last.page.number < last.page.totalPages ? last.page.number + 1 : undefined,
     // A return from a game page shortly after reuses the loaded pages and their height as they
     // were; a rating command invalidates them.
     staleTime: 60_000,
@@ -38,6 +44,11 @@ export function gameRankingQueryOptions(source: RankingSource, platformIds: read
 }
 
 /** Failures surface as `GameRankingApiError`; anything else is an unexpected client fault. */
-export function useGameRankingQuery(source: RankingSource, platformIds: readonly string[] = []) {
-  return useInfiniteQuery(gameRankingQueryOptions(source, platformIds));
+export function useGameRankingQuery(
+  source: RankingSource,
+  platformIds: readonly string[] = [],
+  annualDay?: string,
+  enabled = true,
+) {
+  return useInfiniteQuery({ ...gameRankingQueryOptions(source, platformIds, annualDay), enabled });
 }
