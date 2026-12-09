@@ -64,9 +64,9 @@ written; this skill never redefines them.
 7. **Write the log.** Write the changes to `<report dir>/<week>-growth-changes.json`,
    run `apply --dry-run`, check the plan matches what you intend, then run `apply`.
 8. **Report.** Write `<report dir>/<week>-estratega.md` in Spanish using the outline
-   below. If the Drive connector is available, also create it as a document named
-   `Estratega <week>` in *Experimentos*. Give the owner the path and a five-line
-   summary.
+   below, then run `python3 tools/growth-loop/growth_log.py report <week>` to copy it
+   to *Informes del estratega*. If that fails, report its message. Give the owner the
+   path and a five-line summary.
 
 ## Report outline
 
