@@ -94,7 +94,7 @@ at the top of `~/.bashrc`, before its non-interactive guard. Each attempt writes
 to `~/.local/share/gameometro/growth-loop-logs/` (`GROWTH_LOOP_HOME` moves it).
 
 ```bash
-0 9,21 * * 4,5 <clone>/tools/growth-loop/run-weekly.sh
+0 9,21 * * 4,5 bash <clone>/tools/growth-loop/run-weekly.sh
 ```
 
 ## Tests
