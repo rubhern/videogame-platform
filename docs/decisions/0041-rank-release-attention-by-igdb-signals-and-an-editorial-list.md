@@ -108,6 +108,11 @@ The annual view ranks attention over the rest of its edition: the whole calendar
 begins, then from the day after the evaluation date to December 31. Its link to the release
 explorer opens that same range across all platforms, so the shared games keep the same order.
 
+Owner decision (2026-12-09): once the annual list is loaded, the annual view ranks only the games
+it scores (`ATT-008`). Precedence alone let a game that only a period list scored, with that
+list's top score, rank above a game the annual list placed lower. The explorer and the period
+views keep every candidate. Without an annual list the annual view still ranks by attention.
+
 The public annual view and the annual prompt use the current Madrid calendar year while an
 annual list exists for it. In the absence of that list they use the next calendar year. This
 keeps a loaded edition available while its games launch. Public eligibility and dates come from

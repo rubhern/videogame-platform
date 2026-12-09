@@ -68,10 +68,23 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE);
+    // Once the operator has loaded the annual editorial list overlapping the edition, the annual
+    // view ranks only the games that list scores (ATT-008), so no period list can lift an unlisted
+    // game above a listed one. Without an annual list every candidate with attention still ranks.
+    private static final String ANNUAL_LIST_PREDICATE =
+            """
+            AND (gt.editorial_annual OR NOT EXISTS (
+                SELECT 1 FROM catalogue.editorial_attention_list annual_list
+                WHERE annual_list.annual
+                  AND daterange(annual_list.range_from, annual_list.range_to, '[]')
+                      && daterange(CAST(:attentionFrom AS date), CAST(:attentionTo AS date), '[]')))\
+            """;
+
+    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, "");
     private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
-    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE);
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, "");
+    private static final String NEXT_YEAR_PAGE_SQL =
+            pageSql(NEXT_YEAR_PREDICATE, ANNUAL_LIST_PREDICATE);
     private static final String NEXT_YEAR_EXISTS_SQL =
             "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
                     + NEXT_YEAR_PREDICATE
@@ -80,14 +93,14 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(String qualifyingPredicate) {
+    private static String pageSql(String qualifyingPredicate, String rankedPredicate) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
                 %5$s,
                 ranked_game AS MATERIALIZED (
                     SELECT * FROM game_signal gt
-                    WHERE gt.attention IS NOT NULL
+                    WHERE gt.attention IS NOT NULL %6$s
                     ORDER BY %1$s
                     LIMIT :limit
                 )
@@ -138,7 +151,8 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                 ReleaseRangeGameSql.releaseOrder("p"),
                                 ReleaseRangeGameSql.gameOrder(Sort.HYPE, "rg"),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                ReleaseAttentionSql.signals("game_top"));
+                                ReleaseAttentionSql.signals("game_top"),
+                                rankedPredicate);
     }
 
     private static final String SUMMARY_SQL =
