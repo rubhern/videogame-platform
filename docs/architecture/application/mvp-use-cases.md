@@ -191,7 +191,8 @@ presents a cover, so no frame ever stretches or crops a portrait cover.
 from the Madrid evaluation date using [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
 and ranks up to fifteen distinct games using
 the same local attention policy and total ordering over the rest of the edition: the whole year
-before it begins, then from the day after the evaluation date to December 31. It accepts known day, month, quarter and
+before it begins, then from the day after the evaluation date to December 31. Once the annual
+editorial list is loaded, only the games it scores rank there (`ATT-008`). It accepts known day, month, quarter and
 year precision when the complete period falls inside the target year. Full or unknown-stage
 upcoming launches qualify. A previous commercial launch on any platform excludes the game.
 Every read uses the latest published release evidence. An exact due day removes the game as

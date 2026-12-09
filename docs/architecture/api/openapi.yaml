@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 5.27.0
+  version: 5.27.1
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -1488,6 +1488,8 @@ paths:
         usual Destacados attention ordering applies over the rest of that edition, the
         returned `window`: the whole year before it begins, then from the day after
         `evaluatedOn` to December 31. The unique gameId is the final tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+        When an annual editorial list overlaps that window, only the games it scores are
+        listed; a game scored only by a period list is left out.
         Attention describes interest, never quality, and its numeric value is not exposed.
 
         A release qualifies when its entire known date period falls in the selected year and
@@ -3861,9 +3863,9 @@ paths:
         or none, which leaves the entry out. Entries without a game are left out, and a game named
         twice keeps its highest score. The list replaces the list with exactly the same range in
         one transaction; a list overlapping the range otherwise is refused with `409` and nothing
-        changes. Period list scores apply to overlapping period reads. The annual list raises
-        annual interest and can supply the editorial score of a launch when no period-list
-        entry is available. Before storing an annual list, the server removes
+        changes. Period list scores apply to overlapping period reads. An annual list's score
+        takes precedence over a period list's for every overlapping read, and the annual list
+        limits the annual highlights to the games it scores. Before storing an annual list, the server removes
         games without a qualifying upcoming launch, even when assigned by hand. A file with
         no eligible games yields 422 and does not replace the existing list.
       security:
