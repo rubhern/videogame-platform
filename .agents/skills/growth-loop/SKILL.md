@@ -44,8 +44,9 @@ written; this skill never redefines them.
    owns settings and errors. If it fails, stop and report the message: do not edit the
    sheets another way.
 3. **ChatGPT department.** If the Google Drive connector is available, read that
-   week's summary from the *Experimentos* folder. If there is none, say so in the
-   report and continue with the Claude department's data.
+   week's summary, the Doc `Resumen ChatGPT <week>` in the *Experimentos* folder
+   ([convention](../../../docs/marketing/growth-system.md#weekly-loop)). If there is
+   none, say so in the report and continue with the Claude department's data.
 4. **Week's figures.** Prepare the `weeks` row for the ISO week:
    - visits: GA4 sessions from the visibility data, noting the consent bias;
    - sign-ups: only a figure the owner supplied from the *Gameómetro · Growth*
