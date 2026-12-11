@@ -6,6 +6,10 @@
 # is missing. It then publishes the week's reports to the private reports sheet. Later
 # attempts in the same week find the report and stop without starting Claude.
 #
+# Claude may read Google Drive through the owner's claude.ai Google Drive connector, to
+# find the ChatGPT department's weekly summary. Only that connector's read tools are
+# allowed; any other connector tool is denied in an unattended run.
+#
 # The settings come from the top of ~/.bashrc, before its non-interactive guard.
 # Logs go to $GROWTH_LOOP_HOME/growth-loop-logs.
 set -uo pipefail
@@ -46,6 +50,10 @@ print(latest_complete_week(datetime.date.today()).label)')" || return 1
         "Bash(python3 tools/visibility-report/collect.py:*)" \
         "Bash(python3 tools/growth-loop/growth_log.py:*)" \
         "Bash(ls:*)" "Bash(date:*)" "Bash(cat:*)" \
+        "mcp__claude_ai_Google_Drive__search_files" \
+        "mcp__claude_ai_Google_Drive__list_recent_files" \
+        "mcp__claude_ai_Google_Drive__get_file_metadata" \
+        "mcp__claude_ai_Google_Drive__read_file_content" \
       --disallowedTools "Bash(git commit:*)" "Bash(git push:*)" "Bash(gh:*)"
     status=$?
     echo "claude exited with $status"
