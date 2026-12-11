@@ -97,6 +97,13 @@ to `~/.local/share/gameometro/growth-loop-logs/` (`GROWTH_LOOP_HOME` moves it).
 0 9,21 * * 4,5 bash <clone>/tools/growth-loop/run-weekly.sh
 ```
 
+The run allows only the read tools of the claude.ai Google Drive connector, so the
+skill can find the ChatGPT department's weekly summary. The CLI must see that
+connector: `claude mcp list` in the clone shows it as connected. Run `claude` once in
+the clone and accept the trust dialog, or the CLI ignores the repository's
+`.claude/settings.json`. Cron fires only while the machine is awake, and the four
+attempts per week are the retries.
+
 ## Tests
 
 ```bash
