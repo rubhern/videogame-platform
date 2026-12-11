@@ -110,7 +110,12 @@ action, state, result, decision, decision date and notes. Its states:
 
 A row is never deleted, and a running experiment keeps its hypothesis, metric and range.
 The ChatGPT department adds its own experiments as `Propuesto` rows and leaves a weekly
-summary in *Experimentos* after its Sunday review.
+summary in *Experimentos* after its Sunday review: a Google Doc named exactly
+`Resumen ChatGPT <ISO week>` (for example `Resumen ChatGPT 2026-W50`), written even in
+a week with no activity. It covers, in order: what was published or scheduled per
+channel, the results seen per channel, the state of its experiments and new proposals,
+what awaits the owner or was dropped, blockers, and the plan for the next week. Facts
+and figures stay apart from opinions, and it holds no third-party personal data.
 
 **Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
 activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
