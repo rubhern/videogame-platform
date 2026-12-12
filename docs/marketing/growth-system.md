@@ -96,6 +96,29 @@ closes every week in one pass:
    weekly summary.
 3. It records the week's figures, reviews the experiments that are due, proposes at most
    three new ones and writes a private strategist report.
+4. In that report it measures the settled week's action plan against the
+   [quotas](#owner-decisions) (D9) and writes the action plan for the next ISO week.
+
+**Weekly action plan** ([#707](https://github.com/rubhern/videogame-platform/issues/707)).
+Experiments are the larger bets; the plan is the week's concrete work towards the
+quotas.
+
+- **Items.** Each item has an ID (`P1`, `P2`…), the action, channel, quota line, who
+  does it (Claude department, ChatGPT department or the owner) and the evidence that
+  will show it was done. It also states whether it is approved by default (D10) or
+  needs an explicit yes.
+- **When a quota cannot be met.** The plan says so and why, for example no fitting
+  directory left or posts beyond Metricool's cap. It never fills the quota with
+  actions that break a guardrail or the brand voice.
+- **Measurement.** Each item of the settled week's plan is recorded as done or not
+  done, from evidence:
+  - the digest's *ejecución* documents in *Partes*;
+  - the *Registro de contactos*;
+  - the ChatGPT department's weekly summary.
+
+  Without evidence, an item is *sin dato*, not done.
+- **Path to the owner.** The plan reaches the owner through the
+  [daily digest](#daily-digest).
 
 **Experiment log.** One row per experiment. Its columns are ID (`E1`, `E2`…), hypothesis,
 department, role, channel, start, review date, metric, baseline, expected range, owner
@@ -147,6 +170,13 @@ blocks:
 | **Qué ha pasado** | Figures and reports from *Experimentos*, comments, messages, mentions and statistics on each social account, and replies from contacts | None: read only |
 | **Lo hago yo si dices sí** (`A1`, `A2`…) | Actions the agent can complete end to end with its tools. Each says what it does, where, and the exact text | "Sí a A", "sí a A menos A3", or a change to one item |
 | **Te toca a ti** (`T1`, `T2`…) | What needs the owner: logins, accounts, terms, CAPTCHAs, payments, posting in third-party communities ([guardrail 5](README.md#guardrails)), product and money decisions. Each has the link and ready-to-copy text | Done or discarded |
+
+**Planned items.** Each digest takes the items of the current week's
+[action plan](#weekly-loop) that are due and lists them as `A` or `T` items. An item
+approved by default (D10) is marked so. If the owner does not veto it within 24 hours,
+it counts as approved, and the next digest lists it as ready to run. One "adelante"
+from the owner runs every ready item. An item that needs an explicit yes waits for it
+like any other.
 
 **Approval.** The owner approves in the run's session in the Claude desktop app, or in
 any Claude session, quoting the digest's date and item numbers. A reply to the email is
@@ -256,6 +286,21 @@ once its condition holds.
 | Posts or replies in third-party communities | Reddit, forums, Discord | Never | Never |
 | Spending, legal, rights or privacy requests | Any | Never | Never |
 
+**Default approval (D10).** A zero-cost item of the weekly action plan inside the
+guardrails is approved by default. This applies at **Draft and approve** and
+**Act and report**: the digest shows the exact text, and the item is approved unless the
+owner vetoes it within 24 hours. The agent still runs it only after the owner's
+"adelante" in a Claude session.
+
+These always need an explicit yes:
+
+- spending;
+- contacting national or international media;
+- speaking for Gameómetro in a place it has not used before;
+- anything legal, about rights or about privacy.
+
+Rows marked **Never** stay never.
+
 No guardrail changes. IGDB images may appear in automated posts under the
 [2026-12-07 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07),
 which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
@@ -345,14 +390,14 @@ In order of expected reach per effort. Each one says what it needs from the owne
 | 2 | Free directories and curated lists, acting and reporting | #698 | S | None beyond the recorded outreach decision |
 | 3 | Weekly release video rendered from public data, handed to the ChatGPT department | #693 | L | Approve the first videos |
 | 4 | SEO audit after the first Search Console baseline (2026-12-15) | #694 | M | Merge the fixes |
-| 5 | Monthly data story with outreach | #697 | M | D6 before the first contact list |
+| 5 | Monthly data story with outreach | #697 | M | None beyond the recorded outreach decision (D6) |
 | 6 | Platform pages in the sitemap, if #649 and #694 confirm the value | #695 | M | Merge |
 | 7 | Publishing capacity beyond Metricool's free cap (analysis of no-cost routes first), then controls: calendar capacity, log, kill switch; recurring-format automation once D3 is met | #692 | M | Choose the route; confirm each format under D3 |
 | 8 | Community listening with drafted replies | #696 | M | Posting stays with the owner |
 
 ## Owner decisions
 
-Decided by the owner on 2026-12-07.
+Decided by the owner on 2026-12-07, except where a date says otherwise.
 
 | # | Decision | Outcome |
 |---|---|---|
@@ -361,8 +406,10 @@ Decided by the owner on 2026-12-07.
 | D3 | Rule for promoting a format to **Publish recurring formats** | Four consecutive approved weeks with no edits, per format and channel. The strategist proposes the change when a format qualifies, and the owner's confirmation is recorded in the [roadmap](roadmap.md#autonomy-decisions) |
 | D4 | Handoff and experiment log location | A Claude folder in the private marketing drive |
 | D5 | Publishing route | Metricool first; #692 analyses no-cost routes that go beyond its cap or complement it ([channels](#channels)) |
-| D6 | Outreach contact record | Recorded in the [data-protection record](../development/data-protection.md#record-of-processing-activities) with its purpose, source and retention; its legal basis and the workspace suppliers still need review |
+| D6 | Outreach contact record | Recorded in the [data-protection record](../development/data-protection.md#record-of-processing-activities) with its purpose, source and retention. Legitimate interest decided on 2026-12-12; the workspace suppliers and LSSI article 21 still need review |
 | D7 | Marketing budget | No fixed budget for now; every proposal is analysed and decided by impact versus cost ([costs](#costs)) |
 | D8 | X | Manual with a bio link; no API spend unless a D7 proposal wins |
+| D9 | Weekly quotas of the [action plan](#weekly-loop) (2026-12-12) | 7–10 posts, about 10 creator, press or site contacts, about 5 directory or list submissions, 1–2 SEO pages or fixes, and replies to all activity on Gameómetro's own profiles. Posts above Metricool's free cap go out manually until #692 adds capacity. The owner reviews the quotas every month, on the strategist's proposal |
+| D10 | Default approval (2026-12-12) | As in the [autonomy matrix](#autonomy-matrix): zero-cost planned items inside the guardrails are approved unless vetoed within 24 hours; running them still needs the owner's "adelante" |
 
 Bluesky is set aside for now ([channels](#channels)).
