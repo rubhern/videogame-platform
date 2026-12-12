@@ -100,6 +100,7 @@ Owner decisions that change what an agent may do, for both [departments](departm
 | 2026-12-07 | Agents may contact anyone who can help Gameómetro grow (creators, press, curators, directories, other sites), under [guardrail 8](README.md#guardrails) | Act and report |
 | 2026-12-07 | Posts on Gameómetro's own profiles may use IGDB images in any format, including scheduled publishing ([ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)) | Unchanged: each post is still approved |
 | 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
+| 2026-12-12 | Zero-cost items of the strategist's weekly action plan inside the guardrails are approved unless the owner vetoes them within 24 hours; spending, national or international media, a new place for the brand and legal, rights or privacy matters still need an explicit yes ([growth system D10](growth-system.md#owner-decisions)) | Unchanged levels; approval is by default and running still needs the owner's "adelante" |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
 No format has qualified yet.

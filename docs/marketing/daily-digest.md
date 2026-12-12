@@ -57,12 +57,20 @@ Parte <fecha>
 1. Qué ha pasado: cifras e informes nuevos, actividad por red, respuestas de
    contactos, lo que se hizo desde el último parte.
 2. Lo hago yo si dices sí (A1, A2…): solo acciones que puedes completar tú con tus
-   herramientas. Para cada una: qué harás, dónde y el texto exacto.
+   herramientas. Para cada una: qué harás, dónde, el texto exacto y, si viene del plan
+   semanal, su P y su cuota.
 3. Te toca a ti (T1, T2…): inicios de sesión, cuentas, términos, CAPTCHA, pagos,
    publicar en comunidades de terceros y decisiones de producto o dinero. Para cada
    una: enlace y texto listo para copiar.
 Añade al final las acciones pendientes de partes anteriores que no se aprobaron ni
 descartaron.
+
+Plan semanal: lee en el último informe del estratega el «Plan de la semana» que
+corresponde a la semana actual y convierte en acciones A o T los elementos P que
+tocan hoy o siguen pendientes. Un elemento marcado «por defecto» lleva la etiqueta
+«aprobado por defecto: se ejecuta salvo veto en 24 h». Si en el parte siguiente no se
+ha vetado, pásalo a «Listo para ejecutar». Un elemento «necesita sí» espera un sí
+expreso. Si no hay plan para esta semana, dilo en una línea.
 
 Después:
 - Guarda el parte como documento «Parte <fecha>» en Experimentos/Partes.
@@ -70,12 +78,14 @@ Después:
   «Gameómetro · parte <fecha>». Indica que se aprueba en esta sesión de la app, no
   respondiendo al correo.
 - No respondas, publiques, sigas ni envíes nada más. No ejecutes ninguna acción A
-  hasta que el propietario la apruebe en esta sesión.
+  hasta que el propietario la apruebe en esta sesión. Tampoco las aprobadas por
+  defecto: esas se ejecutan con su «adelante».
 
-Cuando el propietario apruebe («sí a A», «sí a A menos A3»…), ejecuta solo lo
-aprobado, guarda «Parte <fecha> · ejecución» en Experimentos/Partes con lo hecho, lo
+Cuando el propietario apruebe («sí a A», «sí a A menos A3», o «adelante» para todo
+lo listo para ejecutar), ejecuta solo lo aprobado, guarda «Parte <fecha> · ejecución» en Experimentos/Partes con lo hecho, lo
 descartado y lo que falló. Incluye en ese documento cada contacto hecho, con los datos
-que pide el Registro de contactos, para pasarlo a la hoja.
+que pide el Registro de contactos, para pasarlo a la hoja, y el P del plan de cada
+acción hecha, para que el estratega mida el plan.
 ```
 
 ## Limits
