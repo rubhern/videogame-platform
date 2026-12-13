@@ -29,7 +29,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "attention",
     title: "Fórmula de interés",
-    lead: "Pesos del interés de Destacados, Más esperados, Explorar, Deseados, el calendario y Próximos destacados. Las tres señales de IGDB pesan entre sí. El peso editorial es la parte que aporta la lista editorial.",
+    lead: "Las tres señales de IGDB pesan entre sí. El peso editorial regula la mezcla en Más esperados, Explorar, Deseados, el calendario y Próximos destacados. En Destacados, las notas del periodo tienen prioridad y las señales de IGDB completan la selección.",
   },
   {
     id: "rankings",

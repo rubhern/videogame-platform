@@ -15,12 +15,13 @@ export function gameRankingQueryOptions(
   source: RankingSource,
   platformIds: readonly string[] = [],
   annualDay?: string,
+  indieOnly = false,
 ) {
   const scoped = platformIds.length > 0;
   const currentYear = annualDay !== undefined;
   return infiniteQueryOptions({
     queryKey: currentYear
-      ? [...GAME_RANKING_KEY, "annual", annualDay, source, { platformIds: [...platformIds] }]
+      ? [...GAME_RANKING_KEY, "annual", annualDay, source, { ...(indieOnly && { indieOnly }), platformIds: [...platformIds] }]
       : scoped
         ? [...GAME_RANKING_KEY, source, { platformIds: [...platformIds] }]
         : [...GAME_RANKING_KEY, source],
@@ -29,7 +30,7 @@ export function gameRankingQueryOptions(
         {
           source: API_RANKING_SOURCE[source],
           ...(scoped ? { platformIds: [...platformIds] } : {}),
-          ...(currentYear ? { currentYear: true } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
+          ...(currentYear ? { currentYear: true, ...(indieOnly && { indieOnly }) } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
         },
         undefined,
         signal,
@@ -49,6 +50,7 @@ export function useGameRankingQuery(
   platformIds: readonly string[] = [],
   annualDay?: string,
   enabled = true,
+  indieOnly = false,
 ) {
-  return useInfiniteQuery({ ...gameRankingQueryOptions(source, platformIds, annualDay), enabled });
+  return useInfiniteQuery({ ...gameRankingQueryOptions(source, platformIds, annualDay, indieOnly), enabled });
 }

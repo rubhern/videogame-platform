@@ -196,6 +196,9 @@ test("works by keyboard: state, search, filters and pages live in the URL", asyn
 
   const search = page.getByRole("searchbox", { name: "Buscar por título en Nintendo Switch 2" });
   await search.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("combobox", { name: /Ordenar por/ })).toBeFocused();
+  await search.focus();
   await page.keyboard.type("zelda");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\?q=zelda&releaseState=upcoming$/);

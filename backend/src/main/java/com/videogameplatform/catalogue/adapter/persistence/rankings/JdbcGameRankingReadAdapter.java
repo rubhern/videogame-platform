@@ -64,7 +64,11 @@ public final class JdbcGameRankingReadAdapter implements GameRankingReadPort {
 
         List<Item> items =
                 jdbcOperations.query(
-                        GameRankingSql.page(criteria.source(), scoped, criteria.currentYear()),
+                        GameRankingSql.page(
+                                criteria.source(),
+                                scoped,
+                                criteria.currentYear(),
+                                criteria.indieOnly()),
                         parameters,
                         (resultSet, row) -> item(resultSet, criteria.source(), scoped));
         var genres =

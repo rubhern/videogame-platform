@@ -61,6 +61,7 @@ type Rating =
   | { mode: "platforms"; gameId: string; details: GameDetails };
 type AnnualRanking = {
   day: string;
+  indieOnly: boolean;
   platformIds: readonly string[];
   platformName?: string | undefined;
   platformKey?: string | undefined;
@@ -74,8 +75,8 @@ export function TopometroRanking({ source, platform, annual }: {
   annual?: AnnualRanking;
 }) {
   const platformIds = annual?.platformIds ?? platform?.context.platformIds ?? [];
-  const query = useGameRankingQuery(source, platformIds, annual?.day, !annual?.platformPending);
-  const annualTitle = annual === undefined ? null : annualRankingTitle(query.data?.pages[0]?.year);
+  const query = useGameRankingQuery(source, platformIds, annual?.day, !annual?.platformPending, annual?.indieOnly);
+  const annualTitle = annual === undefined ? null : annualRankingTitle(query.data?.pages[0]?.year, annual.indieOnly);
 
   useDocumentTitle(annualTitle === null ? null : `${annualTitle} · Gameómetro`);
   const queryClient = useQueryClient();
@@ -89,7 +90,7 @@ export function TopometroRanking({ source, platform, annual }: {
   // A visitor who rates here signs in and comes back to this same list.
   const listPath = annual === undefined
     ? rankingPath(source, platform?.context.key)
-    : annualRankingPath(source, annual.platformKey);
+    : annualRankingPath(source, annual.platformKey, annual.indieOnly);
   const loadedGames = rankingPages.flatMap((page) => page.items);
   const resume = useListRatingResume({
     csrfToken,
@@ -183,9 +184,10 @@ export function TopometroRanking({ source, platform, annual }: {
         }}
         annual={annual === undefined || annualTitle === null ? undefined : {
           title: annualTitle,
+          indieOnly: annual.indieOnly,
           platformName: annual.platformName,
           platformSelector: annual.platformSelector,
-          pathForSource: (nextSource) => annualRankingPath(nextSource, annual.platformKey),
+          pathForSource: (nextSource) => annualRankingPath(nextSource, annual.platformKey, annual.indieOnly),
         }}
         platform={platform}
         source={source}

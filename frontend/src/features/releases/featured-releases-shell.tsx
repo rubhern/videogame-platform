@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { featuredSearchPath, NEXT_YEAR_HIGHLIGHTS_PATH } from "./featured-search";
 import { nextYearHighlightsQueryOptions } from "./featured-releases-api";
@@ -38,6 +39,7 @@ type FeaturedReleasesShellProps = {
   /** Whether the visitor's preferred platforms apply to this view (#295). */
   interestsMode?: InterestMode;
   platform?: PlatformContext | undefined;
+  children?: ReactNode;
 };
 
 /** The period's featured release and up to five more; the row never fills artificial slots. */
@@ -175,6 +177,7 @@ export function FeaturedReleasesShell({
   onRetry,
   interestsMode = "inactive",
   platform,
+  children,
 }: FeaturedReleasesShellProps) {
   const model = state.status === "ready" ? state.model : null;
   const showsModel = state.status === "ready" && !state.isPlaceholderData;
@@ -268,6 +271,7 @@ export function FeaturedReleasesShell({
             )}
           </>
         ) : null}
+        {children}
         <Link className="view-action next-year-entry" to={NEXT_YEAR_HIGHLIGHTS_PATH}>
           {year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
         </Link>

@@ -64,7 +64,7 @@ describe("editorial attention administration", () => {
       prompt: { version: "editorial-annual-anticipation@2", template: "Up to 25 games from {{FROM}} to {{TO}}." },
       lists: [],
     });
-    renderApp("/administracion/catalogo?tab=interes");
+    renderApp("/administracion/catalogo?tab=anual");
     const annual = within(await screen.findByRole("region", { name: "Más esperados de 2027" }));
     expect(annual.getByLabelText("Prompt")).toHaveValue("Up to 25 games from 2027-01-01 to 2027-12-31.");
     expect(annual.queryByLabelText("Desde")).not.toBeInTheDocument();
@@ -78,8 +78,8 @@ describe("editorial attention administration", () => {
 
   it("shows the prompt with the chosen range ready to copy", async () => {
     stub();
-    renderApp("/administracion/catalogo?tab=interes");
-    expect(await screen.findByRole("tab", { name: "Interés editorial" })).toHaveAttribute("aria-selected", "true");
+    renderApp("/administracion/catalogo?tab=indies");
+    expect(await screen.findByRole("link", { name: "Destacados por periodo" })).toHaveAttribute("aria-current", "page");
     const from = await screen.findByLabelText("Desde");
     await userEvent.clear(from);
     await userEvent.type(from, "2026-10-01");

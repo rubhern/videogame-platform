@@ -130,7 +130,7 @@ for (const width of [320, 390, 834, 1320]) {
     // TOPómetro is the current page inside Lo mejor: in the Menú sheet on phones (#358), in its
     // own dropdown from tablet width.
     await page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" }).click();
-    await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "TOPómetro General" }))
+    await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "TOPómetro" }))
       .toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
@@ -342,13 +342,13 @@ for (const width of [320, 1320]) {
     const trigger = page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" });
     await trigger.click();
     const menu = page.getByRole("navigation", { name: "Principal" });
-    await expect(menu.getByRole("link", { name: "TOPómetro General" })).toHaveAttribute("href", "/topometro");
-    const annual = menu.getByRole("link", { name: /^TOPómetro \d{4}$/ });
-    await expect.poll(() => menu.getByRole("link", { name: /^TOPómetro (General|\d{4})$/ }).evaluateAll(links => {
-      const [first, second] = links.map(link => link.querySelector(".navigation-row-readout")?.getBoundingClientRect().right);
-      return first === undefined || second === undefined ? Infinity : Math.abs(first - second);
-    })).toBeLessThan(1);
-    await annual.click();
+    await expect(menu.getByRole("link", { name: "TOPómetro" })).toHaveAttribute("href", "/topometro");
+    const annual = menu.getByRole("link", { name: /^Mejores juegos de \d{4}$/ });
+    await expect(menu.getByRole("link", { name: /TOPómetro/ })).toHaveCount(1);
+    await expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
+    await expect(annual).toBeInViewport();
+    await annual.focus();
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Mejores juegos de 2026", level: 1 })).toBeVisible();
     await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
     await expect(page.getByRole("list", { name: "Clasificación desde el cuarto puesto" }).locator(":scope > li")).toHaveCount(7);
@@ -375,6 +375,19 @@ for (const width of [320, 1320]) {
     await page.getByRole("link", { name: /^Puesto 1: / }).click();
     await page.getByRole("link", { name: "Volver a Mejores juegos del año" }).click();
     await expect(page).toHaveURL(/mejores-del-ano\?plataforma=playstation-5$/);
+    await expect(page.getByRole("checkbox", { name: "Solo indies" })).toHaveCount(0);
+    await trigger.press("Enter");
+    const indie = menu.getByRole("link", { name: /^Mejores indies de \d{4}$/ });
+    await expect(indie).toHaveAttribute("href", "/topometro/mejores-del-ano?indie=true");
+    const request = page.waitForRequest(req => req.url().includes("/game-rankings?") && req.url().includes("indieOnly=true"));
+    await indie.press("Enter");
+    await request;
+    await expect(page.getByRole("heading", { name: "Mejores indies de 2026", level: 1 })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Solo indies" })).toHaveCount(0);
+    await trigger.press("Enter");
+    await expect(indie).toHaveAttribute("aria-current", "page");
+    await expect(annual).not.toHaveAttribute("aria-current");
+    await page.keyboard.press("Escape");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
   });

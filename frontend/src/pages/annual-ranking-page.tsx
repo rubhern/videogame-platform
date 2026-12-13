@@ -10,6 +10,7 @@ import { TopometroRanking } from "../features/rankings/topometro-ranking";
 export function AnnualRankingPage() {
   const [params, setParams] = useSearchParams();
   const day = useAnnualRankingDay();
+  const indieOnly = params.get("indie") === "true";
   const source = readRankingSource(params);
   const platformKey = readDiscoveryPlatformKey(params);
   const directory = usePlatformList();
@@ -30,10 +31,10 @@ export function AnnualRankingPage() {
     return (
       <section className="hero-page topometro-page">
         <div className="page-container topometro-section">
-          <h1 className="topometro-annual-title">{annualRankingTitle()}</h1>
+          <h1 className="topometro-annual-title">{annualRankingTitle(undefined, indieOnly)}</h1>
           <div className="notice notice-info ranking-notice" role="status">
             <h2>{preferred ? "Mis plataformas no está disponible" : "No se pudo seleccionar la plataforma"}</h2>
-            <Link className="text-link" to={annualRankingPath(source)}>Ver todas las plataformas</Link>
+            <Link className="text-link" to={annualRankingPath(source, undefined, indieOnly)}>Ver todas las plataformas</Link>
             {!preferred && directory.isError && (
               <button className="button" onClick={() => void directory.refetch()} type="button">Reintentar</button>
             )}
@@ -47,6 +48,7 @@ export function AnnualRankingPage() {
     <TopometroRanking
       annual={{
         day,
+        indieOnly,
         platformIds: preferred && interests.status === "ready"
           ? interests.platforms.map((option) => option.platformId).sort()
           : platform?.platformIds ?? [],
@@ -57,7 +59,7 @@ export function AnnualRankingPage() {
           <PlatformSwitcher
             current={platform}
             others={directory.data === undefined ? null : otherPlatforms(directory.data)}
-            pathFor={(option) => annualRankingPath(source, option.key)}
+            pathFor={(option) => annualRankingPath(source, option.key, indieOnly)}
             filters={{
               current: preferred ? "preferred" : platformKey === undefined ? "all" : null,
               preferredAvailable: interests.status === "ready",

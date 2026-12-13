@@ -60,7 +60,7 @@ test("only a session signed in with the catalogue operator role reads catalogue 
   await operator.getByRole("link", { name: "Panel de administrador" }).click();
   await expect(operator).toHaveURL(`${applicationOrigin}/administracion/catalogo`);
   await expect(operator.getByRole("heading", { name: "Ejecución actual" })).toBeVisible();
-  await operator.getByRole("tab", { name: "Cobertura" }).click();
+  await operator.getByRole("link", { name: "Cobertura", exact: true }).click();
   await expect(operator.getByRole("table", { name: /^Cobertura por año/ })).toBeVisible();
 
   // Revoking the role stops the next sign-in; the role claim cannot come from the browser.

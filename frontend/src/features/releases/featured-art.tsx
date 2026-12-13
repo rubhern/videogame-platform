@@ -6,15 +6,16 @@ type FeaturedArtFrameProps = {
   /** The image, then the steps a failed load falls back to, ending at the product fallback. */
   art: FeaturedArt[];
   scale: "hero" | "card";
+  deferred?: boolean;
 };
 
-export function FeaturedHeroArt({ art, lightUrl }: { art: FeaturedArt[]; lightUrl: string }) {
+export function FeaturedHeroArt({ art, lightUrl, deferred = false }: { art: FeaturedArt[]; lightUrl: string; deferred?: boolean }) {
   const light = { "--art": `url(${JSON.stringify(lightUrl)})` } as CSSProperties;
   return (
     <>
       <div aria-hidden="true" className="featured-hero-light" style={light} />
       <div className="featured-hero-visual">
-        <FeaturedArtFrame art={art} scale="hero" />
+        <FeaturedArtFrame art={art} scale="hero" deferred={deferred} />
       </div>
     </>
   );
@@ -42,7 +43,7 @@ const HERO_SOURCES = (current: FeaturedArt) =>
  * a provider image fails to load, the frame steps down to the next source and finally to the
  * product-owned fallback, so the composition never breaks.
  */
-export function FeaturedArtFrame({ art, scale }: FeaturedArtFrameProps) {
+export function FeaturedArtFrame({ art, scale, deferred = false }: FeaturedArtFrameProps) {
   const [step, setStep] = useState(0);
   const [panorama, setPanorama] = useState(false);
   // The source the browser chose for this frame's current image, keyed by that image.
@@ -71,8 +72,8 @@ export function FeaturedArtFrame({ art, scale }: FeaturedArtFrameProps) {
         alt={current.alt}
         className="featured-art-image"
         decoding="async"
-        fetchPriority={hero ? "high" : undefined}
-        loading={hero ? "eager" : "lazy"}
+        fetchPriority={hero && !deferred ? "high" : undefined}
+        loading={hero && !deferred ? "eager" : "lazy"}
         onError={() => {
           setPanorama(false);
           setStep((value) => Math.min(value + 1, art.length - 1));

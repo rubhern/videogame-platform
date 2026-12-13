@@ -79,6 +79,21 @@ describe("next-year highlights", () => {
       .toHaveAttribute("href", "/lanzamientos?from=2028-01-01&to=2028-12-31&includeApproximateDates=true");
   });
 
+  it("always opens the general edition, including from former Indie links", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async input => {
+      const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
+      if (!url.pathname.endsWith("/next-year-highlights")) return Response.json({ authenticated: false });
+      requests.push(url.search);
+      return Response.json(highlights([game(url.searchParams.has("indieOnly") ? 16 : 1)]));
+    }));
+    renderApp(NEXT_YEAR_HIGHLIGHTS_PATH + "?indie=true");
+    await screen.findByRole("heading", { name: "Juego 1" });
+    expect(screen.queryByRole("checkbox", { name: "Solo indies" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Más esperados de 2028" })).toBeVisible();
+    expect(requests).toEqual([""]);
+  });
+
   it("offers a retry after an error and explains an empty selection", async () => {
     stubRead(new Response(null, { status: 500 }), highlights([]));
     const user = userEvent.setup();

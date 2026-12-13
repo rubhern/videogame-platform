@@ -79,9 +79,10 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
             String week,
             String month,
             Set<String> platformIds,
+            Boolean indieOnly,
             String ifNoneMatch) {
         BrowseFeaturedReleasesUseCase.Query query =
-                withPlatforms(toQuery(granularity, week, month), platformIds);
+                toQuery(granularity, week, month, platformIds, Boolean.TRUE.equals(indieOnly));
         FeaturedReleasesResult result = useCase.browse(query);
         FeaturedReleases body = toResponse(result);
         var scoreBatch =
@@ -99,17 +100,20 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
             return ResponseEntity.status(304).headers(headers).build();
         }
 
-        metrics.recordSelection(
-                result.granularity(),
-                result.selection(),
-                query.periodStart().isPresent(),
-                result.items());
+        if (!query.indieOnly()) {
+            metrics.recordSelection(
+                    result.granularity(),
+                    result.selection(),
+                    query.periodStart().isPresent(),
+                    result.items());
+        }
         return ResponseEntity.ok().headers(headers).body(body);
     }
 
     @Override
-    public ResponseEntity<NextYearHighlights> getNextYearHighlights(String ifNoneMatch) {
-        NextYearHighlightsResult result = nextYear.browseNextYear();
+    public ResponseEntity<NextYearHighlights> getNextYearHighlights(
+            Boolean indieOnly, String ifNoneMatch) {
+        NextYearHighlightsResult result = nextYear.browseNextYear(Boolean.TRUE.equals(indieOnly));
         NextYearHighlights body =
                 new NextYearHighlights(
                         result.evaluatedOn(),
@@ -126,21 +130,17 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         return ResponseEntity.ok().headers(headers).body(body);
     }
 
-    private static BrowseFeaturedReleasesUseCase.Query withPlatforms(
-            BrowseFeaturedReleasesUseCase.Query query, Set<String> platformIds) {
-        return new BrowseFeaturedReleasesUseCase.Query(
-                query.granularity(),
-                query.periodStart(),
-                platformIds == null ? List.of() : List.copyOf(platformIds));
-    }
-
     /**
      * The contract patterns have already rejected a malformed week or month. A request names one
      * granularity: its own period parameter, or none for the current period. Omitted, the
      * granularity follows the period parameter and otherwise stays the month, as before weeks.
      */
     private static BrowseFeaturedReleasesUseCase.Query toQuery(
-            FeaturedGranularity granularity, String week, String month) {
+            FeaturedGranularity granularity,
+            String week,
+            String month,
+            Set<String> platformIds,
+            boolean indieOnly) {
         if (week != null && month != null) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
         }
@@ -156,23 +156,28 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         } else {
             selected = Granularity.MONTH;
         }
-        return switch (selected) {
-            case WEEK -> {
-                if (month != null) {
-                    throw new ApiRequestException(ProblemCode.FILTER_INVALID, MONTH_POINTER);
-                }
-                yield new BrowseFeaturedReleasesUseCase.Query(
-                        selected, Optional.ofNullable(week).map(FeaturedReleaseController::monday));
-            }
-            case MONTH -> {
-                if (week != null) {
-                    throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
-                }
-                yield new BrowseFeaturedReleasesUseCase.Query(
-                        selected,
-                        Optional.ofNullable(month).map(value -> YearMonth.parse(value).atDay(1)));
-            }
-        };
+        Optional<LocalDate> start =
+                switch (selected) {
+                    case WEEK -> {
+                        if (month != null) {
+                            throw new ApiRequestException(
+                                    ProblemCode.FILTER_INVALID, MONTH_POINTER);
+                        }
+                        yield Optional.ofNullable(week).map(FeaturedReleaseController::monday);
+                    }
+                    case MONTH -> {
+                        if (week != null) {
+                            throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
+                        }
+                        yield Optional.ofNullable(month)
+                                .map(value -> YearMonth.parse(value).atDay(1));
+                    }
+                };
+        return new BrowseFeaturedReleasesUseCase.Query(
+                selected,
+                start,
+                platformIds == null ? List.of() : List.copyOf(platformIds),
+                indieOnly);
     }
 
     private static LocalDate monday(String week) {

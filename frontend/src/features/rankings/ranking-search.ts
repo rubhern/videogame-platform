@@ -17,14 +17,15 @@ export function annualRankingYear(): string {
   return madridYear.format();
 }
 
-export function annualRankingTitle(year?: number): string {
-  return `Mejores juegos de ${year ?? annualRankingYear()}`;
+export function annualRankingTitle(year?: number, indieOnly = false): string {
+  return `Mejores ${indieOnly ? "indies" : "juegos"} de ${year ?? annualRankingYear()}`;
 }
 
-export function annualRankingPath(source: RankingSource, platformKey?: string): string {
+export function annualRankingPath(source: RankingSource, platformKey?: string, indieOnly = false): string {
   const params = new URLSearchParams();
   if (source !== DEFAULT_RANKING_SOURCE) params.set(SOURCE_PARAMETER, source);
   if (platformKey !== undefined) params.set(PLATFORM_PARAM, platformKey);
+  if (indieOnly) params.set("indie", "true");
   const search = params.toString();
   return search === "" ? ANNUAL_RANKING_PATH : `${ANNUAL_RANKING_PATH}?${search}`;
 }

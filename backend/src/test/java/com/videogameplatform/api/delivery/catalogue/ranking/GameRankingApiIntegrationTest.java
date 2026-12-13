@@ -121,6 +121,41 @@ class GameRankingApiIntegrationTest {
                 get(PATH + "?currentYear=true", annual.headers().firstValue("ETag").orElseThrow());
         assertThat(unchanged.statusCode()).isEqualTo(304);
         assertThat(JSON.readTree(get(PATH, null).body()).has("year")).isFalse();
+        assertProblem(get(PATH + "?indieOnly=true", null), "FILTER_INVALID");
+        String filter = PATH + "?currentYear=true&indieOnly=true";
+        assertThat(ids(JSON.readTree(get(filter, null).body()))).isEmpty();
+        var genre = java.util.UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (?, 'indie', 'Indie')",
+                genre);
+        try {
+            jdbc.update(
+                    "INSERT INTO catalogue.game_genre(game_id,genre_id) VALUES (?::uuid,?)",
+                    GAME_ONE,
+                    genre);
+            var indie = get(filter + "&platformIds=10000000-0000-4000-8000-000000000386", null);
+            CONTRACT.assertJsonResponse(indie, 200, "GameRankingPage");
+            assertThat(ids(JSON.readTree(indie.body()))).containsExactly(GAME_ONE);
+            assertThat(
+                            ids(
+                                    JSON.readTree(
+                                            get(
+                                                            filter
+                                                                    + "&platformIds=10000000-0000-4000-8000-000000000001",
+                                                            null)
+                                                    .body())))
+                    .isEmpty();
+            community(GAME_ONE, "9", "9", 1);
+            assertThat(
+                            ids(
+                                    JSON.readTree(
+                                            get(filter + "&source=gameometro_community", null)
+                                                    .body())))
+                    .containsExactly(GAME_ONE);
+        } finally {
+            jdbc.update("DELETE FROM catalogue.game_genre WHERE genre_id=?", genre);
+            jdbc.update("DELETE FROM catalogue.genre WHERE genre_id=?", genre);
+        }
     }
 
     @Test

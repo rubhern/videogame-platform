@@ -139,24 +139,37 @@ function urlOf(input: Parameters<typeof fetch>[0]): URL {
   return new URL(input instanceof Request ? input.url : String(input), "http://localhost");
 }
 
-/** Answers the featured releases in order; the shell's own session read stays anonymous. */
-function stubFeatured(...responses: Array<FeaturedReleases | Response>) {
+/** Answers the general and Indie reads independently; the shell's session stays anonymous. */
+function stubFeaturedReads(
+  responses: Array<FeaturedReleases | Response>,
+  indieResponses: Array<FeaturedReleases | Response> = [],
+) {
   const queue = [...responses];
+  const indieQueue = [...indieResponses];
   const featuredCalls: URL[] = [];
+  const indieCalls: URL[] = [];
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = urlOf(input);
+    if (url.pathname.startsWith("/api/v1/games/")) return Response.json({ code: "GAME_NOT_FOUND" }, { status: 404 });
     if (!url.pathname.endsWith("/featured-releases")) {
       return Response.json({ authenticated: false }, { status: 200 });
     }
-    featuredCalls.push(url);
-    const next = queue.shift() ?? responses[responses.length - 1];
+    const indie = url.searchParams.get("indieOnly") === "true";
+    const next = indie
+      ? indieQueue.shift() ?? featuredWeek({ selection: { status: "no_qualifying_releases" }, items: [] })
+      : queue.shift() ?? responses.at(-1);
+    (indie ? indieCalls : featuredCalls).push(url);
     if (next === undefined) {
       throw new Error("No featured response stubbed");
     }
     return next instanceof Response ? next.clone() : Response.json(next, { status: 200 });
   });
   vi.stubGlobal("fetch", fetchMock);
-  return featuredCalls;
+  return { featuredCalls, indieCalls };
+}
+
+function stubFeatured(...responses: Array<FeaturedReleases | Response>) {
+  return stubFeaturedReads(responses).featuredCalls;
 }
 
 function requestedUrl(featuredCalls: URL[], call = 0): URL {
@@ -210,9 +223,9 @@ describe("featured releases page", () => {
     ).toHaveAttribute("href", "/lanzamientos/destacados?week=2026-W41");
     // The current week needs no way back to itself.
     expect(screen.queryByRole("link", { name: "Semana actual" })).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(screen.getByText(
       "Destacados de la semana del 28 de septiembre al 4 de octubre de 2026",
-    );
+    )).toHaveAttribute("role", "status");
     // Thursday 1 October is the release's day; Saturday 3 October is today.
     expect(
       within(hero).getByText(
@@ -227,6 +240,69 @@ describe("featured releases page", () => {
     ).toHaveLength(1);
   });
 
+  it("keeps the general week visible when the Indie read fails and retries only Indie", async () => {
+    const user = userEvent.setup();
+    const { indieCalls, featuredCalls } = stubFeaturedReads([featuredWeek()], [
+      problem(500, "INTERNAL_ERROR"),
+      featuredWeek({ items: [item("indie-one", "Un juego indie", "2026-10-04")] }),
+    ]);
+    renderApp("/lanzamientos/destacados");
+
+    const hero = await screen.findByRole("article", { name: "Juego destacado" });
+    const section = within(screen.getByRole("region", { name: "Destacados indie" }));
+    expect(await section.findByRole("alert")).toHaveTextContent("No se han podido cargar los Destacados indie.");
+    expect(hero).toBeVisible();
+    expect(indieCalls[0]?.searchParams.get("week")).toBe("2026-W40");
+
+    await user.click(section.getByRole("button", { name: "Reintentar Destacados indie" }));
+    const heading = await section.findByRole("heading", { name: "Un juego indie", level: 3 });
+    expect(within(heading).getByRole("link")).toHaveAttribute("href", "/games/indie-one/un-juego-indie");
+    expect(section.getAllByRole("article")).toHaveLength(1);
+    expect(section.queryByRole("alert")).not.toBeInTheDocument();
+    expect(featuredCalls).toHaveLength(1);
+    expect(indieCalls).toHaveLength(2);
+  });
+
+  it("reads the resolved month independently and gives its Indie lead the period artwork", async () => {
+    const { indieCalls } = stubFeaturedReads([featured()], [featured({ items: [
+      item("indie-month", "Indie mensual", "2026-10-12", { featuredImage: screenshot("Indie mensual") }),
+    ] })]);
+    renderApp(MONTH);
+    const section = within(await screen.findByRole("region", { name: "Destacados indie" }));
+    expect(await section.findByText("Indie del mes")).toBeVisible();
+    expect(section.getByRole("img", { name: "Captura de Indie mensual" })).toBeVisible();
+    expect(indieCalls[0]?.searchParams.get("month")).toBe("2026-10");
+    expect(section.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(section.getByRole("link", { name: /^Indie mensual$/ }))
+      .toHaveAttribute("href", "/games/indie-month/indie-mensual");
+  });
+
+  it.each([
+    { path: "/lanzamientos/destacados", response: featuredWeek, day: "2026-10-04", period: "de la semana" },
+    { path: MONTH, response: featured, day: "2026-10-12", period: "del mes" },
+  ])("mentions a shared lead without duplicating its hero at $path", async ({ path, response, day, period }) => {
+    const lead = item("same-lead", "Juego compartido", day);
+    const others = [1, 2, 3, 4, 5].map(index => item(`secondary-${index}`, `Indie ${index}`, day));
+    stubFeaturedReads([response({ items: [lead] })], [response({ items: [lead, ...others] })]);
+    renderApp(path);
+
+    expect(await screen.findByRole("article", { name: lead.canonicalTitle })).toBeVisible();
+    const indie = within(screen.getByRole("region", { name: "Destacados indie" }));
+    expect(await indie.findByText(`también es el indie ${period}.`)).toBeVisible();
+    expect(indie.queryByRole("article", { name: lead.canonicalTitle })).not.toBeInTheDocument();
+    expect(indie.getAllByRole("heading", { level: 3 }).map(title => title.textContent))
+      .toEqual(["Indie 1", "Indie 2", "Indie 3"]);
+  });
+
+  it("shows a neutral Indie empty state beside the general ranking", async () => {
+    stubFeatured(featuredWeek());
+    renderApp("/lanzamientos/destacados");
+    const section = within(await screen.findByRole("region", { name: "Destacados indie" }));
+    expect(await section.findByText("No hay lanzamientos indie destacados en esta semana.")).toHaveAttribute("role", "status");
+    expect(section.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Juego destacado" })).toBeVisible();
+  });
+
   it("presents the current month's featured release first and up to five more", async () => {
     const fetchMock = stubFeatured(featured());
     renderApp(MONTH);
@@ -234,6 +310,7 @@ describe("featured releases page", () => {
     const hero = await screen.findByRole("article", { name: "Juego destacado" });
     expect(requestedUrl(fetchMock).pathname).toBe("/api/v1/featured-releases");
     expect(requestedUrl(fetchMock).search).toBe("?granularity=month");
+    expect(screen.getByRole("region", { name: "Destacados indie" })).toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
     expect(within(hero).getByText("Lanzamiento del mes")).toBeVisible();
     expect(within(hero).getByText("15 de octubre de 2026")).toBeInTheDocument();
@@ -258,11 +335,13 @@ describe("featured releases page", () => {
       "href",
       "/lanzamientos?from=2026-10-01&to=2026-10-31",
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Destacados de octubre de 2026");
+    expect(screen.getByText("Destacados de octubre de 2026")).toHaveAttribute("role", "status");
     // The heading is the title and the month alone: no selection caption or selection note.
     expect(screen.queryByText(/Selección del mes|Selección automática/)).toBeNull();
     // Attention ranks the selection; nothing claims quality or an award.
-    expect(screen.getByRole("main")).not.toHaveTextContent(/mejor|juego del mes|visitas/i);
+    for (const selection of [hero, others]) {
+      expect(selection).not.toHaveTextContent(/mejor|juego del mes|visitas/i);
+    }
   });
 
   it("states the kind of launch on the hero and the cards, and nothing for a full release", async () => {
@@ -791,9 +870,7 @@ describe("featured releases page", () => {
     expect(
       await screen.findByRole("heading", { name: "Aún no hay Destacados de octubre de 2026" }),
     ).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Aún no hay Destacados de octubre de 2026",
-    );
+    expect(screen.getAllByRole("status").some(status => status.textContent === "Aún no hay Destacados de octubre de 2026")).toBe(true);
     // The missing signal is named as Hype, never with a value and never as a quality judgement.
     expect(screen.getByText("Sin datos de interés")).toBeVisible();
     expect(
