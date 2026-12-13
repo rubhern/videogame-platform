@@ -65,7 +65,7 @@ department that already holds its inputs, so the two departments do not duplicat
 | **Video production** | Claude renders, ChatGPT edits | That week's public data and templates | Two 9:16 videos a week with script and caption | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
 | **Social content** | ChatGPT | Weekly carousel export, Claude's videos, community ideas | Captions and pieces for approval | Weekly | — |
 | **Publishing** | ChatGPT | Approved pieces | Scheduled posts, delivery checks, daily recap | Daily | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
-| **Community** | ChatGPT drafts, owner posts | Public conversations | Up to ten conversations a week with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
+| **Community** | Both draft, owner posts | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
 | **Press, creators and directories** | Both | Story pieces, directory lists, creator radar | Contacts sent and answers, recorded privately | Weekly | [#697](https://github.com/rubhern/videogame-platform/issues/697), [#698](https://github.com/rubhern/videogame-platform/issues/698) |
 
 ### Handoff between departments
@@ -138,8 +138,9 @@ The ChatGPT department adds its own experiments as `Propuesto` rows and leaves a
 summary in *Experimentos* after its Sunday review: a Google Doc named exactly
 `Resumen ChatGPT <ISO week>` (for example `Resumen ChatGPT 2026-W50`), written even in
 a week with no activity. It covers, in order: what was published or scheduled per
-channel, the results seen per channel, the state of its experiments and new proposals,
-what awaits the owner or was dropped, blockers, and the plan for the next week. Facts
+channel, the results seen per channel, the community conversations proposed and how
+many the owner answered, the state of its experiments and new proposals, what awaits the
+owner or was dropped, blockers, and the plan for the next week. Facts
 and figures stay apart from opinions, and it holds no third-party personal data.
 
 **Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
@@ -165,13 +166,14 @@ scheduled tasks are ruled out by guardrail 6.
 
 Every morning the owner receives one private email
 ([#705](https://github.com/rubhern/videogame-platform/issues/705)) with three numbered
-blocks:
+blocks, and a fourth on Tuesdays and Thursdays:
 
 | Block | Content | Owner's answer |
 |---|---|---|
 | **Qué ha pasado** | Figures and reports from *Experimentos*, comments, messages, mentions and statistics on each social account, and replies from contacts | None: read only |
 | **Lo hago yo si dices sí** (`A1`, `A2`…) | Actions the agent can complete end to end with its tools. Each says what it does, where, and the exact text | "Sí a A", "sí a A menos A3", or a change to one item |
 | **Te toca a ti** (`T1`, `T2`…) | What needs the owner: logins, accounts, terms, CAPTCHAs, payments, posting in third-party communities ([guardrail 5](README.md#guardrails)), product and money decisions. Each has the link and ready-to-copy text | Done or discarded |
+| **Conversaciones** (`C1`, `C2`…), Tuesdays and Thursdays only | Claude's [community radar](departments.md#community-radar): up to five conversations, each with a drafted reply | The owner posts the ones that fit; the rest expire with the digest |
 
 **Planned items.** Each digest takes the items of the current week's
 [action plan](#weekly-loop) that are due and lists them as `A` or `T` items. An item
@@ -285,7 +287,7 @@ once its condition holds.
 | Data stories | Website or social | Draft and approve | Draft and approve |
 | Outreach to creators, press, curators and directories | Email, forms, professional DMs | Act and report | Act and report |
 | Replies on Gameómetro's own posts | Own profiles | Draft and approve | Draft and approve |
-| Posts or replies in third-party communities | Reddit, forums, Discord | Never | Never |
+| Posts or replies in third-party communities and other people's threads | Reddit, forums, Discord, any network | Never: the [community radar](departments.md#community-radar) drafts, the owner posts | Never |
 | Spending, legal, rights or privacy requests | Any | Never | Never |
 
 **Default approval (D10).** A zero-cost item of the weekly action plan inside the
@@ -356,7 +358,7 @@ Each role names the leading indicator it is expected to move:
 | SEO, data stories, directories | Search impressions and clicks; referring domains |
 | Video production, social content, publishing | Non-follower reach and views; social sessions by [campaign](utm-convention.md) |
 | Press and creators | Mentions and links obtained; referral sessions |
-| Community | Conversations answered by the owner; referral sessions |
+| Community | Conversations proposed and answered by the owner, per department; referral sessions |
 
 Attribution stays honest. A session is never credited to one post without evidence, and
 activation is never credited to a single channel. The strategist compares trends against
@@ -406,7 +408,7 @@ Decided by the owner on 2026-12-07, except where a date says otherwise.
 
 | # | Decision | Outcome |
 |---|---|---|
-| D1 | Role split between departments | As in [Roles](#roles) |
+| D1 | Role split between departments | As in [Roles](#roles). Community moved to both departments on 2026-12-13, so the owner chooses from a wider set of conversations |
 | D2 | North-star metric | New accounts that rate a game within their first week, reported with weekly visits and sign-ups ([measurement](#measurement)) |
 | D3 | Rule for promoting a format to **Publish recurring formats** | Four consecutive approved weeks with no edits, per format and channel. The strategist proposes the change when a format qualifies, and the owner's confirmation is recorded in the [roadmap](roadmap.md#autonomy-decisions) |
 | D4 | Handoff and experiment log location | A Claude folder in the private marketing drive |

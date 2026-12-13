@@ -140,13 +140,13 @@ No format has qualified yet.
   with prioritized fixes; it needs #649.
 - [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and
   outreach that earn links.
+- [#696](https://github.com/rubhern/videogame-platform/issues/696) — community radar
+  with replies drafted for the owner ([departments](departments.md#community-radar)).
 
 ### Later
 
 - [#695](https://github.com/rubhern/videogame-platform/issues/695) — platform pages in the
   sitemap; confirm the value with #649 first.
-- [#696](https://github.com/rubhern/videogame-platform/issues/696) — community listening
-  with replies drafted for the owner.
 - [#698](https://github.com/rubhern/videogame-platform/issues/698) — free directories and
   curated lists.
 - **Paid promotion.** Each proposal becomes an issue or an owner decision when an agent
