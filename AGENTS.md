@@ -121,6 +121,7 @@ Load the primary skill for the area before making a material change:
 | Selecting which checks to run | `validate` |
 | Weekly visibility (SEO, traffic, performance) report | `visibility-report` |
 | Weekly growth loop and strategist report | `growth-loop` |
+| Monthly SEO audit and its proposals | `seo-monthly-audit` |
 
 `scalability-by-design` is mandatory in addition to the primary skill before
 designing or modifying any API, persistence query, repository, pagination,
@@ -140,9 +141,10 @@ guidance complements but never replaces the repository validation gates.
 The external growth skills (`programmatic-seo`, `seo-audit`, `schema`, `social`,
 `community-marketing`, `directory-submissions`) advise growth and promotion work. They
 are subordinate to the [growth and promotion guardrails](docs/marketing/README.md#guardrails),
-its agent autonomy levels, and the `visibility-report` skill. When their advice
-involves paid tools, ads, paid placements, pricing or other commercial activity, or
-an agent posting, scheduling or submitting on Gameómetro's behalf, the guardrails win.
+its agent autonomy levels, and the `visibility-report` and `seo-monthly-audit` skills.
+When their advice involves paid tools, ads, paid placements, pricing or other
+commercial activity, or an agent posting, scheduling or submitting on Gameómetro's
+behalf, the guardrails win.
 
 ## Scalability and performance invariants
 

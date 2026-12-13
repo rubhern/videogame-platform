@@ -75,7 +75,10 @@ written; this skill never redefines them.
    runs), say so.
 6b. **Plan the next ISO week.** Plan concrete items towards each D9 quota of the
    [owner decisions](../../../docs/marketing/growth-system.md#owner-decisions), using
-   the running experiments, the data and what is ready in *Entregas*.
+   the running experiments, the data and what is ready in *Entregas*. For the SEO
+   quota, take the proposals marked as fitting the weekly quota in the latest
+   `<report dir>/<YYYY-MM>-seo.md` from the `seo-monthly-audit` skill. An SEO fix that
+   needs a pull request is an item for the owner to accept, not a default.
    - Each item gives its ID (`P1`…), action, channel, quota line, who does it
      (Claude department, ChatGPT department or the owner) and the expected evidence.
    - Mark each item `por defecto` when D10 allows it, or `necesita sí` otherwise.

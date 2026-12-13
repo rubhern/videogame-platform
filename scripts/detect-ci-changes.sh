@@ -128,7 +128,7 @@ for path in "${changed_paths[@]}"; do
       enable ci documentation
       matched=true
       ;;
-    tools/visibility-report/* | tools/growth-loop/*)
+    tools/visibility-report/* | tools/growth-loop/* | tools/seo-audit/*)
       enable documentation
       matched=true
       ;;

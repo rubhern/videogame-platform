@@ -23,6 +23,7 @@ export const groups = [
     ['docs/marketing/daily-digest.md', 'Daily growth digest setup'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
     ['tools/growth-loop/README.md', 'Growth log tool'],
+    ['tools/seo-audit/README.md', 'Monthly SEO audit collector'],
   ]],
   ['Architecture & contracts', [
     ['docs/architecture/mvp-solution-architecture.md', 'Solution architecture'],

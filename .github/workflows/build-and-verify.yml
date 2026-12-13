@@ -119,6 +119,9 @@ jobs:
       - name: Test the growth log tool offline
         run: python3 -m unittest discover -s tools/growth-loop -p 'test_*.py'
 
+      - name: Test the SEO audit collector offline
+        run: python3 -m unittest discover -s tools/seo-audit -p 'test_*.py'
+
       - name: Install locked portal dependencies
         run: npm ci --prefix documentation --ignore-scripts
 

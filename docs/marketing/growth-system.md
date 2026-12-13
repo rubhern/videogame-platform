@@ -60,7 +60,7 @@ department that already holds its inputs, so the two departments do not duplicat
 |---|---|---|---|---|---|
 | **Analyst** | Claude | Visibility collector JSON (Search Console, GA4, PageSpeed, edge checks) | Private weekly visibility report | Weekly | [#647](https://github.com/rubhern/videogame-platform/issues/647) |
 | **Strategist** | Both, one loop | Both departments' reports and the experiment log | Experiments to stop or keep, and at most three new ones | Weekly | [#690](https://github.com/rubhern/videogame-platform/issues/690) |
-| **SEO** | Claude | Search Console, the route inventory, the site's HTML | Prioritized fixes as issues and pull requests | Monthly | [#694](https://github.com/rubhern/videogame-platform/issues/694), [#695](https://github.com/rubhern/videogame-platform/issues/695) |
+| **SEO** | Claude | The sitemap, a monthly sample of public pages, Search Console and URL inspections ([SEO audit collector](../../tools/seo-audit/README.md)), the weekly PageSpeed results and the route inventory | Private monthly audit with at most five proposals; accepted ones become issues and pull requests | Monthly | [#694](https://github.com/rubhern/videogame-platform/issues/694), [#695](https://github.com/rubhern/videogame-platform/issues/695) |
 | **Data stories** | Claude | Public product data | One story per month (page, post or image) and its outreach list | Monthly | [#697](https://github.com/rubhern/videogame-platform/issues/697) |
 | **Video production** | Claude renders, ChatGPT edits | That week's public data and templates | Two 9:16 videos a week with script and caption | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
 | **Social content** | ChatGPT | Weekly carousel export, Claude's videos, community ideas | Captions and pieces for approval | Weekly | — |
@@ -316,7 +316,8 @@ which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
 | Strategist | Cron in WSL on the workstation, through the Claude Code CLI | The same gcloud session mints a 15-minute token limited to the shared sheets; the agent reads only local JSON | Remove the cron entry |
 | Growth advisor | A claude.ai Project, on demand | The owner's Google Drive and Metricool connectors, read only by its instructions, with Metricool's posting tools switched off; no other credential | Remove the Project or disconnect the connectors |
 | Daily digest | Claude desktop scheduled task on the Windows workstation | The Drive and Gmail connectors, and the owner's sign-in to the brand accounts in a dedicated Chrome profile; no password reaches the agent | Disable the scheduled task; sign out of the Chrome profile |
-| SEO, data stories, video rendering | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
+| SEO audit | The strategist's cron, once a month before the weekly loop, through the Claude Code CLI | The same gcloud session mints a 15-minute token limited to `webmasters.readonly`; the agent reads only the local JSON | Remove the cron entry |
+| Data stories, video rendering | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
 | Publishing | Buffer; Metricool for formats Buffer cannot publish automatically | Buffer's and Metricool's connections to each network, and the Buffer connectors the owner set up in ChatGPT and claude.ai | Pause the Buffer queue, and the Metricool queue if it holds posts |
 
 **Cloud scheduled tasks only do work that needs no credentials and no private
@@ -393,7 +394,7 @@ In order of expected reach per effort. Each one says what it needs from the owne
 | 1 | Weekly strategist loop and the shared experiment log in the handoff folder | #690 | M | D1, D4 |
 | 2 | Free directories and curated lists, acting and reporting | #698 | S | None beyond the recorded outreach decision |
 | 3 | Weekly release video rendered from public data, handed to the ChatGPT department | #693 | L | Approve the first videos |
-| 4 | SEO audit after the first Search Console baseline (2026-12-15) | #694 | M | Merge the fixes |
+| 4 | Monthly SEO audit, first run after the Search Console baseline (2026-12-15), feeding the weekly SEO quota | #694 | M | Accept proposals; merge the fixes |
 | 5 | Monthly data story with outreach | #697 | M | None beyond the recorded outreach decision (D6) |
 | 6 | Platform pages in the sitemap, if #649 and #694 confirm the value | #695 | M | Merge |
 | 7 | Publishing capacity beyond Metricool's free cap: Buffer's free plan chosen 2026-12-13 ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)), with its log and stop action; recurring-format automation once D3 is met | #692 | M | Confirm each format under D3 |

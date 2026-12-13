@@ -87,9 +87,11 @@ week writes nothing.
 ## Unattended weekly run
 
 `run-weekly.sh` is meant for cron in a dedicated, clean clone of the repository. Each
-attempt pulls the clone, works out the latest settled week, runs the `growth-loop`
-skill through the Claude Code CLI when the week's strategist report is missing, and
-then runs `report`. It needs the CLI installed and signed in, and the settings above
+attempt pulls the clone and, when the month's SEO audit report is missing, runs the
+`seo-monthly-audit` skill first ([SEO audit collector](../seo-audit/README.md)); a
+failed audit is logged and retried by the next attempt without stopping the loop. It
+then works out the latest settled week, runs the `growth-loop` skill through the
+Claude Code CLI when the week's strategist report is missing, and runs `report`. It needs the CLI installed and signed in, and the settings above
 at the top of `~/.bashrc`, before its non-interactive guard. Each attempt writes a log
 to `~/.local/share/gameometro/growth-loop-logs/` (`GROWTH_LOOP_HOME` moves it).
 
