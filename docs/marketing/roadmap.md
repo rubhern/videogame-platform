@@ -112,7 +112,6 @@ No format has qualified yet.
 | A1 | Look at Search Console again on 2026-12-15 and close #649 | Owner, with the agent | — |
 | A2 | Finish the weekly visibility report (#647); its GA4 section needs the numeric property ID | Agent; owner provides the ID | — |
 | A3 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
-| A4 | Analyse no-cost publishing routes beyond Metricool's free cap ([#692](https://github.com/rubhern/videogame-platform/issues/692)) | Agent | — |
 
 ## Issues
 
@@ -132,9 +131,9 @@ No format has qualified yet.
 
 ### Next
 
-- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing capacity
-  beyond Metricool's free cap, then controls and automatic publishing of qualified
-  formats.
+- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing through
+  Buffer's free plan ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)),
+  then automatic publishing of qualified formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
   videos from Gameómetro's data.
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit

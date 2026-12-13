@@ -28,8 +28,10 @@ lever remain hypotheses until measured.
 
 - **Audience.** The social profiles have very few followers, so a post reaches almost
   nobody through followers alone. Figures stay in the private reports.
-- **Publishing.** The ChatGPT department already publishes approved posts to Instagram,
-  TikTok and YouTube through Metricool's free plan.
+- **Publishing.** The ChatGPT department publishes approved posts to Instagram, TikTok
+  and YouTube through Buffer's free plan
+  ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)); Metricool
+  keeps the analytics.
 - **Analytics.** Search Console and GA4 are readable by both departments: by a script in
   the ChatGPT department and by the [visibility report](../../tools/visibility-report/README.md)
   in the Claude department.
@@ -108,7 +110,7 @@ quotas.
   will show it was done. It also states whether it is approved by default (D10) or
   needs an explicit yes.
 - **When a quota cannot be met.** The plan says so and why, for example no fitting
-  directory left or posts beyond Metricool's cap. It never fills the quota with
+  directory left or a full Buffer queue. It never fills the quota with
   actions that break a guardrail or the brand voice.
 - **Measurement.** Each item of the settled week's plan is recorded as done or not
   done, from evidence:
@@ -213,6 +215,8 @@ recommendation, cites the rule that applies, and drafts any text in the brand vo
     tools that create, update, schedule or send posts for review are switched off in
     the connector settings. It does not see comments or messages; the
     [daily digest](#daily-digest) reads those.
+  - Not Buffer: if the owner's Buffer connector is on in the Project, the advisor uses
+    none of its tools.
   - The public site, to check that a feature exists before naming it.
 - **What it must not do:**
   - post, send, reply, schedule or fill in a form for Gameómetro;
@@ -231,41 +235,39 @@ increment relies on it.
 
 | Channel | Own publishing API | Account and review | Cost | Route in this design |
 |---|---|---|---|---|
-| **Instagram** | Instagram Platform content publishing ([docs](https://developers.facebook.com/docs/instagram-platform/content-publishing/)) | Professional account. For the owner's own account, Standard Access is enough and no App Review is needed ([app review](https://developers.facebook.com/docs/instagram-platform/app-review)). Publishing limit per rolling 24 h (*unverified* figure; query `content_publishing_limit`). An `is_ai_generated` flag exists at publish time ([changelog](https://developers.facebook.com/documentation/instagram-platform/changelog)) | Free | Metricool (in use) |
-| **TikTok** | Content Posting API ([direct post](https://developers.tiktok.com/doc/content-posting-api-reference-direct-post)) | Posts from an unaudited client are private only. Public posting needs TikTok's audit ([guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines)) | Free | Metricool (in use) |
-| **YouTube Shorts** | Data API `videos.insert` ([reference](https://developers.google.com/youtube/v3/docs/videos/insert)) | Uploads from unverified projects created after 28 July 2020 are private. Making them public needs a compliance audit ([audits](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits)) | Free within quota | Metricool. Whether the free plan includes YouTube is *unverified*: one Metricool tutorial says it is a paid feature, but a Short is already scheduled |
+| **Instagram** | Instagram Platform content publishing ([docs](https://developers.facebook.com/docs/instagram-platform/content-publishing/)) | Professional account. For the owner's own account, Standard Access is enough and no App Review is needed ([app review](https://developers.facebook.com/docs/instagram-platform/app-review)). Publishing limit per rolling 24 h (*unverified* figure; query `content_publishing_limit`). An `is_ai_generated` flag exists at publish time ([changelog](https://developers.facebook.com/documentation/instagram-platform/changelog)) | Free | Buffer (ADR-0054) |
+| **TikTok** | Content Posting API ([direct post](https://developers.tiktok.com/doc/content-posting-api-reference-direct-post)) | Posts from an unaudited client are private only. Public posting needs TikTok's audit ([guidelines](https://developers.tiktok.com/doc/content-sharing-guidelines)) | Free | Buffer (ADR-0054) |
+| **YouTube Shorts** | Data API `videos.insert` ([reference](https://developers.google.com/youtube/v3/docs/videos/insert)) | Uploads from unverified projects created after 28 July 2020 are private. Making them public needs a compliance audit ([audits](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits)) | Free within quota | Buffer (ADR-0054) |
 | **X** | X API ([pricing](https://docs.x.com/x-api/getting-started/pricing)) | Pay per use with prepaid credits and no free tier for new developers. About USD 0.015 per post and 0.20 with a link (*unverified*, third-party) | Paid | Manual, bio link only. Automation is a spend decision (guardrail 1) |
 | **Reddit, forums, Discord** | Reading only | Each community's rules | Free | Listening; the owner posts (guardrail 5) |
 
 Bluesky is set aside for now (owner decision, 2026-12-07): every extra network adds work,
-and the active ones come first. Its API is free and Metricool's free plan supports it
-([plan comparison](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9)),
-so it can be reconsidered without new tooling.
+and the active ones come first. Its API is free, but Buffer's free plan has no fourth
+channel, so adding it reopens [ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md#reconsider-when).
 
-**Metricool.** Its free plan has 1 brand and a monthly cap of 20 posts; the help centre
-counts published posts and the pricing page counts scheduled ones. X and LinkedIn are
-excluded ([pricing](https://metricool.com/pricing/)). API access needs the Advanced plan
-([API access](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u)), so
-on the free plan every post is scheduled by the ChatGPT department or by the owner,
-never by a Claude script.
+**Metricool.** Its free plan has 1 brand and publishes 20 posts a month, counting one
+post per network; X and LinkedIn are excluded
+([plan differences](https://help.metricool.com/en/main-differences-between-free-and-paid-plans-bl0v9)).
+That cap is why #692 compared the [publishing routes](../research/social-publishing-routes.md).
 
-**Decision (D5).** Metricool is the **first publishing route**, because it already works
-and is simple. Its free cap of 20 posts a month is a real limit, so
-[#692](https://github.com/rubhern/videogame-platform/issues/692) starts by analysing
-no-cost routes that replace or complement it, ranked by posts gained per unit of owner
-effort and risk. Candidates to check, none verified yet:
+**Decision (D5, revised 2026-12-13).** Approved posts go out through **Buffer's free
+plan**: three channels, ten queued posts per channel, no monthly cap
+([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)).
 
-- the networks' own free schedulers (Meta Business Suite for Instagram, YouTube Studio,
-  TikTok's web scheduler);
-- other scheduling tools' free plans, used for the networks Metricool does not cover or
-  for posts beyond its cap;
-- an own publisher where a network allows public posts without an audit. Instagram does
-  for an owned account; TikTok and YouTube do not, so there an own publisher only helps
-  after their audits.
+- The ChatGPT department schedules each approved piece on its channels through Buffer's
+  connector.
+- Claude's Buffer connector is a fallback for an approved item, after the owner's
+  "adelante".
+- Metricool keeps the analytics, and publishes within its cap any format Buffer cannot
+  publish automatically.
+
+The owner's test published one video automatically on all three networks. Still to
+check on the first real pieces: carousels, AI-content labels and TikTok's commercial
+disclosure. Until each is confirmed, a piece that needs it goes through Metricool or is
+finished by hand.
 
 A route that holds credentials outside the existing services, or that adds a running
-component, needs an ADR first (see [runtime](#runtime-and-controls)). Until the
-analysis decides otherwise, every approved post goes through Metricool.
+component, needs an ADR first (see [runtime](#runtime-and-controls)).
 
 ## Autonomy matrix
 
@@ -309,13 +311,13 @@ which [#691](https://github.com/rubhern/videogame-platform/issues/691) resolved.
 
 | Part | Runs in | Credentials | Stop |
 |---|---|---|---|
-| ChatGPT department routines | ChatGPT scheduled tasks, Metricool and Google Apps Script | In those services, never in a handoff | Pause the tasks; pause the Metricool queue |
+| ChatGPT department routines | ChatGPT scheduled tasks, Buffer, Metricool and Google Apps Script | In those services, never in a handoff | Pause the tasks; pause the Buffer queue |
 | Analyst | Workstation: `collect.py`, then a local Claude session | The owner's gcloud session mints a 15-minute read-only token; the agent reads only the JSON | Do not run it |
 | Strategist | Cron in WSL on the workstation, through the Claude Code CLI | The same gcloud session mints a 15-minute token limited to the shared sheets; the agent reads only local JSON | Remove the cron entry |
 | Growth advisor | A claude.ai Project, on demand | The owner's Google Drive and Metricool connectors, read only by its instructions, with Metricool's posting tools switched off; no other credential | Remove the Project or disconnect the connectors |
 | Daily digest | Claude desktop scheduled task on the Windows workstation | The Drive and Gmail connectors, and the owner's sign-in to the brand accounts in a dedicated Chrome profile; no password reaches the agent | Disable the scheduled task; sign out of the Chrome profile |
 | SEO, data stories, video rendering | Claude Code desktop scheduled tasks on the workstation, or a cloud scheduled task when it needs no private data | None: they read public data and the repository | Disable the scheduled task |
-| Publishing | Metricool | Metricool's connections to each network | Pause the queue |
+| Publishing | Buffer; Metricool for formats Buffer cannot publish automatically | Buffer's and Metricool's connections to each network, and the Buffer connectors the owner set up in ChatGPT and claude.ai | Pause the Buffer queue, and the Metricool queue if it holds posts |
 
 **Cloud scheduled tasks only do work that needs no credentials and no private
 figures.** In a cloud environment, environment variables are visible to anyone who uses
@@ -324,13 +326,15 @@ Guardrail 6 rules that out. Desktop scheduled tasks run only while the workstati
 and the app is open ([desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks)).
 That is acceptable for weekly and monthly work.
 
-**Logs.** Metricool keeps every scheduled and published post, and the ChatGPT
-department's daily recap reconciles them. The Claude department records every delivery
+**Logs.** Buffer and Metricool keep every scheduled and published post, and the
+ChatGPT department's daily recap reconciles them with the piece each one came from. The Claude department records every delivery
 and every contact in the private handoff folder.
 
-**No ADR.** This design adds no running component to Gameómetro's topology and no new
-credential store. An own publisher, a rendering service, or credentials held outside the
-existing services would need an ADR first.
+**ADRs.** This design adds no running component to Gameómetro's topology. Buffer's
+publishing connections are covered by
+[ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md). An own
+publisher, a rendering service, or other credentials held outside the existing services
+would need an ADR first.
 
 ## Measurement
 
@@ -361,8 +365,9 @@ the [roadmap ranges](roadmap.md#targets) once #651 sets them.
 
 | Item | Cost | Status |
 |---|---|---|
-| Metricool free plan | Free; 20 posts a month, 1 brand | In use |
-| A paid Metricool plan | From about EUR 20 a month (*unverified*) | Candidate; compared with the free routes in #692 |
+| Buffer free plan | Free; 3 channels, 10 queued posts per channel | In use for publishing (ADR-0054) |
+| Metricool free plan | Free; 20 posts a month, 1 brand | In use for analytics and fallback publishing |
+| A paid Metricool plan | From about EUR 16–20 a month (*unverified*) | Not proposed until social posts show an effect on sessions (D7) |
 | X API | Pay per use (*unverified* prices) | Not proposed (D8) |
 | Instagram, TikTok and YouTube APIs | Free | Not used directly |
 | Video rendering | Free local tools | Proposed in #693 |
@@ -376,9 +381,8 @@ the indicator it should move and the free alternative, and the owner decides it
 ([guardrail 1](README.md#guardrails)). Proposals with the most expected impact per euro
 come first.
 
-The free plan's 20 posts a month allow about five a week across all networks. The first
-increments fit within that: one carousel and two videos on two or three networks. #692
-decides how to grow beyond it.
+Buffer's free plan has no monthly cap. Its limit is ten queued posts per channel, which
+fits scheduling one week at a time.
 
 ## Increments
 
@@ -392,7 +396,7 @@ In order of expected reach per effort. Each one says what it needs from the owne
 | 4 | SEO audit after the first Search Console baseline (2026-12-15) | #694 | M | Merge the fixes |
 | 5 | Monthly data story with outreach | #697 | M | None beyond the recorded outreach decision (D6) |
 | 6 | Platform pages in the sitemap, if #649 and #694 confirm the value | #695 | M | Merge |
-| 7 | Publishing capacity beyond Metricool's free cap (analysis of no-cost routes first), then controls: calendar capacity, log, kill switch; recurring-format automation once D3 is met | #692 | M | Choose the route; confirm each format under D3 |
+| 7 | Publishing capacity beyond Metricool's free cap: Buffer's free plan chosen 2026-12-13 ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)), with its log and stop action; recurring-format automation once D3 is met | #692 | M | Confirm each format under D3 |
 | 8 | Community listening with drafted replies | #696 | M | Posting stays with the owner |
 
 ## Owner decisions
@@ -405,11 +409,11 @@ Decided by the owner on 2026-12-07, except where a date says otherwise.
 | D2 | North-star metric | New accounts that rate a game within their first week, reported with weekly visits and sign-ups ([measurement](#measurement)) |
 | D3 | Rule for promoting a format to **Publish recurring formats** | Four consecutive approved weeks with no edits, per format and channel. The strategist proposes the change when a format qualifies, and the owner's confirmation is recorded in the [roadmap](roadmap.md#autonomy-decisions) |
 | D4 | Handoff and experiment log location | A Claude folder in the private marketing drive |
-| D5 | Publishing route | Metricool first; #692 analyses no-cost routes that go beyond its cap or complement it ([channels](#channels)) |
+| D5 | Publishing route | Buffer's free plan, with Metricool for analytics and as fallback (revised 2026-12-13, [ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)) |
 | D6 | Outreach contact record | Recorded in the [data-protection record](../development/data-protection.md#record-of-processing-activities) with its purpose, source and retention. Legitimate interest decided on 2026-12-12; the workspace suppliers and LSSI article 21 still need review |
 | D7 | Marketing budget | No fixed budget for now; every proposal is analysed and decided by impact versus cost ([costs](#costs)) |
 | D8 | X | Manual with a bio link; no API spend unless a D7 proposal wins |
-| D9 | Weekly quotas of the [action plan](#weekly-loop) (2026-12-12) | 7–10 posts, about 10 creator, press or site contacts, about 5 directory or list submissions, 1–2 SEO pages or fixes, and replies to all activity on Gameómetro's own profiles. Posts above Metricool's free cap go out manually until #692 adds capacity. The owner reviews the quotas every month, on the strategist's proposal |
+| D9 | Weekly quotas of the [action plan](#weekly-loop) (2026-12-12) | 7–10 posts, about 10 creator, press or site contacts, about 5 directory or list submissions, 1–2 SEO pages or fixes, and replies to all activity on Gameómetro's own profiles. The owner reviews the quotas every month, on the strategist's proposal |
 | D10 | Default approval (2026-12-12) | As in the [autonomy matrix](#autonomy-matrix): zero-cost planned items inside the guardrails are approved unless vetoed within 24 hours; running them still needs the owner's "adelante" |
 
 Bluesky is set aside for now ([channels](#channels)).
