@@ -3,54 +3,68 @@
    docs/development/frontend-design.md owns the rules. */
 
 @layer components {
-  /* ---------------------------------------------------------------- Tabs */
+  .admin-navigation {
+    display: grid;
+    gap: 8px;
+    margin-block-start: 24px;
+  }
 
-  /* Night tabs on one hairline; the selected one is ink, heavier and carries an ice rule,
-     so selection never depends on colour alone. */
-  .admin-tabs {
+  .admin-groups,
+  .admin-sections {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 24px;
-    border-bottom: 1px solid var(--color-line);
+    gap: 4px 8px;
   }
 
-  .admin-tab {
-    position: relative;
+  .admin-groups {
+    padding: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+  }
+
+  .admin-sections {
+    border-block-end: 1px solid var(--color-line);
+  }
+
+  .admin-group-link,
+  .admin-section-link {
+    display: flex;
+    align-items: center;
     min-height: 44px;
-    border: 0;
-    padding: 10px 16px;
+    padding: 8px 12px;
     color: var(--color-muted);
-    background: transparent;
-    font: inherit;
     font-size: 0.9375rem;
     font-weight: 600;
-    cursor: pointer;
+    text-decoration: none;
   }
 
-  .admin-tab:hover {
+  .admin-group-link {
+    border: 1px solid transparent;
+    border-radius: 5px;
+  }
+
+  .admin-section-link {
+    border-block-end: 3px solid transparent;
+  }
+
+  .admin-group-link:hover,
+  .admin-section-link:hover {
     color: var(--color-ink);
+    text-decoration: underline;
   }
 
-  .admin-tab:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
-  }
-
-  .admin-tab[aria-selected="true"] {
+  .admin-group-link[aria-current],
+  .admin-section-link[aria-current] {
     color: var(--color-ink);
     font-weight: 750;
   }
 
-  .admin-tab[aria-selected="true"]::after {
-    position: absolute;
-    right: 12px;
-    bottom: -1px;
-    left: 12px;
-    height: 3px;
-    border-radius: 2px 2px 0 0;
-    background: var(--color-ice);
-    content: "";
+  .admin-group-link[aria-current] {
+    border-color: var(--color-ice);
+  }
+
+  .admin-section-link[aria-current] {
+    border-block-end-color: var(--color-ice);
   }
 
   .admin-section {
@@ -606,8 +620,14 @@
       outline: 2px solid Highlight;
     }
 
-    .admin-tab[aria-selected="true"]::after {
-      background: Highlight;
+    .admin-group-link,
+    .admin-section-link {
+      border-color: Canvas;
+    }
+
+    .admin-group-link[aria-current],
+    .admin-section-link[aria-current] {
+      border-color: Highlight;
     }
 
     .admin-mark {

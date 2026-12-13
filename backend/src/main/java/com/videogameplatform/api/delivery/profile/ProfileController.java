@@ -6,6 +6,7 @@ import com.videogameplatform.api.generated.model.AccountDeletionStatus;
 import com.videogameplatform.api.generated.model.PrivateProfile;
 import com.videogameplatform.catalogue.application.preferences.ExportPlatformPreferences;
 import com.videogameplatform.catalogue.application.wishlist.Wishlist;
+import com.videogameplatform.catalogue.application.wishlist.WishlistEmail;
 import com.videogameplatform.identity.application.AccountDeletionStore;
 import com.videogameplatform.identity.application.AccountOperationException;
 import com.videogameplatform.identity.application.CurrentUser;
@@ -56,6 +57,7 @@ public class ProfileController implements ProfileApi {
     private final ExportPersonalRatings ratings;
     private final ExportPlatformPreferences preferences;
     private final Wishlist wishlist;
+    private final WishlistEmail wishlistEmail;
     private final com.videogameplatform.catalogue.application.wishlist.GameLibrary library;
     private final HttpServletRequest request;
     private final ObjectMapper json;
@@ -70,6 +72,7 @@ public class ProfileController implements ProfileApi {
             ExportPersonalRatings ratings,
             ExportPlatformPreferences preferences,
             Wishlist wishlist,
+            WishlistEmail wishlistEmail,
             com.videogameplatform.catalogue.application.wishlist.GameLibrary library,
             HttpServletRequest request,
             ObjectMapper json,
@@ -82,6 +85,7 @@ public class ProfileController implements ProfileApi {
         this.ratings = ratings;
         this.preferences = preferences;
         this.wishlist = wishlist;
+        this.wishlistEmail = wishlistEmail;
         this.library = library;
         this.request = request;
         this.json = json;
@@ -114,6 +118,18 @@ public class ProfileController implements ProfileApi {
                 if (account.getEmail() != null)
                     generator.writeStringProperty("email", account.getEmail());
                 generator.writeEndObject();
+                var emailChoice = wishlistEmail.consent(owner).orElse(null);
+                if (emailChoice != null) {
+                    generator.writeObjectPropertyStart("wishlistEmail");
+                    generator.writeBooleanProperty("enabled", emailChoice.enabled());
+                    generator.writeStringProperty(
+                            "acceptedAt", emailChoice.acceptedAt().toString());
+                    generator.writeStringProperty("noticeVersion", emailChoice.noticeVersion());
+                    if (emailChoice.withdrawnAt() != null)
+                        generator.writeStringProperty(
+                                "withdrawnAt", emailChoice.withdrawnAt().toString());
+                    generator.writeEndObject();
+                }
                 var sharing = playerProfiles.settings(owner).orElse(null);
                 if (sharing != null) {
                     generator.writeObjectPropertyStart("publicProfile");
@@ -171,6 +187,11 @@ public class ProfileController implements ProfileApi {
                                     "state", item.state().name().toLowerCase(Locale.ROOT));
                             generator.writeStringProperty(
                                     "stateChangedAt", item.stateChangedAt().toString());
+                            if (item.lastReleaseNoticeReadOn() != null) {
+                                generator.writeStringProperty(
+                                        "lastReleaseNoticeReadOn",
+                                        item.lastReleaseNoticeReadOn().toString());
+                            }
                             generator.writeEndObject();
                         });
                 generator.writeEndArray();

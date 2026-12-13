@@ -41,6 +41,7 @@ function stub(session: Session, handler?: (url: URL) => Response) {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = new URL((input instanceof Request ? input : new Request(input)).url);
     if (url.pathname === "/api/v1/web-analytics") return Response.json({});
+    if (url.pathname === "/api/v1/me/notifications") return Response.json({ items: [] });
     if (url.pathname === "/api/v1/session") {
       return Response.json(session === "anonymous" ? { authenticated: false }
         : { authenticated: true, csrfToken: "csrf", ...(session === "operator" ? { capabilities: ["catalogue_administration"] } : {}) });
@@ -162,32 +163,35 @@ describe("Catalogue administration", () => {
     expect(screen.getByRole("heading", { name: "Todavía no hay ejecuciones terminadas" })).toBeVisible();
   });
 
-  it("splits runs and coverage into keyboard-operable tabs kept in the URL", async () => {
-    const fetchMock = stub("operator");
+  it("shows links for the active group and keeps the selected section in the URL", async () => {
+    const fetchMock = stub("operator", url => {
+      if (url.pathname.endsWith("/product-settings")) return new Response(null, { status: 500 });
+      if (url.pathname.endsWith("/synchronization")) return Response.json({ recentRuns: [] });
+      return Response.json(coverage(url.searchParams.get("from") ?? "", url.searchParams.get("to") ?? ""));
+    });
     const { router } = renderApp("/administracion/catalogo");
+    const groups = await screen.findByRole("navigation", { name: "Grupos de administración" });
+    expect(within(groups).getAllByRole("link").map(link => link.textContent))
+      .toEqual(["Sincronización y cobertura", "Interés editorial", "Configuración"]);
+    const sync = within(screen.getByRole("navigation", { name: "Sincronización y cobertura" }));
+    const runs = sync.getByRole("link", { name: "Ejecuciones" });
+    expect(runs).toHaveAttribute("aria-current", "page");
+    expect(adminReads(fetchMock).some(url => url.pathname.endsWith("coverage"))).toBe(false);
 
-    const runsTab = await screen.findByRole("tab", { name: "Ejecuciones" });
-    const coverageTab = screen.getByRole("tab", { name: "Cobertura" });
-    expect(runsTab).toHaveAttribute("aria-selected", "true");
-    expect(coverageTab).toHaveAttribute("tabindex", "-1");
-    expect(screen.getByRole("tabpanel", { name: "Ejecuciones" })).toContainElement(
-      screen.getByRole("heading", { name: "Ejecución actual" }));
-    // Coverage is read only once its tab is open.
-    expect(adminReads(fetchMock).some((url) => url.pathname.endsWith("coverage"))).toBe(false);
-
-    runsTab.focus();
-    await userEvent.keyboard("{ArrowRight}");
-
-    expect(coverageTab).toHaveFocus();
-    expect(coverageTab).toHaveAttribute("aria-selected", "true");
+    runs.focus();
+    await userEvent.keyboard("{Tab}{Enter}");
     await waitFor(() => expect(router.state.location.search).toBe("?tab=cobertura"));
-    const panel = screen.getByRole("tabpanel", { name: "Cobertura" });
-    expect(await within(panel).findByRole("table", { name: /^Cobertura por año/ })).toBeVisible();
+    expect(sync.getByRole("link", { name: "Cobertura" })).toHaveAttribute("aria-current", "page");
+    expect(await within(screen.getByRole("region", { name: "Contenido de Cobertura" }))
+      .findByRole("table", { name: /^Cobertura por año/ })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Ejecución actual" })).not.toBeInTheDocument();
 
-    await userEvent.keyboard("{Home}");
-    expect(runsTab).toHaveFocus();
-    await waitFor(() => expect(router.state.location.search).toBe("?tab=ejecuciones"));
+    await userEvent.click(within(groups).getByRole("link", { name: "Configuración" }));
+    const configuration = within(screen.getByRole("navigation", { name: "Configuración" }));
+    expect(configuration.getByRole("link", { name: "Ajustes" })).toHaveAttribute("aria-current", "page");
+    expect(configuration.getByRole("link", { name: "Redes sociales" })).toBeVisible();
+    await router.navigate(-1);
+    expect(await screen.findByRole("link", { name: /^Cobertura$/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("keeps a technical failure safe and recoverable", async () => {
@@ -234,6 +238,7 @@ describe("Catalogue synchronization request", () => {
       const request = input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
       if (url.pathname === "/api/v1/web-analytics") return Response.json({});
+      if (url.pathname === "/api/v1/me/notifications") return Response.json({ items: [] });
       if (url.pathname === "/api/v1/session") {
         sessionReads++;
         return Response.json({ authenticated: true, csrfToken: "csrf", capabilities: ["catalogue_administration"] });
@@ -372,6 +377,7 @@ describe("Catalogue synchronization stop and abandonment", () => {
       const request = input instanceof Request ? input : new Request(input, init);
       const url = new URL(request.url);
       if (url.pathname === "/api/v1/web-analytics") return Response.json({});
+      if (url.pathname === "/api/v1/me/notifications") return Response.json({ items: [] });
       if (url.pathname === "/api/v1/session") {
         return Response.json({ authenticated: true, csrfToken: "csrf", capabilities: ["catalogue_administration"] });
       }

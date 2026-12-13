@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.application.releases.port;
 
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Taxonomy;
+import com.videogameplatform.catalogue.domain.AttentionWeights;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -19,8 +20,8 @@ public interface ReleaseCalendarReadPort {
     /**
      * The inclusive days to count, from the evaluation date or the month's first day to the month's
      * last day, classified exactly as {@link ReleaseBrowseReadPort.Criteria} classifies a range
-     * without approximate dates. Every qualifying game counts; only a launch with at least
-     * {@code minimumHypes} contributes to the daily interest.
+     * without approximate dates. Every qualifying game counts. Launches contribute shared
+     * attention, and {@code minimumHypes} applies to the legacy Hypes aggregate.
      */
     record Criteria(
             LocalDate from,
@@ -29,6 +30,7 @@ public interface ReleaseCalendarReadPort {
             List<String> platformIds,
             List<String> regionIds,
             long minimumHypes,
+            AttentionWeights attention,
             String wishlistOwner) {
 
         public Criteria(
@@ -38,7 +40,15 @@ public interface ReleaseCalendarReadPort {
                 List<String> platformIds,
                 List<String> regionIds,
                 long minimumHypes) {
-            this(from, to, evaluatedOn, platformIds, regionIds, minimumHypes, null);
+            this(
+                    from,
+                    to,
+                    evaluatedOn,
+                    platformIds,
+                    regionIds,
+                    minimumHypes,
+                    AttentionWeights.DEFAULT,
+                    null);
         }
 
         /** The approved minimum of {@value DEFAULT_MINIMUM_HYPES} Hypes. */
@@ -77,5 +87,5 @@ public interface ReleaseCalendarReadPort {
         }
     }
 
-    record DayCount(LocalDate date, long gameCount, long totalHype) {}
+    record DayCount(LocalDate date, long gameCount, long totalHype, double totalAttention) {}
 }

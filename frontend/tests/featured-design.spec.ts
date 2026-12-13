@@ -7,6 +7,7 @@ import {
   featuredItem,
   featuredReleases,
   featuredWeekReleases,
+  landscapeMedia,
 } from "./fixtures/releases";
 
 type FeaturedReleases = ReturnType<typeof featuredReleases>;
@@ -119,15 +120,19 @@ async function scriptFeatured(
         ...(offset > -16 ? { previous: isoWeek(monday - 7 * DAY_MS) } : {}),
         ...(offset < 16 ? { next: isoWeek(monday + 7 * DAY_MS) } : {}),
       };
-      return route.fulfill({
-        json: adjust(
-          featuredWeekReleases({
-            week: isoWeek(monday),
-            window: { from: isoDay(monday), to: isoDay(monday + 6 * DAY_MS) },
-            navigation,
-          }),
-        ),
+      const period = featuredWeekReleases({
+        week: isoWeek(monday),
+        window: { from: isoDay(monday), to: isoDay(monday + 6 * DAY_MS) },
+        navigation,
       });
+      return route.fulfill({
+        json: params.get("indieOnly") === "true"
+          ? { ...period, items: [], selection: { status: "no_qualifying_releases" } }
+          : adjust(period),
+      });
+    }
+    if (params.get("indieOnly") === "true") {
+      return route.fulfill({ json: featuredReleases({ items: [], selection: { status: "no_qualifying_releases" } }) });
     }
     const month = params.get("month") ?? "2026-08";
     if (month < MONTHS.first || month > MONTHS.last) {
@@ -173,6 +178,82 @@ for (const width of [360, 1280]) {
     const others = page.getByRole("region", { name: "Más lanzamientos destacados" });
     await expect(others.getByText("Acceso anticipado")).toBeVisible();
     await expect(page.getByText("Lanzamiento completo")).toHaveCount(0);
+    await expectAccessibleLayout(page);
+  });
+}
+
+for (const width of [320, 390, 834, 1320]) {
+  test(`indie highlights reflow, show artwork and accept keyboard navigation at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await scriptFeatured(page);
+    const title = "Una aventura indie con un título extraordinariamente largo";
+    const lead = featuredItem(50, title, { precision: "day", value: "2026-08-16" }, undefined, landscapeMedia("artwork", "arindie", title));
+    const fallback = featuredItem(51, "Otro juego indie", { precision: "day", value: "2026-08-10" });
+    const selections = [lead, fallback, ...[52, 53, 54, 55].map(id =>
+      featuredItem(id, `Indie ${id}`, { precision: "day", value: "2026-08-12" }))];
+
+    await page.route("**/api/v1/featured-releases*", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (params.get("indieOnly") !== "true") return route.fallback();
+      if (params.get("month") === "2026-08") return route.fulfill({ json: featuredReleases({ items: selections }) });
+      expect(params.get("week")).toBe("2026-W33");
+      return route.fulfill({ json: featuredWeekReleases({ items: selections }) });
+    });
+    await page.route(`**/api/v1/games/${lead.gameId}`, (route) => route.fulfill({
+      json: { ...gameDetailsFixture(), ...lead },
+    }));
+
+    await page.goto("/lanzamientos/destacados");
+    const indie = page.getByRole("region", { name: "Destacados indie" });
+    await expect(page.getByRole("heading", { level: 1, name: "Destacados de la semana" })).toBeVisible();
+    await expect(indie.getByRole("heading", { level: 3 })).toHaveText([title, "Otro juego indie", "Indie 52", "Indie 53"]);
+    await expect(indie.getByRole("navigation")).toHaveCount(0);
+    await expect(indie.getByText("Indie de la semana")).toBeVisible();
+    await expect(indie.getByRole("img", { name: `Arte de ${title}` })).toBeVisible();
+    await expect(indie.getByRole("img", { name: /Imagen destacada no disponible de Otro juego indie/ })).toBeVisible();
+    const hero = indie.getByRole("article", { name: title });
+    const mainHero = page.getByRole("main").locator("[data-analytics-list='featured_hero']");
+    const dial = width >= 620 ? ".featured-dial-g" : ".featured-dial-emblem";
+    await expect(hero.locator(dial)).toBeVisible();
+    await expect(mainHero.locator(dial)).toBeVisible();
+    await expect(hero.getByRole("list", { name: "Plataformas" })).toHaveText("PlayStation 5");
+    await expect(hero.getByRole("list", { name: "Lanzamiento" })).toContainText("16 de agosto de 2026");
+    await page.getByRole("navigation", { name: "Periodo de Destacados" }).getByRole("link", { name: "Mes" }).press("Enter");
+    await expect(indie.getByText("Indie del mes")).toBeVisible();
+    await expect(indie.getByRole("article")).toHaveCount(4);
+    await indie.getByRole("article").first().screenshot({ path: test.info().outputPath(`featured-indie-${width}.png`) });
+    const link = indie.getByRole("heading", { name: title }).getByRole("link");
+    await link.focus();
+    await expect(hero.locator(".featured-hero")).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
+    await expect(indie.getByRole("link", { name: `La quiero: ${title} (iniciar sesión)` })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(link).toBeFocused();
+    await expectAccessibleLayout(page);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/games/${lead.gameId}/${lead.slug}$`));
+  });
+}
+
+for (const { width, monthly } of [{ width: 320, monthly: false }, { width: 1320, monthly: true }]) {
+  test(`a shared featured lead becomes a short Indie mention at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await scriptFeatured(page);
+    const lead = featuredItem(50, "Juego compartido", { precision: "day", value: "2026-08-16" });
+    const selections = [lead, ...[51, 52, 53, 54].map(id =>
+      featuredItem(id, `Indie ${id}`, { precision: "day", value: "2026-08-16" }))];
+    await page.route("**/api/v1/featured-releases*", route => {
+      const params = new URL(route.request().url()).searchParams;
+      const items = params.get("indieOnly") === "true" ? selections : [lead];
+      return route.fulfill({ json: monthly ? featuredReleases({ items }) : featuredWeekReleases({ items }) });
+    });
+
+    await page.goto(monthly ? "/lanzamientos/destacados?granularity=month" : "/lanzamientos/destacados");
+    const indie = page.getByRole("region", { name: "Destacados indie" });
+    await expect(indie.getByText(`Juego compartido también es el indie ${monthly ? "del mes" : "de la semana"}.`))
+      .toBeVisible();
+    await expect(page.getByRole("article", { name: "Juego compartido" })).toHaveCount(1);
+    await expect(indie.getByRole("heading", { level: 3 })).toHaveText(["Indie 51", "Indie 52", "Indie 53"]);
     await expectAccessibleLayout(page);
   });
 }
@@ -394,7 +475,7 @@ for (const width of [320, 390, 834, 1320]) {
     await expect(
       page.getByRole("navigation", { name: "Mes de la selección" }).getByText("Septiembre 2026"),
     ).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("Destacados de septiembre de 2026");
+    await expect(page.getByRole("status").filter({ hasText: /^Destacados de/ })).toHaveText("Destacados de septiembre de 2026");
     if (width < 720) {
       // Phones name the current destination inside the Menú sheet (#358).
       await page.getByRole("button", { name: "Menú" }).click();

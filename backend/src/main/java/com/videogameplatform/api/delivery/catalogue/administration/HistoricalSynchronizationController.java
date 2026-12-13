@@ -52,6 +52,12 @@ public class HistoricalSynchronizationController implements HistoricalSynchroniz
     }
 
     @Override
+    public ResponseEntity<HistoricalSynchronizationStatus> cancelHistoricalSynchronization(
+            String xCsrfToken, String backfillId) {
+        return answer(() -> history.cancel(identity(backfillId)), 202);
+    }
+
+    @Override
     public ResponseEntity<HistoricalSynchronizationStatus> resumeHistoricalSynchronization(
             String xCsrfToken, String backfillId) {
         return answer(() -> history.resume(identity(backfillId)), 202);

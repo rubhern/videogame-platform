@@ -150,6 +150,7 @@ it fires, and how long the condition must hold first. Severity *critical* means 
 |---|---|---|---|---|
 | Identity failure or mail-abuse indicators (`prod-identity-failures`) | warning | Many failed logins, or someone triggering many emails | 20 or more login errors in 5 minutes, or 30 or more verification/reset emails in 15 minutes | 5 min |
 | Identity SMTP failure or lockout (`prod-identity-mail-failed`) | critical | Keycloak could not send an email, or accounts are being locked | Any email send failure, or 5 or more temporary lockouts in 5 minutes | 1 min |
+| Wishlist email delivery or quota (`prod-wishlist-email-delivery`) | warning | An SMTP attempt was unconfirmed or the optional sender exhausted its daily budget | Any recorded outcome of either kind in 15 minutes | 1 min |
 | Keycloak readiness probe failed (`prod-identity-health`) | critical | Keycloak says it is not ready | The blackbox health probe fails | 2 min |
 
 **Telemetry: is monitoring itself working?**

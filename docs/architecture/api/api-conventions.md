@@ -33,7 +33,7 @@ usefully expressed once in the contract.
   compatibility decision for keyset/cursor semantics.
 - The evaluation date uses application time in `Europe/Madrid` and is never a client
   input. Release exploration (#285) takes an explicit inclusive range of calendar days,
-  bounded to 92 days, or no range for the current Monday-to-Sunday week, and whether
+  bounded to 92 days or exactly one calendar year, or no range for the current Monday-to-Sunday week, and whether
   approximate dates join its days from the evaluation date on. Featured releases default to the
   current calendar month; a client may select the current ISO week (`granularity=week`),
   another ISO week (`YYYY-Www`) or another calendar month (`YYYY-MM`) inside the navigation

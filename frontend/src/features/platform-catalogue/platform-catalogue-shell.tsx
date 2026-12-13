@@ -28,6 +28,7 @@ import { PlatformNavigation } from "../platforms/platform-navigation";
 const SORT_ICONS: Record<PlatformGamesSort, SelectIconName> = {
   release_date_desc: "descending",
   release_date_asc: "ascending",
+  interest: "descending",
   title_asc: "title",
   title_desc: "title",
   community_score: "gameometro",

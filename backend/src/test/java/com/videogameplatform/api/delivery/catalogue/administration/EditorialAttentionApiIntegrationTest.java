@@ -137,7 +137,7 @@ class EditorialAttentionApiIntegrationTest {
                 mockMvc.perform(get(ROOT).accept(MediaType.APPLICATION_JSON).with(operator()))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@2"))
+                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@3"))
                         .andExpect(jsonPath("$.lists").isEmpty())
                         .andReturn()
                         .getResponse();
@@ -147,7 +147,14 @@ class EditorialAttentionApiIntegrationTest {
                         .path("prompt")
                         .path("template")
                         .asString();
-        assertThat(template).contains("{{FROM}}", "{{TO}}", "\"schemaVersion\": 1");
+        assertThat(template)
+                .contains(
+                        "{{FROM}}",
+                        "{{TO}}",
+                        "\"schemaVersion\": 1",
+                        "At most 30 entries",
+                        "specialist indie outlets",
+                        "without reserving places");
     }
 
     @Test
@@ -255,6 +262,72 @@ class EditorialAttentionApiIntegrationTest {
                                         "30000000-0000-4000-8000-000000000999"))),
                 "/assignments/0/gameId");
         assertThat(lists()).isZero();
+    }
+
+    @Test
+    void annualListBoostsUnreleasedGamesWithoutConflictingWithMonthlyLists() throws Exception {
+        var overview =
+                JSON.readTree(
+                        mockMvc.perform(get(ROOT).with(operator()))
+                                .andExpect(status().isOk())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        String from = overview.path("annual").path("window").path("from").stringValue();
+        String to = overview.path("annual").path("window").path("to").stringValue();
+        String year = from.substring(0, 4);
+        String title = "Annual unreleased fixture";
+        String gameId = "30000000-0000-4000-8000-000000000084";
+        game(gameId, title, "annual-unreleased-fixture", year + "-07-01");
+        String file =
+                """
+                {"schemaVersion":1,"range":{"from":"%s","to":"%s"},
+                "generator":{"prompt":"editorial-annual-anticipation@1"},
+                "entries":[{"rank":1,"igdbSlug":"annual-unreleased-fixture","title":"%s","score":100}]}
+                """
+                        .formatted(from, to, title);
+        expectInvalid(
+                preview(file.replace("\"rank\":1", "\"rank\":26")), "/content/entries/0/rank");
+        var tag = java.util.UUID.randomUUID();
+        admin.update(
+                "INSERT INTO catalogue.genre (genre_id,code,display_name) VALUES (?, 'indie','Indie')",
+                tag);
+        String missing = "30000000-0000-4000-8000-000000000085";
+        game(missing, "Upcoming indie", "upcoming-indie", year + "-08-01");
+        for (String id : List.of(gameId, missing)) {
+            admin.update(
+                    "INSERT INTO catalogue.game_genre(game_id,genre_id) VALUES (?::uuid,?)",
+                    id,
+                    tag);
+            admin.update(
+                    "INSERT INTO catalogue.game_featured_evidence(game_id,hypes,eligible_product,source_name,observed_at) VALUES (?::uuid,100,true,'IGDB',now())",
+                    id);
+        }
+        var monthly = file.replace(from, year + "-07-01").replace(to, year + "-07-31");
+        mockMvc.perform(load(monthly, List.of()).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(preview(file).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[0].match.gameId").value(gameId))
+                .andExpect(jsonPath("$.conflict").doesNotExist());
+        mockMvc.perform(load(file, List.of()).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(ROOT).with(operator()))
+                .andExpect(jsonPath("$.annual.lists[0].from").value(from))
+                .andExpect(jsonPath("$.lists[0].from").value(year + "-07-01"));
+        mockMvc.perform(get("/api/v1/next-year-highlights"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].gameId").value(gameId));
+        mockMvc.perform(get("/api/v1/next-year-highlights?indieOnly=true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].gameId").value(gameId));
+        admin.update(
+                "UPDATE catalogue.release_snapshot SET release_status = 'released' WHERE game_id = CAST(? AS uuid)",
+                gameId);
+        mockMvc.perform(get("/api/v1/next-year-highlights"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty());
     }
 
     private void expectInvalid(MockHttpServletRequestBuilder request, String pointer)

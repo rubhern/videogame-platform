@@ -17,7 +17,7 @@ export type CatalogueReleaseState = "all" | "released" | "upcoming";
 /**
  * Navigable state of Explorar catálogo. It lives in the URL, next to the platform in the path, so
  * a platform's selection is shareable and survives refreshes, history and a return from a game
- * page. A null order reads as the release state's own default; values outside the contract shape
+ * page. A null order reads as interest; values outside the contract shape
  * fall back to their defaults instead of reaching the API, while unknown genre identifiers stay
  * server-validated.
  */
@@ -43,6 +43,7 @@ export const defaultPlatformCatalogueSearch: PlatformCatalogueSearch = {
 
 /** How each order reads in **Ordenar por**. */
 export const platformGamesSortLabels: Record<PlatformGamesSort, string> = {
+  interest: "Interés",
   release_date_desc: "Fecha (descendente)",
   release_date_asc: "Fecha (ascendente)",
   title_asc: "Título (A-Z)",
@@ -56,12 +57,8 @@ const MAX_QUERY_CODE_POINTS = 100;
 const MAX_FILTER_CODE_POINTS = 100;
 const MAX_GENRES = 30;
 
-/**
- * Without a chosen order the latest dates lead, except among the games still to come, where the
- * soonest is the useful first answer.
- */
 export function effectiveSort(search: PlatformCatalogueSearch): PlatformGamesSort {
-  return search.sort ?? (search.state === "upcoming" ? "release_date_asc" : "release_date_desc");
+  return search.sort ?? "interest";
 }
 
 function readYear(value: string | null): number | null {
@@ -133,7 +130,6 @@ export function platformCataloguePath(
   change: Partial<PlatformCatalogueSearch> = {},
 ): string {
   const next = { ...search, ...change };
-  // A default order stays implicit, so changing the release state keeps its own default order.
   const query = writePlatformCatalogueSearch(next).toString();
   const path = `${PLATFORMS_PATH}/${encodeURIComponent(platformKey)}/${CATALOGUE_SEGMENT}`;
   return query === "" ? path : `${path}?${query}`;

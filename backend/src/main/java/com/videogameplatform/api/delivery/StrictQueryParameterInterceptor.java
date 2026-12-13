@@ -4,6 +4,7 @@ import com.videogameplatform.api.generated.CatalogueAdministrationApi;
 import com.videogameplatform.api.generated.CatalogueApi;
 import com.videogameplatform.api.generated.FeaturedReleasesApi;
 import com.videogameplatform.api.generated.LibraryApi;
+import com.videogameplatform.api.generated.NotificationsApi;
 import com.videogameplatform.api.generated.PlatformPreferencesApi;
 import com.videogameplatform.api.generated.PublicProfilesApi;
 import com.videogameplatform.api.generated.RankingsApi;
@@ -49,13 +50,22 @@ final class StrictQueryParameterInterceptor implements HandlerInterceptor {
                         || LibraryApi.class.isAssignableFrom(method.getBeanType());
         boolean get = HttpMethod.GET.matches(request.getMethod());
         boolean publicProfiles = PublicProfilesApi.class.isAssignableFrom(method.getBeanType());
-        if (!wishlist && !publicProfiles && (!get || !isClosedQueryOperation(method))) return true;
-        if (wishlist
+        boolean notifications = NotificationsApi.class.isAssignableFrom(method.getBeanType());
+        if (!wishlist
+                && !publicProfiles
+                && !notifications
+                && (!get || !isClosedQueryOperation(method))) return true;
+        if ((wishlist || notifications)
                 && !get
-                && !Set.of("moveMyWish", "setMyGameState").contains(method.getMethod().getName())
+                && !Set.of(
+                                "moveMyWish",
+                                "setMyGameState",
+                                "updateMyNotificationPreferences",
+                                "unsubscribeWishlistEmail")
+                        .contains(method.getMethod().getName())
                 && request.getInputStream().read() != -1) {
             throw new HttpMessageNotReadableException(
-                    "Library commands without a declared body take none",
+                    "Commands without a declared body take none",
                     new ServletServerHttpRequest(request));
         }
         Set<QueryParameter> parameters = queryParameters(method);

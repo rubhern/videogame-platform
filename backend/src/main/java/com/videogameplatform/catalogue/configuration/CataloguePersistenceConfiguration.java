@@ -223,6 +223,14 @@ class CataloguePersistenceConfiguration {
     }
 
     @Bean
+    com.videogameplatform.catalogue.application.wishlist.port.WishlistNotificationStore
+            wishlistNotificationStore(CatalogueReadExecution execution) {
+        return new com.videogameplatform.catalogue.adapter.persistence.releases
+                .JdbcWishlistNotificationStore(
+                execution.jdbcOperations(), execution.readTransaction());
+    }
+
+    @Bean
     com.videogameplatform.catalogue.application.wishlist.port.WishlistStore wishlistStore(
             CatalogueReadExecution execution,
             PlatformTransactionManager transactionManager,

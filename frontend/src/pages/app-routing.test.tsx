@@ -102,8 +102,10 @@ describe("application routing", () => {
     await screen.findByRole("heading", { name: "Destacados de la semana" });
     const primary = () => screen.getByRole("navigation", { name: "Principal" });
     await user.click(within(primary()).getByRole("button", { name: "Lanzamientos" }));
+    const annual = await within(primary()).findByRole("link", { name: "Más esperados 2027" });
+    expect(annual).toHaveAttribute("href", "/lanzamientos/destacados/mas-esperados");
     expect(within(primary()).getAllByRole("link").map(link => link.textContent)).toEqual([
-      "Destacados", "Explorar", "Calendario",
+      "Destacados", "Más esperados 2027", "Explorar", "Calendario",
     ]);
     await user.click(within(primary()).getByRole("link", { name: "Explorar" }));
     await screen.findByRole("heading", { level: 1, name: "Explorar lanzamientos" });

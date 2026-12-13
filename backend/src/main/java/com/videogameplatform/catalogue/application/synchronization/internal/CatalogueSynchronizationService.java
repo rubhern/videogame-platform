@@ -961,6 +961,12 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                                         evidence.firstReleaseDate(),
                                         GameImportPolicy.importableTypes().contains(work.type())
                                                 && !evidence.edition(),
+                                        switch (work.type()) {
+                                            case MAIN_GAME, STANDALONE_EXPANSION ->
+                                                    !evidence.edition();
+                                            case REMAKE -> true;
+                                            default -> false;
+                                        },
                                         evidence.hypes()))
                 .orElse(FeaturedEvidenceWrite.KEEP);
     }

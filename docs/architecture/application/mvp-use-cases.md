@@ -8,7 +8,7 @@
 
 | ID       | Operation                           | Actor                 | Required behaviour                                                                                                                                                                                   |
 |----------|-------------------------------------|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `UC-001` | Explore the releases of a date range | Visitor             | Post-MVP (#285): application derives the evaluation date and validates an inclusive range of at most 92 days, or derives the current Monday-to-Sunday week; PostgreSQL classifies each release against the evaluation date from its effective date (not from a persisted status), then groups the matching releases by game so a result is one game presenting at most one of its range-and-filter-matching releases per platform, and counts, orders by date, Hype or community score, and pages games; cancelled is always excluded and delayed once its day has come; days after today show exact-day releases unless the visitor opts into approximate dates; TBA never belongs to a range; empty/fallback are valid states |
+| `UC-001` | Explore the releases of a date range | Visitor             | Post-MVP (#285): application derives the evaluation date and validates an inclusive range of at most 92 days or exactly one calendar year, or derives the current Monday-to-Sunday week; PostgreSQL classifies each release against the evaluation date from its effective date (not from a persisted status), then groups the matching releases by game so a result is one game presenting at most one of its range-and-filter-matching releases per platform, and counts, orders by date, Hype or community score, and pages games; cancelled is always excluded and delayed once its day has come; days after today show exact-day releases unless the visitor opts into approximate dates; TBA never belongs to a range; empty/fallback are valid states |
 | `UC-002` | Search bounded catalogue            | Visitor               | Normalize the query once; PostgreSQL matches canonical titles/approved aliases, ranks, counts, uniquely orders and pages; zero/multiple matches are valid; never call provider                       |
 | `UC-003` | View game details                   | Visitor/optional user | Return coherent game/releases/eligibility/aggregate; personal rating is a separate authenticated resource; unavailable aggregate/fallback may degrade a valid page                                   |
 | `UC-009` | Synchronize catalogue from provider | Operator / scheduler  | Synchronize every provider Game in a caller-supplied inclusive release-date interval in one call; page internally; reconcile stable Game and Release references; commit valid Games independently |
@@ -86,7 +86,8 @@ current release.
 
 Post-MVP (#285, implemented; awaiting owner review), one explorer replaces the recent and
 upcoming windows and their fixed 1, 2 or 4 week horizons. The visitor names an inclusive
-range of calendar days, past, future, around today or a single day, of at most 92 days;
+range of calendar days, past, future, around today or a single day, of at most 92 days
+or exactly one calendar year from 1 January through 31 December;
 without one the application evaluates the current Monday-to-Sunday week in
 `Europe/Madrid`. Only calendar arithmetic validates a range: one bound without the other,
 an end before the start or a longer range is rejected rather than read. The trusted
@@ -128,11 +129,12 @@ Multiple releases of a game on the same day count once. Approximate dates keep t
 precision. The calendar's day count matches the explorer's total for the same day and filters.
 
 Only full and unknown-stage releases contribute to the day's interest signal (ATT-007). PostgreSQL
-sums local Hypes at or above the operator's minimum once per matching game and day. Games outside
-that interest calculation still count. The month response contains at most 31 aggregate rows.
+sums the shared release-attention scores once per matching game and day, using the same candidates
+and filters as the chosen-day explorer. Games outside that interest calculation still count.
+The month response contains at most 31 aggregate rows.
 The home timeline reads full months, including elapsed days, within the months intersecting the
 featured week or month bounds of UC-010. It applies the same rules using the current published
-catalogue and current local Hypes. The dedicated calendar starts counting at the evaluation date.
+catalogue and current local attention evidence. The dedicated calendar starts counting at the evaluation date.
 
 The chosen day's games use bounded UC-001 pages ordered by attention (ATT-005). The calendar
 offers all pages and a link to the explorer on the same day with the same filters.
@@ -148,10 +150,9 @@ operator's settings (`UC-024`): by default weeks reach 16 weeks before and after
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
 are no longer clipped to the acquisition horizon (ADR-0042); the administration panel warns
 when they reach beyond it, and coverage stays the operational evidence ADR-0017 owns. A period outside the bounds is rejected as an invalid
-filter, and the response names the adjacent periods still inside them. Since #457 (owner decision,
-2026-11-06) the selection is the head of the release explorer's attention order for the same period and
-platforms (`FEAT-001`, `FEAT-002`): a release qualifies exactly as `UC-001` admits it with approximate
-dates left out, and both reads share one SQL definition so they cannot drift apart. A port, a remake,
+filter, and the response names the adjacent periods still inside them. Destacados shares eligibility with the
+release explorer for the same period and platforms with approximate dates left out
+(`FEAT-001`, `FEAT-002`). A port, a remake,
 an edition and a new platform release therefore take part, whatever the game's first release, and a
 game may feature again in a later period for another platform's release. Since #458 only a launch
 enters (`ATT-007`): a release of full or unknown stage in the period; early access, advance access,
@@ -163,8 +164,9 @@ day is expected, a delayed one included, and a period known only by an open mont
 Post-MVP (#295), a request may name explicit platforms: only a qualifying release on one of them makes
 its game a candidate and is presented, before ranking and limiting, so a restricted selection is
 the ranking of the restricted candidates and never a filtered copy of the unrestricted six.
-Candidates are ranked by release attention (`ATT-005`, since #458), highest first,
-then by the explorer's date order, which ends in the unique `gameId`. A candidate without a signal is not
+Candidates with a period editorial score rank first, with the highest score first. Remaining
+places use local provider interest, including the entire selection if no period scores apply.
+The order within either group breaks ties by release date, title and unique `gameId`. A candidate without a signal is not
 ranked and nothing is invented for it; it remains a normal catalogue and discovery
 result. The first ranked game is the period's featured release (*Lanzamiento de la
 semana* or *Lanzamiento del mes*), whatever kind of release it is, and up to five more follow; fewer are shown rather than filling slots. Each presents,
@@ -174,9 +176,7 @@ holds what it holds: ranked, popularity unavailable (qualifying releases without
 signal) or no qualifying releases. A ranked selection carries the freshness of its
 oldest signal under the catalogue freshness policy; a stale ranking is still the last
 valid local one. Any other period is ranked with the same current local signals, because
-no popularity history is kept, so consecutive periods may legitimately repeat games. Attention combines
-provider-observed signals with the operator's editorial anticipation list (`UC-023`); it never measures
-quality or a rating, and its value is not exposed. Work is
+no popularity history is kept, so consecutive periods may legitimately repeat games. Interest measures anticipation and stays private. Work is
 bounded by the period's releases and request memory by the six ranked games and their
 bounded release groups; each candidate probes its signal by key, so the popularity table is never scanned. Each ranked game presents
 its stored context-selected landscape image and optional secondary-card logo
@@ -184,6 +184,30 @@ its stored context-selected landscape image and optional secondary-card logo
 Without a suitable stored image a card shows its cover whole, and without a provider cover the
 product-owned landscape fallback; the hero goes straight to that designed fallback and never
 presents a cover, so no frame ever stretches or crops a portrait cover.
+
+**Destacados indie (#613, implemented for owner review).** An independent read uses the ISO week
+or calendar month shown in Destacados and its explicit platform scope. [FEAT-005](../domain/mvp-domain-model.md#canonical-invariant-register)
+defines the Indie classification and when to apply it. PostgreSQL uses the indexed release-window
+read and probes genre membership by game and genre key before computing attention. The first game receives its own lead image and summary. The screen presents the lead and up to three other games with card media. An empty or unavailable Indie read affects only its own section. The annual
+highlights and annual player ranking also support this genre restriction before their
+respective cutoffs (`ATT-008` and `RNK-006`).
+
+**Annual highlights (#611, post-MVP).** A separate public read derives the calendar year
+from the Madrid evaluation date using [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
+and ranks up to fifteen distinct games using
+the same local attention policy and total ordering over the rest of the edition: the whole year
+before it begins, then from the day after the evaluation date to December 31. Once the annual
+editorial list is loaded, only the games it scores rank there (`ATT-008`). It accepts known day, month, quarter and
+year precision when the complete period falls inside the target year. Full or unknown-stage
+upcoming launches qualify. A previous commercial launch on any platform excludes the game.
+Every read uses the latest published release evidence. An exact due day removes the game as
+it begins in Madrid. Approximate windows remain until their last day has passed unless a
+commercial launch has already been recorded. Cancelled, delayed,
+review-required and pre-launch releases are excluded from both the ranking and the presented
+releases. The read uses the current publication across all platforms, keeps the same bound on
+presented releases per game, and returns fewer than fifteen when the local evidence is sparse.
+The year can extend past the regular acquisition horizon. Coverage comes from the current
+publication, and the operator can use the existing bounded synchronization for later dates.
 
 `UC-009` acquires Hypes, the first-release date and edition evidence with the existing
 Game request. The adapter normalizes the count and UTC calendar date and replaces the
@@ -230,6 +254,17 @@ count does. The sparse page grows with the scored games ranked above the platfor
 so a per-publication projection of ranked games per platform is the remedy when a measured
 platform scope exceeds the page budget.
 
+Post-MVP (#612, implemented; awaiting owner review), the annual scope applies
+[`RNK-006`](../domain/mvp-domain-model.md#canonical-invariant-register) against the current
+publication and the locally synchronized original-work evidence. A subsequent synchronization
+records the new eligibility signal for existing works. Until it does, a work whose signal has
+yet to be observed counts as original when it is an eligible product without a parent product's
+attention signals, so the year is not emptied of every work observed before the signal existed;
+an observed signal always wins. PostgreSQL takes the first ten positions
+after filtering and ordering. The response describes only these positions. Each source reads its
+own annual minimum from `UC-024`, independently of the global and platform TOPómetro minimums.
+The server returns the evaluated year even for an empty result.
+
 Post-MVP (#574, implemented; awaiting owner review), each `UC-018` page also states the source's
 minimum number of ratings it applied, the operator's current `UC-024` setting, so a client shows
 the actual entry rule (#538) rather than a remembered default. The ranking itself stays public and
@@ -250,6 +285,8 @@ contextual facets: each leaves out its own dimension and keeps a selected genre 
 Scores are composed by API delivery for the returned page only, as on discovery pages. The
 score orders use Catalogue's score projections
 ([ADR-0029](../../decisions/0029-project-community-scores-for-the-release-order.md)).
+The platform explorer defaults to shared release attention (`ATT-005`) across the filtered
+scope. The presented release defines launch eligibility and the applicable editorial window.
 Post-MVP (#577, implemented; awaiting owner review), PostgreSQL reads the presented releases from
 the [platform catalogue projection](../../decisions/0048-project-presented-releases-for-platform-catalogue.md).
 A family chooses its winner across the member platforms before applying visitor filters. The
@@ -693,6 +730,9 @@ follow the existing assessment; operational failures pause progression for expli
 
 Stop affects only this target and its linked run. Committed Games survive; a partial month
 replays idempotently after explicit resume. Startup never starts or resumes historical work.
+Explicit cancellation permanently removes the target and its checkpoint after the worker
+releases ownership and any linked run closes. This releases the slot for a new target.
+Committed Games, scan coverage and ordinary run records retain their existing lifecycles.
 Scheduled synchronization takes priority at month boundaries. A due regular window is deferred
 rather than lost, with one coalesced pending request per existing policy. Both pending policies
 run before the next historical chunk; history then continues automatically only while still
@@ -766,6 +806,46 @@ The wishlist is the set of library entries in the Deseado state
 makes it a wish at the end of the list, and removing a wish leaves a game in another
 state unchanged.
 
+### In-app wishlist release notifications (UC-028, post-MVP #592)
+
+The owner approved an in-app first increment on 2026-11-26. A signed-in player
+sees recent unread launches for games still in Deseado. A launch counts when
+its exact day has arrived in Europe/Madrid, it is a full release or has no
+stated stage, and it is neither cancelled nor delayed. The player must have
+wished the game before the start of that day. All platform and region releases
+of the same game on the same day produce one notice.
+
+The inbox shows the next five unread notices from today and the previous six
+calendar days, newest first, with game ID as the last tie-breaker. Reading a
+notice also clears older notices for that game. The BFF principal supplies
+ownership and PostgreSQL keeps only the latest acknowledged launch day per
+library entry. Repeating a read never changes the result or exposes another
+account's data. The account export includes the reading state and verified
+account erasure removes it with the library. Catalogue reads use local state.
+
+**Email channel (owner decision).** From **Mi perfil → Notificaciones**, a signed-in player can
+choose to receive launch-day emails at the verified address of their account.
+The preference starts off and is independent of both web read state and account
+emails. Record when consent was given and which wording was shown. The player
+can withdraw from **Mi perfil** or directly from a message. The email link
+unsubscribes only the subscription that issued it. Account export includes the
+preference and its consent record. Verified erasure removes both.
+
+After the overnight catalogue refresh window, one daily email groups eligible
+launches for each participating player. It uses today's exact release date in
+Europe/Madrid and the same release and wishlist eligibility as the web channel.
+The date of launch and wish membership come from the published local catalogue.
+Platform and region duplicates collapse to one game. The message links to each
+game displayed and to Mis deseados when further launches exceed its bounded
+display. No email backfills an earlier launch day.
+
+A bounded background job claims a player and day before sending. A durable daily
+budget reserves shared relay capacity for account mail. An exhausted budget
+defers remaining candidates within the launch day. A send with uncertain SMTP
+acceptance stays claimed, so a restart or timeout cannot trigger a duplicate.
+During an active relay operation a concurrent withdrawal waits for that
+operation to finish. Date-change alerts remain a separate increment.
+
 ### Personal game states (UC-026, post-MVP #591)
 
 The signed-in player gives a game one of five exclusive states: Deseado, Pendiente,
@@ -807,9 +887,11 @@ them with the wishlist ([UC-021](#private-account-lifecycle-uc-021-post-mvp-272)
 
 Post-MVP (#458, implemented; awaiting owner review), the catalogue operator corrects what provider
 signals cannot see. Under **Interés editorial** in the administration panel the operator chooses a
-range, copies the versioned prompt (`editorial-anticipation@2`) into a language model with web
+range, copies the versioned prompt (`editorial-anticipation@3`) into a language model with web
 access, and uploads the JSON file the prompt asks it to deliver, or pastes its answer. Files of an
-earlier prompt version with the same schema still load. The application owns the prompt and the file schema
+earlier prompt version with the same schema still load. The period prompt asks for up to
+30 games on one list and calls for specialist indie sources alongside general coverage, without
+genre quotas. The upload schema still accepts existing lists of up to 50 entries. The application owns the prompt and the file schema
 together; a change to either is a new prompt version.
 
 A preview reads the file as the model returned it: a surrounding Markdown fence and members the
@@ -825,9 +907,15 @@ catalogued game replaces the match, and an empty assignment leaves the entry out
 game are left out, and a game named twice keeps its highest score. Loading for exactly the same
 range replaces that list in one transaction. A range overlapping another list is refused, with a
 database exclusion constraint as the guarantee. From the next read, the list's scores take the
-operator's editorial weight (half by default, `UC-024`) of release attention for every range that overlaps it (`ATT-004`, `ATT-005`).
+operator's editorial weight (half by default, `UC-024`) in the weighted attention views
+(`ATT-004`, `ATT-005`). Weekly and monthly Destacados apply the priority in `FEAT-002`.
 Deleting a list returns its ranges to provider signals alone. All work is bounded by one file's
 50 entries and keyed lookups, and no provider or model is called by the application.
+For the annual list the separate prompt (`editorial-annual-anticipation@3`) supplies the active
+year and asks for Indie research alongside other releases in one list of up to 25 entries.
+Preview and load apply the same upcoming release rules as the public read. Load excludes games
+that are missing, have already launched or lack a qualifying release. A file with no eligible
+games is rejected and the loaded list remains active.
 [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)
 records the decision.
 

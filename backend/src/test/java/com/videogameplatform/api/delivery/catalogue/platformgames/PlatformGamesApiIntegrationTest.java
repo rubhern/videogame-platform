@@ -150,6 +150,58 @@ class PlatformGamesApiIntegrationTest {
     }
 
     @Test
+    void interestOrdersBySharedEditorialAndProviderSignalsBeforePaging() throws Exception {
+        String listId = "40000000-0000-4000-8000-000000000389";
+        jdbc.update(
+                """
+                INSERT INTO catalogue.game_featured_evidence
+                  (game_id, hypes, eligible_product, source_name, observed_at)
+                VALUES (?::uuid, 1000, true, 'IGDB', now())
+                """,
+                UPCOMING);
+        try {
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.editorial_attention_list
+                      (list_id, range_from, range_to, prompt_version, loaded_at)
+                    VALUES (?::uuid, DATE '2026-03-20', DATE '2026-03-20',
+                      'editorial-anticipation@2', now())
+                    """,
+                    listId);
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.editorial_attention_entry
+                      (list_id, game_id, entry_rank, score, file_title)
+                    VALUES (?::uuid, ?::uuid, 1, 100, 'Catalogue Released')
+                    """,
+                    listId,
+                    RELEASED);
+            var first = get(PATH + "&sort=interest&pageSize=1", null);
+            CONTRACT.assertJsonResponse(first, 200, "PlatformGamesPage");
+            assertThat(ids(JSON.readTree(first.body()))).containsExactly(RELEASED);
+            assertThat(
+                            ids(
+                                    JSON.readTree(
+                                            get(PATH + "&sort=interest&pageSize=1&page=2", null)
+                                                    .body())))
+                    .containsExactly(UPCOMING);
+            assertThat(
+                            ids(
+                                    JSON.readTree(
+                                            get(PATH + "&sort=interest&releaseState=upcoming", null)
+                                                    .body())))
+                    .containsExactly(UPCOMING, UNDATED);
+        } finally {
+            jdbc.update(
+                    "DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?::uuid",
+                    listId);
+            jdbc.update(
+                    "DELETE FROM catalogue.game_featured_evidence WHERE game_id = ?::uuid",
+                    UPCOMING);
+        }
+    }
+
+    @Test
     void narrowsByReleaseStateSearchGenreAndYearsAndOrdersByTitle() throws Exception {
         assertThat(ids(JSON.readTree(get(PATH + "&releaseState=upcoming", null).body())))
                 .containsExactly(UPCOMING, UNDATED);

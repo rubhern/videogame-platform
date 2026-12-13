@@ -795,12 +795,14 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
                     jdbc.update(
                             """
                     INSERT INTO catalogue.game_featured_evidence(
-                        game_id, hypes, first_release_date, eligible_product, source_name, observed_at)
-                    VALUES (:game, :hypes, :firstRelease, :eligible, :source, :observedAt)
+                        game_id, hypes, first_release_date, eligible_product, original_work,
+                        source_name, observed_at)
+                    VALUES (:game, :hypes, :firstRelease, :eligible, :originalWork, :source, :observedAt)
                     ON CONFLICT (game_id) DO UPDATE SET
                         hypes = EXCLUDED.hypes,
                         first_release_date = EXCLUDED.first_release_date,
                         eligible_product = EXCLUDED.eligible_product,
+                        original_work = EXCLUDED.original_work,
                         source_name = EXCLUDED.source_name,
                         observed_at = EXCLUDED.observed_at
                     WHERE game_featured_evidence.observed_at <= EXCLUDED.observed_at
@@ -812,6 +814,7 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
                                             "firstRelease",
                                             observed.firstReleaseDate().orElse(null))
                                     .addValue("eligible", observed.eligibleProduct())
+                                    .addValue("originalWork", observed.originalWork())
                                     .addValue("source", provider)
                                     .addValue("observedAt", timestamp(w.synchronizedAt())));
             case FeaturedEvidenceWrite.Keep _ -> {}

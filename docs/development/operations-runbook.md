@@ -774,6 +774,11 @@ The list changes Destacados, Explorar's **Interés** order, the calendar's day p
 Próximos destacados on the next read. Deleting it returns its period to the provider signals
 alone. No model or provider is called by the application.
 
+Use **Más esperados de [año]** in the same tab for the annual list. Copy the annual prompt, then
+preview and load its JSON with the same workflow. Refresh an existing edition by uploading a new
+list for the same year. Review the current catalogue if the preview excludes a game or the
+confirmed date has changed. See the [annual decision](../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention).
+
 ### Product settings
 
 Owner: [ADR-0042](../decisions/0042-manage-approved-product-settings-in-postgresql.md) and
@@ -844,8 +849,8 @@ valid publication keeps serving.
 Once a week, an operator can post a **Lanzamientos de la semana** carousel to Gameómetro's social
 profiles (#589). The slides come from the same public featured-releases read as Destacados.
 The application calls no provider API. The browser loads the IGDB covers and artwork from
-IGDB's CDN, as the site does. Nothing is posted automatically: X's API is paid, and Instagram
-needs a professional account and Meta's API.
+IGDB's CDN, as the site does. The application posts nothing itself: the slides are published
+by hand or through the scheduling tool the [growth departments](../marketing/departments.md) use.
 
 1. Sign in with a catalogue-operator account and open **Redes sociales** in
    `/administracion/catalogo`. It opens on the current week; **Semana anterior** and **Semana
@@ -865,7 +870,7 @@ needs a professional account and Meta's API.
    [UTM convention](../marketing/utm-convention.md#links-to-copy).
 
 The slides include IGDB covers and artwork by owner decision, with **Datos e imágenes: IGDB** on
-the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22)
+the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
 records that decision and when to reopen it. If a slide shows the product fallback instead of
 the game's image, IGDB's CDN did not answer the browser's cross-origin request. Reload the
 page, and post that slide only if the fallback is acceptable. The
@@ -1886,6 +1891,13 @@ promise that every Game was acquired without errors.
 months. It affects only the target's linked run, never another periodic/manual run. Wait for
 **Detenida**. Resume deliberately repeats the pending partial month through ordinary
 idempotent synchronization. **Deteniéndose** is acceptance of a stop request, not completion.
+
+To discard the checkpoint and choose a new interval, confirm **Cancelar histórico**.
+Wait for **Sin iniciar**, then choose the new dates and select **Iniciar histórico**.
+For **Cancelación pendiente** after interruption, resolve any active linked run as below
+and select **Completar cancelación**. See [UC-017](../architecture/application/mvp-use-cases.md#historical-catalogue-synchronization-uc-017-post-mvp-246)
+for what the command discards and preserves.
+
 Scheduled updates get the next run slot after a month and history waits between chunks.
 A due near-term or upcoming window stays pending, with at most one latest window per policy;
 both take priority before history continues automatically. **Esperando otra sincronización**
@@ -1904,7 +1916,6 @@ procedures before **Reanudar histórico**. After restart, status reports interru
 historical work resumes automatically. If the linked ordinary run still appears active,
 wait for it to finish or stop it through its named controls; abandon only a stale run whose
 process is confirmed gone. Read status after an ambiguous command before repeating it.
-An existing unfinished target cannot be replaced by a new date range.
 
 **Acquiring newly importable work types.** Widening the import policy (#456) affects only
 provider works seen by a later run, because a deferred work leaves no local trace. Coverage therefore

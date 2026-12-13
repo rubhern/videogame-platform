@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.adapter.persistence.synchronization;
 
+import static com.videogameplatform.catalogue.application.administration.HistoricalSynchronization.CANCELLATION_REQUESTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
@@ -236,6 +237,69 @@ class HistoricalBackfillIntegrationTest {
         verify(synchronization).start(window("2024-03-01", "2024-03-31"));
         verify(synchronization, never()).start(window("2024-02-01", "2024-02-29"));
         assertThat(service.status().skippedMonths()).isEqualTo(1);
+    }
+
+    @Test
+    void cancellationWaitsForTheWorkerAndAllowsANewTargetWithoutStoppingAnotherRun() {
+        var target = service.start(date("2024-01-01"), date("2024-02-29"), CoveredMonths.SKIP);
+        var pending = service.cancel(target.id());
+        assertThat(pending.state()).isEqualTo(State.STOPPING);
+        assertThat(pending.lastReason()).isEqualTo(CANCELLATION_REQUESTED);
+        assertThatThrownBy(() -> service.resume(target.id())).isInstanceOf(Rejected.class);
+        assertThatThrownBy(
+                        () ->
+                                service.start(
+                                        date("2024-01-01"), date("2024-01-31"), CoveredMonths.SKIP))
+                .isInstanceOf(Rejected.class);
+        work.remove().run();
+        assertThat(service.status().state()).isEqualTo(State.NOT_STARTED);
+        verifyNoInteractions(runs, synchronization);
+
+        coverage("2024-01-01", "2024-01-31");
+        var replacement = service.start(date("2024-01-01"), date("2024-01-31"), CoveredMonths.SKIP);
+        assertThat(replacement.id()).isNotEqualTo(target.id());
+        assertThatThrownBy(() -> service.cancel(target.id())).isInstanceOf(Rejected.class);
+        work.remove().run();
+        assertThat(service.status().skippedMonths()).isEqualTo(1);
+    }
+
+    @Test
+    void interruptedCancellationKeepsTheCheckpointUntilTheLinkedRunCloses() {
+        UUID id = UUID.randomUUID(), runId = UUID.randomUUID();
+        coverage("2024-01-01", "2024-01-31");
+        try (var lease = store.acquire().orElseThrow()) {
+            store.create(id, date("2024-02-01"), date("2024-02-29"), CoveredMonths.SKIP, NOW);
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.synchronization_run
+                      (run_id,provider,window_from,window_to,started_at,run_status)
+                    VALUES (?,'IGDB',DATE '2024-02-01',DATE '2024-02-29',now(),'running')
+                    """,
+                    runId);
+            store.attach(id, store.status(NOW).executionId(), runId, date("2024-02-29"), NOW);
+            assertThat(service.cancel(id).lastReason()).isEqualTo(CANCELLATION_REQUESTED);
+            verify(runs).requestStop(runId, NOW);
+        }
+
+        assertThat(service.cancel(id).state()).isEqualTo(State.INTERRUPTED);
+        assertThat(service.status().lastReason()).isEqualTo(CANCELLATION_REQUESTED);
+        assertThatThrownBy(() -> service.resume(id)).isInstanceOf(Rejected.class);
+        jdbc.update(
+                """
+                UPDATE catalogue.synchronization_run
+                SET run_status='abandoned',completed_at=now(),outcome_code='SYNCHRONIZATION_ABANDONED'
+                WHERE run_id=?
+                """,
+                runId);
+
+        assertThat(service.cancel(id).state()).isEqualTo(State.NOT_STARTED);
+        assertThat(store.covered(date("2024-01-01"), date("2024-01-31"))).isTrue();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT run_status FROM catalogue.synchronization_run WHERE run_id=?",
+                                String.class,
+                                runId))
+                .isEqualTo("abandoned");
     }
 
     @Test

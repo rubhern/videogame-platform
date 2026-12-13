@@ -56,7 +56,7 @@ APPLICATION_UID = 10001
 def optional_secret(name, environment):
     """Credentials are required when their integration is enabled."""
     if name.startswith('feedback-smtp-'):
-        return environment.get('FEEDBACK_ENABLED') != 'true'
+        return all(environment.get(flag) != 'true' for flag in ('FEEDBACK_ENABLED', 'WISHLIST_EMAIL_ENABLED'))
     if name == DELETION_CAPABILITY:
         return environment.get('ACCOUNT_DELETION_EXECUTOR_ENABLED') != 'true'
     return name.startswith('grafana-telegram-') or (name.startswith('igdb-') and environment.get(SCHEDULING) != 'true')

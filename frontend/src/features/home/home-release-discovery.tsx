@@ -47,7 +47,7 @@ function timelineInterest(slot: { from: string; to: string }, calendars: readonl
   if (count === 0) return null;
   const thresholds = calendars[0]?.interestThresholds;
   const density = densityLevel(
-    days.reduce((sum, day) => sum + day.totalHype, 0),
+    days.reduce((sum, day) => sum + day.totalAttention, 0),
     weekly ? thresholds?.map((threshold) => threshold * WEEKLY_INTEREST_MULTIPLIER) : thresholds,
   );
   return { count, density };

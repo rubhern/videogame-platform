@@ -26,12 +26,12 @@ export const DEFAULT_DAY_PREVIEW_SIZE = 3;
 export const EXPECTATION_LABELS = ["Expectación 1 de 5", "Expectación 2 de 5", "Expectación 3 de 5", "Expectación 4 de 5", "Expectación 5 de 5"] as const;
 
 export function densityLevel(
-  totalHype: number,
+  totalAttention: number,
   thresholds: readonly number[] = DEFAULT_INTEREST_THRESHOLDS,
 ): DensityLevel {
   let level: DensityLevel = 0;
   thresholds.slice(0, 4).forEach((threshold, index) => {
-    if (totalHype >= threshold) level = (index + 1) as DensityLevel;
+    if (totalAttention >= threshold) level = (index + 1) as DensityLevel;
   });
   return level;
 }
@@ -41,7 +41,7 @@ export type CalendarDay = {
   date: string;
   day: number;
   gameCount: number;
-  totalHype: number;
+  totalAttention: number;
   density: DensityLevel;
   /** Before the evaluation date: the day has gone by and the calendar shows it inert. */
   past: boolean;
@@ -199,14 +199,15 @@ export function toReleaseCalendarModel(calendar: ReleaseCalendar): ReleaseCalend
   const days = Array.from({ length: Math.round((end - start) / DAY_MS) + 1 }, (_, index) => {
     const time = start + index * DAY_MS;
     const date = iso(time);
-    const gameCount = counts.get(date)?.gameCount ?? 0;
-    const totalHype = counts.get(date)?.totalHype ?? 0;
+    const count = counts.get(date);
+    const gameCount = count?.gameCount ?? 0;
+    const totalAttention = count?.totalAttention ?? count?.totalHype ?? 0;
     return {
       date,
       day: new Date(time).getUTCDate(),
       gameCount,
-      totalHype,
-      density: densityLevel(totalHype, calendar.presentation.interestThresholds),
+      totalAttention,
+      density: densityLevel(totalAttention, calendar.presentation.interestThresholds),
       past: today !== null && time < today,
       today: time === today,
       label: `${WEEKDAYS[new Date(time).getUTCDay()] ?? ""}, ${formatCalendarDay(date)}`,

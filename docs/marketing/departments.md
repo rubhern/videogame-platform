@@ -1,0 +1,181 @@
+# Growth departments
+
+- **Status:** Accepted (owner decision, 2026-12-07)
+- **Owner:** Ruben Hernandez
+
+Two agent-run "departments" do Gameómetro's growth work side by side. This page owns who
+they are, what each one runs and with which tools, and how their work is measured. It
+does not own the rules they follow. Both departments apply the same:
+
+- [guardrails and autonomy levels](README.md#guardrails);
+- [brand voice](brand-voice.md);
+- [glossary](../product/glossary.md) labels;
+- [UTM convention](utm-convention.md);
+- [IGDB image rules](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07).
+
+A change to any of them applies to both departments. The [roadmap](roadmap.md) owns the
+phases, the autonomy decisions and the issues.
+
+## Why two departments
+
+The owner wants the two to complement each other, not one to replace the other. Each
+department proposes its own ideas, formats and experiments. The owner keeps whichever
+output works better, or both. They share one voice, so a follower never sees two brands.
+
+| Department | Runs on | Strength |
+|---|---|---|
+| **ChatGPT department** | A ChatGPT agent with scheduled tasks and a private workspace | Daily operation: community, creator outreach, social scheduling and campaign measurement |
+| **Claude department** | Claude Code in this repository, with the growth skills ([AI assistance](../development/ai-assistance.md)) | Work that reads or changes the repository: the weekly visibility report, SEO, data from the product, and the agent-run growth system designed in [#689](https://github.com/rubhern/videogame-platform/issues/689) |
+
+To avoid collisions, the two share one publishing calendar in the scheduling tool. A
+department checks the calendar before it proposes a post for a slot that is already taken.
+
+## ChatGPT department
+
+This section comes from the department's own operating playbook. Private figures,
+identifiers and links stay in the department's workspace, as
+[guardrail 4](README.md#guardrails) requires.
+
+Its remit is growth, marketing and community, not product administration. Its working
+split is 30 % community, 25 % content, 20 % creators, 15 % SEO and analytics, and 10 %
+product opportunities and experiments.
+
+### Routines
+
+All times are Europe/Madrid.
+
+| Routine | When | What it does | Output |
+|---|---|---|---|
+| Daily social and community recap | Daily, 22:30 | Reconciles what was actually published, sent or done, and by whom. It separates confirmed activity from drafts, scheduled posts and the owner's manual queue. It never acts on an account | A short private message to the owner |
+| Community and creator radar ([#696](https://github.com/rubhern/videogame-platform/issues/696)) | Tuesdays and Thursdays, 12:30 | Runs the department's [community radar](#community-radar). Keeps up to five conversations per run, at most ten a week, each with a drafted reply, plus one creator opportunity. It never posts | Entries in the private community page and a private message to the owner with that run's list |
+| Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices | Private dashboard update and summary, with at most three decisions for the owner |
+| Analytics export | Daily, 13:00–14:00, Google Apps Script | Refreshes the last 14 complete GA4 reporting days through D−2, keeping older history | Aggregate tables in a private sheet; no notification |
+| Campaign controls | Around each scheduled post | Preflight before the slot, then a delivery check and measurement at +24 h and +7 days | Notes in the private analytics page; an alert only for an actionable incident |
+
+The **Lanzamientos destacados** carousel on Mondays is an editorial slot, not unattended
+publishing. The department prepares the selection and the hook, checks the exported
+slides from the [weekly social carousel](../development/operations-runbook.md#weekly-social-carousel)
+and waits for approval before scheduling.
+
+### Data and assets
+
+- **Releases:** Gameómetro's own catalogue and calendar first. Highlights are then
+  checked against the publisher's or developer's announcement. A port, a mobile launch,
+  early access and a 1.0 release are never presented as a new game. If a date differs
+  between territories or stores and a short caption cannot explain it, the game is left
+  out.
+- **Product features:** checked on the live public site. Open issues, proposals and demos
+  of unfinished work count as unshipped.
+- **Images:** IGDB covers under the [ADR-0001 rules](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07),
+  original artwork, clean product footage, the official logo and approved fonts. Missing
+  artwork or unclear rights mean replacing the asset or dropping the title, never
+  borrowing a substitute. Masters and rights notes live in the private marketing drive.
+- **Tracking hygiene:** availability checks use plain HTTP without JavaScript or
+  cookies. Interface checks use a browser profile that rejected analytics, so the
+  department's own visits do not count. Tagged campaign links are never opened to test
+  them, because the [UTM convention](utm-convention.md#checking-a-link) owns that check.
+
+### What it does directly and what it hands off
+
+| Directly | Handed off or approved first |
+|---|---|
+| Research, fact-checking, writing, design, asset preparation, the private dashboard and measurement | Every new original post, Reel or video needs the owner's approval. A draft is not an approval |
+| Sending approved posts to the scheduling tool, and editing a scheduled post when asked | Anything that needs the owner's own sign-in or a platform action only the owner can take |
+| Contacting creators, press and other people who can help growth, as the [roadmap](roadmap.md#autonomy-decisions) allows | A comment, follow or reply with no permitted automated route goes to the owner's manual queue with a link and exact wording |
+| Verifying publication and escalating failures. If the site is down, it may pause a pending approved post, as long as the copy, media and time are kept | No deleting, reposting or rescheduling on its own. No spending, contracts or changes to GitHub, production or the catalogue |
+
+### Tools
+
+| Tool | Use and limits |
+|---|---|
+| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link |
+| Metricool (free plan) | Social analytics and delivery checks. Publishes, within its cap of 20 posts a month, only the formats Buffer cannot publish automatically. A paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
+| Gameómetro's official social accounts and a dedicated browser profile | Brand accounts only, never personal ones. Cloud tools and connectors come first, the browser profile second and manual work last. Credentials never appear in handoffs |
+| Catalogue operator account and the public site | Exporting the weekly carousel and verifying features. No catalogue, synchronization, configuration or administration changes |
+| Dedicated marketing Google identity | Read-only GA4 and restricted Search Console access, the analytics export script, and the private drive |
+| ChatGPT workspace | Drafting, the private operating manual, dashboard and action inbox, scheduled routines, and recording original product demos. GitHub is read-only reference |
+
+X is not connected to the scheduling tool. Discord bots on ordinary accounts and Reddit
+automation without authorised tooling are not used.
+
+## Claude department
+
+It runs in this repository, so its work follows the
+[delivery lifecycle](../development/delivery-lifecycle.md) like any other change. Today it
+runs:
+
+- the weekly [visibility report](../../tools/visibility-report/README.md) from
+  Search Console, GA4 and PageSpeed Insights ([#647](https://github.com/rubhern/videogame-platform/issues/647));
+- the [weekly growth loop](growth-system.md#weekly-loop) with the strategist and the
+  private experiment log ([#690](https://github.com/rubhern/videogame-platform/issues/690));
+- the [community radar](#community-radar), in the Tuesday and Thursday daily digests
+  ([#696](https://github.com/rubhern/videogame-platform/issues/696));
+- SEO, structured data and directory work with the growth skills;
+- issues that turn growth findings into product changes.
+
+The [growth system design](growth-system.md) sets its next roles and how work passes
+between the two departments.
+
+## Community radar
+
+Both departments look for conversations where Gameómetro can genuinely help, and draft
+a reply for the owner to post ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
+The owner wants a wide choice and picks the ones that fit (owner decision, 2026-12-13),
+so the two radars search the same networks and may propose the same conversation.
+Posting stays with the owner ([guardrail 5](README.md#guardrails)).
+
+| Department | When | Delivered through |
+|---|---|---|
+| ChatGPT | Tuesdays and Thursdays, 12:30 | Its private community page and a private message to the owner |
+| Claude | Tuesday and Thursday [daily digests](daily-digest.md) | The digest's *Conversaciones* block |
+
+Each department keeps up to five conversations per run, at most ten a week. Both follow
+the same rules:
+
+- **Sources.** Every network and forum where a conversation can be read, with a few
+  searches per network and run, never bulk collection. Bluesky, Reddit, forums and
+  YouTube are read without signing in. X, Instagram and TikTok are searched from the
+  brand's own accounts, like a person would, and the search stops if a network asks for
+  a verification. A department never joins a server, group or community to read it, so
+  Discord stays out. Comments and mentions on Gameómetro's own profiles belong to the
+  [daily digest](growth-system.md#daily-digest), not to the radar.
+- **Selection.** A conversation qualifies when Gameómetro's public data answers it: a
+  question about upcoming releases, a release date, what to play on a platform or how a
+  game is rated. Conversations in Spanish come first. Candidates are scored by
+  relevance, then by recency, and only recent threads that still accept replies are
+  kept. Threads about a person, any harassment or conflict, and legal, rights or
+  privacy questions are skipped.
+- **Draft.** The reply follows the [brand voice](brand-voice.md#5-a-reply-in-someone-elses-thread).
+  It answers the question first, with facts checked against Gameómetro's public site.
+  It mentions Gameómetro only when that is genuinely relevant and the community's rules
+  allow it. A link to Gameómetro carries no campaign parameters: the
+  [UTM convention](utm-convention.md) covers only the brand's own profiles, so such a
+  visit appears as a referral.
+- **Entry.** Each conversation comes with:
+  - the public thread link;
+  - the question, paraphrased in one line;
+  - the community's self-promotion rule;
+  - the draft reply, and whether it mentions Gameómetro.
+- **Personal data.** Only the thread link identifies anyone. No names, handles, profile
+  details or copies of other people's posts are kept, as the
+  [data-protection record](../development/data-protection.md#record-of-processing-activities)
+  requires.
+- **Measurement.** Each department counts the conversations it proposed and how many the
+  owner answered: ChatGPT in its weekly summary, Claude in the digest's *ejecución*
+  documents. The counts never name who wrote the conversations, and they show which
+  radar's proposals the owner actually uses.
+
+## Measurement
+
+Both departments read results the same way, so their work can be compared:
+
+| Layer | What is read |
+|---|---|
+| Delivery | Scheduled versus published, the public link and the actual time. Delays and failures are tracked apart from engagement |
+| Social | Followers, reach and non-follower reach, views, saves, shares and comments. For video, watch time and completion. Comparisons hold format, platform and post age equal |
+| Site and search | GA4 sessions, users, engaged sessions and acquisition by [campaign](utm-convention.md); Search Console clicks, impressions, CTR, position, queries and pages. A session is never attributed to one post without evidence, and daily unique users are never added up |
+| Community and outreach | Confirmed actions by actor; contacts sent, delivered and answered, counted separately; useful feedback; the owner's manual minutes |
+
+The [roadmap's indicators](roadmap.md#indicators) decide what counts as growth. Interest,
+sign-up and activation are different stages, and none is proven by reach alone. Figures
+stay in the private reports.

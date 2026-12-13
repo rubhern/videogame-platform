@@ -18,6 +18,7 @@ describe("game page return context", () => {
     ["/mis-puntuaciones", "Volver a mis puntuaciones"],
     ["/mis-puntuaciones/estadisticas", "Volver a tus estadísticas"],
     ["/topometro", "Volver al TOPómetro"],
+    ["/topometro/mejores-del-ano?source=gameometro&plataforma=windows-pc", "Volver a Mejores juegos del año"],
     ["/topometro?source=gameometro", "Volver al TOPómetro"],
     ["/plataformas/nintendo-switch-2/catalogo?releaseState=upcoming&genreIds=adventure&page=2", "Volver al catálogo"],
     ["/plataformas/14700e95-9202-420b-9a03-2ec2ce6250c7/catalogo?q=final", "Volver al catálogo"],

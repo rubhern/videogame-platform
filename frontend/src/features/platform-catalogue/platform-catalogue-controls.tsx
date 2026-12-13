@@ -119,7 +119,7 @@ export function CatalogueSearchField({
           <span aria-hidden="true" />
         </button>
       )}
-      <button className="sr-only" type="submit">
+      <button className="sr-only" tabIndex={-1} type="submit">
         Buscar
       </button>
       {problem === null ? null : (

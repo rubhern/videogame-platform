@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.wishlist;
 
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -66,5 +67,10 @@ public interface GameLibrary {
 
     record Entry(String gameId, State state) {}
 
-    record ExportedEntry(String gameId, String title, State state, Instant stateChangedAt) {}
+    record ExportedEntry(
+            String gameId,
+            String title,
+            State state,
+            Instant stateChangedAt,
+            LocalDate lastReleaseNoticeReadOn) {}
 }

@@ -8,6 +8,7 @@ type NavigationDisclosureProps = {
   current?: "page" | "true" | undefined;
   /** Extra classes for the panel, beside the shared dropdown surface. */
   panelClassName?: string;
+  mountOnOpen?: boolean;
   /** The section's destinations: native links. */
   children: ReactNode;
 };
@@ -19,7 +20,7 @@ type NavigationDisclosureProps = {
  * outside, following a link or a new history entry closes it, and a link to the page already
  * shown returns focus to the button.
  */
-export function NavigationDisclosure({ label, current, panelClassName, children }: NavigationDisclosureProps) {
+export function NavigationDisclosure({ label, current, panelClassName, mountOnOpen = false, children }: NavigationDisclosureProps) {
   const location = useLocation();
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   // A new history entry dismisses the panel while preserving the trigger's DOM and focus.
@@ -65,7 +66,7 @@ export function NavigationDisclosure({ label, current, panelClassName, children 
       </button>
       <div className={panelClassName ? `account-panel releases-panel ${panelClassName}` : "account-panel releases-panel"}
         id={panelId} hidden={!open} onClick={followLink}>
-        {children}
+        {(!mountOnOpen || open) && children}
       </div>
     </div>
   );

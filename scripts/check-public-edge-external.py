@@ -4,7 +4,7 @@
 Run from a network outside the VPS and outside the tailnet path, against the public address:
   python3 scripts/check-public-edge-external.py --ipv4 A [--ipv6 B] --receipt new.json
 
-Checks public certificates for both names, HTTP to HTTPS redirection, the anonymous catalogue,
+Checks public certificates for all three names, HTTP to HTTPS redirection, the www redirect to the apex, the anonymous catalogue,
 refused personal routes, the issuer contract, the closed admin console, denied management and
 database ports on IPv4 and IPv6, and that the per-source search limit returns 429 even when every
 request forges X-Forwarded-For. The burst is bounded (2 x 25 GETs of one search) and stays far
@@ -20,7 +20,7 @@ import ssl
 import sys
 import time
 
-APP, AUTH = 'gameometro.com', 'auth.gameometro.com'
+APP, AUTH, WWW = 'gameometro.com', 'auth.gameometro.com', 'www.gameometro.com'
 ISSUER = f'https://{AUTH}/realms/gameometro'
 DENIED_PORTS = (2375, 2376, 3000, 5432, 8080, 8081, 8443, 9090, 9100, 10000)
 SEARCH = '/api/v1/games?q=zelda'
@@ -86,6 +86,14 @@ def main():
         status, headers, _, _ = get(args.ipv4, host, '/', port=80, tls=False)
         check(f'redirect:{host}', status in (301, 308) and headers.get('Location', '').startswith(f'https://{host}'),
               {'status': status})
+    try:
+        status, headers, _, certificate = get(args.ipv4, WWW, '/x?y=1')
+        check(f'tls:{WWW}', certificate_days(certificate) >= 7, {'daysLeft': certificate_days(certificate)})
+        check('www-to-apex', status == 301 and headers.get('Location') == f'https://{APP}/x?y=1', {'status': status})
+    except (OSError, ssl.SSLError) as error:
+        check(f'tls:{WWW}', False, type(error).__name__)
+    status, headers, _, _ = get(args.ipv4, WWW, '/x?y=1', port=80, tls=False)
+    check(f'redirect:{WWW}', status in (301, 308) and headers.get('Location') == f'https://{WWW}/x?y=1', {'status': status})
     check('catalogue', get(args.ipv4, APP, '/api/v1/releases?page=1&pageSize=1')[0] == 200)
     check('personal-refused', get(args.ipv4, APP, '/api/v1/me/ratings')[0] == 401)
     status, _, body, _ = get(args.ipv4, AUTH, '/realms/gameometro/.well-known/openid-configuration')

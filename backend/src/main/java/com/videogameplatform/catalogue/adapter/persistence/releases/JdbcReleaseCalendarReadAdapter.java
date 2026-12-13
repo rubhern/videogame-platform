@@ -16,24 +16,25 @@ import org.springframework.transaction.support.TransactionOperations;
 /**
  * PostgreSQL read adapter for the release calendar: per-day game counts of a month's remaining
  * days, classified by the release explorer's own range rules without approximate dates.
- * PostgreSQL filters, groups, counts and sums Hype once per game/day, so the application receives at most one row per day of
- * the month, never a release or a game.
+ * PostgreSQL groups once per exact game/day and applies shared attention per day. Only the month's
+ * daily aggregates cross the application boundary.
  */
 public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarReadPort {
 
     private static final String DAY_COUNTS =
             """
-            SELECT day_game.exact_date, count(*) AS game_count,
-                   coalesce(sum(fe.hypes) FILTER (WHERE day_game.launch AND fe.hypes >= :minimumHypes), 0) AS total_hype
-            FROM (
-                SELECT rs.exact_date, rs.game_id, bool_or(rs.release_stage IN %s) AS launch
+            WITH day_game AS (
+                SELECT rs.exact_date, rs.game_id, bool_or(rs.release_stage IN %s) AS full_launch
                 FROM catalogue.release_snapshot rs
                 WHERE %s
                 GROUP BY rs.exact_date, rs.game_id
-            ) day_game
-            LEFT JOIN catalogue.game_featured_evidence fe ON fe.game_id = day_game.game_id
-            GROUP BY day_game.exact_date
-            ORDER BY day_game.exact_date
+            ), %s
+            SELECT exact_date, count(*) AS game_count,
+                   coalesce(sum(local_hypes) FILTER (WHERE full_launch AND local_hypes >= :minimumHypes), 0) AS total_hype,
+                   coalesce(sum(attention), 0) AS total_attention
+            FROM game_signal
+            GROUP BY exact_date
+            ORDER BY exact_date
             """;
 
     private final NamedParameterJdbcOperations jdbcOperations;
@@ -109,6 +110,9 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
         parameters.put("publicationId", publicationId);
         predicates.add(range.predicate());
         parameters.put("minimumHypes", criteria.minimumHypes());
+        parameters.putAll(
+                ReleaseAttentionSql.parameters(
+                        criteria.from(), criteria.to(), criteria.attention()));
         if (!validPlatformIds.isEmpty()) {
             predicates.add(ReleaseRangeSql.PLATFORM_PREDICATE);
             parameters.put("platformIds", ReleaseRangeSql.arrayLiteral(validPlatformIds));
@@ -121,13 +125,17 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
 
         List<DayCount> days =
                 jdbcOperations.query(
-                        DAY_COUNTS.formatted(ReleaseAttentionSql.LAUNCH_STAGES, where),
+                        DAY_COUNTS.formatted(
+                                ReleaseAttentionSql.LAUNCH_STAGES,
+                                where,
+                                ReleaseAttentionSql.dailySignals("day_game")),
                         parameters,
                         (resultSet, rowNumber) ->
                                 new DayCount(
                                         resultSet.getObject("exact_date", LocalDate.class),
                                         resultSet.getLong("game_count"),
-                                        resultSet.getLong("total_hype")));
+                                        resultSet.getLong("total_hype"),
+                                        resultSet.getDouble("total_attention")));
         return Optional.of(new Result(platforms, regions, days));
     }
 }

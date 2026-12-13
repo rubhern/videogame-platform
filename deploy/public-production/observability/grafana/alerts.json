@@ -1642,6 +1642,81 @@
           "isPaused": false
         },
         {
+          "uid": "prod-wishlist-email-delivery",
+          "title": "Wishlist email delivery or quota",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "private-dev-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum(increase(wishlist_email_result_total{outcome=~\"unconfirmed|budget_exhausted\"}[15m]))",
+                "instant": true,
+                "range": false,
+                "format": "table",
+                "intervalMs": 1000,
+                "maxDataPoints": 1
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "params": [
+                        0
+                      ],
+                      "type": "gt"
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "type": "query",
+                    "query": {
+                      "params": [
+                        "A"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "KeepLast",
+          "for": "1m",
+          "annotations": {
+            "summary": "Wishlist email delivery or quota",
+            "action": "Check the aggregate relay quota and outcome counts before resuming notices. Keep capacity for verification and recovery.",
+            "runbook_url": "https://github.com/rubhern/videogame-platform/blob/main/docs/development/observability.md#wishlist-launch-email-signal-592"
+          },
+          "labels": {
+            "environment": "production",
+            "service": "application",
+            "severity": "warning",
+            "category": "operational"
+          },
+          "isPaused": false
+        },
+        {
           "uid": "prod-identity-health",
           "title": "Keycloak readiness probe failed",
           "condition": "B",

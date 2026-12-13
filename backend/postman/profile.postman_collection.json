@@ -48,6 +48,136 @@
       ]
     },
     {
+      "name": "Wishlist notification preferences (disposable account)",
+      "item": [
+        {
+          "name": "Read wishlist email preference",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/me/notifications/preferences"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().emailEnabled).to.be.a(\"boolean\");",
+                  "pm.expect(pm.response.json().canEnableEmail).to.be.a(\"boolean\");",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject opt-in without CSRF",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/notifications/preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"emailEnabled\":true,\"noticeVersion\":\"wishlist-launch-email-v1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.response.to.have.status(403);",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep launch-day email withdrawn",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/notifications/preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"emailEnabled\":false,\"noticeVersion\":\"wishlist-launch-email-v1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.response.to.have.status(200);",
+                  "pm.expect(pm.response.json().emailEnabled).to.be.a(\"boolean\");",
+                  "pm.expect(pm.response.json().canEnableEmail).to.be.a(\"boolean\");",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.expect(pm.response.json().emailEnabled).to.eql(false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A stale capability yields the same private withdrawal response",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications/wishlist-email/unsubscribe?token=00000000-0000-4000-8000-000000000000",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "List-Unsubscribe",
+                  "value": "One-Click",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.response.to.have.status(204);",
+                  "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Read my profile",
       "request": {
         "method": "GET",
@@ -103,6 +233,7 @@
               "pm.expect(body.preferredPlatforms.platforms).to.be.an(\"array\");",
               "pm.expect(body.wishlist).to.be.an(\"array\");",
               "pm.expect(body.library).to.be.an(\"array\");",
+              "for (const entry of body.library) if (\"lastReleaseNoticeReadOn\" in entry) pm.expect(entry.lastReleaseNoticeReadOn).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
               "pm.expect(pm.response.text()).not.to.include(\"csrfToken\");",
               "pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"gameometro-datos.json\");",
               "pm.test(\"Private response is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));"

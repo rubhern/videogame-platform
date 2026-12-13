@@ -1,0 +1,288 @@
+@layer components {
+  .header-account-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .notification-bell .header-sheet-trigger {
+    border-radius: 6px;
+    color: var(--color-ice-light);
+  }
+
+  .notification-unread {
+    position: absolute;
+    inset-block-start: 7px;
+    inset-inline-end: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-fire-light);
+    box-shadow: 0 0 0 2px var(--control);
+  }
+
+  .notification-bell .header-sheet-panel {
+    width: min(calc(100% - 32px), 32rem);
+    inset-inline: auto max(16px, calc((100% - 1320px) / 2 + 28px));
+    border: 1px solid var(--line-ice);
+    border-top: 2px solid var(--color-ice);
+    border-radius: 4px;
+  }
+
+  .notification-bell .header-sheet-body {
+    padding: 0;
+  }
+
+  .notification-inbox {
+    display: grid;
+    gap: 12px;
+    padding: clamp(14px, 3.5vw, 24px);
+    color: var(--color-muted);
+  }
+
+  .notification-inbox h2 {
+    color: var(--color-ink);
+    font-size: 1.375rem;
+    font-weight: 780;
+    font-stretch: 112%;
+    letter-spacing: -0.035em;
+  }
+
+  .notification-inbox [role="alert"] {
+    color: var(--color-danger);
+  }
+
+  .notification-list {
+    display: grid;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notification-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding-block: 10px;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .notification-list .notification-game {
+    flex: 1 1 12rem;
+  }
+
+  .notification-read {
+    min-height: 44px;
+    justify-self: start;
+    border: 1px solid var(--line-ice-strong);
+    border-radius: 6px;
+    padding-inline: 11px;
+    color: var(--color-ice-light);
+    font-size: 0.8125rem;
+    font-weight: 650;
+  }
+
+  .notification-read:hover {
+    background: var(--control-hover);
+  }
+
+  .notification-read[aria-disabled="true"] {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  .notification-arrival {
+    position: relative;
+    z-index: 1;
+    margin-block: 7px 14px;
+  }
+
+  .notification-arrival-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+    width: min(100%, 35rem);
+    border: 1px solid var(--line-ice);
+    border-radius: 4px;
+    padding: 15px 10px 15px 16px;
+    background:
+      linear-gradient(105deg, color-mix(in srgb, var(--color-ice) 10%, var(--overlay)), var(--overlay) 60%);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .notification-arrival-card::before {
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline-start: 14px;
+    width: 56px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-fire-light), var(--color-fire));
+    content: "";
+  }
+
+  .notification-kicker {
+    margin-block-end: 9px;
+    color: var(--color-fire-light);
+    font-size: 0.75rem;
+    font-weight: 760;
+    font-stretch: 79%;
+    letter-spacing: 0.065em;
+    text-transform: uppercase;
+  }
+
+  .notification-game {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .notification-cover {
+    flex: 0 0 38px;
+    width: 38px;
+  }
+
+  .notification-arrival .notification-cover {
+    flex-basis: 46px;
+    width: 46px;
+  }
+
+  .notification-game-title {
+    display: inline-block;
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .notification-arrival .notification-game-title {
+    padding-block: 3px;
+    font-size: clamp(1.0625rem, 2.5vw, 1.5rem);
+    font-weight: 780;
+    font-stretch: 108%;
+    letter-spacing: -0.025em;
+  }
+
+  .notification-game-title:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-ice);
+    text-underline-offset: 3px;
+  }
+
+  .notification-game time {
+    display: block;
+    margin-block-start: 3px;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .notification-dismiss {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--color-muted);
+  }
+
+  .notification-dismiss:hover {
+    border-color: var(--line-ice-strong);
+    color: var(--color-ice-light);
+    background: var(--control);
+  }
+
+  @media (max-width: 379px) {
+    .header-layout:has(.notification-bell) .brand-mark { display: block; }
+    .header-layout:has(.notification-bell) .brand-logo { display: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .notification-arrival-card {
+      animation: fade-in var(--duration-normal) var(--ease-out) both;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .notification-arrival-card,
+    .notification-bell .header-sheet-panel {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+
+    .notification-arrival-card::before { display: none; }
+    .notification-dismiss { border-color: ButtonText; }
+    .notification-game-title { color: LinkText; text-decoration: underline; }
+
+    .notification-unread {
+      border: 2px solid Highlight;
+      box-shadow: none;
+    }
+  }
+}
+
+@layer components {
+  .wishlist-notification-settings h2 {
+    scroll-margin-block-start: 5rem;
+  }
+
+  .wishlist-notification-form {
+    display: grid;
+    justify-self: stretch;
+    min-inline-size: 0;
+    gap: 1rem;
+  }
+
+  .wishlist-email-group {
+    min-inline-size: 0;
+    max-inline-size: 41rem;
+    margin: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    padding: 0.25rem 1rem 0.75rem;
+  }
+
+  .wishlist-email-group legend {
+    padding-inline: 0.375rem;
+    color: var(--color-ink);
+    font-weight: 750;
+  }
+
+  .wishlist-notification-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .wishlist-notification-choice input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-ice);
+  }
+
+  .wishlist-email-group > p {
+    margin: 0 0 0.25rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .wishlist-email-group .profile-action-row {
+    margin-block-start: 0.375rem;
+  }
+
+  .wishlist-email-invitation {
+    margin-block: 0.25rem 0.75rem;
+  }
+
+  .wishlist-email-unsubscribe p {
+    margin-block: 0.85rem;
+  }
+}

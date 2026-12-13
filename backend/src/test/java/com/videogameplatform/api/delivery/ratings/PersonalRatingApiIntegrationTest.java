@@ -24,12 +24,15 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -87,6 +90,13 @@ class PersonalRatingApiIntegrationTest {
     @Autowired MockMvc mockMvc;
     private JdbcTemplate admin;
     private UUID game;
+
+    @BeforeAll
+    @AfterAll
+    static void resetLoggingInitialization() {
+        // Let Spring Boot configure Logback for this test's structured profile.
+        LoggingSystem.get(PersonalRatingApiIntegrationTest.class.getClassLoader()).cleanUp();
+    }
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {

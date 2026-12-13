@@ -551,18 +551,18 @@ class CatalogueSynchronizationServiceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
-        "MAIN_GAME,false,true",
-        "REMAKE,false,true",
-        "REMASTER,false,true",
-        "STANDALONE_EXPANSION,false,true",
-        "MAIN_GAME,true,false",
-        "REMAKE,true,false",
-        "PORT,false,true",
-        "EXPANDED_GAME,false,true",
-        "ADD_ON,false,false"
+        "MAIN_GAME,false,true,true",
+        "REMAKE,false,true,true",
+        "REMASTER,false,true,false",
+        "STANDALONE_EXPANSION,false,true,true",
+        "MAIN_GAME,true,false,false",
+        "REMAKE,true,false,true",
+        "PORT,false,true,false",
+        "EXPANDED_GAME,false,true,false",
+        "ADD_ON,false,false,false"
     })
     void featuredEvidenceUsesExistingImportTypesAndExcludesEditionsOnlyFromFeatured(
-            ProviderWorkType type, boolean edition, boolean eligible) {
+            ProviderWorkType type, boolean edition, boolean eligible, boolean originalWork) {
         startRun();
         when(provider.releaseGames(any(), any(), anyLong(), anyInt()))
                 .thenReturn(new ReleasePage(List.of("2"), 1, 2L, true, ONE_REQUEST));
@@ -598,6 +598,7 @@ class CatalogueSynchronizationServiceTest {
                                                                 java.time.LocalDate.of(
                                                                         2026, 10, 1)),
                                                         eligible,
+                                                        originalWork,
                                                         Optional.of(292L))));
     }
 

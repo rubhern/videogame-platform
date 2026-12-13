@@ -12,6 +12,8 @@ export type FeaturedGranularity = "week" | "month";
 
 /** Stable release-attention destination, independent of the home and future TOPómetro. */
 export const FEATURED_PATH = "/lanzamientos/destacados";
+export const INDIE_FRAGMENT = "#indies";
+export const NEXT_YEAR_HIGHLIGHTS_PATH = `${FEATURED_PATH}/mas-esperados`;
 
 /**
  * The granularity Destacados opens on (owner decision, #329). It is the only place that decides

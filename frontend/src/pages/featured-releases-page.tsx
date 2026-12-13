@@ -12,7 +12,8 @@ import {
   isCanonicalFeaturedSearch,
   readFeaturedSearch,
 } from "../features/releases/featured-search";
-import { useFeaturedReleasesQuery } from "../features/releases/use-featured-releases-query";
+import { FeaturedIndieHighlights } from "../features/releases/featured-indie-highlights";
+import { useFeaturedReleasesQuery, useIndieHighlightsQuery } from "../features/releases/use-featured-releases-query";
 import { resolvePlatformFilter } from "../features/platform-preferences/interests";
 import { useInterests, usePlatformList } from "../features/platform-preferences/use-platform-preferences";
 import { useInterestsSwitch } from "../features/platform-preferences/interests-switch";
@@ -35,6 +36,9 @@ export function FeaturedReleasesPage() {
     platformFilter.platformIds,
     interests.status !== "pending" && (search.platform === undefined || platform !== null || !directory.isPending),
   );
+
+  const view = query.isSuccess && !query.isPlaceholderData ? query.data : null;
+  const indie = useIndieHighlightsQuery(view, platformFilter.platformIds);
 
   // A URL the contract does not accept, malformed or contradictory, takes the canonical form of
   // what it reads as, so the address always names the period shown.
@@ -73,10 +77,13 @@ export function FeaturedReleasesPage() {
     };
   }
 
-  const view = state.status === "ready" && !state.isPlaceholderData ? state.model : null;
-  const gameIds = view?.lead ? [view.lead.gameId, ...view.others.map((item) => item.gameId)] : [];
+  const generalGameIds = view?.lead ? [view.lead.gameId, ...view.others.map((item) => item.gameId)] : [];
+  const indieModel = indie.data;
+  const indieGameIds = view && indieModel?.lead
+    ? [indieModel.lead, ...indieModel.others].map(item => item.gameId).filter(id => !generalGameIds.includes(id))
+    : [];
   return (
-    <WishlistActions batches={[gameIds]}>
+    <WishlistActions batches={[generalGameIds, indieGameIds]}>
       <FeaturedReleasesShell
         interestsMode={platformFilter.mode}
         onRetry={() => {
@@ -85,7 +92,18 @@ export function FeaturedReleasesPage() {
         platform={platform ?? undefined}
         search={search}
         state={state}
-      />
+      >
+        {view === null ? null : (
+          <FeaturedIndieHighlights
+            generalLeadId={view.lead?.gameId}
+            granularity={view.granularity}
+            periodLabel={view.periodLabel}
+            periodPhrase={view.periodPhrase}
+            query={indie}
+            restricted={platformFilter.platformIds.length > 0}
+          />
+        )}
+      </FeaturedReleasesShell>
     </WishlistActions>
   );
 }

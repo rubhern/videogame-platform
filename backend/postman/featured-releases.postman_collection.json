@@ -7,6 +7,97 @@
   },
   "item": [
     {
+      "name": "Next calendar year highlights",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('The active Madrid year has a bounded upcoming selection', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
+              "    const body = pm.response.json();",
+              "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
+              "    const year = Number(body.window.from.slice(0, 4));",
+              "    pm.expect([currentYear, currentYear + 1]).to.include(year);",
+              "    pm.expect(body.window.to).to.eql(year + '-12-31');",
+              "    // The edition is ranked from tomorrow once its year has begun.",
+              "    const tomorrow = new Date(Date.parse(body.evaluatedOn) + 86400000).toISOString().slice(0, 10);",
+              "    const start = [year + '-01-01', tomorrow].sort()[1];",
+              "    pm.expect(body.window.from).to.eql(start > body.window.to ? body.window.to : start);",
+              "    pm.expect(body.items.length).to.be.at.most(15);",
+              "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
+              "    body.items.flatMap(game => game.releases).forEach(release => {",
+              "        pm.expect(['day', 'month', 'quarter', 'year']).to.include(release.releaseDate.precision);",
+              "        pm.expect(['full_release', 'unknown']).to.include(release.stage);",
+              "        pm.expect(['delayed', 'cancelled']).not.to.include(release.status);",
+              "        if (release.releaseDate.precision === 'day') pm.expect(release.releaseDate.value > body.evaluatedOn).to.be.true;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/next-year-highlights"
+      }
+    },
+    {
+      "name": "Indie highlights of the active calendar edition",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('The active Madrid year has a bounded upcoming selection', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
+              "    const body = pm.response.json();",
+              "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
+              "    const year = Number(body.window.from.slice(0, 4));",
+              "    pm.expect([currentYear, currentYear + 1]).to.include(year);",
+              "    pm.expect(body.window.to).to.eql(year + '-12-31');",
+              "    // The edition is ranked from tomorrow once its year has begun.",
+              "    const tomorrow = new Date(Date.parse(body.evaluatedOn) + 86400000).toISOString().slice(0, 10);",
+              "    const start = [year + '-01-01', tomorrow].sort()[1];",
+              "    pm.expect(body.window.from).to.eql(start > body.window.to ? body.window.to : start);",
+              "    pm.expect(body.items.length).to.be.at.most(15);",
+              "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
+              "    body.items.flatMap(game => game.releases).forEach(release => {",
+              "        pm.expect(['day', 'month', 'quarter', 'year']).to.include(release.releaseDate.precision);",
+              "        pm.expect(['full_release', 'unknown']).to.include(release.stage);",
+              "        pm.expect(['delayed', 'cancelled']).not.to.include(release.status);",
+              "        if (release.releaseDate.precision === 'day') pm.expect(release.releaseDate.value > body.evaluatedOn).to.be.true;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/next-year-highlights?indieOnly=true",
+        "description": "Applies genre membership and the annual editorial policy before the fifteen-game limit."
+      }
+    },
+    {
       "name": "Current month featured releases",
       "event": [
         {
@@ -582,6 +673,133 @@
           ]
         },
         "description": "Preferred platforms (#295) reach the public read only as explicit platformIds: the API ranks the restricted candidates before limiting them, and the representation never depends on a session."
+      },
+      "response": []
+    },
+    {
+      "name": "Current week indie highlights by platform",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A bounded weekly selection of unique games with lead and card media\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.granularity).to.eql(\"week\");",
+              "    const monday = new Date(body.window.from + \"T00:00:00Z\");",
+              "    const sunday = new Date(body.window.to + \"T00:00:00Z\");",
+              "    pm.expect(monday.getUTCDay()).to.eql(1);",
+              "    pm.expect((sunday - monday) / 86400000).to.eql(6);",
+              "    pm.expect(body.items.length).to.be.at.most(6);",
+              "    pm.expect(new Set(body.items.map(item => item.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.items.length > 0).to.eql(body.selection.status === \"ranked\");",
+              "    body.items.forEach(function (item) {",
+              "        pm.expect(item).to.have.property(\"featuredImage\");",
+              "        if (item !== body.items[0]) pm.expect(item).to.not.have.property(\"summary\");",
+              "        pm.expect(item.releases).to.have.lengthOf(1);",
+              "        pm.expect(item.releases[0].platform.platformId).to.eql(\"10000000-0000-4000-8000-000000000001\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/featured-releases?granularity=week&indieOnly=true&platformIds=10000000-0000-4000-8000-000000000001",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "featured-releases"
+          ],
+          "query": [
+            {
+              "key": "granularity",
+              "value": "week"
+            },
+            {
+              "key": "indieOnly",
+              "value": "true"
+            },
+            {
+              "key": "platformIds",
+              "value": "10000000-0000-4000-8000-000000000001"
+            }
+          ]
+        },
+        "description": "Reads the weekly selection of games carrying the local IGDB Indie genre, restricted to one platform before ranking."
+      },
+      "response": []
+    },
+    {
+      "name": "Indie highlights with the monthly granularity",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A bounded monthly selection of unique games with lead and card media\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.granularity).to.eql(\"month\");",
+              "    pm.expect(body.window.from.slice(-3)).to.eql(\"-01\");",
+              "    pm.expect(body.items.length).to.be.at.most(6);",
+              "    pm.expect(new Set(body.items.map(item => item.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.items.length > 0).to.eql(body.selection.status === \"ranked\");",
+              "    body.items.forEach(function (item) {",
+              "        pm.expect(item).to.have.property(\"featuredImage\");",
+              "        if (item !== body.items[0]) pm.expect(item).to.not.have.property(\"summary\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/featured-releases?granularity=month&indieOnly=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "featured-releases"
+          ],
+          "query": [
+            {
+              "key": "granularity",
+              "value": "month"
+            },
+            {
+              "key": "indieOnly",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Reads the current Madrid month with the local IGDB Indie genre applied before ordering."
       },
       "response": []
     },

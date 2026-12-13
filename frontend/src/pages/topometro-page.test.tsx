@@ -70,6 +70,7 @@ function stubRankings(handler: (url: URL) => Response) {
     if (url.pathname === "/api/v1/session") return Response.json({ authenticated: false });
     if (url.pathname === "/api/v1/web-analytics") return Response.json({});
     if (url.pathname.startsWith("/auth/rating-intent")) return new Response(null, { status: 404 });
+    if (url.pathname === "/api/v1/platforms") return Response.json({ items: [] });
     return handler(url);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -140,6 +141,15 @@ describe("TOPómetro page", () => {
     expect(best).toHaveAttribute("aria-current", "true");
     await userEvent.setup().click(best);
     expect(within(primary).getByRole("link", { name: "TOPómetro" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("opens the dedicated annual Indie ranking and preserves the scope in score source links", async () => {
+    const fetchMock = stubRankings(() => Response.json({ ...page(1, [game(1)], 1), year: 2026 }));
+    renderApp("/topometro/mejores-del-ano?indie=true");
+    expect(await screen.findByRole("heading", { name: "Mejores indies de 2026" })).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: "Solo indies" })).not.toBeInTheDocument();
+    expect(rankingRequests(fetchMock)[0]?.searchParams.get("indieOnly")).toBe("true");
+    expect(screen.getByRole("link", { name: "Comunidad Gameómetro" })).toHaveAttribute("href", "/topometro/mejores-del-ano?source=gameometro&indie=true");
   });
 
   it("loads the next page on request, keeps one place per game and focuses the first new game", async () => {

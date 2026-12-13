@@ -89,7 +89,10 @@ public class ReleaseCalendarController implements ReleaseCalendarApi {
                         .map(
                                 day ->
                                         new ReleaseCalendarDay(
-                                                day.date(), day.gameCount(), day.totalHype()))
+                                                        day.date(),
+                                                        day.gameCount(),
+                                                        day.totalHype())
+                                                .totalAttention(day.totalAttention()))
                         .toList(),
                 new ReleaseCalendarPresentation(
                         result.presentation().interestThresholds(),

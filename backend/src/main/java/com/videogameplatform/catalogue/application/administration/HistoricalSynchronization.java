@@ -6,11 +6,15 @@ import java.util.UUID;
 
 /** One durable operator-controlled historical target; never auto-resumed on startup. */
 public interface HistoricalSynchronization {
+    String CANCELLATION_REQUESTED = "HISTORICAL_CANCELLATION_REQUESTED";
+
     Status status();
 
     Status start(LocalDate from, LocalDate to, CoveredMonths coveredMonths);
 
     Status stop(UUID id);
+
+    Status cancel(UUID id);
 
     Status resume(UUID id);
 

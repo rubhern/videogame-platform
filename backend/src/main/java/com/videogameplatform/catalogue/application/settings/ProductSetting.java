@@ -84,6 +84,20 @@ public enum ProductSetting {
             1,
             100_000,
             RankGamesUseCase.Source.GAMEOMETRO_COMMUNITY.minimumRatings()),
+    RANKINGS_ANNUAL_IGDB_MINIMUM_RATINGS(
+            "rankings.annual-igdb-minimum-ratings",
+            Group.RANKINGS,
+            Kind.INTEGER,
+            1,
+            100_000,
+            RankGamesUseCase.Source.IGDB_PLAYERS.minimumRatings()),
+    RANKINGS_ANNUAL_COMMUNITY_MINIMUM_RATINGS(
+            "rankings.annual-community-minimum-ratings",
+            Group.RANKINGS,
+            Kind.INTEGER,
+            1,
+            100_000,
+            RankGamesUseCase.Source.GAMEOMETRO_COMMUNITY.minimumRatings()),
     CALENDAR_MINIMUM_HYPES(
             "calendar.minimum-hypes",
             Group.CALENDAR,

@@ -36,6 +36,7 @@ async function mockDiscovery(page: Page, session: () => object) {
   await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredWeekReleases({ items: [] }) }));
   await page.route("**/api/v1/web-analytics", route => route.fulfill({ json: {} }));
   await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/v1/me/notifications", route => route.fulfill({ json: { items: [] } }));
 }
 
 const brand = (page: Page) => page.getByRole("link", { name: "Gameómetro · Inicio" });
@@ -64,12 +65,23 @@ for (const width of [320, 360, 390]) {
     const search = page.getByRole("button", { name: "Buscar juegos" });
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(account).toHaveAttribute("aria-expanded", "false");
-    // The full lockup, search, the account and the menu share the only row, in that order.
-    await expectSameRow(brand(page), [search, account, menu]);
-    expect((await brand(page).boundingBox())?.width ?? 0).toBeGreaterThan(120);
-    expect((await account.boundingBox())?.x ?? 0).toBeLessThan((await menu.boundingBox())?.x ?? 0);
+    const bell = page.getByRole("button", { name: "Avisos", exact: true });
+    await expect(bell).toBeVisible();
+    await expectSameRow(brand(page), [search, bell, account, menu]);
+    const brandWidth = (await brand(page).boundingBox())?.width ?? 0;
+    if (width < 380) {
+      expect(brandWidth).toBeGreaterThan(0);
+      expect(brandWidth).toBeLessThanOrEqual(44);
+    } else {
+      expect(brandWidth).toBeGreaterThan(120);
+    }
+    const positions = await Promise.all([search, bell, account, menu].map(control => control.boundingBox()));
+    for (const [index, position] of positions.slice(1).entries()) {
+      const previous = positions[index];
+      expect(position?.x ?? 0).toBeGreaterThanOrEqual((previous?.x ?? 0) + (previous?.width ?? 0));
+    }
     await expect(page.getByRole("navigation", { name: "Principal" })).toHaveCount(0);
-    for (const control of [menu, account, search]) {
+    for (const control of [menu, account, bell, search]) {
       expect(Math.round((await control.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
     }
     await expectNoPageOverflow(page);
@@ -79,7 +91,7 @@ for (const width of [320, 360, 390]) {
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas"]);
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Explorar", "Calendario", "TOPómetro", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toHaveAttribute("aria-current", "page");
     // Menú holds the navigation only; the account keeps its own sheet.
     await expect(page.getByRole("group", { name: "Mi cuenta" })).toHaveCount(0);
@@ -97,6 +109,13 @@ for (const width of [320, 360, 390]) {
     expect(Number.parseFloat(await nav.getByRole("link", { name: "Calendario" }).evaluate(link => getComputedStyle(link).fontSize))).toBeGreaterThanOrEqual(16);
     await expectNoPageOverflow(page);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    // A brand name stays intact even on the narrowest phone.
+    const playstation = nav.getByRole("link", { name: "PlayStation 5" });
+    expect(await playstation.getByText("PlayStation 5").evaluate(name => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      return range.getClientRects().length;
+    })).toBe(1);
     await page.screenshot({ path: testInfo.outputPath(`compact-menu-authenticated-${width}.png`) });
 
     await page.keyboard.press("Tab");
@@ -133,6 +152,8 @@ for (const width of [320, 360, 390]) {
     await entry.click();
     await expect(page.getByRole("group", { name: "Tu cuenta" }).getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
     await expectSameRow(brand(page), [search, entry, menu]);
+    expect((await brand(page).boundingBox())?.width ?? 0).toBeGreaterThan(120);
+    await expect(bell).toHaveCount(0);
     await expectNoPageOverflow(page);
   });
 }
@@ -251,6 +272,11 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
       }
       await expectNoPageOverflow(page);
       await page.screenshot({ path: testInfo.outputPath(`header-${authenticated ? "authenticated" : "anonymous"}-${width}.png`) });
+
+      // Tab leaves the search field directly for the next visible control.
+      await searchField.getByRole("combobox").focus();
+      await page.keyboard.press("Tab");
+      await expect(authenticated ? page.getByRole("button", { name: "Avisos" }) : account).toBeFocused();
 
       // The Plataformas panel sets its four tiles two by two and stays within the viewport.
       await platforms.click();

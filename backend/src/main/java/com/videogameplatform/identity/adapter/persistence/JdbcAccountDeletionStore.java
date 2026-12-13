@@ -42,12 +42,13 @@ public final class JdbcAccountDeletionStore implements AccountDeletionStore {
     @Override
     public boolean admit(
             String userId, String subject, String requestId, String receiptHash, Instant now) {
+        // A concurrent admission can conflict on the subject as well as the user ID.
         return jdbc.update(
                         """
             INSERT INTO identity.account_deletion
                 (user_id, subject, request_id, receipt_hash, requested_at, receipt_expires_at, next_attempt_at, completion_policy)
             VALUES (:user, :subject, :request, :receipt, :now, :now + interval '24 hours', :now, :policy)
-            ON CONFLICT (user_id) DO NOTHING
+            ON CONFLICT DO NOTHING
             """,
                         Map.of(
                                 "policy",

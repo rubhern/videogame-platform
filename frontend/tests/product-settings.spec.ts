@@ -30,6 +30,8 @@ function settings(horizon: number): Setting[] {
     decimal("attention.re-release-share", 0.5, 1),
     integer("rankings.igdb-minimum-ratings", "rankings", 50, 100000, 1),
     integer("rankings.community-minimum-ratings", "rankings", 1, 100000, 1),
+    integer("rankings.annual-igdb-minimum-ratings", "rankings", 50, 100000, 1),
+    integer("rankings.annual-community-minimum-ratings", "rankings", 1, 100000, 1),
     integer("calendar.minimum-hypes", "calendar", 10, 1000000, 1),
     integer("calendar.day-preview-size", "calendar", 3, 10, 1),
     integer("calendar.low-interest-hypes", "calendar", 10, 10000000, 1),
@@ -82,6 +84,8 @@ for (const width of [1320, 834, 390, 320]) {
     await install(page);
     await page.goto("/administracion/catalogo?tab=ajustes");
     await expect(page.getByLabel("Horizonte")).toHaveValue("6");
+    await expect(page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("Mejores juegos del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
     await expect(page.getByRole("heading", { level: 2, name: "Sincronización programada" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBeLessThanOrEqual(0);

@@ -319,3 +319,94 @@ for (const width of [320, 390, 1320]) {
     await expect(page.getByRole("button", { name: /Tu puntuación de Hades 1: .*9\/10/ })).toBeVisible();
   });
 }
+
+for (const width of [320, 1320]) {
+  test(`annual ranking uses the platform picker and stops at ten at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const filtered: string[][] = [];
+    await stubRanking(page);
+    await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
+    await page.route("**/api/v1/game-rankings?*currentYear=true*", route => {
+      const params = new URL(route.request().url()).searchParams;
+      const source = params.get("source") === "gameometro_community" ? "gameometro_community" : "igdb_players";
+      const platformIds = params.getAll("platformIds");
+      filtered.push(platformIds);
+      const fixture = rankingPage(source, 1, 10);
+      const items = source === "igdb_players" ? fixture.items : [];
+      return route.fulfill({
+        json: { ...fixture, year: 2026, items, page: { number: 1, size: 10, totalItems: items.length, totalPages: items.length === 0 ? 0 : 1 } },
+      });
+    });
+
+    await page.goto("/topometro");
+    const trigger = page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" });
+    await trigger.click();
+    const menu = page.getByRole("navigation", { name: "Principal" });
+    await expect(menu.getByRole("link", { name: "TOPómetro" })).toHaveAttribute("href", "/topometro");
+    const annual = menu.getByRole("link", { name: /^Mejores juegos de \d{4}$/ });
+    await expect(menu.getByRole("link", { name: /TOPómetro/ })).toHaveCount(1);
+    await expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
+    await expect(annual).toBeInViewport();
+    await annual.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Mejores juegos de 2026", level: 1 })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
+    await expect(page.getByRole("list", { name: "Clasificación desde el cuarto puesto" }).locator(":scope > li")).toHaveCount(7);
+    await expect(page.getByRole("button", { name: "Cargar más juegos" })).toHaveCount(0);
+    expect(filtered).toEqual([[]]);
+
+    const platform = page.getByRole("button", { name: "Plataforma Todas" });
+    await platform.click();
+    await expect(page.getByRole("button", { name: "Todas", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // The open panel stays inside the viewport, also when the trigger is narrower than it.
+    const panel = page.locator(`[id="${await platform.getAttribute("aria-controls")}"]`);
+    const panelBox = await panel.boundingBox();
+    expect(panelBox?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((panelBox?.x ?? 0) + (panelBox?.width ?? Infinity)).toBeLessThanOrEqual(width);
+    const featured = page.getByRole("list", { name: "Destacadas" });
+    await featured.getByRole("link", { name: "PlayStation 5" }).click();
+    await expect(page.getByRole("button", { name: "Plataforma PlayStation 5" })).toBeVisible();
+    await expect.poll(() => filtered.at(-1)).toEqual(["10000000-0000-4000-8000-000000000001"]);
+    await page.getByRole("link", { name: "Comunidad Gameómetro" }).click();
+    await expect(page).toHaveURL(/source=gameometro&plataforma=playstation-5$/);
+    await expect(page.getByRole("heading", { name: "Todavía no hay juegos clasificados" })).toBeVisible();
+    await page.getByRole("link", { name: "Ver Jugadores IGDB" }).click();
+    await page.route("**/api/v1/games/game-1", route => route.fulfill({ status: 404, json: { code: "GAME_NOT_FOUND" } }));
+    await page.getByRole("link", { name: /^Puesto 1: / }).click();
+    await page.getByRole("link", { name: "Volver a Mejores juegos del año" }).click();
+    await expect(page).toHaveURL(/mejores-del-ano\?plataforma=playstation-5$/);
+    await expect(page.getByRole("checkbox", { name: "Solo indies" })).toHaveCount(0);
+    await trigger.press("Enter");
+    const indie = menu.getByRole("link", { name: /^Mejores indies de \d{4}$/ });
+    await expect(indie).toHaveAttribute("href", "/topometro/mejores-del-ano?indie=true");
+    const request = page.waitForRequest(req => req.url().includes("/game-rankings?") && req.url().includes("indieOnly=true"));
+    await indie.press("Enter");
+    await request;
+    await expect(page.getByRole("heading", { name: "Mejores indies de 2026", level: 1 })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Solo indies" })).toHaveCount(0);
+    await trigger.press("Enter");
+    await expect(indie).toHaveAttribute("aria-current", "page");
+    await expect(annual).not.toHaveAttribute("aria-current");
+    await page.keyboard.press("Escape");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+  });
+}
+
+test("an open annual ranking reloads at Madrid New Year", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-31T22:59:50Z") });
+  await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
+  let year = 2026;
+  await page.route("**/api/v1/game-rankings?*currentYear=true*", route => route.fulfill({
+    json: { source: "igdb_players", minimumRatings: 50, year, items: [],
+      page: { number: 1, size: 10, totalItems: 0, totalPages: 0 } },
+  }));
+  await page.goto("/topometro/mejores-del-ano");
+  await expect(page.getByRole("heading", { name: "Mejores juegos de 2026", level: 1 })).toBeVisible();
+
+  year = 2027;
+  await page.clock.fastForward(11_000);
+  await expect(page.getByRole("heading", { name: "Mejores juegos de 2027", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Todavía no hay juegos clasificados" })).toBeVisible();
+});

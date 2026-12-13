@@ -278,17 +278,43 @@
   }
 
   /* In Lo mejor, TOPómetro is named by its lockup at the rows' cap height. */
-  .nav-topometro-logo {
+  .navigation-topometro-logo {
     display: block;
   }
 
   /* Scoped past the rows' icon size and tint, which would shrink and recolour the lockup. */
-  .account-option .nav-topometro-logo svg {
+  .account-option .navigation-topometro-logo svg {
     display: block;
     width: auto;
     height: 15px;
     overflow: visible;
     color: inherit;
+  }
+
+  .navigation-row-readout {
+    margin-inline-start: auto;
+    padding-inline-start: 0.75rem;
+    color: var(--color-ice);
+    font-size: 0.875rem;
+    font-stretch: 75%;
+    font-weight: 800;
+  }
+
+  .releases-panel .navigation-option-with-readout[aria-current="page"] {
+    background: var(--color-raised);
+  }
+
+  .releases-panel .navigation-option-with-readout[aria-current="page"]::before {
+    inset-block: 0;
+    background: var(--color-ice);
+  }
+
+  .navigation-menu-section-rows > li + li {
+    border-block-start: 1px solid var(--color-line);
+  }
+
+  .navigation-menu-section-rows .header-sheet-row::after {
+    content: none;
   }
 
   .releases-navigation {
@@ -321,12 +347,18 @@
     left: 0;
   }
 
+  .releases-panel:not(.platforms-panel) {
+    width: max-content;
+  }
+
   /* The current page keeps the navigation's fire rule at its row's edge, as in the compact Menú. */
-  .releases-panel .account-option[aria-current="page"] {
+  .account-option[aria-current="page"],
+  .account-option-platforms:has([aria-current="page"]) {
     font-weight: 700;
   }
 
-  .releases-panel .account-option[aria-current="page"]::before {
+  .account-option[aria-current="page"]::before,
+  .account-option-platforms:has([aria-current="page"])::before {
     position: absolute;
     top: 12px;
     bottom: 12px;
@@ -664,6 +696,10 @@
     transform: rotate(45deg);
   }
 
+  .account-panel a.account-option.navigation-option-with-readout::after {
+    margin-inline-start: 0;
+  }
+
   .account-panel a.account-option:is(:hover, :focus-visible)::after,
   .account-panel .account-option-platforms:hover .account-platforms-link::after,
   .account-panel .account-platforms-link:focus-visible::after {
@@ -751,6 +787,17 @@
     align-self: stretch;
     color: inherit;
     text-decoration: none;
+  }
+
+  /* Enlarge the checkbox hit area without taking space from the adjacent link. */
+  .account-platforms-toggle {
+    display: grid;
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    margin-inline: -12px;
+    place-items: center;
+    cursor: pointer;
   }
 
   /* The platforms checkbox takes an icon's box, so Plataformas lines up with its group. */
@@ -957,7 +1004,7 @@
   }
 
   /* TOPómetro is named by its lockup at the rows' cap height. */
-  .navigation-menu-topometro-logo svg {
+  .header-sheet-row .navigation-topometro-logo svg {
     display: block;
     width: auto;
     height: 18px;
@@ -1638,6 +1685,7 @@
     text-decoration: none;
   }
 
+  .site-footer-column a[aria-current="page"],
   .site-footer-column a:hover {
     color: var(--color-ink);
     text-decoration: underline;
@@ -1646,6 +1694,7 @@
 
   .site-footer-social {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
   }
@@ -1842,7 +1891,7 @@
     .brand { grid-area: brand; justify-self: start; }
     .primary-nav { grid-area: nav; margin-inline-start: -14px; }
     .catalogue-search-control { grid-area: search; }
-    .account-control { grid-area: account; }
+    .header-account-actions { grid-area: account; }
 
     .brand-logo svg {
       height: 36px;
@@ -1972,7 +2021,8 @@
 
     .account-entry-links a { background: Canvas; color: CanvasText; border-color: ButtonText; box-shadow: none; }
     .nav-link[aria-current],
-    .releases-panel .account-option[aria-current="page"],
+    .account-option[aria-current="page"],
+    .account-option-platforms:has([aria-current="page"]),
     .header-sheet-row[aria-current],
     .navigation-menu .platform-shortcuts-all[aria-current] {
       outline: 2px solid Highlight;

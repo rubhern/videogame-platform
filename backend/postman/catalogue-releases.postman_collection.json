@@ -19,6 +19,31 @@
   ],
   "item": [
     {
+      "name": "Full calendar year of releases",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A full leap year uses the regular paginated explorer', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.window).to.eql({ from: '2028-01-01', to: '2028-12-31' });",
+              "    pm.expect(body.page.size).to.eql(1);",
+              "    pm.expect(body.items.length).to.be.at.most(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/releases?from=2028-01-01&to=2028-12-31&includeApproximateDates=true&pageSize=1"
+      }
+    },
+    {
       "name": "Current week of releases",
       "event": [
         {
@@ -1336,6 +1361,7 @@
               "        pm.expect(day.date > previous, \"ascending and unique\").to.be.true;",
               "        pm.expect(day.gameCount).to.be.a(\"number\").and.at.least(1);",
               "        pm.expect(day.totalHype).to.be.a(\"number\").and.at.least(0);",
+              "        pm.expect(day.totalAttention).to.be.a(\"number\").and.at.least(0);",
               "        previous = day.date;",
               "    });",
               "});",
@@ -1422,6 +1448,7 @@
               "        pm.expect(day.date > previous, \"ascending and unique\").to.be.true;",
               "        pm.expect(day.gameCount).to.be.a(\"number\").and.at.least(1);",
               "        pm.expect(day.totalHype).to.be.a(\"number\").and.at.least(0);",
+              "        pm.expect(day.totalAttention).to.be.a(\"number\").and.at.least(0);",
               "        previous = day.date;",
               "    });",
               "});",

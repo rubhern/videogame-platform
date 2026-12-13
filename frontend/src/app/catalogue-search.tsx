@@ -127,6 +127,7 @@ function SearchForm({ draft, inputRef, onChange, onOpenGame, onSubmit, tooLong, 
         aria-expanded={expanded}
         aria-invalid={tooLong || undefined}
         autoComplete="off"
+        enterKeyHint="search"
         id={id}
         name="q"
         onChange={(event) => {
@@ -142,7 +143,7 @@ function SearchForm({ draft, inputRef, onChange, onOpenGame, onSubmit, tooLong, 
         value={draft}
       />
       <kbd aria-hidden="true">/</kbd>
-      <button className="sr-only" type="submit">
+      <button className="sr-only" tabIndex={-1} type="submit">
         Buscar
       </button>
       {tooLong ? (

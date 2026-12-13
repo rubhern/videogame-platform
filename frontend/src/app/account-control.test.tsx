@@ -48,6 +48,21 @@ describe("header account control", () => {
       .toHaveAttribute("href", "/administracion/catalogo");
   });
 
+  it("marks the exact account page and restores focus when reopening that page", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ authenticated: true, csrfToken: "csrf" })));
+    renderControl("/mis-puntuaciones/estadisticas");
+    const trigger = await screen.findByRole("button", { name: "Mi cuenta" });
+    await user.click(trigger);
+    const statistics = screen.getByRole("link", { name: "Estadísticas" });
+    expect(statistics).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Puntuaciones" })).not.toHaveAttribute("aria-current");
+    statistics.focus();
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveFocus();
+  });
+
   it("starts BFF navigation with the intended game for both account actions", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ authenticated: false })));
     renderControl("/games/game-1/a-game?platformId=pc&regionId=europe");

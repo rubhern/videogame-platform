@@ -137,9 +137,15 @@ test.describe("Mis plataformas in Mi cuenta", () => {
       await page.getByRole("button", { name: "Mi cuenta" }).click();
       const check = page.getByRole("checkbox", { name: "Filtrar por mis plataformas" });
       await expect(check).toBeChecked();
-      await expect(page.getByRole("group", { name: "Ajustes" }).getByRole("link", { name: "Plataformas", exact: true })).toBeVisible();
+      const preferences = page.getByRole("group", { name: "Ajustes" }).getByRole("link", { name: "Plataformas", exact: true });
+      await expect(preferences).toBeVisible();
       await expectNoPageOverflow(page);
       expect((await analyzeAccessibility(page)).violations).toEqual([]);
+      // Accessibility analysis waits for the opening scale animation to finish.
+      const target = await page.locator("label").filter({ has: check }).boundingBox();
+      expect(target?.width).toBeGreaterThanOrEqual(44);
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+      expect((target?.x ?? 0) + (target?.width ?? 0)).toBeLessThanOrEqual((await preferences.boundingBox())?.x ?? 0);
       expect(account.discoveryReads.at(-1)?.searchParams.getAll("platformIds")).toEqual([PS5.platformId]);
 
       await check.click();

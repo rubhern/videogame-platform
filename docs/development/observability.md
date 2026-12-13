@@ -991,6 +991,15 @@ message. The [solution architecture](../architecture/mvp-solution-architecture.m
 owns bounded durable deferral and restart semantics.
 
 
+## Wishlist launch email signal (#592)
+
+The scheduled sender counts accepted, unconfirmed, suppressed and exhausted-budget
+outcomes using a bounded vocabulary. The production alert reports relay trouble
+or backlog pressure in aggregate. Inspect the provider quota and reserve room for
+account mail before changing the product budget. A timeout after an SMTP attempt
+requires private reconciliation rather than an automatic resend. The job never
+exports addresses, game IDs or withdrawal capabilities.
+
 ## Prepared account deletion signal (#272)
 
 The private executor acknowledgement counts `account.deletion.attempts` with only the fixed `outcome`

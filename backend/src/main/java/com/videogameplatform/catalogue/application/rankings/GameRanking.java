@@ -21,7 +21,17 @@ public record GameRanking(
         RankGamesUseCase.Source source,
         int minimumRatings,
         List<Item> items,
-        PageMetadata page) {
+        PageMetadata page,
+        Integer year) {
+
+    public GameRanking(
+            String publicationVersion,
+            RankGamesUseCase.Source source,
+            int minimumRatings,
+            List<Item> items,
+            PageMetadata page) {
+        this(publicationVersion, source, minimumRatings, items, page, null);
+    }
 
     public GameRanking {
         Objects.requireNonNull(source, "source");

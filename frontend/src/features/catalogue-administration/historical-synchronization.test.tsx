@@ -23,7 +23,8 @@ function stub(initial: HistoricalStatus, failure?: string) {
     if (request.method === "POST") {
       commands.push(request);
       if (failure) return Response.json({ code: failure, correlationId: "support-1" }, { status: 409 });
-      snapshot = { ...stopped, state: path.endsWith("stop") ? "stopping" : "running" };
+      snapshot = path.endsWith("/cancel") ? { state: "not_started" }
+        : { ...stopped, state: path.endsWith("stop") ? "stopping" : "running" };
     }
     return Response.json(snapshot);
   }));
@@ -86,6 +87,27 @@ describe("historical administration", () => {
     expect(new URL(commands[0]?.url ?? "").pathname).toBe("/api/v1/admin/catalogue/historical-synchronization/target-1/resume");
     expect(screen.getByText("Referencia: support-1")).toBeVisible();
     expect(screen.getByText("44 de 115; 2 omitidos por cobertura")).toBeVisible();
+  });
+  it("confirms cancellation and unlocks the start form after the target is removed", async () => {
+    const commands = stub(stopped);
+    renderApp("/administracion/catalogo?tab=historica");
+    const cancel = await screen.findByRole("button", { name: "Cancelar histórico" });
+    await userEvent.click(cancel);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Volver" })).toHaveFocus());
+    expect(commands).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar cancelación" }));
+    expect(await screen.findByText("Histórico cancelado. Ya puedes iniciar otro.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Iniciar histórico" })).toBeVisible();
+    expect(screen.queryByText("Intervalo solicitado")).not.toBeInTheDocument();
+    expect(new URL(commands[0]?.url ?? "").pathname).toBe("/api/v1/admin/catalogue/historical-synchronization/target-1/cancel");
+    expect(commands[0]?.headers.get("X-CSRF-Token")).toBe("csrf-proof");
+  });
+  it("hides start and resume while cancellation is pending", async () => {
+    stub({ ...stopped, state: "stopping", lastReason: "HISTORICAL_CANCELLATION_REQUESTED" });
+    renderApp("/administracion/catalogo?tab=historica");
+    expect(await screen.findByText("Cancelando")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Reanudar histórico" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Iniciar histórico" })).not.toBeInTheDocument();
   });
   it("distinguishes completed months with data quality from paused operational failures", async () => {
     stub({ ...stopped, state: "completed", completedMonths: 115, remainingMonths: 0, progressPercent: 100 });

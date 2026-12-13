@@ -70,7 +70,8 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
             if (previous.state() != State.NOT_STARTED && previous.state() != State.COMPLETED)
                 throw new Rejected(Rejection.CONFLICT);
             UUID id = UUID.randomUUID();
-            store.create(id, from, to, intent, clock.instant());
+            if (!store.create(id, from, to, intent, clock.instant()))
+                throw new Rejected(Rejection.CONFLICT);
             dispatch(id, lease);
             return status();
         } catch (RuntimeException failure) {
@@ -94,7 +95,7 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
                             .anyMatch(
                                     r -> r.runId().equals(current.runId()) && r.result().isEmpty()))
                 throw new Rejected(Rejection.CONFLICT);
-            store.resume(id, clock.instant());
+            if (!store.resume(id, clock.instant())) throw new Rejected(Rejection.CONFLICT);
             dispatch(id, lease);
             return status();
         } catch (RuntimeException failure) {
@@ -116,6 +117,31 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
         return status();
     }
 
+    @Override
+    public Status cancel(UUID id) {
+        if (!store.requestCancellation(id, clock.instant()))
+            throw new Rejected(Rejection.NOT_FOUND);
+        var current = status();
+        if (id.equals(current.id()) && current.runId() != null)
+            runs.requestStop(current.runId(), clock.instant());
+        finishCancellationIfIdle(id);
+        return status();
+    }
+
+    private void finishCancellationIfIdle(UUID id) {
+        var current = status();
+        if (!id.equals(current.id()) || !CANCELLATION_REQUESTED.equals(current.lastReason()))
+            return;
+        store.acquire()
+                .ifPresent(
+                        lease -> {
+                            try (lease) {
+                                lease.check();
+                                store.finishCancellation(id);
+                            }
+                        });
+    }
+
     private static void requireIdentity(UUID id, Status current) {
         if (id == null || !id.equals(current.id())) throw new Rejected(Rejection.NOT_FOUND);
     }
@@ -132,6 +158,7 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
                         @Override
                         protected void done() {
                             lease.close();
+                            finishCancellationIfIdle(id);
                         }
                     });
         } catch (RuntimeException failure) {

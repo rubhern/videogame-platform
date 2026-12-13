@@ -36,6 +36,17 @@ class RatingBoundaryTest {
     }
 
     @Test
+    void preservesTheAnnualRankingSourceAndExplicitPlatformOnRatingReturn() {
+        var path = "/topometro/mejores-del-ano?source=gameometro&plataforma=windows-pc";
+        assertThat(RatingBoundary.validListPath(path)).contains(path);
+        assertThat(
+                        RatingBoundary.validListPath(
+                                "/topometro/mejores-del-ano?plataforma=mis-plataformas"))
+                .isPresent();
+        assertThat(RatingBoundary.validListPath(path + "&redirect=https://example.com")).isEmpty();
+    }
+
+    @Test
     void buildsOnlyLocalGamePathsAndNeverAnOpenRedirect() {
         assertThat(RatingBoundary.gamePath(GAME_ID, SLUG))
                 .isEqualTo("/games/" + GAME_ID + "/" + SLUG);

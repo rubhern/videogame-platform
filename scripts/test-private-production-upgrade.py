@@ -904,6 +904,16 @@ class ReviewedAdditions(DeltaFixture):
         values, inputs = upgrade.runtime_inputs(previous, example, owner)
         self.assertEqual(values['PRODUCTION_FEEDBACK_INBOX'], 'owner@example.invalid')
         self.assertNotIn('owner@example.invalid', json.dumps(inputs), 'The plan never carries the mailbox.')
+        self.assertEqual(values['PRODUCTION_WISHLIST_EMAIL_ENABLED'], 'true')
+        paused, _ = upgrade.runtime_inputs(previous, example, {'PRODUCTION_WISHLIST_EMAIL_ENABLED': 'false'})
+        self.assertEqual(paused['PRODUCTION_WISHLIST_EMAIL_ENABLED'], 'false')
+        carried, _ = upgrade.runtime_inputs(paused, example, {})
+        self.assertEqual(carried['PRODUCTION_WISHLIST_EMAIL_ENABLED'], 'false')
+        self.assertTrue(upgrade.setting_transition('application', 'WISHLIST_EMAIL_ENABLED', 'false', 'true'))
+        self.assertTrue(upgrade.setting_transition('application', 'WISHLIST_EMAIL_ENABLED', 'true', 'false'))
+        self.assertFalse(upgrade.setting_transition('application', 'WISHLIST_EMAIL_ENABLED', 'false', 'yes'))
+        self.assertRaises(trust.Refused, upgrade.runtime_inputs, previous, example,
+                          {'PRODUCTION_WISHLIST_EMAIL_ENABLED': 'yes'})
         refusals = {
             'unreviewed new input': (previous, {**example, 'PRODUCTION_OTHER': 'x'}, {}),
             'reviewed input with another default': (previous, {**example, 'PRODUCTION_FEEDBACK_ENABLED': 'true'}, {}),
@@ -914,6 +924,52 @@ class ReviewedAdditions(DeltaFixture):
         for name, arguments in refusals.items():
             with self.subTest(name):
                 self.assertRaises(trust.Refused, upgrade.runtime_inputs, *arguments)
+
+    def test_application_wrapper_loads_smtp_for_either_enabled_channel(self):
+        wrapper = ROOT / 'deploy/private-dev/bin/run-application'
+        fixture = self.root / 'fake-runtime'
+        fixture.mkdir()
+        java = fixture / 'java'
+        java.write_text("""#!/bin/sh
+if [ "$EXPECT_SMTP" = true ]; then
+    [ "${FEEDBACK_SMTP_USERNAME:-}" = fixture-user ] &&
+    [ "${FEEDBACK_SMTP_PASSWORD:-}" = fixture-password ]
+else
+    [ -z "${FEEDBACK_SMTP_USERNAME:-}" ] && [ -z "${FEEDBACK_SMTP_PASSWORD:-}" ]
+fi
+""")
+        java.chmod(0o700)
+        files = {
+            'APPLICATION_DB_PASSWORD_FILE': 'fixture-db',
+            'KEYCLOAK_BFF_CLIENT_SECRET_FILE': 'fixture-client',
+            'IGDB_CLIENT_ID_FILE': '',
+            'IGDB_CLIENT_SECRET_FILE': '',
+            'FEEDBACK_SMTP_USERNAME_FILE': 'fixture-user',
+            'FEEDBACK_SMTP_PASSWORD_FILE': 'fixture-password',
+        }
+        env = {'PATH': f'{fixture}:{os.defpath}'}
+        for variable, content in files.items():
+            secret = fixture / variable
+            secret.write_text(content)
+            env[variable] = str(secret)
+        for feedback, wishlist, expected in (
+                ('false', 'true', 'true'),
+                ('true', 'false', 'true'),
+                ('false', 'false', 'false')):
+            with self.subTest(feedback=feedback, wishlist=wishlist):
+                result = subprocess.run(
+                    ['sh', str(wrapper)], capture_output=True,
+                    env={**env, 'FEEDBACK_ENABLED': feedback, 'WISHLIST_EMAIL_ENABLED': wishlist,
+                         'EXPECT_SMTP': expected}, timeout=5)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, b'')
+        (fixture / 'FEEDBACK_SMTP_PASSWORD_FILE').write_text('')
+        result = subprocess.run(
+            ['sh', str(wrapper)], capture_output=True,
+            env={**env, 'FEEDBACK_ENABLED': 'false', 'WISHLIST_EMAIL_ENABLED': 'true',
+                 'EXPECT_SMTP': 'true'}, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'Required secret file is empty:', result.stderr)
 
     def test_owner_inputs_come_only_from_the_protected_file(self):
         actor = upgrade.Upgrade.__new__(upgrade.Upgrade)

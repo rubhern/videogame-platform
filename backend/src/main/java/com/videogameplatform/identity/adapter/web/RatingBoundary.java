@@ -43,6 +43,10 @@ public final class RatingBoundary {
     private static final Pattern LIST_PATH =
             Pattern.compile(
                     "/(?:plataformas/[a-z0-9-]{1,100}/)?topometro(?:\\?source=(?:igdb|gameometro))?");
+    private static final Pattern ANNUAL_LIST_PATH =
+            Pattern.compile(
+                    "/topometro/mejores-del-ano(?:\\?source=(?:igdb|gameometro)"
+                            + "(?:&plataforma=[a-z0-9-]{1,100})?|\\?plataforma=[a-z0-9-]{1,100})?");
     private static final String HOME = "/";
     private static final String INTENT_QUERY = "rating-intent";
 
@@ -113,7 +117,10 @@ public final class RatingBoundary {
     /** The list a rating started from, when it is one of the allowlisted local list paths. */
     public static Optional<String> validListPath(String path) {
         if (HOME.equals(path)) return Optional.of(HOME);
-        return path != null && path.length() <= 160 && LIST_PATH.matcher(path).matches()
+        return path != null
+                        && path.length() <= 160
+                        && (LIST_PATH.matcher(path).matches()
+                                || ANNUAL_LIST_PATH.matcher(path).matches())
                 ? Optional.of(path)
                 : Optional.empty();
     }

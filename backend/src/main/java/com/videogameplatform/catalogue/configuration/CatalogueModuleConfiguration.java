@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.configuration;
 
 import com.videogameplatform.catalogue.adapter.provider.igdb.IgdbCoverReferenceResolver;
+import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore;
 import com.videogameplatform.catalogue.application.cover.internal.CatalogueCoverPolicy;
 import com.videogameplatform.catalogue.application.cover.port.ProviderCoverReferenceResolver;
 import com.videogameplatform.catalogue.application.cover.port.ProviderImageReferenceResolver;
@@ -9,6 +10,7 @@ import com.videogameplatform.catalogue.application.details.internal.GameDetailsS
 import com.videogameplatform.catalogue.application.details.port.GameDetailsReadPort;
 import com.videogameplatform.catalogue.application.internal.CatalogueFreshnessPolicy;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
+import com.videogameplatform.catalogue.application.releases.BrowseNextYearHighlightsUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleaseCalendarUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseUpcomingHighlightsUseCase;
@@ -183,6 +185,28 @@ class CatalogueModuleConfiguration {
     }
 
     @Bean
+    BrowseNextYearHighlightsUseCase browseNextYearHighlightsUseCase(
+            FeaturedReleaseReadPort readPort,
+            CatalogueCoverPolicy coverPolicy,
+            ProviderImageReferenceResolver imageResolver,
+            Clock clock,
+            ReleaseBrowsePolicy browsePolicy,
+            CatalogueFreshnessPolicy freshnessPolicy,
+            CurrentProductSettings settings,
+            EditorialAttentionStore editorial) {
+        var featured =
+                new FeaturedReleaseService(
+                        readPort,
+                        coverPolicy,
+                        imageResolver,
+                        clock,
+                        browsePolicy,
+                        freshnessPolicy,
+                        settings);
+        return indieOnly -> featured.browseNextYear(editorial::annualYear, indieOnly);
+    }
+
+    @Bean
     BrowseUpcomingHighlightsUseCase browseUpcomingHighlightsUseCase(
             UpcomingHighlightsReadPort readPort,
             CatalogueCoverPolicy coverPolicy,
@@ -227,9 +251,10 @@ class CatalogueModuleConfiguration {
                                     .PlatformGamesReadPort
                             readPort,
                     CatalogueCoverPolicy coverPolicy,
-                    Clock clock) {
+                    Clock clock,
+                    CurrentProductSettings settings) {
         return new com.videogameplatform.catalogue.application.platformgames.internal
-                .PlatformGamesService(readPort, coverPolicy, clock);
+                .PlatformGamesService(readPort, coverPolicy, clock, settings);
     }
 
     @Bean
@@ -278,6 +303,18 @@ class CatalogueModuleConfiguration {
             Clock clock) {
         return new com.videogameplatform.catalogue.application.wishlist.internal.WishlistService(
                 store, coverPolicy, clock);
+    }
+
+    @Bean
+    com.videogameplatform.catalogue.application.wishlist.WishlistNotifications
+            wishlistNotifications(
+                    com.videogameplatform.catalogue.application.wishlist.port
+                                    .WishlistNotificationStore
+                            store,
+                    CatalogueCoverPolicy coverPolicy,
+                    Clock clock) {
+        return new com.videogameplatform.catalogue.application.wishlist.internal
+                .WishlistNotificationService(store, coverPolicy, clock);
     }
 
     @Bean

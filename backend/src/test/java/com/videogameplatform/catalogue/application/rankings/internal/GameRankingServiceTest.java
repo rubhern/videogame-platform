@@ -96,6 +96,39 @@ class GameRankingServiceTest {
     }
 
     @Test
+    void fixesTheAnnualRankingAtTenAndReadsItsOwnSettingsAcrossMadridNewYear() {
+        var port = new RecordingPort(0, 0);
+        var settings =
+                TestProductSettings.defaults()
+                        .set(ProductSetting.RANKINGS_ANNUAL_IGDB_MINIMUM_RATINGS, 17)
+                        .set(ProductSetting.RANKINGS_ANNUAL_COMMUNITY_MINIMUM_RATINGS, 4);
+        var service =
+                new GameRankingService(
+                        port,
+                        new CatalogueCoverPolicy(
+                                (provider, reference, url) -> {
+                                    throw new AssertionError("No provider resolution");
+                                }),
+                        Clock.fixed(
+                                Instant.parse("2026-12-31T23:00:00Z"), ZoneId.of("Europe/Madrid")),
+                        settings);
+        var igdb = service.rank(new Query(Source.IGDB_PLAYERS, List.of(), 3, 100, true));
+        var community = service.rank(new Query(Source.GAMEOMETRO_COMMUNITY, List.of(), 1, 1, true));
+        var global = service.rank(new Query(Source.IGDB_PLAYERS, 1, 20));
+
+        assertThat(igdb.year()).isEqualTo(2027);
+        assertThat(igdb.page()).isEqualTo(new GameRanking.PageMetadata(1, 10, 0, 0));
+        assertThat(community.minimumRatings()).isEqualTo(4);
+        assertThat(global.year()).isNull();
+        assertThat(global.minimumRatings()).isEqualTo(50);
+        assertThat(port.asked.getFirst().evaluatedOn()).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(port.asked.getFirst().minimumRatings()).isEqualTo(17);
+        assertThat(port.asked.getFirst().currentYear()).isTrue();
+        assertThat(port.asked.getFirst().pagination())
+                .isEqualTo(new GameRankingReadPort.Pagination(1, 10, 0));
+    }
+
+    @Test
     void asksTheStoreForTheNormalizedPlatformScopeAndPresentsItsEffectiveRelease() {
         var port = new RecordingPort(1, 1, true);
         var ranking =

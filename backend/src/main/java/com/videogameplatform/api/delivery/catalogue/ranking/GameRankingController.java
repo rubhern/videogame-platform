@@ -1,8 +1,10 @@
 package com.videogameplatform.api.delivery.catalogue.ranking;
 
+import com.videogameplatform.api.delivery.ApiRequestException;
 import com.videogameplatform.api.delivery.ConditionalRequestSupport;
 import com.videogameplatform.api.generated.RankingsApi;
 import com.videogameplatform.api.generated.model.GameRankingPage;
+import com.videogameplatform.api.generated.model.ProblemCode;
 import com.videogameplatform.api.generated.model.RankingSource;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
@@ -44,15 +46,25 @@ public class GameRankingController implements RankingsApi {
     public ResponseEntity<GameRankingPage> rankGames(
             RankingSource source,
             Set<String> platformIds,
+            Boolean currentYear,
+            Boolean indieOnly,
             Integer page,
             Integer pageSize,
             String ifNoneMatch) {
+        if (Boolean.TRUE.equals(indieOnly) && !Boolean.TRUE.equals(currentYear)) {
+            throw new ApiRequestException(ProblemCode.FILTER_INVALID, "/query/indieOnly");
+        }
         RankingSource requested = source == null ? RankingSource.igdb_players : source;
         List<String> scope = platformIds == null ? List.of() : List.copyOf(platformIds);
         GameRanking ranking =
                 useCase.rank(
                         new RankGamesUseCase.Query(
-                                GameRankingApiMapper.toSource(requested), scope, page, pageSize));
+                                GameRankingApiMapper.toSource(requested),
+                                scope,
+                                page,
+                                pageSize,
+                                Boolean.TRUE.equals(currentYear),
+                                Boolean.TRUE.equals(indieOnly)));
         GameRankingPage body = mapper.toResponse(ranking, requested);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

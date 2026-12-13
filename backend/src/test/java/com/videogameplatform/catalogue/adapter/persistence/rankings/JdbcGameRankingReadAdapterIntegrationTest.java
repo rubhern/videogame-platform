@@ -275,6 +275,120 @@ class JdbcGameRankingReadAdapterIntegrationTest {
     }
 
     @Test
+    void ranksVerifiedOriginalLaunchesWithinTheYearBeforeApplyingThePlatformFilter() {
+        var global = adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), TODAY)).orElseThrow();
+        assertThat(titles(global))
+                .containsExactly(
+                        "Tied many votes small id",
+                        "Tied many votes large id",
+                        "Tied few votes",
+                        "Rounds to the same",
+                        "Released today",
+                        "Last month",
+                        "Only on Gamma");
+        assertThat(global.totalItems()).isEqualTo(7);
+
+        var gamma =
+                adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(PLATFORM_C), TODAY))
+                        .orElseThrow();
+        assertThat(titles(gamma)).containsExactly("Only on Gamma");
+        assertThat(gamma.items().getFirst().platformRelease().orElseThrow().releaseDate())
+                .isEqualTo(new ReleaseDate.Month(YearMonth.of(2026, 7)));
+
+        var community =
+                adapter.findRankedGames(annual(GAMEOMETRO_COMMUNITY, List.of(), TODAY))
+                        .orElseThrow();
+        assertThat(titles(community))
+                .containsExactly("Tied few votes", "Tied many votes large id", "Only on Gamma");
+    }
+
+    @Test
+    void startsTheAnnualCohortOnJanuaryFirstAndKeepsMonthPrecisionUntilTheMonthEnds() {
+        var january =
+                adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), LocalDate.of(2026, 1, 1)))
+                        .orElseThrow();
+        assertThat(titles(january))
+                .containsExactly(
+                        "Tied many votes small id",
+                        "Tied many votes large id",
+                        "Tied few votes",
+                        "Rounds to the same");
+
+        var july =
+                adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), LocalDate.of(2026, 7, 31)))
+                        .orElseThrow();
+        assertThat(titles(july)).doesNotContain("Last month", "Only on Gamma");
+
+        var next =
+                adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), LocalDate.of(2027, 1, 1)))
+                        .orElseThrow();
+        assertThat(next.items()).isEmpty();
+    }
+
+    @Test
+    void treatsAnUnobservedOriginalWorkSignalAsOriginalUnlessItIsADerivedProduct() {
+        String lastMonth = "Last month";
+        String game =
+                admin.queryForObject(
+                        "SELECT game_id::text FROM catalogue.game_snapshot WHERE canonical_title = ?",
+                        String.class,
+                        lastMonth);
+        try {
+            admin.update(
+                    "UPDATE catalogue.game_featured_evidence SET original_work = NULL WHERE game_id = ?::uuid",
+                    game);
+            assertThat(
+                            titles(
+                                    adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), TODAY))
+                                            .orElseThrow()))
+                    .contains(lastMonth);
+
+            admin.update(
+                    "UPDATE catalogue.game_featured_evidence SET eligible_product = false WHERE game_id = ?::uuid",
+                    game);
+            assertThat(
+                            titles(
+                                    adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), TODAY))
+                                            .orElseThrow()))
+                    .doesNotContain(lastMonth);
+
+            admin.update(
+                    "UPDATE catalogue.game_featured_evidence SET eligible_product = true WHERE game_id = ?::uuid",
+                    game);
+            admin.update(
+                    """
+                    INSERT INTO catalogue.game_attention_evidence
+                        (game_id, parent_hypes, source_name, observed_at)
+                    VALUES (?::uuid, 12, 'IGDB', now())
+                    """,
+                    game);
+            assertThat(
+                            titles(
+                                    adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), TODAY))
+                                            .orElseThrow()))
+                    .doesNotContain(lastMonth);
+        } finally {
+            admin.update(
+                    "DELETE FROM catalogue.game_attention_evidence WHERE game_id = ?::uuid", game);
+            admin.update(
+                    "UPDATE catalogue.game_featured_evidence SET original_work = true, eligible_product = true WHERE game_id = ?::uuid",
+                    game);
+        }
+    }
+
+    private static GameRankingReadPort.Criteria annual(
+            Source source, List<String> platforms, LocalDate evaluatedOn) {
+        return new GameRankingReadPort.Criteria(
+                source,
+                platforms,
+                evaluatedOn,
+                new GameRankingReadPort.Pagination(1, 10, 0),
+                3,
+                source.minimumRatings(),
+                true);
+    }
+
+    @Test
     void readsNothingWhenNoPublicationIsCurrent() {
         admin.update("UPDATE catalogue.catalogue_publication SET is_current = false");
         try {
@@ -483,6 +597,28 @@ class JdbcGameRankingReadAdapterIntegrationTest {
         release(gamma, PLATFORM_C, "month", "2026-07", "announced", "verified", "not_required");
         igdb(gamma, "89", 200);
         community(gamma, "7.000000000000000000", "7.0", 1);
+        var openingDay = LocalDate.of(2026, 1, 1);
+        for (int id : List.of(2, 3, 4, 5, 16, 18)) {
+            originalEvidence(gameId(id), openingDay, true);
+        }
+        originalEvidence(today, TODAY, true);
+        originalEvidence(lastMonth, LocalDate.of(2026, 7, 10), true);
+        originalEvidence(gamma, LocalDate.of(2026, 7, 5), true);
+        originalEvidence(future, LocalDate.of(2026, 8, 14), true);
+        originalEvidence(currentMonth, LocalDate.of(2026, 8, 1), true);
+        originalEvidence(oldGame, LocalDate.of(2015, 3, 1), true);
+        originalEvidence(ported, openingDay, true); // An earlier release contradicts this date.
+        originalEvidence(zero, openingDay, false); // A port or another reissue.
+        originalEvidence(unknownVerified, openingDay, true); // No dated release corroborates it.
+        releaseIn(
+                tiedSmall,
+                PLATFORM_A,
+                REGION_2,
+                "day",
+                "2026-01-01",
+                "released",
+                "provider_only",
+                "not_required");
     }
 
     private static String gameId(int number) {
@@ -509,7 +645,7 @@ class JdbcGameRankingReadAdapterIntegrationTest {
     }
 
     private static String eligible(String game) {
-        release(game, PLATFORM_A, "day", "2020-01-01", "released", "provider_only", "not_required");
+        release(game, PLATFORM_A, "day", "2026-01-01", "released", "provider_only", "not_required");
         return game;
     }
 
@@ -570,6 +706,18 @@ class JdbcGameRankingReadAdapterIntegrationTest {
                                 "SELECT lower(replace(canonical_title, ' ', '-')) FROM catalogue.game_snapshot WHERE game_id = ?::uuid LIMIT 1",
                                 String.class,
                                 game));
+    }
+
+    private static void originalEvidence(String game, LocalDate firstRelease, boolean original) {
+        admin.update(
+                """
+                INSERT INTO catalogue.game_featured_evidence
+                    (game_id, first_release_date, eligible_product, original_work, source_name, observed_at)
+                VALUES (?::uuid, ?, true, ?, 'IGDB', now())
+                """,
+                game,
+                firstRelease,
+                original);
     }
 
     private static void community(String game, String exactMean, String mean, int count) {

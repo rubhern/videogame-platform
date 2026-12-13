@@ -288,7 +288,12 @@ public class IdentitySecurityConfiguration {
         csrf.csrfTokenRepository(csrfTokens)
                 .ignoringRequestMatchers(
                         SameOriginStateChangeFilter::isFeedbackSubmission,
-                        SameOriginStateChangeFilter::isGameDetailVisit);
+                        SameOriginStateChangeFilter::isGameDetailVisit,
+                        request ->
+                                "POST".equals(request.getMethod())
+                                        && (request.getContextPath()
+                                                        + "/api/v1/notifications/wishlist-email/unsubscribe")
+                                                .equals(request.getRequestURI()));
     }
 
     @Bean

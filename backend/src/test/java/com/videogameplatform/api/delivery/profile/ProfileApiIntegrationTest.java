@@ -788,6 +788,17 @@ class ProfileApiIntegrationTest {
             for (var attempt : attempts) if (attempt.get()) accepted++;
             assertThat(accepted).isEqualTo(1);
         }
+        String conflictingReceipt = "b".repeat(64);
+        assertThat(
+                        store.admit(
+                                owner(BOB),
+                                ALICE,
+                                UUID.randomUUID().toString(),
+                                conflictingReceipt,
+                                now))
+                .isFalse();
+        assertThat(store.blocked(owner(BOB))).isFalse();
+        assertThat(store.status(conflictingReceipt, now)).isEmpty();
         var first = store.claim(now.plusSeconds(1)).orElseThrow();
         assertThat(store.claim(now.plusSeconds(2))).isEmpty();
         var successor = store.claim(now.plusSeconds(902)).orElseThrow();

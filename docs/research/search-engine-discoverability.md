@@ -44,6 +44,13 @@ has been measured in Search Console yet.
 | `https://auth.gameometro.com/robots.txt` | 404 | The identity host exposes only allowlisted Keycloak paths; it is not linked for crawling |
 | Entry-point headers | — | `Cache-Control: no-cache, no-store`; no `X-Robots-Tag` |
 
+Correction (#654, 2026-12-06): these two rows were observed from a workstation whose
+resolver sends `gameometro.com` to the private tailnet address. From the public internet,
+port 80 answered and `www` was the registrar's parking page. The edge now redirects plain
+HTTP to HTTPS and `www` to the apex; the
+[platform design](../architecture/deployment/mvp-platform-and-delivery.md#public-domain-and-names)
+owns the current names.
+
 Deficiencies found:
 
 1. **No crawler-visible content.** Without JavaScript every route is the same empty

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useInterestsSwitch } from "../features/platform-preferences/interests-switch";
 import { useInterests } from "../features/platform-preferences/use-platform-preferences";
@@ -23,13 +23,16 @@ import { HeaderSheet } from "./header-sheet";
  */
 export function AccountControl() {
   const session = useSession();
-  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  if (openedOn !== null && openedOn !== pathname) setOpenedOn(null);
+  const open = openedOn === pathname;
   const controlRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
   const closeOnBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpenedOn(null);
   };
 
   useEffect(() => {
@@ -37,12 +40,12 @@ export function AccountControl() {
 
     const closeOnOutsidePress = (event: PointerEvent) => {
       if (event.target instanceof Node && !controlRef.current?.contains(event.target)) {
-        setOpen(false);
+        setOpenedOn(null);
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        setOpenedOn(null);
         triggerRef.current?.focus();
       }
     };
@@ -75,7 +78,7 @@ export function AccountControl() {
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
         className="account-trigger"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => setOpenedOn(open ? null : pathname)}
         ref={triggerRef}
         type="button"
       >
@@ -88,7 +91,10 @@ export function AccountControl() {
           <AccountActions
             capabilities={session.data.capabilities}
             csrfToken={session.data.csrfToken}
-            onNavigate={() => setOpen(false)}
+            onNavigate={() => {
+              setOpenedOn(null);
+              triggerRef.current?.focus();
+            }}
           />
         </div>
       ) : null}
@@ -169,29 +175,29 @@ export function AccountActions({ capabilities, csrfToken, onNavigate }: AccountA
   return (
     <>
       <div className="account-group">
-        <Link className="account-option account-profile" onClick={onNavigate} to="/mi-perfil">
+        <NavLink end className="account-option account-profile" onClick={onNavigate} to="/mi-perfil">
           <span className="account-avatar" aria-hidden="true" />
           Mi perfil
-        </Link>
+        </NavLink>
       </div>
       <div className="account-group" role="group" aria-labelledby={activityId}>
         <p className="account-group-label" id={activityId}>Tu actividad</p>
-        <Link className="account-option" onClick={onNavigate} to="/mis-juegos">
+        <NavLink end className="account-option" onClick={onNavigate} to="/mis-juegos">
           <LibraryIcon />
           Juegos
-        </Link>
-        <Link className="account-option" onClick={onNavigate} to="/mis-deseados">
+        </NavLink>
+        <NavLink end className="account-option" onClick={onNavigate} to="/mis-deseados">
           <span aria-hidden="true" className="wishlist-mark" />
           Deseados
-        </Link>
-        <Link className="account-option" onClick={onNavigate} to="/mis-puntuaciones">
+        </NavLink>
+        <NavLink end className="account-option" onClick={onNavigate} to="/mis-puntuaciones">
           <RatingsIcon />
           Puntuaciones
-        </Link>
-        <Link className="account-option" onClick={onNavigate} to="/mis-puntuaciones/estadisticas">
+        </NavLink>
+        <NavLink end className="account-option" onClick={onNavigate} to="/mis-puntuaciones/estadisticas">
           <StatisticsIcon />
           Estadísticas
-        </Link>
+        </NavLink>
       </div>
       <div className="account-group" role="group" aria-labelledby={settingsId}>
         <p className="account-group-label" id={settingsId}>Ajustes</p>
@@ -199,7 +205,7 @@ export function AccountActions({ capabilities, csrfToken, onNavigate }: AccountA
         <PlatformsMenuRow onNavigate={onNavigate} />
         {/* Navigation only: the server authorizes every administration read itself. */}
         {capabilities.includes("catalogue_administration") ? (
-          <Link className="account-option" onClick={onNavigate} to="/administracion/catalogo">
+          <NavLink end className="account-option" onClick={onNavigate} to="/administracion/catalogo">
             <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
               <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
               <circle cx="7" cy="5" r="1.6" fill="currentColor" />
@@ -207,7 +213,7 @@ export function AccountActions({ capabilities, csrfToken, onNavigate }: AccountA
               <circle cx="9" cy="15" r="1.6" fill="currentColor" />
             </svg>
             Panel de administrador
-          </Link>
+          </NavLink>
         ) : null}
       </div>
       <div className="account-group">
@@ -276,20 +282,22 @@ function PlatformsMenuRow({ onNavigate }: { onNavigate?: (() => void) | undefine
   return (
     <div className="account-option account-option-platforms">
       {interests.status === "ready" ? (
-        <input
-          aria-describedby={platformsHintId}
-          aria-label="Filtrar por mis plataformas"
-          checked={platformsApplied}
-          className="account-platforms-check"
-          onChange={(event) => applyPlatforms(event.currentTarget.checked)}
-          type="checkbox"
-        />
+        <label className="account-platforms-toggle">
+          <input
+            aria-describedby={platformsHintId}
+            checked={platformsApplied}
+            className="account-platforms-check"
+            onChange={(event) => applyPlatforms(event.currentTarget.checked)}
+            type="checkbox"
+          />
+          <span className="sr-only">Filtrar por mis plataformas</span>
+        </label>
       ) : (
         <PlatformsIcon />
       )}
-      <Link className="account-platforms-link" onClick={onNavigate} to="/mis-plataformas">
+      <NavLink end className="account-platforms-link" onClick={onNavigate} to="/mis-plataformas">
         Plataformas
-      </Link>
+      </NavLink>
       {interests.status === "ready" ? (
         <span className="sr-only" id={platformsHintId}>
           En Destacados, Explorar lanzamientos y el calendario: {interests.platforms.map((platform) => platform.name).join(", ")}

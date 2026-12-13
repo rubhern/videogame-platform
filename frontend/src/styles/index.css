@@ -8,6 +8,7 @@
 @import "./stage.css";
 @import "./catalogue.css";
 @import "./featured.css";
+@import "./next-year-highlights.css";
 @import "./calendar.css";
 @import "./discovery-scores.css";
 @import "./topometro.css";
@@ -33,6 +34,7 @@
 @import "./public-profile.css";
 @import "./profile-share-image.css";
 @import "./wishlist.css";
+@import "./notifications.css";
 @import "./library.css";
 
 /* Semantic roles. Use them through these names; never place palette values in JSX. */

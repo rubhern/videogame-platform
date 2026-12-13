@@ -1,10 +1,11 @@
 import { useLocation } from "react-router-dom";
 
-import { FEATURED_PATH } from "../features/releases/featured-search";
+import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
-import { TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
+import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
 export { PLATFORMS_PATH };
@@ -13,13 +14,15 @@ export type ReleaseDestination = { label: string; path: string; to: string };
 
 /**
  * The primary sections, shared by the header's visible navigation and the compact menu so both
- * name, order and mark the same destinations: **Lanzamientos** (Destacados, Explorar,
- * Calendario), **Lo mejor** (TOPómetro) and **Plataformas**.
+ * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
+ * Calendario), **Lo mejor** (general and annual rankings) and **Plataformas**.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
+  useAnnualRankingDay();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
+    { label: "Más esperados", path: NEXT_YEAR_HIGHLIGHTS_PATH, to: NEXT_YEAR_HIGHLIGHTS_PATH },
     {
       label: "Explorar", path: RELEASES_PATH,
       // Explorar from the explorer itself keeps its filters and returns to the first page.
@@ -29,8 +32,18 @@ export function usePrimaryDestinations() {
     },
     { label: "Calendario", path: CALENDAR_PATH, to: CALENDAR_PATH },
   ];
-  // A section is current on its own page and, for Plataformas, on a platform's destinations too.
+  const year = annualRankingYear();
+  const indieRanking = annualRankingPath("igdb", undefined, true);
+  const rankings = [
+    { path: TOPOMETRO_PATH, year: null, indieOnly: false },
+    { path: ANNUAL_RANKING_PATH, year, indieOnly: false },
+    { path: indieRanking, year, indieOnly: true },
+  ];
+  const onAnnualRanking = location.pathname === ANNUAL_RANKING_PATH;
+  const onIndieRanking = onAnnualRanking && new URLSearchParams(location.search).get("indie") === "true";
   const current = (path: string) => {
+    if (path === indieRanking) return onIndieRanking ? "page" as const : undefined;
+    if (path === ANNUAL_RANKING_PATH) return onAnnualRanking && !onIndieRanking ? "page" as const : undefined;
     if (location.pathname === path) return "page" as const;
     return path === PLATFORMS_PATH && location.pathname.startsWith(`${path}/`)
       ? ("true" as const)
@@ -39,7 +52,8 @@ export function usePrimaryDestinations() {
   return {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
-    bestActive: location.pathname === TOPOMETRO_PATH,
+    rankings,
+    bestActive: onAnnualRanking || location.pathname === TOPOMETRO_PATH,
     current,
   };
 }

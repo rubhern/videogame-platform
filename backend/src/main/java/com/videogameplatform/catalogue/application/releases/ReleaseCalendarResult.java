@@ -25,7 +25,7 @@ public record ReleaseCalendarResult(
 
     /**
      * How the month is presented, from the operator's product settings (#450): the four ascending
-     * daily total-Hype thresholds from low to very high interest, and how many games a chosen day
+     * daily attention thresholds from low to very high interest, and how many games a chosen day
      * previews.
      */
     public record Presentation(List<Long> interestThresholds, int dayPreviewSize) {
@@ -42,5 +42,5 @@ public record ReleaseCalendarResult(
             Optional<YearMonth> next) {}
 
     /** A day of the month and the games with at least one qualifying release on it. */
-    public record Day(LocalDate date, long gameCount, long totalHype) {}
+    public record Day(LocalDate date, long gameCount, long totalHype, double totalAttention) {}
 }

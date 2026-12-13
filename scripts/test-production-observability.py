@@ -143,20 +143,27 @@ def static():
     synchronization = json.loads((SHARED / 'grafana/dashboards/vgp-synchronization.json').read_text())
     localization = [t for p in synchronization['panels'] for t in p.get('targets', []) if 'localization' in (t.get('expr', '') + t.get('rawSql', ''))]
     assert len(localization) == 4 and not any('or vector(0)' in t.get('expr', '') for t in localization)
+    dashboard = json.loads((OBS / 'grafana/capacity.json').read_text())
+    panel_ids = {panel['id'] for panel in dashboard['panels']}
     for rule in rules():
         assert 'localiz' not in rule['title'].lower() and 'localiz' not in rule['uid'], 'Localizer alert policy belongs to #451'
         assert rule['labels']['environment'] == 'production'
         assert rule['labels']['category'] == 'operational'
         assert rule['annotations']['action']
-        assert '#276' in rule['annotations']['calibration']
+        if rule['uid'] == 'prod-wishlist-email-delivery':
+            # Delivery outcomes signal an incident independently of the capacity model.
+            assert rule['annotations']['runbook_url'].endswith('#wishlist-launch-email-signal-592')
+            assert rule['data'][0]['datasourceUid'] == 'private-dev-prometheus'
+            assert rule['noDataState'] == 'OK'
+        else:
+            assert '#276' in rule['annotations']['calibration']
+            assert int(rule['annotations']['__panelId__']) in panel_ids
         # #550: uncalibrated capacity is an accepted state, kept visible but never evaluated.
         assert rule['isPaused'] == (rule['uid'] == 'prod-capacity-unknown')
         assert 'production_offhost_verified' not in json.dumps(rule['data'])
         if rule['uid'] in ('prod-telemetry-missing','prod-sample-stale'):
             assert rule['data'][0]['model']['expr'].endswith('or vector(0)')
             assert rule['noDataState']=='Alerting' and rule['execErrState']=='Alerting'
-        dashboard=json.loads((OBS/'grafana/capacity.json').read_text())
-        assert int(rule['annotations']['__panelId__']) in {panel['id'] for panel in dashboard['panels']}
         assert rule['data'][0]['datasourceUid'] in ('private-dev-prometheus', 'private-dev-postgres')
         # Grafana file provisioning reads keepFiringFor; the snake_case spelling is silently ignored.
         assert 'keep_firing_for' not in rule
@@ -369,6 +376,15 @@ def promtool():
     case('prod-backup-unverified',[('production_offhost_verified','0+0x55'),('production_backup_attempt_observed','0+0x14 1+0x40'),('production_backup_last_attempt_failed','0+0x55')])
     case('prod-tls-critical',[('probe_ssl_earliest_cert_expiry{job="tls-product"}','100000+0x14 99999999+0x40')],labels={'job':'tls-product'})
     case('prod-identity-health',[('probe_success{job="identity-health"}','0+0x14 1+0x40')],labels={'job':'identity-health'})
+    for outcome in ('unconfirmed', 'budget_exhausted'):
+        case('prod-wishlist-email-delivery',
+             [(f'wishlist_email_result_total{{outcome="{outcome}"}}', '0+1x14 14+0x40')],
+             clear='35m')
+    cases.append({'name':'accepted or suppressed wishlist emails never fire','interval':'1m',
+                  'input_series':[{'series':f'wishlist_email_result_total{{outcome="{outcome}"}}',
+                                   'values':'0+1x60'} for outcome in ('accepted','suppressed')],
+                  'alert_rule_test':[{'eval_time':'20m','alertname':'prod-wishlist-email-delivery',
+                                      'exp_alerts':[]}]})
     case('prod-upstream-503',[('production_edge_responses_5m{origin="upstream",status="503"}','10+0x14 0+0x40')],clear='30m')
     case('prod-edge-503',[('production_edge_responses_5m{origin="overload",status="503"}','20+0x14 0+0x40')])
     case('prod-cpu-warning',[('production_container_cpu_seconds_total{service="application"}','0+48x14 672+0x40'),('production_container_cpu_limit_cores{service="application"}','1+0x55')],labels={'service':'application'},clear='30m')

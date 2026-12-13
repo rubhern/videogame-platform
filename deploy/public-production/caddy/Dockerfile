@@ -12,8 +12,9 @@ FROM ${CADDY_BUILDER_IMAGE} AS build
 ARG CADDY_VERSION=v2.11.7
 ARG CADDY_RATELIMIT_MODULE=github.com/mholt/caddy-ratelimit@5625512f24f6f59d6f64fb3aafe5eecff0b286db
 # Caddy's public HTTP/2 server is golang.org/x/net/http2; v0.59.0 has reachable denial-of-service
-# advisories; v0.62.0 also fixes GO-2026-6860 and GO-2026-6866.
-ARG CADDY_NET_OVERRIDE=golang.org/x/net=golang.org/x/net@v0.62.0
+# advisories; v0.62.0 also fixes GO-2026-6860 and GO-2026-6866, and v0.64.0 GO-2026-7051 and
+# GO-2026-7052.
+ARG CADDY_NET_OVERRIDE=golang.org/x/net=golang.org/x/net@v0.64.0
 # GO-2026-6865: panic on two-block frames. Stock Caddy's compression stack uses this module.
 ARG CADDY_COMPRESS_OVERRIDE=github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
 # GO-2026-6974 and GO-2026-6975: attribute-limit bypass and baggage-parsing amplification in
@@ -22,13 +23,20 @@ ARG CADDY_OTEL_OVERRIDE=go.opentelemetry.io/otel=go.opentelemetry.io/otel@v1.47.
 ARG CADDY_OTEL_SDK_OVERRIDE=go.opentelemetry.io/otel/sdk=go.opentelemetry.io/otel/sdk@v1.47.0
 ARG CADDY_OTEL_TRACE_OVERRIDE=go.opentelemetry.io/otel/trace=go.opentelemetry.io/otel/trace@v1.47.0
 ARG CADDY_OTEL_SDK_LOG_OVERRIDE=go.opentelemetry.io/otel/sdk/log=go.opentelemetry.io/otel/sdk/log@v1.47.0
-# GO-2026-5932: the unmaintained x/crypto/openpgp package. The fix has no tagged release yet.
-ARG CADDY_CRYPTO_OVERRIDE=golang.org/x/crypto=golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2
-# GO-2026-6859: net/http MaxBytesReader header race, fixed in go1.27.4. The pinned builder ships
-# go1.27.3; Go fetches this exact toolchain and verifies it against the checksum database.
-# Remove it once the builder image ships go1.27.4 or later.
+# GO-2026-5932: the unmaintained x/crypto/openpgp package, fixed in a commit that v0.60.0 tags.
+# x/net v0.64.0 requires v0.60.0, so the override follows the graph instead of pinning that commit.
+ARG CADDY_CRYPTO_OVERRIDE=golang.org/x/crypto=golang.org/x/crypto@v0.60.0
+# GO-2026-6810: denial of service when parsing RSA JWKs in go-jose v4, fixed in v4.1.6.
+ARG CADDY_JOSE_OVERRIDE=github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6
+# GO-2026-6823 and GO-2026-6824: X-Forwarded-For client-IP spoofing and route-context mutation in
+# chi v5 middleware, fixed in v5.4.0 and v5.5.0.
+ARG CADDY_CHI_OVERRIDE=github.com/go-chi/chi/v5=github.com/go-chi/chi/v5@v5.5.0
+# GO-2026-6859 (fixed in go1.27.4) and GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049,
+# GO-2026-7051 and GO-2026-7052 in the standard library (fixed in go1.27.5). The pinned builder
+# ships go1.27.3; Go fetches this exact toolchain and verifies it against the checksum database.
+# Remove it once the builder image ships go1.27.5 or later.
 ENV CGO_ENABLED=0 \
-    GOTOOLCHAIN=go1.27.4 \
+    GOTOOLCHAIN=go1.27.5 \
     GOFLAGS=-trimpath \
     GOPROXY=https://proxy.golang.org \
     GONOSUMDB= \
@@ -37,7 +45,7 @@ ENV CGO_ENABLED=0 \
 RUN xcaddy build "$CADDY_VERSION" --output /out/caddy --with "$CADDY_RATELIMIT_MODULE" \
         --replace "$CADDY_NET_OVERRIDE" --replace "$CADDY_COMPRESS_OVERRIDE" --replace "$CADDY_CRYPTO_OVERRIDE" \
         --replace "$CADDY_OTEL_OVERRIDE" --replace "$CADDY_OTEL_SDK_OVERRIDE" --replace "$CADDY_OTEL_TRACE_OVERRIDE" \
-        --replace "$CADDY_OTEL_SDK_LOG_OVERRIDE" \
+        --replace "$CADDY_OTEL_SDK_LOG_OVERRIDE" --replace "$CADDY_JOSE_OVERRIDE" --replace "$CADDY_CHI_OVERRIDE" \
     && /out/caddy list-modules | grep -qx 'http.handlers.rate_limit'
 
 FROM ${CADDY_IMAGE}

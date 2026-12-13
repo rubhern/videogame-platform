@@ -10,6 +10,9 @@ describe("campaignQuery", () => {
     expect(campaignQuery("?utm_source=instagram&utm_medium=social")).toBe(
       "?utm_source=instagram&utm_medium=social",
     );
+    expect(campaignQuery("?utm_source=youtube&utm_medium=social&utm_campaign=bio")).toBe(
+      "?utm_source=youtube&utm_medium=social&utm_campaign=bio",
+    );
   });
 
   it("drops only an unknown campaign", () => {

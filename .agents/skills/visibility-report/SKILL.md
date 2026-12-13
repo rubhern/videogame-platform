@@ -62,6 +62,8 @@ redefines them.
    funnel stage that explains the problem.
 7. **Write** the report to `<report dir>/<week>.md`, in Spanish unless the owner asks
    otherwise, using the outline below. Give the owner the path and a five-line summary.
+   In the weekly loop, the `growth-loop` skill reads this report next; it owns the
+   experiment log, so this report's proposals do not go there directly.
 
 ## Report outline
 

@@ -128,13 +128,13 @@ public final class JdbcGameLibraryStore implements GameLibraryStore {
     private static final String EXPORT =
             """
             WITH bounded AS (
-                SELECT game_id, state, state_changed_at
+                SELECT game_id, state, state_changed_at, last_release_notice_read_on
                 FROM catalogue.game_library_entry
                 WHERE user_id = :owner
                 ORDER BY game_id
                 LIMIT :limit
             )
-            SELECT b.game_id::text, gs.canonical_title, b.state, b.state_changed_at
+            SELECT b.game_id::text, gs.canonical_title, b.state, b.state_changed_at, b.last_release_notice_read_on
             FROM bounded b
             LEFT JOIN catalogue.game_snapshot gs
                 ON gs.publication_id = %s AND gs.game_id = b.game_id
@@ -312,7 +312,8 @@ public final class JdbcGameLibraryStore implements GameLibraryStore {
                                         rs.getString(1),
                                         rs.getString(2),
                                         state(rs.getString(3)),
-                                        rs.getObject(4, OffsetDateTime.class).toInstant()));
+                                        rs.getObject(4, OffsetDateTime.class).toInstant(),
+                                        rs.getObject(5, LocalDate.class)));
                     }
                     return null;
                 });

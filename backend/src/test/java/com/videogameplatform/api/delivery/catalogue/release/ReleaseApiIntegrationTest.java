@@ -240,6 +240,23 @@ class ReleaseApiIntegrationTest {
     }
 
     @Test
+    void exploresTheWholeLeapYearWithTheUsualPageBound() throws Exception {
+        var response =
+                get(
+                        "/api/v1/releases?from=2028-01-01&to=2028-12-31&includeApproximateDates=true&pageSize=1");
+        assertThat(response.statusCode()).isEqualTo(200);
+        var body = json(response);
+        assertThat(body.path("window").path("from").stringValue()).isEqualTo("2028-01-01");
+        assertThat(body.path("window").path("to").stringValue()).isEqualTo("2028-12-31");
+        assertThat(body.path("items").size()).isLessThanOrEqualTo(1);
+        assertProblem(
+                get("/api/v1/releases?from=2028-02-01&to=2029-01-31"),
+                422,
+                "FILTER_INVALID",
+                "/query/to");
+    }
+
+    @Test
     void returnsStableValidationProblemsAndBoundedTelemetry() throws Exception {
         assertProblem(get("/api/v1/releases?to=2026-08-31"), 422, "FILTER_INVALID", "/query/from");
         assertProblem(get("/api/v1/releases?from=2026-08-01"), 422, "FILTER_INVALID", "/query/to");
@@ -248,7 +265,7 @@ class ReleaseApiIntegrationTest {
                 422,
                 "FILTER_INVALID",
                 "/query/to");
-        // 93 days, one more than the widest range.
+        // 93 days outside the full calendar year exception.
         assertProblem(
                 get("/api/v1/releases?from=2026-08-01&to=2026-11-01"),
                 422,

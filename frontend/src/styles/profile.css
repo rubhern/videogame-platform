@@ -182,7 +182,7 @@
       padding-left: 62px;
     }
 
-    /* The instrument's channel: one line descending the three zones, cooling into the last. */
+    /* The instrument's channel: one line descending the five zones, cooling into the last. */
     .profile-console::before {
       position: absolute;
       top: 28px;
@@ -215,7 +215,7 @@
   }
 
   /* Each zone reads across the width: the plate beside its destinations, a description beside
-     the action it explains. The channel keeps the single reading order down the three. */
+     the action it explains. The channel keeps the single reading order. */
   @media (min-width: 1024px) {
     .profile-identity {
       align-items: stretch;
@@ -254,31 +254,25 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .profile-data,
     .profile-danger {
       align-items: center;
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    .profile-data h2,
     .profile-danger h2 {
       grid-column: 1 / -1;
     }
 
-    .profile-data > p,
     .profile-danger > p,
-    .profile-data > .profile-more,
     .profile-danger > .profile-more {
       grid-column: 1;
     }
 
-    .profile-data > .profile-panel-actions,
     .profile-danger > .profile-panel-actions {
       grid-column: 2;
       justify-self: end;
     }
 
-    .profile-data > .profile-feedback,
     .profile-danger > .profile-feedback,
     .profile-confirm {
       grid-column: 1 / -1;
@@ -458,6 +452,26 @@
   }
 
   /* ---------------------------------------------------------------- Actions and feedback */
+
+  .profile-action-row {
+    display: grid;
+    justify-self: stretch;
+    justify-items: start;
+    align-items: start;
+    min-inline-size: 0;
+    gap: 0.25rem 1rem;
+  }
+
+  .profile-action-row .profile-more {
+    min-inline-size: 0;
+    margin-block: 0;
+  }
+
+  @media (min-width: 480px) {
+    .profile-action-row {
+      grid-template-columns: max-content minmax(0, 1fr);
+    }
+  }
 
   .profile-panel-actions,
   .profile-actions {

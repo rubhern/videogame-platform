@@ -65,7 +65,14 @@ role, mapper = module.desired()
 def unmanaged() -> dict[str, object]:
     representation = client.get(client.path)
     assert isinstance(representation, dict)
-    return {name: value for name, value in representation.items() if name != "protocolMappers"}
+    representation.pop("protocolMappers", None)
+    # Keycloak serializes these sets and map keys as arrays without a defined order.
+    for field in ("defaultClientScopes", "optionalClientScopes", "redirectUris", "webOrigins"):
+        if field in representation:
+            value = representation[field]
+            assert isinstance(value, list), f"Expected a list for {field}"
+            representation[field] = sorted(value)
+    return representation
 
 
 # A fresh import of the local realm already declares exactly the role and mapper.
@@ -90,7 +97,10 @@ assert applied.returncode == 0, applied.stderr
 assert "Updated realm videogame-platform: role, mapper" in applied.stdout, applied.stdout
 assert admin_password not in applied.stdout + applied.stderr
 assert module.drift(client, role, mapper) == []
-assert unmanaged() == before, "only the role and the mapper changed"
+after = unmanaged()
+changed = sorted(field for field in before.keys() | after.keys()
+                 if field not in before or field not in after or before[field] != after[field])
+assert not changed, f"Unmanaged client fields changed: {', '.join(changed)}"
 repeated = run()
 assert repeated.returncode == 0 and "nothing changed" in repeated.stdout, repeated.stdout
 

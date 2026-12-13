@@ -318,6 +318,15 @@ stop Mailpit. A full rollback also clears the realm Email host and recreates Key
 from the previous reviewed checkout. No account, session or product data changes in
 either direction.
 
+## Wishlist launch emails
+
+Private-dev promotion enables the launch-day email option in **Mi perfil**.
+The authenticated deployment smoke checks that the verified synthetic account
+can activate it. The application sends these messages to the existing Mailpit
+sink and uses the private application origin for the game and unsubscribe links.
+See the [notification use case](../../docs/architecture/application/mvp-use-cases.md#in-app-wishlist-release-notifications-uc-028-post-mvp-592)
+for eligibility, consent and withdrawal.
+
 ## Identity policy and real account mail
 
 Post-MVP (#274), the existing `videogame-platform` realm can apply the reviewed

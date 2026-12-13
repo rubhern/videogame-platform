@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
 type HeaderSheetProps = {
@@ -10,6 +10,7 @@ type HeaderSheetProps = {
   trigger: ReactNode;
   /** Extra classes for the trigger, beside `header-sheet-trigger`. */
   triggerClassName?: string;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   /** The sheet's content, mounted only while it is open. */
   children: ReactNode;
 };
@@ -21,14 +22,15 @@ type HeaderSheetProps = {
  * press. Focus stays on the button, the sheet follows it in the tab order, and Escape, leaving
  * it, pressing outside, following a link or showing another page closes it.
  */
-export function HeaderSheet({ className, label, trigger, triggerClassName, children }: HeaderSheetProps) {
+export function HeaderSheet({ className, label, trigger, triggerClassName, triggerRef: externalTriggerRef, children }: HeaderSheetProps) {
   const location = useLocation();
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   // Another page dismisses the sheet; a query change on the same page (a filter toggle) does not.
   if (openedOn !== null && openedOn !== location.pathname) setOpenedOn(null);
   const open = openedOn === location.pathname;
   const controlRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const ownTriggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = externalTriggerRef ?? ownTriggerRef;
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const close = () => setOpenedOn(null);
@@ -49,7 +51,7 @@ export function HeaderSheet({ className, label, trigger, triggerClassName, child
       document.removeEventListener("pointerdown", outsidePress);
       document.removeEventListener("keydown", escape);
     };
-  }, [open]);
+  }, [open, triggerRef]);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;

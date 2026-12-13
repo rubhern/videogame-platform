@@ -21,7 +21,8 @@ public interface BrowsePlatformGamesUseCase {
         TITLE_ASC,
         TITLE_DESC,
         COMMUNITY_SCORE,
-        EXTERNAL_PLAYER_SCORE
+        EXTERNAL_PLAYER_SCORE,
+        INTEREST
     }
 
     /** Whether a game's presented release on the scope has effectively occurred, or not yet. */

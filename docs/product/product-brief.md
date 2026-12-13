@@ -161,8 +161,17 @@ owns the selected statistics and calculation guarantees; the accepted MVP cut is
 games they want, then use **Mis deseados** to see what is coming up and narrow
 release discovery to those games. Players can put the games they most want first.
 The first version is private and game-level.
-Platform-specific wishes and alerts remain separate decisions. The opt-in public
-profile is the only way a player can share their wishlist.
+The opt-in public profile is the only way a player can share their wishlist.
+
+In-app release notifications are the first owner-approved increment of #592
+(2026-11-26, implemented locally, awaiting owner review). They bring recent
+launches from **Mis deseados** to the signed-in player and link directly to each
+game. The hypothesis is that seeing a launch on return makes the wishlist more
+useful. See the [notification use case](../architecture/application/mvp-use-cases.md#in-app-wishlist-release-notifications-uc-028-post-mvp-592).
+The next owner-approved increment adds an opt-in email on the day a wished game
+launches. It groups that player's releases in one message and keeps the optional
+email setting in **Mi perfil → Notificaciones**. Date-change alerts and platform-specific targeting remain
+open.
 See [the game library decision](../decisions/0050-store-private-game-wishes-in-the-catalogue.md)
 and [the wishlist use case](../architecture/application/mvp-use-cases.md#private-wishlist-uc-025-post-mvp-590).
 
@@ -305,7 +314,11 @@ quotes or enforceable caps. The owner accepts the residual risk of uncapped OVHc
 Object Storage PAYG charges as a scoped exception to the capped-overage gate
 (2026-10-25), so costs above EUR 25 remain possible. This authorizes no contracting
 or exposure; the [contracting gate](../development/delivery-lifecycle.md#public-production-gates)
-owns its conditions.
+owns its conditions. **Owner decision, 2026-12-07 (#689):** marketing and promotion spend
+sits outside this ceiling and has no fixed budget for now. Each proposal needs its own
+owner decision, ranked by expected impact per euro; the
+[growth guardrails](../marketing/README.md#guardrails) own that rule. It changes neither
+the non-commercial status nor the LSSI interpretation below.
 The owner registered the domain `gameometro.com` for this release ahead of the VPS; the
 [platform design](../architecture/deployment/mvp-platform-and-delivery.md#public-domain-and-names)
 owns the approved public names.
