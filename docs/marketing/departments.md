@@ -47,7 +47,7 @@ All times are Europe/Madrid.
 | Routine | When | What it does | Output |
 |---|---|---|---|
 | Daily social and community recap | Daily, 22:30 | Reconciles what was actually published, sent or done, and by whom. It separates confirmed activity from drafts, scheduled posts and the owner's manual queue. It never acts on an account | A short private message to the owner |
-| Community and creator radar | Tuesdays and Thursdays, 12:30 | Reads public sources and approved read-only connectors. Captures up to two useful conversations and one creator opportunity | Entries in the private community page: link, context, draft wording, the community's rules and the feasible route |
+| Community and creator radar ([#696](https://github.com/rubhern/videogame-platform/issues/696)) | Tuesdays and Thursdays, 12:30 | Runs the department's [community radar](#community-radar). Keeps up to five conversations per run, at most ten a week, each with a drafted reply, plus one creator opportunity. It never posts | Entries in the private community page and a private message to the owner with that run's list |
 | Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices | Private dashboard update and summary, with at most three decisions for the owner |
 | Analytics export | Daily, 13:00–14:00, Google Apps Script | Refreshes the last 14 complete GA4 reporting days through D−2, keeping older history | Aggregate tables in a private sheet; no notification |
 | Campaign controls | Around each scheduled post | Preflight before the slot, then a delivery check and measurement at +24 h and +7 days | Notes in the private analytics page; an alert only for an actionable incident |
@@ -108,11 +108,62 @@ runs:
   Search Console, GA4 and PageSpeed Insights ([#647](https://github.com/rubhern/videogame-platform/issues/647));
 - the [weekly growth loop](growth-system.md#weekly-loop) with the strategist and the
   private experiment log ([#690](https://github.com/rubhern/videogame-platform/issues/690));
+- the [community radar](#community-radar), in the Tuesday and Thursday daily digests
+  ([#696](https://github.com/rubhern/videogame-platform/issues/696));
 - SEO, structured data and directory work with the growth skills;
 - issues that turn growth findings into product changes.
 
 The [growth system design](growth-system.md) sets its next roles and how work passes
 between the two departments.
+
+## Community radar
+
+Both departments look for conversations where Gameómetro can genuinely help, and draft
+a reply for the owner to post ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
+The owner wants a wide choice and picks the ones that fit (owner decision, 2026-12-13),
+so the two radars search the same networks and may propose the same conversation.
+Posting stays with the owner ([guardrail 5](README.md#guardrails)).
+
+| Department | When | Delivered through |
+|---|---|---|
+| ChatGPT | Tuesdays and Thursdays, 12:30 | Its private community page and a private message to the owner |
+| Claude | Tuesday and Thursday [daily digests](daily-digest.md) | The digest's *Conversaciones* block |
+
+Each department keeps up to five conversations per run, at most ten a week. Both follow
+the same rules:
+
+- **Sources.** Every network and forum where a conversation can be read, with a few
+  searches per network and run, never bulk collection. Bluesky, Reddit, forums and
+  YouTube are read without signing in. X, Instagram and TikTok are searched from the
+  brand's own accounts, like a person would, and the search stops if a network asks for
+  a verification. A department never joins a server, group or community to read it, so
+  Discord stays out. Comments and mentions on Gameómetro's own profiles belong to the
+  [daily digest](growth-system.md#daily-digest), not to the radar.
+- **Selection.** A conversation qualifies when Gameómetro's public data answers it: a
+  question about upcoming releases, a release date, what to play on a platform or how a
+  game is rated. Conversations in Spanish come first. Candidates are scored by
+  relevance, then by recency, and only recent threads that still accept replies are
+  kept. Threads about a person, any harassment or conflict, and legal, rights or
+  privacy questions are skipped.
+- **Draft.** The reply follows the [brand voice](brand-voice.md#5-a-reply-in-someone-elses-thread).
+  It answers the question first, with facts checked against Gameómetro's public site.
+  It mentions Gameómetro only when that is genuinely relevant and the community's rules
+  allow it. A link to Gameómetro carries no campaign parameters: the
+  [UTM convention](utm-convention.md) covers only the brand's own profiles, so such a
+  visit appears as a referral.
+- **Entry.** Each conversation comes with:
+  - the public thread link;
+  - the question, paraphrased in one line;
+  - the community's self-promotion rule;
+  - the draft reply, and whether it mentions Gameómetro.
+- **Personal data.** Only the thread link identifies anyone. No names, handles, profile
+  details or copies of other people's posts are kept, as the
+  [data-protection record](../development/data-protection.md#record-of-processing-activities)
+  requires.
+- **Measurement.** Each department counts the conversations it proposed and how many the
+  owner answered: ChatGPT in its weekly summary, Claude in the digest's *ejecución*
+  documents. The counts never name who wrote the conversations, and they show which
+  radar's proposals the owner actually uses.
 
 ## Measurement
 
