@@ -73,8 +73,9 @@ versioned as `attention-v1` and defined once, in `ReleaseAttentionPolicy` and th
   the operator assign or exclude any entry before loading. Loading the same range again replaces
   its list, which is how a correction is made. Overlapping ranges are refused, and PostgreSQL
   guarantees it. The prompt and the file schema change together under a new prompt version.
-- **One ordering everywhere, for every attention view.** Destacados remains the head of Explorar's order for the same
-  period and platforms (#457). The calendar's chosen-day preview is Explorar's head for that
+- **Shared eligibility and provider signals.** The original explorer order applied to
+  Destacados through #457. The owner-approved period ordering below supersedes that rule.
+  The calendar's chosen-day preview is Explorar's head for that
   day. Próximos destacados ranks its unchanged candidates over its horizon, which starts on the
   evaluation date, so a game already released elsewhere counts as a re-release there.
   At introduction the calendar's density colours retained the Hypes aggregate. The later
@@ -93,12 +94,21 @@ re-release keeps. The values decided above are the defaults. The shape of the fo
 scale, the launch rule and the editorial list are unchanged, so a tuned weight keeps the version
 `attention-v1`; a new signal or scale is still a new version.
 
+## Priority for weekly and monthly Destacados
+
+Owner decision (#613, implemented for review). A single editorial list covers a period across
+genres. Weekly and monthly Destacados put the eligible titles it scores first by score, then
+fill with local IGDB interest using the configured provider weights. If no period score applies,
+the provider block orders the whole selection. Indies applies genre membership before ranking
+and follows the same priority. The weighted attention views and annual selection retain their
+own rules. Period list uploads remain compatible with earlier prompt versions.
+
 ## Annual editorial attention
 
 Owner decision for #611 (2026-12-07, amended 2026-12-08). Annual highlights have a separate
 editorial list of up to twenty-five upcoming games, so the games just below the fifteen the
-annual view shows also keep their editorial score in the release explorer. Every attention order
-resolves a Game's editorial block the same way, with the existing editorial weight: its annual
+annual view shows also keep their editorial score in the release explorer. Weighted attention views
+resolve a game's editorial block the same way, with the existing editorial weight: its annual
 list's score when an annual list overlapping the range names it and no earlier launch makes it a
 re-release, otherwise its period list's score, otherwise none. A full-year list can coexist with
 the shorter lists and only one annual list per year can be active. Period lists retain their

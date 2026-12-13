@@ -1,5 +1,5 @@
 import { WishlistButton } from "../wishlist/wishlist-controls";
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { platformIcon } from "../../shared/catalogue/taxonomy-icons";
@@ -23,10 +23,7 @@ type FeaturedHeroProps = {
   timeline: PeriodTimeline | null;
   /** `octubre de 2026` or `la semana del 12 al 18 de octubre de 2026`. */
   periodPhrase: string;
-  /**
-   * Ways out that close the copy inside the G, above the title's stretched target (the home's,
-   * #382). Destacados has none: its title is the only way into the game.
-   */
+  indie?: boolean;
 };
 
 /** Phones show this many platform marks and the exact count of the rest, as the cards do. */
@@ -51,7 +48,12 @@ function longestWord(text: string): number {
  * under the fire needle. The G keeps its own proportions; the copy keeps to its reading zone. The title link
  * spans the hero; score attribution and release overflow stay separate.
  */
-export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: FeaturedHeroProps) {
+export function FeaturedHero({ lead, granularity, timeline, periodPhrase, indie = false }: FeaturedHeroProps) {
+  const titleId = useId();
+  const Title = indie ? "h3" : "h2";
+  const badge = indie
+    ? granularity === "week" ? "Indie de la semana" : "Indie del mes"
+    : granularity === "week" ? "Lanzamiento de la semana" : "Lanzamiento del mes";
   const zoneRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -101,13 +103,13 @@ export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: Feat
   } as CSSProperties;
 
   return (
-    <article aria-labelledby="featured-lead-title" className="featured-hero-section" data-analytics-list="featured_hero" data-analytics-position="1" style={style}>
+    <article aria-labelledby={titleId} className="featured-hero-section" data-analytics-list={indie ? undefined : "featured_hero"} data-analytics-position={indie ? undefined : "1"} style={style}>
       <div className="featured-hero">
-        <FeaturedHeroArt art={lead.art} lightUrl={lead.lightUrl} />
+        <FeaturedHeroArt art={lead.art} lightUrl={lead.lightUrl} deferred={indie} />
         <div className="featured-dial">
           <p className="featured-badge">
             <NeedleIcon className="featured-icon featured-needle-icon" />
-            {granularity === "week" ? "Lanzamiento de la semana" : "Lanzamiento del mes"}
+            {badge}
           </p>
           {timeline === null ? null : (
             <MonthDial
@@ -134,9 +136,9 @@ export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: Feat
           )}
           <div className="featured-hero-zone" ref={zoneRef}>
             <div className="featured-hero-body" ref={bodyRef}>
-              <h2
+              <Title
                 className="featured-hero-title"
-                id="featured-lead-title"
+                id={titleId}
               >
                 <Link className="featured-hero-game-link" state={linkState} to={gamePath}>
                   <span className="featured-wordmark-main">
@@ -152,7 +154,7 @@ export function FeaturedHero({ lead, granularity, timeline, periodPhrase }: Feat
                     </>
                   )}
                 </Link>
-              </h2>
+              </Title>
               {/* Release and genres form one run of facts: a column on the G, one wrapping line on
                   phones. The wrapper adds no semantics. */}
               <div className="wishlist-hero-facts">

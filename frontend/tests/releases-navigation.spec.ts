@@ -7,7 +7,7 @@ test.use({ hasTouch: true });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
-  await page.route("**/api/v1/next-year-highlights", route => route.fulfill({ json: {
+  await page.route("**/api/v1/next-year-highlights*", route => route.fulfill({ json: {
     evaluatedOn: "2026-08-13",
     window: { from: "2027-01-01", to: "2027-12-31" },
     selection: { status: "no_qualifying_releases" },
@@ -163,5 +163,17 @@ for (const path of ["/lanzamientos/destacados", "/lanzamientos/destacados?granul
       level: 1, name: path.includes("month") ? "Destacados del mes" : "Destacados de la semana",
     })).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
+  });
+}
+
+for (const width of [320, 1320]) {
+  test(`annual highlights open the general selection at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const read = page.waitForRequest(req => req.url().includes("/next-year-highlights"));
+    await page.goto("/lanzamientos/destacados/mas-esperados?indie=true");
+    expect(new URL((await read).url()).searchParams.has("indieOnly")).toBe(false);
+    await expect(page.getByRole("heading", { name: "Más esperados de 2027", level: 1 })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Solo indies" })).toHaveCount(0);
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
   });
 }

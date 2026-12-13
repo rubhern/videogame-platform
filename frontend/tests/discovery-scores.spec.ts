@@ -71,7 +71,8 @@ test("featured cards fit two three-digit counts and abbreviate thousands without
     await page.setViewportSize({ width, height: 1050 });
     await page.goto("/?granularity=month");
     await page.evaluate(() => document.fonts.ready);
-    const cards = page.locator(".featured-card");
+    const general = page.getByRole("region", { name: "Más lanzamientos destacados" });
+    const cards = general.locator(".featured-card");
     await expect(cards).toHaveCount(5);
     for (const scores of await cards.locator(".discovery-scores").all()) {
       await expect(scores).toBeVisible();
@@ -99,7 +100,7 @@ test("featured cards fit two three-digit counts and abbreviate thousands without
     await expect(thousands.getByText("3.548 valoraciones", { exact: true })).toBeAttached();
     await expect(thousands.getByText("9.876 valoraciones", { exact: true })).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.locator(".featured-others").screenshot({ path: `test-results/featured-score-row-${width}.png` });
+    await general.screenshot({ path: `test-results/featured-score-row-${width}.png` });
   }
 });
 

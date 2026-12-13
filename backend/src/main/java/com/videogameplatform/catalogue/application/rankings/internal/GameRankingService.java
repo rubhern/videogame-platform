@@ -75,7 +75,8 @@ public final class GameRankingService implements RankGamesUseCase {
                                                 pageNumber, pageSize, offset),
                                         SUMMARY_PLATFORM_LIMIT,
                                         minimumRatings,
-                                        query.currentYear()))
+                                        query.currentYear(),
+                                        query.indieOnly()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(

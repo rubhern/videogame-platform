@@ -77,7 +77,7 @@ test("catalogue administration states its readings in words and passes automated
   await expect(page.getByRole("heading", { name: /^Fallida/ })).toBeVisible();
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
 
-  await page.getByRole("tab", { name: "Cobertura" }).click();
+  await page.getByRole("link", { name: "Cobertura", exact: true }).click();
   await expect(page).toHaveURL(/\?tab=cobertura$/);
   await page.goto("/administracion/catalogo?tab=cobertura&year=1997");
   const months = page.getByRole("table", { name: "Cobertura por mes de 1997" });

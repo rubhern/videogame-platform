@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import {
@@ -8,6 +8,7 @@ import {
 } from "./featured-releases-api";
 import {
   toFeaturedReleasesViewModel,
+  toIndieHighlights,
   type FeaturedReleasesViewModel,
 } from "./featured-releases-view-model";
 import type { FeaturedSearch } from "./featured-search";
@@ -73,5 +74,16 @@ export function useFeaturedReleasesQuery(
     refetchOnMount: false,
     select: toFeaturedReleasesViewModel,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Request the resolved Madrid window, including across day and year changes. */
+export function useIndieHighlightsQuery(view: FeaturedReleasesViewModel | null, platformIds: readonly string[]) {
+  const search = view && { granularity: view.granularity, period: view.period };
+  return useQuery<FeaturedReleasesResponse, ReleasesApiError, ReturnType<typeof toIndieHighlights>>({
+    queryKey: ["featured-releases", "indie", search, [...platformIds]],
+    queryFn: search === null ? skipToken : () => getFeaturedReleases({ ...toQuery(search, platformIds), indieOnly: true }),
+    refetchOnMount: false,
+    select: toIndieHighlights,
   });
 }

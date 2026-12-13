@@ -140,6 +140,16 @@
     font-size: 0.875rem;
   }
 
+  @media (max-width: 419px) {
+    .navigation-menu .platform-shortcut {
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      padding-inline: 6px;
+      text-align: center;
+    }
+  }
+
   .navigation-menu .platform-shortcuts-all {
     justify-content: flex-start;
     margin-top: 4px;

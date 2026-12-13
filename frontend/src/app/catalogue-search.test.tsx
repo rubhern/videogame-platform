@@ -62,6 +62,7 @@ function stubCatalogue(handler: Handler) {
     if (url.pathname.startsWith("/auth/rating-intent")) {
       return new Response(null, { status: 404 });
     }
+    if (url.pathname.startsWith("/api/v1/games/")) return Response.json({ code: "GAME_NOT_FOUND" }, { status: 404 });
     return handler(url, request);
   });
   vi.stubGlobal("fetch", fetchMock);

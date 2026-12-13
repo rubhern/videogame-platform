@@ -150,10 +150,9 @@ operator's settings (`UC-024`): by default weeks reach 16 weeks before and after
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
 are no longer clipped to the acquisition horizon (ADR-0042); the administration panel warns
 when they reach beyond it, and coverage stays the operational evidence ADR-0017 owns. A period outside the bounds is rejected as an invalid
-filter, and the response names the adjacent periods still inside them. Since #457 (owner decision,
-2026-11-06) the selection is the head of the release explorer's attention order for the same period and
-platforms (`FEAT-001`, `FEAT-002`): a release qualifies exactly as `UC-001` admits it with approximate
-dates left out, and both reads share one SQL definition so they cannot drift apart. A port, a remake,
+filter, and the response names the adjacent periods still inside them. Destacados shares eligibility with the
+release explorer for the same period and platforms with approximate dates left out
+(`FEAT-001`, `FEAT-002`). A port, a remake,
 an edition and a new platform release therefore take part, whatever the game's first release, and a
 game may feature again in a later period for another platform's release. Since #458 only a launch
 enters (`ATT-007`): a release of full or unknown stage in the period; early access, advance access,
@@ -165,8 +164,9 @@ day is expected, a delayed one included, and a period known only by an open mont
 Post-MVP (#295), a request may name explicit platforms: only a qualifying release on one of them makes
 its game a candidate and is presented, before ranking and limiting, so a restricted selection is
 the ranking of the restricted candidates and never a filtered copy of the unrestricted six.
-Candidates are ranked by release attention (`ATT-005`, since #458), highest first,
-then by the explorer's date order, which ends in the unique `gameId`. A candidate without a signal is not
+Candidates with a period editorial score rank first, with the highest score first. Remaining
+places use local provider interest, including the entire selection if no period scores apply.
+The order within either group breaks ties by release date, title and unique `gameId`. A candidate without a signal is not
 ranked and nothing is invented for it; it remains a normal catalogue and discovery
 result. The first ranked game is the period's featured release (*Lanzamiento de la
 semana* or *Lanzamiento del mes*), whatever kind of release it is, and up to five more follow; fewer are shown rather than filling slots. Each presents,
@@ -176,9 +176,7 @@ holds what it holds: ranked, popularity unavailable (qualifying releases without
 signal) or no qualifying releases. A ranked selection carries the freshness of its
 oldest signal under the catalogue freshness policy; a stale ranking is still the last
 valid local one. Any other period is ranked with the same current local signals, because
-no popularity history is kept, so consecutive periods may legitimately repeat games. Attention combines
-provider-observed signals with the operator's editorial anticipation list (`UC-023`); it never measures
-quality or a rating, and its value is not exposed. Work is
+no popularity history is kept, so consecutive periods may legitimately repeat games. Interest measures anticipation and stays private. Work is
 bounded by the period's releases and request memory by the six ranked games and their
 bounded release groups; each candidate probes its signal by key, so the popularity table is never scanned. Each ranked game presents
 its stored context-selected landscape image and optional secondary-card logo
@@ -186,6 +184,13 @@ its stored context-selected landscape image and optional secondary-card logo
 Without a suitable stored image a card shows its cover whole, and without a provider cover the
 product-owned landscape fallback; the hero goes straight to that designed fallback and never
 presents a cover, so no frame ever stretches or crops a portrait cover.
+
+**Destacados indie (#613, implemented for owner review).** An independent read uses the ISO week
+or calendar month shown in Destacados and its explicit platform scope. [FEAT-005](../domain/mvp-domain-model.md#canonical-invariant-register)
+defines the Indie classification and when to apply it. PostgreSQL uses the indexed release-window
+read and probes genre membership by game and genre key before computing attention. The first game receives its own lead image and summary. The screen presents the lead and up to three other games with card media. An empty or unavailable Indie read affects only its own section. The annual
+highlights and annual player ranking also support this genre restriction before their
+respective cutoffs (`ATT-008` and `RNK-006`).
 
 **Annual highlights (#611, post-MVP).** A separate public read derives the calendar year
 from the Madrid evaluation date using [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
@@ -882,9 +887,11 @@ them with the wishlist ([UC-021](#private-account-lifecycle-uc-021-post-mvp-272)
 
 Post-MVP (#458, implemented; awaiting owner review), the catalogue operator corrects what provider
 signals cannot see. Under **Interés editorial** in the administration panel the operator chooses a
-range, copies the versioned prompt (`editorial-anticipation@2`) into a language model with web
+range, copies the versioned prompt (`editorial-anticipation@3`) into a language model with web
 access, and uploads the JSON file the prompt asks it to deliver, or pastes its answer. Files of an
-earlier prompt version with the same schema still load. The application owns the prompt and the file schema
+earlier prompt version with the same schema still load. The period prompt asks for up to
+30 games on one list and calls for specialist indie sources alongside general coverage, without
+genre quotas. The upload schema still accepts existing lists of up to 50 entries. The application owns the prompt and the file schema
 together; a change to either is a new prompt version.
 
 A preview reads the file as the model returned it: a surrounding Markdown fence and members the
@@ -900,10 +907,12 @@ catalogued game replaces the match, and an empty assignment leaves the entry out
 game are left out, and a game named twice keeps its highest score. Loading for exactly the same
 range replaces that list in one transaction. A range overlapping another list is refused, with a
 database exclusion constraint as the guarantee. From the next read, the list's scores take the
-operator's editorial weight (half by default, `UC-024`) of release attention for every range that overlaps it (`ATT-004`, `ATT-005`).
+operator's editorial weight (half by default, `UC-024`) in the weighted attention views
+(`ATT-004`, `ATT-005`). Weekly and monthly Destacados apply the priority in `FEAT-002`.
 Deleting a list returns its ranges to provider signals alone. All work is bounded by one file's
 50 entries and keyed lookups, and no provider or model is called by the application.
-For the annual list the separate prompt supplies the active year and accepts up to 25 entries.
+For the annual list the separate prompt (`editorial-annual-anticipation@3`) supplies the active
+year and asks for Indie research alongside other releases in one list of up to 25 entries.
 Preview and load apply the same upcoming release rules as the public read. Load excludes games
 that are missing, have already launched or lack a qualifying release. A file with no eligible
 games is rejected and the loaded list remains active.

@@ -150,7 +150,7 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       const source = readRankingSource(url.searchParams);
       const prefetch = (ids: readonly string[]) =>
         queryClient
-          .ensureInfiniteQueryData(gameRankingQueryOptions(source, ids, annualRankingDay()))
+          .ensureInfiniteQueryData(gameRankingQueryOptions(source, ids, annualRankingDay(), url.searchParams.get("indie") === "true"))
           .catch(() => undefined);
       if (key === ANNUAL_PREFERRED_PLATFORM) {
         const interests = await loadInterests(queryClient);

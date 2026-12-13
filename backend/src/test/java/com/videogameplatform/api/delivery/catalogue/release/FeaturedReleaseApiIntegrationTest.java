@@ -179,7 +179,7 @@ class FeaturedReleaseApiIntegrationTest {
     }
 
     @Test
-    void isTheHeadOfTheExplorerHypeOrderForTheSamePeriodAndPlatforms() throws Exception {
+    void matchesTheExplorerProviderOrderWhenNoEditorialScoresApply() throws Exception {
         for (String platforms : List.of("", "&platformIds=10000000-0000-4000-8000-000000000001")) {
             for (String[] period :
                     List.of(
@@ -203,6 +203,262 @@ class FeaturedReleaseApiIntegrationTest {
                 }
             }
         }
+    }
+
+    @Test
+    void ranksOnlyLocalIndieGamesInTheMadridWeekAndPlatformScope() throws Exception {
+        String path = "/api/v1/featured-releases?week=2026-W33";
+        String ps5 = "10000000-0000-4000-8000-000000000001";
+        String other = "10000000-0000-4000-8000-000000000002";
+        String noIndies = "10000000-0000-4000-8000-000000000003";
+        String noAttention = "10000000-0000-4000-8000-000000000004";
+        var genreId = java.util.UUID.randomUUID();
+        var listId = java.util.UUID.randomUUID();
+        try {
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.product_setting
+                        (setting_key, setting_value, revision, changed_at, changed_by)
+                    VALUES ('attention.editorial-weight', 1, 1, now(), ?)
+                    """,
+                    listId);
+            jdbc.update("UPDATE catalogue.product_setting_revision SET revision = 1");
+            jdbc.update(
+                    "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (?, 'indie', 'Indie')",
+                    genreId);
+            for (int i = 1; i <= 8; i++) {
+                String id = indieFixtureId(i);
+                jdbc.update(
+                        "INSERT INTO catalogue.game (game_id, created_at) VALUES (?::uuid, now())",
+                        id);
+                jdbc.update(
+                        """
+                        INSERT INTO catalogue.game_snapshot (publication_id, game_id, canonical_title, slug,
+                            cover_reference, cover_source, cover_usage_mode, cover_alternative_text, cover_usage_status)
+                        SELECT publication_id, ?::uuid, ?, ?, '/assets/covers/fallback.svg', 'VideoGame Platform',
+                            'product_owned', 'Indie fixture cover', 'approved'
+                        FROM catalogue.catalogue_publication WHERE is_current
+                        """,
+                        id,
+                        i <= 2 ? "Indie tie" : "Indie fixture " + i,
+                        "featured-indie-" + i);
+                if (i != 4) {
+                    jdbc.update(
+                            "INSERT INTO catalogue.game_genre (game_id, genre_id) VALUES (?::uuid, ?)",
+                            id,
+                            genreId);
+                }
+                if (i != 3 && i != 8) {
+                    jdbc.update(
+                            """
+                            INSERT INTO catalogue.game_featured_evidence (game_id, hypes, eligible_product, source_name, observed_at)
+                            VALUES (?::uuid, ?, true, 'IGDB', '2026-08-13T05:00:00Z')
+                            """,
+                            id,
+                            i == 4 ? 10_000 : 15);
+                }
+            }
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.game_attention_evidence (game_id, want_to_play, source_name, observed_at)
+                    VALUES (?::uuid, 0.00001, 'IGDB', '2026-08-13T05:00:00Z')
+                    """,
+                    indieFixtureId(3));
+
+            indieFixtureRelease(1, 1, ps5, "2026-08-10", "full_release");
+            indieFixtureRelease(1, 9, other, "2026-08-11", "full_release");
+            indieFixtureRelease(2, 2, ps5, "2026-08-10", "full_release");
+            indieFixtureRelease(3, 3, other, "2026-08-16", "full_release");
+            indieFixtureRelease(4, 4, noIndies, "2026-08-12", "full_release");
+            indieFixtureRelease(5, 5, ps5, "2026-08-09", "full_release");
+            indieFixtureRelease(6, 6, ps5, "2026-08-17", "full_release");
+            indieFixtureRelease(7, 7, ps5, "2026-08-14", "early_access");
+            indieFixtureRelease(8, 8, noAttention, "2026-08-15", "full_release");
+
+            var general = json(get(path));
+            assertThat(ids(general.path("items"), "gameId"))
+                    .containsExactly(
+                            indieFixtureId(4),
+                            indieFixtureId(3),
+                            indieFixtureId(1),
+                            indieFixtureId(2));
+            assertThat(json(get(path + "&indieOnly=false"))).isEqualTo(general);
+
+            var response = get(path + "&indieOnly=true");
+            OPENAPI.assertJsonResponse(response, 200, "FeaturedReleases");
+            var indie = json(response);
+            assertThat(indie.path("window")).isEqualTo(general.path("window"));
+            // Without the untagged game's Hypes, both winning provider signals scale to one.
+            // Date breaks that tie, then the identical Monday games sort by GameId.
+            assertThat(ids(indie.path("items"), "gameId"))
+                    .containsExactly(indieFixtureId(1), indieFixtureId(2), indieFixtureId(3));
+            assertThat(indie.path("items").get(0).path("releases")).hasSize(2);
+            assertThat(indie.path("items").get(0).has("summary")).isTrue();
+            assertThat(indie.path("items").get(1).has("summary")).isFalse();
+            assertThat(indie.path("items").get(0).path("featuredImage").path("kind").stringValue())
+                    .isEqualTo("fallback");
+            assertThat(
+                            indie.path("items")
+                                    .get(0)
+                                    .path("releases")
+                                    .get(0)
+                                    .path("releaseDate")
+                                    .path("value")
+                                    .stringValue())
+                    .isEqualTo("2026-08-10");
+            assertThat(
+                            indie.path("items")
+                                    .get(2)
+                                    .path("releases")
+                                    .get(0)
+                                    .path("releaseDate")
+                                    .path("value")
+                                    .stringValue())
+                    .isEqualTo("2026-08-16");
+
+            var month =
+                    get(
+                            "/api/v1/featured-releases?month=2026-08&indieOnly=true&platformIds="
+                                    + ps5);
+            OPENAPI.assertJsonResponse(month, 200, "FeaturedReleases");
+            assertThat(ids(json(month).path("items"), "gameId"))
+                    .containsExactly(
+                            indieFixtureId(5),
+                            indieFixtureId(1),
+                            indieFixtureId(2),
+                            indieFixtureId(6));
+            var scoped = json(get(path + "&indieOnly=true&platformIds=" + ps5));
+            assertThat(ids(scoped.path("items"), "gameId"))
+                    .containsExactly(indieFixtureId(1), indieFixtureId(2));
+            scoped.path("items")
+                    .forEach(
+                            game -> {
+                                assertThat(game.path("releases")).hasSize(1);
+                                assertThat(
+                                                game.path("releases")
+                                                        .get(0)
+                                                        .path("platform")
+                                                        .path("platformId")
+                                                        .stringValue())
+                                        .isEqualTo(ps5);
+                            });
+            var empty = json(get(path + "&indieOnly=true&platformIds=" + noIndies));
+            assertThat(empty.path("items")).isEmpty();
+            assertThat(empty.path("selection").path("status").stringValue())
+                    .isEqualTo("no_qualifying_releases");
+            var unranked = json(get(path + "&indieOnly=true&platformIds=" + noAttention));
+            assertThat(unranked.path("items")).isEmpty();
+            assertThat(unranked.path("selection").path("status").stringValue())
+                    .isEqualTo("popularity_unavailable");
+
+            var tag = response.headers().firstValue("ETag").orElseThrow();
+            OPENAPI.assertEmptyResponse(get(path + "&indieOnly=true", "If-None-Match", tag), 304);
+            OPENAPI.assertJsonResponse(get(path, "If-None-Match", tag), 200, "FeaturedReleases");
+
+            // One period list mixes indie and untagged games. Even a low positive note
+            // outranks the strongest provider score.
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.editorial_attention_list
+                        (list_id, range_from, range_to, prompt_version, loaded_at)
+                    VALUES (?, DATE '2026-08-01', DATE '2026-08-31', 'editorial-anticipation@3', now())
+                    """,
+                    listId);
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.editorial_attention_entry (list_id, game_id, entry_rank, score, file_title)
+                    VALUES (?, ?::uuid, 1, 55, 'Indie tie'), (?, ?::uuid, 2, 1, 'Indie fixture 4')
+                    """,
+                    listId,
+                    indieFixtureId(2),
+                    listId,
+                    indieFixtureId(4));
+            assertThat(ids(json(get(path)).path("items"), "gameId"))
+                    .containsExactly(
+                            indieFixtureId(2),
+                            indieFixtureId(4),
+                            indieFixtureId(3),
+                            indieFixtureId(1));
+            assertThat(ids(json(get(path + "&indieOnly=true")).path("items"), "gameId"))
+                    .containsExactly(indieFixtureId(2), indieFixtureId(1), indieFixtureId(3));
+            assertThat(
+                            ids(
+                                    json(get(
+                                                    "/api/v1/featured-releases?month=2026-08&indieOnly=true&platformIds="
+                                                            + ps5))
+                                            .path("items"),
+                                    "gameId"))
+                    .containsExactly(
+                            indieFixtureId(2),
+                            indieFixtureId(5),
+                            indieFixtureId(1),
+                            indieFixtureId(6));
+            jdbc.update("DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?", listId);
+            assertThat(ids(json(get(path + "&indieOnly=true")).path("items"), "gameId"))
+                    .containsExactly(indieFixtureId(1), indieFixtureId(2), indieFixtureId(3));
+
+        } finally {
+            jdbc.update("DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?", listId);
+            jdbc.update(
+                    "DELETE FROM catalogue.product_setting WHERE setting_key = 'attention.editorial-weight'");
+            jdbc.update("UPDATE catalogue.product_setting_revision SET revision = 0");
+            for (String table :
+                    List.of(
+                            "release_snapshot",
+                            "game_release",
+                            "game_genre",
+                            "game_featured_evidence",
+                            "game_attention_evidence",
+                            "game_snapshot",
+                            "game")) {
+                jdbc.update(
+                        "DELETE FROM catalogue."
+                                + table
+                                + " WHERE game_id::text LIKE '63000000-0000-4000-8000-0000000613%'");
+            }
+            jdbc.update("DELETE FROM catalogue.genre WHERE genre_id = ?", genreId);
+        }
+    }
+
+    @Test
+    void indieFilterAcceptsWeekAndMonthAndRequiresCanonicalBoolean() throws Exception {
+        String path = "/api/v1/featured-releases?";
+        assertThat(json(get(path + "indieOnly=true")).path("month").stringValue())
+                .isEqualTo("2026-08");
+        assertThat(json(get(path + "granularity=month&indieOnly=true")))
+                .isEqualTo(json(get(path + "indieOnly=true")));
+        assertPointer(get(path + "granularity=week&indieOnly=yes"), "/query/indieOnly");
+        assertPointer(get(path + "week=2026-W50&indieOnly=true"), "/query/week");
+        assertThat(json(get(path + "granularity=week&indieOnly=true")).path("week").stringValue())
+                .isEqualTo("2026-W33");
+    }
+
+    private static String indieFixtureId(int number) {
+        return "63000000-0000-4000-8000-0000000613%02d".formatted(number);
+    }
+
+    private void indieFixtureRelease(
+            int game, int number, String platform, String day, String stage) {
+        String release = "64000000-0000-4000-8000-0000000613%02d".formatted(number);
+        jdbc.update(
+                "INSERT INTO catalogue.game_release (release_id, game_id, created_at) VALUES (?::uuid, ?::uuid, now())",
+                release,
+                indieFixtureId(game));
+        jdbc.update(
+                """
+                INSERT INTO catalogue.release_snapshot (publication_id, release_id, game_id, platform_id,
+                    region_id, date_precision, exact_date, release_status, source_kind, source_name,
+                    source_entity_type, last_synchronized_at, verification_level, review_status, release_stage)
+                SELECT publication_id, ?::uuid, ?::uuid, ?::uuid, '20000000-0000-4000-8000-000000000001',
+                    'day', ?::date, 'announced', 'external_provider', 'IGDB', 'release_date', now(),
+                    'provider_only', 'not_required', ?
+                FROM catalogue.catalogue_publication WHERE is_current
+                """,
+                release,
+                indieFixtureId(game),
+                platform,
+                day,
+                stage);
     }
 
     @Test

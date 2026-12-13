@@ -420,6 +420,16 @@ function toFeaturedLead(
   };
 }
 
+export function toIndieHighlights(response: FeaturedReleasesResponse) {
+  const timeline = toPeriodTimeline(response.granularity, response.window, response.evaluatedOn);
+  const [first, ...others] = response.items.slice(0, 4);
+  return {
+    timeline,
+    lead: first === undefined ? null : toFeaturedLead(first, timeline),
+    others: others.map((item) => toFeaturedItem(item, timeline)),
+  };
+}
+
 export function toFeaturedReleasesViewModel(
   response: FeaturedReleasesResponse,
 ): FeaturedReleasesViewModel {

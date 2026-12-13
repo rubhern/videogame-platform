@@ -95,19 +95,10 @@ function Failure({ error }: { error: unknown }) {
   return <p className={`notice notice-${message.tone}`} role="alert">{message.text}</p>;
 }
 
-function PromptSection({ version, template, now, annual }: {
-  version: string; template: string; now: Date; annual?: AnnualWindow;
+function CopyPrompt({ prompt, disabled = false }: {
+  prompt: string; disabled?: boolean;
 }) {
-  const initial = nextMonth(now);
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
-  const error = annual ? null : rangeError(from, to);
-  const prompt = template.replaceAll("{{FROM}}", annual?.from ?? from).replaceAll("{{TO}}", annual?.to ?? to);
-  const id = useId();
-  const errorId = `${id}-error`;
-  const Heading = annual ? "h3" : "h2";
-
   async function copy() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -116,6 +107,27 @@ function PromptSection({ version, template, now, annual }: {
       setCopied("failed");
     }
   }
+
+  return <div className="admin-control-actions">
+      <button className="button button-primary" type="button" disabled={disabled}
+        onClick={() => { void copy(); }}>Copiar prompt</button>
+      <p className="admin-quiet" role="status">
+        {copied === "done" ? "Prompt copiado." : copied === "failed" ? "No se pudo copiar: selecciona el texto y cópialo a mano." : ""}
+      </p>
+    </div>;
+}
+
+function PromptSection({ version, template, now, annual }: {
+  version: string; template: string; now: Date; annual?: AnnualWindow;
+}) {
+  const initial = nextMonth(now);
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const error = annual ? null : rangeError(from, to);
+  const prompt = template.replaceAll("{{FROM}}", annual?.from ?? from).replaceAll("{{TO}}", annual?.to ?? to);
+  const id = useId();
+  const errorId = `${id}-error`;
+  const Heading = annual ? "h3" : "h2";
 
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Prompt para el modelo</Heading>
@@ -128,13 +140,13 @@ function PromptSection({ version, template, now, annual }: {
         <label htmlFor={`${id}-from`}>Desde</label>
         <input id={`${id}-from`} type="date" value={from} aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          onChange={(event) => { setFrom(event.target.value); setCopied(null); }} />
+          onChange={(event) => { setFrom(event.target.value); }} />
       </div>
       <div className="admin-field">
         <label htmlFor={`${id}-to`}>Hasta</label>
         <input id={`${id}-to`} type="date" value={to} aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          onChange={(event) => { setTo(event.target.value); setCopied(null); }} />
+          onChange={(event) => { setTo(event.target.value); }} />
       </div>
     </div>}
     {error ? <p className="admin-field-error" id={errorId}>{error}</p> : null}
@@ -142,13 +154,7 @@ function PromptSection({ version, template, now, annual }: {
       <label htmlFor={`${id}-prompt`}>Prompt</label>
       <textarea id={`${id}-prompt`} className="admin-prompt" readOnly rows={14} value={prompt} />
     </div>
-    <div className="admin-control-actions">
-      <button className="button button-primary" type="button" disabled={error !== null}
-        onClick={() => { void copy(); }}>Copiar prompt</button>
-      <p className="admin-quiet" role="status">
-        {copied === "done" ? "Prompt copiado." : copied === "failed" ? "No se pudo copiar: selecciona el texto y cópialo a mano." : ""}
-      </p>
-    </div>
+    <CopyPrompt key={prompt} prompt={prompt} disabled={error !== null} />
   </section>;
 }
 
@@ -281,6 +287,7 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
       void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["featured-releases"] });
       feedback.current?.focus();
     },
     onSuccess: () => { preview.reset(); setContent(""); setChoices({}); },
@@ -377,6 +384,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
       setConfirming(null);
       void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
       void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
+      void queryClient.invalidateQueries({ queryKey: ["featured-releases"] });
     },
   });
 
@@ -385,9 +393,8 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Listas cargadas</Heading>
     <p className="admin-lead">
-      {annual ? "La lista anual aporta interés editorial a Más esperados y a los estrenos sin puntuación en su lista de periodo. Las fechas y la disponibilidad vienen del catálogo." : <>Cada lista puntúa de 1 a 100 los juegos de su periodo y aporta el peso editorial de Ajustes (la mitad por defecto) del interés en Destacados,
-      Explorar, el calendario y Próximos destacados. Al eliminarla, ese periodo vuelve a ordenarse solo
-      con las señales de IGDB.</>}
+      {annual ? "La lista anual determina qué juegos pueden entrar en Más esperados. Las fechas y la disponibilidad vienen del catálogo." : <>En Destacados, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
+      Explorar, el calendario y Próximos destacados combinan ambas señales según el peso editorial de Ajustes.</>}
     </p>
     {remove.isError ? <Failure error={remove.error} /> : null}
     {lists.length === 0 ? <p className="admin-quiet">Todavía no hay listas cargadas.</p>
@@ -423,9 +430,11 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
 
 /**
  * Interés editorial: the prompt an operator gives a language model, the preview and load of its
- * answer, and the loaded lists. The server validates, matches and stores; this tab presents.
+ * answer, and the loaded lists. The server validates, matches and stores.
  */
-export function EditorialAttention({ csrfToken, now }: { csrfToken: string; now: Date }) {
+export function EditorialAttention({ csrfToken, now, section }: {
+  csrfToken: string; now: Date; section: "interes" | "anual";
+}) {
   const annualTitle = useId();
   const overview = useQuery({
     queryKey: EDITORIAL_ATTENTION_KEY,
@@ -437,17 +446,18 @@ export function EditorialAttention({ csrfToken, now }: { csrfToken: string; now:
     <p>No se pudo leer el interés editorial.</p>
     <button className="button button-danger" type="button" onClick={() => { void overview.refetch(); }}>Reintentar</button>
   </div>;
-  const annual = overview.data.annual;
-  return <>
+  if (section === "interes") return <>
     <PromptSection version={overview.data.prompt.version} template={overview.data.prompt.template} now={now} />
     <LoadSection csrfToken={csrfToken} />
     <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
-    {annual && <section className="admin-section" aria-labelledby={annualTitle}>
-      <h2 id={annualTitle}>Más esperados de {annual.window.from.slice(0, 4)}</h2>
-      <p className="admin-lead">Eleva el interés editorial de hasta 25 juegos pendientes de lanzamiento.</p>
-      <PromptSection {...annual.prompt} now={now} annual={annual.window} />
-      <LoadSection csrfToken={csrfToken} annual={annual.window} />
-      <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
-    </section>}
   </>;
+  const annual = overview.data.annual;
+  if (!annual) return <p className="notice notice-info" role="status">La edición de Más esperados todavía no está disponible.</p>;
+  return <section className="admin-section" aria-labelledby={annualTitle}>
+    <h2 id={annualTitle}>Más esperados de {annual.window.from.slice(0, 4)}</h2>
+    <p className="admin-lead">Eleva el interés editorial de hasta 25 juegos pendientes de lanzamiento.</p>
+    <PromptSection {...annual.prompt} now={now} annual={annual.window} />
+    <LoadSection csrfToken={csrfToken} annual={annual.window} />
+    <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
+  </section>;
 }

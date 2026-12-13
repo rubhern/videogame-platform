@@ -53,20 +53,29 @@ public final class ReleaseAttentionSql {
      *     and whether a launch release of it is in the range ({@code full_launch})
      */
     static String signals(String source) {
-        return signals(source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "");
+        return signals(
+                source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "", false);
+    }
+
+    /** The period picks use period scores as a separate sort key and retain pure provider interest. */
+    static String periodSignals(String source) {
+        return signals(
+                source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "", true);
     }
 
     /** One candidate set per exact date, equivalent to browsing each date separately. */
     static String dailySignals(String source) {
-        return signals(source, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date");
+        return signals(
+                source, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date", false);
     }
 
     /** Scales the filtered platform scope and uses each candidate's presented release period. */
     public static String platformSignals(String source) {
-        return signals(source, "src.attention_from", "src.attention_to", "");
+        return signals(source, "src.attention_from", "src.attention_to", "", false);
     }
 
-    private static String signals(String source, String from, String to, String partition) {
+    private static String signals(
+            String source, String from, String to, String partition, boolean editorialPriority) {
         String rerelease = "earlier.launched";
         return """
                 attention_raw AS MATERIALIZED (
@@ -128,7 +137,7 @@ public final class ReleaseAttentionSql {
                                bool_or(list.annual) AS annual
                         FROM catalogue.editorial_attention_entry entry
                         JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
-                        WHERE entry.game_id = src.game_id
+                        WHERE entry.game_id = src.game_id %13$s
                           AND (NOT list.annual OR NOT earlier.launched)
                           AND %10$s IS NOT NULL AND %11$s IS NOT NULL
                           AND daterange(list.range_from, list.range_to, '[]')
@@ -162,12 +171,13 @@ public final class ReleaseAttentionSql {
                         "(CAST(:attentionHypeWeight AS numeric)"
                                 + " + CAST(:attentionWantToPlayWeight AS numeric)"
                                 + " + CAST(:attentionVisitsWeight AS numeric))",
-                        "CAST(:attentionEditorialWeight AS numeric)",
+                        editorialPriority ? "0" : "CAST(:attentionEditorialWeight AS numeric)",
                         ReleaseAttentionPolicy.SCALE,
                         LAUNCH_STAGES,
                         from,
                         to,
-                        partition);
+                        partition,
+                        editorialPriority ? "AND NOT list.annual" : "");
     }
 
     /** The bindings of the range the attention is computed for, with the approved weights. */

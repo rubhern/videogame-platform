@@ -272,20 +272,27 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
    and focus language.
 2. **Lo mejor**, a disclosure in the same interaction and surface language as Lanzamientos,
    for what Gameómetro presents as the best games; each destination names whose judgement it
-   shows and never mixes sources. Both rows use the **TOPómetro** lockup at cap height and
-   the trailing readout style of **Más esperados**. The first reads **General** (#386) and the
-   second reads the current year in Madrid, linking to [**Mejores juegos de [año]**](#annual-topómetro)
-   (#612). Lo mejor is current, as `aria-current="true"`, while either ranking is shown.
+   shows and never mixes sources. Only the general ranking uses the **TOPómetro** lockup at
+   cap height (#386). The next links are [**Mejores juegos de [año]** and
+   **Mejores indies de [año]**](#annual-topómetro). Both show the current Madrid year
+   in the trailing readout style of **Más esperados**. Lo mejor is current while any
+   of its three rankings is shown.
 3. **Plataformas**, a disclosure in the same interaction and surface language as Lanzamientos.
    **Descubre juegos para tu plataforma** introduces four logo/name tiles in two columns, in the
    featured order, directly to their catalogues, followed by **Ver todas las plataformas** to the
-   index. The dropdown offers one destination per platform; switching experiences belongs to the
+   index. Below 420px, each logo sits above its name to keep platform names legible.
+   The dropdown offers one destination per platform; switching experiences belongs to the
    [shared platform navigation](#shared-platform-navigation). Escape restores trigger focus;
    blur, outside press and navigation close it.
 
 A section whose page is shown carries the fire rule and `aria-current="page"`; **Plataformas** also
 carries the rule, as `aria-current="true"`, on a platform's destination such as
 [Explorar catálogo](#explorar-catálogo).
+
+Catalogue shortcuts, account destinations and footer links mark the exact current page with
+`aria-current="page"` and a visible indicator. The preferred-platforms checkbox has a separate
+44px target beside its settings link. Tab leaves each search field for a visible control.
+Enter submits the search when no suggestion is selected.
 
 **Account.** For an authenticated session the account control, `Mi cuenta`, opens the same
 actions on every width (owner decision, 2026-11-26): **Mi perfil** alone and highlighted on top,
@@ -1085,12 +1092,26 @@ truncated to hold one line. A period the G cannot draw keeps the date in the row
 beside or above the copy, never behind it: the page opening, the art and the seal each keep
 their own room.
 
+### Destacados indie
+
+Post-MVP (#613, implemented for owner review). **Destacados indie** follows the general
+selection in **Semana** and **Mes**. The heading identifies the period. Show at most four
+games. The first reuses the general featured hero with the period G, landscape art, title,
+release metadata with platform marks, scores and wishlist action. The badge reads
+**Indie de la semana** or **Indie del mes**. Keep the hero's wide and narrow layouts, its
+keyboard focus treatment and the existing art fallback. The section uses its own stage
+so its art stays below the general selection. If both selections have the same lead by game
+identity, replace the Indie hero with a short line naming it Indie of the week or month.
+Up to three existing artwork cards follow in either case.
+Loading, empty and retry notices stay inside the section. The
+[use case](../architecture/application/mvp-use-cases.md#catalogue) owns selection and scope.
+
 ### Next-year highlights
 
 Post-MVP (#611, implemented and awaiting owner review): **Más esperados de [año]** is a
 shareable page reached from Lanzamientos and Destacados. The Destacados link reads
 **Los más esperados de [año]** below the period's featured content. Lanzamientos remains active.
-The year in the only `h1` comes from the API and has no period selector. **El más esperado**
+The year in the only `h1` comes from the API. The page shows the general annual selection. **El más esperado**
 leads with panoramic art, the product wordmark treatment, known release timing and the
 outlined wishlist heart. Use the existing featured-image fallbacks and preserve each date's
 precision. Up to six landscape cards follow, in a three-column grid on desktop and two
@@ -1243,7 +1264,10 @@ Post-MVP (#612, implemented; awaiting owner review), **Mejores juegos de [año]*
 from **Lo mejor** on every width and from the global TOPómetro. Its stable path is
 `/topometro/mejores-del-ano`. The current year in Madrid names the heading, below the TOPómetro
 lockup. The screen reuses the TOPómetro podium, rows, ratings and game links for a single list
-of up to ten places. The game page's return link restores the same source and platform.
+of up to ten places. **Mejores indies de [año]** is a separate link under **Lo mejor**.
+It uses the same annual ranking with `indie=true`. Only the matching annual destination is
+marked current. The game page's return link restores the same source, platform and genre
+scope.
 
 The source selector starts on **Jugadores IGDB**. The **Plataforma** selector uses the home
 disclosure and starts on **Todas**, including for a signed-in visitor. The visitor can expressly
@@ -1812,16 +1836,26 @@ Search, game pages and `Mis puntuaciones` never apply preferences.
 ## Catalogue administration
 
 Post-MVP (#247, implemented; awaiting owner review), `/administracion/catalogo` is the
-operator's ledger of catalogue acquisition, not a product screen: plain night without a
-stage, art, G or score instrument, under the shared header and page opening (**Administración
-del catálogo** over **Sincronización y cobertura**). Players never see it; a signed-out
-visitor gets the sign-in notice and a signed-in account without the role a warning notice,
-both from the server's answer rather than from hidden navigation.
+operator's console under the shared header and page opening (**Administración del catálogo**).
+Use the plain night surface without stage, artwork or score instruments. A signed-out visitor
+gets the sign-in notice and a signed-in account without the operator role gets a warning.
+Access follows the server's response.
 
-The ordinary tabs split the page, **Ejecuciones** (the default) and **Cobertura**: a labelled
-tablist under the opening whose selection lives in the URL (`tab`), operated by click,
-arrow keys, Home and End, and marked by ink, weight and an ice rule rather than colour alone.
-Coverage is read only while its tab is open.
+The console has two labelled navigation levels. The first selects a group. The second shows
+only that group's sections, with one active section linked by the URL's `tab` query parameter.
+Use native links so Tab and Enter, browser history and direct links work in both levels.
+The active group has an outline and the active section an underline, alongside current-state
+announcements. Both rows wrap on narrow screens.
+
+| Group | Sections in order |
+|---|---|
+| Sincronización y cobertura | Ejecuciones, Cobertura, Sincronización histórica, Traducciones |
+| Interés editorial | Destacados por periodo, Lo mejor del año |
+| Configuración | Ajustes, Redes sociales |
+
+The console opens on **Ejecuciones**. A different group opens on its first section.
+Existing `tab=interes` and former `tab=indies` links open **Destacados por periodo**.
+Coverage is read only while its section is open.
 
 Post-MVP (#248, implemented; awaiting owner review), **Ejecuciones** opens with **Solicitar
 sincronización**: a lead saying the run is the ordinary reconciliation and answers once it
@@ -1888,8 +1922,7 @@ phones while the page never does; their cells keep words whole. Choosing a year 
 a native link, marks it with `aria-current`, and moves focus to the level that changed.
 
 Post-MVP (#246, implementation prepared; owner review and private-dev acceptance pending),
-**Sincronización histórica** is a URL-selected tab within the same plain administration
-ledger. Tabs wrap on narrow screens. This tab has its own lifecycle and controls: explicit
+**Sincronización histórica** has its own lifecycle and controls. These include explicit
 inclusive date fields, a required skip/reprocess choice for covered months, whose note says that a
 month covered before the imported types widened is processed either way, then a confirmation
 with the safe **Cancelar** action first and focused. Escape returns focus to its trigger.
@@ -1907,9 +1940,10 @@ remains the canonical scanned-period view. Poll every five seconds while active 
 fifteen seconds otherwise, with no ETA or browser-local progress. Actions stack on phones;
 keyboard focus, forced colours and native controls retain their meaning.
 
-Post-MVP (#458, implemented; awaiting owner review), **Interés editorial** is the last tab of the
-same ledger (`UC-023`). **Prompt para el modelo** opens with **Desde** and **Hasta**, defaulting to
-the next calendar month and limited to 92 days, then the prompt itself in a read-only monospace
+Post-MVP (#458, implemented; awaiting owner review), **Destacados por periodo** under **Interés editorial** manages the dated lists
+(`UC-023`). **Prompt para el modelo** opens with **Desde** and **Hasta**, defaulting to
+the next calendar month and limited to 92 days. The combined period prompt asks for up to 30
+games and specialist indie research. Display it in a read-only monospace
 field with the range written in, and **Copiar prompt**, whose result is announced quietly. **Cargar
 lista** takes a file or a pasted answer in the same monospace field, then **Previsualizar** shows
 the entries as a scrollable table: rank, the file's title and date, score, the catalogue game and
@@ -1921,12 +1955,12 @@ games, prompt version and model. **Ver juegos** expands the scores and rationale
 **Eliminar** opens an inline confirmation whose safe **Conservar lista** comes first and takes
 focus.
 
-In **Interés editorial**, **Más esperados de [año]** has its own prompt, JSON preview and
+**Lo mejor del año** manages **Más esperados de [año]** with its own prompt, JSON preview and
 **Listas cargadas**. The server supplies the year. The prompt needs no period fields.
 Reuse the ordinary controls for copying, uploading, matching and replacing a list. A preview
 for the wrong section explains where the file belongs and disables saving.
 
-Post-MVP (#450, implemented; awaiting owner review), **Ajustes** follows **Interés editorial** (`UC-024`). It
+Post-MVP (#450, implemented; awaiting owner review), **Ajustes** sits under **Configuración** (`UC-024`). It
 holds one form: a section per group (**Destacados**, **Próximos destacados**, **Fórmula de
 interés**, **TOPómetros**, **Calendario**, **Sincronización programada**), each with a lead saying
 what its values change, then one labelled text field per setting, two columns from 620px and one
@@ -1943,7 +1977,7 @@ an invalid combination, a lost CSRF proof or a lost role is a `warning` saying n
 any other failure a `danger` notice with its support reference. **Cambios recientes** follows as
 hairline cards, newest first: the setting, the time and the previous and new values.
 
-Post-MVP (#589, implemented; awaiting owner review), **Redes sociales** is the last tab. Its
+Post-MVP (#589, implemented; awaiting owner review), **Redes sociales** sits under **Configuración**. Its
 **Carrusel semanal** turns the week's Destacados selection into a carousel for Gameómetro's social
 profiles, which the operator publishes by hand. A lead says where the data comes from, then
 **Semana anterior**, **Semana actual** and **Semana siguiente** follow the API's own navigation. The
@@ -1984,7 +2018,7 @@ the top right in IBM Plex Mono.
 Provider images follow the [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-11-22)
 amendment for this export.
 
-**Traducciones** uses the same tablist. **Cobertura de traducción** shows a dated
+**Traducciones** sits under **Sincronización y cobertura**. **Cobertura de traducción** shows a dated
 breakdown for **Resúmenes**, **Géneros** and **Modos de juego** in reading order.
 **Ejecución de traducciones** shows status, the estimated scan progress and counters
 as a separate section. Start, stop and resume require an inline confirmation with
