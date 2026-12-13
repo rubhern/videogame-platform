@@ -220,10 +220,14 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
   await featuredLead.click();
   await expect(featuredLead).toHaveAttribute("aria-pressed", "false");
   await page.locator(".featured-hero-section").screenshot({ path: test.info().outputPath("featured-hero-wishlist.png") });
-  const featuredCard = page.getByRole("button", { name: "La quiero: Terrible Lizards" });
+  const cardName = { name: "La quiero: Terrible Lizards" };
+  const featuredCard = page.getByRole("region", { name: "Más lanzamientos destacados" }).getByRole("button", cardName);
+  const indieCard = page.getByRole("region", { name: "Destacados indie" }).getByRole("button", cardName);
   await expect(featuredCard).toHaveAttribute("aria-pressed", "false");
+  await expect(indieCard).toHaveAttribute("aria-pressed", "false");
   await featuredCard.click();
   await expect(featuredCard).toHaveAttribute("aria-pressed", "true");
+  await expect(indieCard).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/lanzamientos\/destacados/);
   expect([...saved]).toEqual(["queen", "2026-10-29-0", "lizards"]);
 });

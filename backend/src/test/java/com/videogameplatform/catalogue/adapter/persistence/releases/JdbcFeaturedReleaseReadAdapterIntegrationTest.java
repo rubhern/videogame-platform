@@ -223,12 +223,12 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         Map.of(60, 100, 61, 100));
         var may = editorialList(MAY_2037.atDay(1), MAY_2037.atEndOfMonth(), Map.of(64, 90, 61, 80));
         try {
-            // Half the weight is the editorial score: Wished (80) and Editorial Pick (90) overtake
-            // the provider signals, and Editorial Pick now ranks with no provider signal at all.
-            // June's list scores May's games but never reaches May (ATT-004, ATT-005).
+            // Destacados ranks applicable editorial scores first, including Editorial Pick
+            // without a provider signal, then fills from the provider order. June's list does
+            // not affect May. The explorer still uses the configured mix (ATT-004, ATT-005).
             assertThat(titles(criteria(MAY_2037, 6, 25)))
                     .containsExactly(
-                            "Wished", "Editorial Pick", "Anticipated", "Port Of Hit", "Re-release");
+                            "Editorial Pick", "Wished", "Anticipated", "Port Of Hit", "Re-release");
             assertThat(explorerTitles(MAY_2037))
                     .containsExactly(
                             "Wished",
