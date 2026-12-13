@@ -88,7 +88,8 @@ and waits for approval before scheduling.
 
 | Tool | Use and limits |
 |---|---|
-| Metricool (free plan) | Shared publishing calendar and scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts; delivery checks and social reporting. The free plan caps monthly publications; a paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
+| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link |
+| Metricool (free plan) | Social analytics and delivery checks. Publishes, within its cap of 20 posts a month, only the formats Buffer cannot publish automatically. A paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
 | Gameómetro's official social accounts and a dedicated browser profile | Brand accounts only, never personal ones. Cloud tools and connectors come first, the browser profile second and manual work last. Credentials never appear in handoffs |
 | Catalogue operator account and the public site | Exporting the weekly carousel and verifying features. No catalogue, synchronization, configuration or administration changes |
 | Dedicated marketing Google identity | Read-only GA4 and restricted Search Console access, the analytics export script, and the private drive |
