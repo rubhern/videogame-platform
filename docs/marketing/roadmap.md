@@ -135,7 +135,7 @@ No format has qualified yet.
   Buffer's free plan ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)),
   then automatic publishing of qualified formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
-  videos from Gameómetro's data.
+  video ideas from both departments, in four blocks ([video ideas](departments.md#video-ideas)).
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
   with prioritized fixes; it needs #649.
 - [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and

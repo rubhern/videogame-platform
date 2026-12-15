@@ -12,7 +12,7 @@ historical decision.
 ## Accepted
 
 - [ADR-0050 — Store private game wishes in the catalogue](0050-store-private-game-wishes-in-the-catalogue.md) — #590, game-level library entry owned by Catalogue.
-- [ADR-0054 — Publish social posts through Buffer's free plan](0054-publish-social-posts-through-buffer-free.md) — #692; approved posts are scheduled through Buffer's connector (three channels, no monthly cap), Metricool keeps analytics and fallback publishing; no credential in agent context.
+- [ADR-0054 — Publish social posts through Buffer's free plan](0054-publish-social-posts-through-buffer-free.md) — #692; approved posts are scheduled through Buffer's connector (three channels, no monthly cap), Metricool keeps analytics and fallback publishing; no credential in agent context. Amended 2026-12-13 (#693): Claude schedules the videos it produced.
 
 - [ADR-0040: Aggregate production application logs in Loki](0040-aggregate-production-application-logs-in-loki.md) — production application logs travel over OTLP through the existing Collector into one private Loki, queried in production Grafana; no published port, Docker access or Alloy; six-day disposable history.
 - [ADR-0039: Let private-dev promotion install its own revision](0039-let-private-dev-promotion-install-its-own-revision.md) — private-dev promotion moves the host checkout to the dispatched main commit and reconciles changed services; removes the runtime-contract gate and acknowledgement of ADR-0023.
