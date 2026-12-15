@@ -78,6 +78,21 @@ Parte <fecha>
    comunidad lo permite, con enlace sin parámetros UTM. Indica si menciona
    Gameómetro. No copies nombres, usuarios, datos de perfil ni el texto de nadie.
    Las publica el propietario; tú nunca respondes, votas ni sigues a nadie.
+5. Ideas de vídeo (V1–V4), solo los viernes: una idea de vídeo vertical para la semana
+   siguiente en cada bloque, en este orden:
+   - Funcionalidad: un uso real de la web en producción (marcar un deseado, poner
+     «Jugando», buscar un juego), con las etiquetas del glosario.
+   - Información con la web: algo útil sacado de Gameómetro, como los lanzamientos de
+     la semana, los del mes que viene o los próximos indies. Comprueba cada dato en
+     gameometro.com.
+   - Humor: humor de videojuegos sin relación con la web, con la voz de marca. Solo
+     material original: nada de imágenes de juegos, memes ajenos ni música sin
+     derechos.
+   - Libre: lo que creas que puede atraer, dentro de la voz y los guardarraíles.
+   Propón sin pensar en cómo se fabricará: no te limites a lo que tú sepas producir.
+   Para cada una: el gancho del primer segundo, un guion breve, lo que se ve en
+   pantalla, de dónde salen los datos y por qué puede funcionar. No repitas ideas de
+   partes anteriores.
 Añade al final las acciones pendientes de partes anteriores que no se aprobaron ni
 descartaron. Las conversaciones no se arrastran: caducan con su parte.
 
@@ -100,7 +115,10 @@ Después:
 Cuando el propietario apruebe («sí a A», «sí a A menos A3», o «adelante» para todo
 lo listo para ejecutar), ejecuta solo lo aprobado, guarda «Parte <fecha> · ejecución» en Experimentos/Partes con lo hecho, lo
 descartado y lo que falló. Si el propietario dice qué conversaciones C publicó, anótalo
-ahí también, solo con su número. Incluye en ese documento cada contacto hecho, con los datos
+ahí también, solo con su número. Si elige ideas V, anota cuáles y quién las produce
+(Claude, ChatGPT o él). Una idea que produce ChatGPT va como documento a la carpeta
+Entregas. Un vídeo de Claude aprobado se programa en Buffer, después de mirar el
+calendario compartido. Incluye en ese documento cada contacto hecho, con los datos
 que pide el Registro de contactos, para pasarlo a la hoja, y el P del plan de cada
 acción hecha, para que el estratega mida el plan.
 ```
