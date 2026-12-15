@@ -124,7 +124,7 @@ export function NextYearHighlightsPage() {
   return (
     <section aria-labelledby="next-year-title" className="hero-page featured-page">
       <div className="page-container next-year-page">
-        <div className="featured-heading"><HeroTitle id="next-year-title" title={title} /></div>
+        <HeroTitle id="next-year-title" title={title} />
         {query.isPending && <p className="next-year-state" role="status">Cargando los juegos más esperados…</p>}
         {error && lead === undefined && (
           <div className="notice notice-danger next-year-state" role="alert">

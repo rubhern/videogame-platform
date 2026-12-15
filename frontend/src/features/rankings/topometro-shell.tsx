@@ -35,6 +35,7 @@ export type TopometroPlatform = {
 };
 
 type AnnualRankingHeader = {
+  indieOnly: boolean;
   title: string;
   platformName?: string | undefined;
   platformSelector: ReactNode;
@@ -124,7 +125,7 @@ function EmptyAnnualRanking({ source, annual }: { source: RankingSource; annual:
   return (
     <div className="notice notice-empty ranking-notice" role="status">
       <h2>Todavía no hay juegos clasificados</h2>
-      <p>Ningún juego con estreno acreditado este año{annual.platformName ? ` en ${annual.platformName}` : ""} alcanza el mínimo de la fuente seleccionada.</p>
+      <p>Ningún juego{annual.indieOnly ? " indie" : ""} con estreno acreditado este año{annual.platformName ? ` en ${annual.platformName}` : ""} alcanza el mínimo de la fuente seleccionada.</p>
       <Link className="text-link" preventScrollReset to={annual.pathForSource(other)}>
         {other === "igdb" ? "Ver Jugadores IGDB" : "Ver Comunidad Gameómetro"}
       </Link>

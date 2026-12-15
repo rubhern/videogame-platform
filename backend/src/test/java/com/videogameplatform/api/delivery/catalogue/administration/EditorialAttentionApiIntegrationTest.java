@@ -137,7 +137,7 @@ class EditorialAttentionApiIntegrationTest {
                 mockMvc.perform(get(ROOT).accept(MediaType.APPLICATION_JSON).with(operator()))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@2"))
+                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@3"))
                         .andExpect(jsonPath("$.lists").isEmpty())
                         .andReturn()
                         .getResponse();
@@ -147,7 +147,14 @@ class EditorialAttentionApiIntegrationTest {
                         .path("prompt")
                         .path("template")
                         .asString();
-        assertThat(template).contains("{{FROM}}", "{{TO}}", "\"schemaVersion\": 1");
+        assertThat(template)
+                .contains(
+                        "{{FROM}}",
+                        "{{TO}}",
+                        "\"schemaVersion\": 1",
+                        "At most 30 entries",
+                        "specialist indie outlets",
+                        "without reserving places");
     }
 
     @Test
@@ -281,6 +288,21 @@ class EditorialAttentionApiIntegrationTest {
                         .formatted(from, to, title);
         expectInvalid(
                 preview(file.replace("\"rank\":1", "\"rank\":26")), "/content/entries/0/rank");
+        var tag = java.util.UUID.randomUUID();
+        admin.update(
+                "INSERT INTO catalogue.genre (genre_id,code,display_name) VALUES (?, 'indie','Indie')",
+                tag);
+        String missing = "30000000-0000-4000-8000-000000000085";
+        game(missing, "Upcoming indie", "upcoming-indie", year + "-08-01");
+        for (String id : List.of(gameId, missing)) {
+            admin.update(
+                    "INSERT INTO catalogue.game_genre(game_id,genre_id) VALUES (?::uuid,?)",
+                    id,
+                    tag);
+            admin.update(
+                    "INSERT INTO catalogue.game_featured_evidence(game_id,hypes,eligible_product,source_name,observed_at) VALUES (?::uuid,100,true,'IGDB',now())",
+                    id);
+        }
         var monthly = file.replace(from, year + "-07-01").replace(to, year + "-07-31");
         mockMvc.perform(load(monthly, List.of()).with(operator()).with(csrf().asHeader()))
                 .andExpect(status().isCreated());
@@ -295,6 +317,10 @@ class EditorialAttentionApiIntegrationTest {
                 .andExpect(jsonPath("$.lists[0].from").value(year + "-07-01"));
         mockMvc.perform(get("/api/v1/next-year-highlights"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].gameId").value(gameId));
+        mockMvc.perform(get("/api/v1/next-year-highlights?indieOnly=true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].gameId").value(gameId));
         admin.update(
                 "UPDATE catalogue.release_snapshot SET release_status = 'released' WHERE game_id = CAST(? AS uuid)",

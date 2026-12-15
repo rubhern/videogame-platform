@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
@@ -21,16 +21,25 @@ import { authenticationStartUrl } from "../features/session/auth-entry";
 import { useSession } from "../features/session/use-session";
 import { HeroTitle } from "../shared/ui/hero-title";
 
-type PanelTab = "ejecuciones" | "cobertura" | "historica" | "traducciones" | "interes" | "ajustes" | "redes";
-const TABS: { id: PanelTab; label: string }[] = [
-  { id: "ejecuciones", label: "Ejecuciones" },
-  { id: "cobertura", label: "Cobertura" },
-  { id: "historica", label: "Sincronización histórica" },
-  { id: "traducciones", label: "Traducciones" },
-  { id: "interes", label: "Interés editorial" },
-  { id: "ajustes", label: "Ajustes" },
-  { id: "redes", label: "Redes sociales" },
-];
+const ADMIN_GROUPS = [
+  { label: "Sincronización y cobertura", sections: [
+    { id: "ejecuciones", label: "Ejecuciones" },
+    { id: "cobertura", label: "Cobertura" },
+    { id: "historica", label: "Sincronización histórica" },
+    { id: "traducciones", label: "Traducciones" },
+  ] },
+  { label: "Interés editorial", sections: [
+    { id: "interes", label: "Destacados por periodo" },
+    { id: "anual", label: "Lo mejor del año" },
+  ] },
+  { label: "Configuración", sections: [
+    { id: "ajustes", label: "Ajustes" },
+    { id: "redes", label: "Redes sociales" },
+  ] },
+] as const;
+
+type AdminGroup = typeof ADMIN_GROUPS[number];
+type AdminSection = AdminGroup["sections"][number]["id"];
 
 /** While a run is in flight the status is read again on this cadence; no push channel exists. */
 const RUNNING_REFRESH_MS = 15_000;
@@ -52,7 +61,7 @@ function SignInRequired() {
   return <div className="notice notice-empty" role="status">
     <p className="notice-kicker">Sesión</p>
     <h2>Necesitas una sesión activa</h2>
-    <p>Inicia sesión con una cuenta de operador del catálogo para ver la sincronización.</p>
+    <p>Inicia sesión con una cuenta de operador del catálogo para acceder a la administración.</p>
     <a className="button button-primary" href={authenticationStartUrl("/administracion/catalogo")}>Iniciar sesión</a>
   </div>;
 }
@@ -69,51 +78,43 @@ function AccessDenied() {
   </div>;
 }
 
-/**
- * Catalogue acquisition evidence for the operator: the run in flight, bounded recent runs and
- * historical coverage. The server authorizes every read; this page only presents its answers.
- */
-/**
- * Tabs over one page: the selection lives in the URL, so a reload, a shared link or a return
- * from sign-in reopens the same view. Arrow keys, Home and End move between tabs.
- */
-function PanelTabs({ selected, onSelect }: { selected: PanelTab; onSelect: (tab: PanelTab) => void }) {
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  function move(event: KeyboardEvent<HTMLDivElement>) {
-    const current = TABS.findIndex((tab) => tab.id === selected);
-    const next = event.key === "ArrowRight" ? (current + 1) % TABS.length
-      : event.key === "ArrowLeft" ? (current - 1 + TABS.length) % TABS.length
-        : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : null;
-    if (next === null) return;
-    event.preventDefault();
-    const tab = TABS[next];
-    if (tab) {
-      onSelect(tab.id);
-      tabs.current[next]?.focus();
-    }
+function AdminNavigation({ group, active, params }: {
+  group: AdminGroup; active: AdminSection; params: URLSearchParams;
+}) {
+  function destination(section: AdminSection) {
+    const next = new URLSearchParams(params);
+    next.set("tab", section);
+    return { search: next.toString() };
   }
-  return <div className="admin-tabs" role="tablist" aria-label="Secciones del panel" onKeyDown={move}>
-    {TABS.map((tab, index) => <button key={tab.id} ref={(element) => { tabs.current[index] = element; }}
-      className="admin-tab" id={`admin-tab-${tab.id}`} role="tab" type="button"
-      aria-selected={tab.id === selected} aria-controls={`admin-panel-${tab.id}`}
-      tabIndex={tab.id === selected ? 0 : -1} onClick={() => onSelect(tab.id)}>
-      {tab.label}
-    </button>)}
+
+  return <div className="admin-navigation">
+    <nav aria-label="Grupos de administración" className="admin-groups">
+      {ADMIN_GROUPS.map(item => (
+        <Link key={item.label} className="admin-group-link"
+          aria-current={item === group ? "true" : undefined}
+          to={destination(item === group ? active : item.sections[0].id)}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+    <nav aria-label={group.label} className="admin-sections">
+      {group.sections.map(section => (
+        <Link key={section.id} className="admin-section-link"
+          aria-current={section.id === active ? "page" : undefined} to={destination(section.id)}>
+          {section.label}
+        </Link>
+      ))}
+    </nav>
   </div>;
 }
 
 export function CatalogueAdministrationPage() {
   const session = useSession();
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.find(({ id }) => id === params.get("tab"))?.id ?? "ejecuciones";
-  function selectTab(next: PanelTab) {
-    if (next === tab) return;
-    setParams((current) => {
-      const updated = new URLSearchParams(current);
-      updated.set("tab", next);
-      return updated;
-    });
-  }
+  const [params] = useSearchParams();
+  const tab = params.get("tab");
+  const requestedSection = tab === "indies" ? "interes" : tab;
+  const group = ADMIN_GROUPS.find(item => item.sections.some(section => section.id === requestedSection)) ?? ADMIN_GROUPS[0];
+  const active = group.sections.find(section => section.id === requestedSection) ?? group.sections[0];
   // Freshness is judged against one instant per visit, so every row reads against the same now.
   const [now] = useState(() => new Date());
   const year = selectedYear(params.get("year"), now.getUTCFullYear());
@@ -140,8 +141,7 @@ export function CatalogueAdministrationPage() {
   return <section className="hero-page admin-page" aria-labelledby="admin-title">
     <div className="page-container">
       <header className="page-head">
-        <p className="eyebrow">Panel de administrador</p>
-        <HeroTitle id="admin-title" title="Sincronización y cobertura" />
+        <HeroTitle id="admin-title" title="Administración del catálogo" />
       </header>
       {session.isPending ? <p className="result-count" role="status">Comprobando sesión…</p>
         : session.isError ? <div className="notice notice-danger" role="alert">
@@ -160,10 +160,9 @@ export function CatalogueAdministrationPage() {
               </div>
                 : status.isPending ? <p className="result-count" role="status">Cargando el estado de la sincronización…</p>
                   : <>
-                    <PanelTabs selected={tab} onSelect={selectTab} />
-                    <div className="admin-panel" id={`admin-panel-${tab}`} role="tabpanel"
-                      aria-labelledby={`admin-tab-${tab}`}>
-                    {tab === "ejecuciones" ? <>
+                    <AdminNavigation group={group} active={active.id} params={params} />
+                    <section className="admin-panel" aria-label={`Contenido de ${active.label}`}>
+                    {active.id === "ejecuciones" ? <>
                     {csrfToken ? <section className="admin-section" aria-labelledby="admin-request-title">
                       <h2 id="admin-request-title">Solicitar sincronización</h2>
                       <p className="admin-lead">
@@ -193,11 +192,12 @@ export function CatalogueAdministrationPage() {
                       </p>
                       <RecentRuns status={status.data} />
                     </section>
-                    </> : tab === "traducciones" && csrfToken ? <CatalogueTranslations csrfToken={csrfToken} />
-                      : tab === "interes" && csrfToken ? <EditorialAttention csrfToken={csrfToken} now={now} />
-                      : tab === "ajustes" && csrfToken ? <ProductSettings csrfToken={csrfToken} />
-                      : tab === "redes" ? <SocialCarousel />
-                      : tab === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
+                    </> : active.id === "traducciones" && csrfToken ? <CatalogueTranslations csrfToken={csrfToken} />
+                      : (active.id === "interes" || active.id === "anual") && csrfToken
+                      ? <EditorialAttention key={active.id} section={active.id} csrfToken={csrfToken} now={now} />
+                      : active.id === "ajustes" && csrfToken ? <ProductSettings csrfToken={csrfToken} />
+                      : active.id === "redes" ? <SocialCarousel />
+                      : active.id === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
                       <h2 id="admin-coverage-title">Cobertura histórica</h2>
                       <dl className="admin-glossary">
                         <div>
@@ -222,7 +222,7 @@ export function CatalogueAdministrationPage() {
                       </dl>
                       <CoverageExplorer year={year} month={month} now={now} />
                     </section>}
-                    </div>
+                    </section>
                   </>}
     </div>
   </section>;

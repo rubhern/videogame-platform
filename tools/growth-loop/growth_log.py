@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Read and update Gameómetro's private growth log in Google Sheets.
 
-The log has two private spreadsheets: the experiment log and the weekly figures. Each
-one keeps its table on the first sheet, with a header row. `read` writes both tables
-to a local JSON file for the `growth-loop` skill; `apply` upserts the rows of a
-changes file by each table's key column. Standard library only.
+The log has two private spreadsheets, the experiment log and the weekly figures, and an
+optional third, the reports sheet. Each one keeps its table on the first sheet, with a
+header row. `read` writes the log's tables to a local JSON file for the `growth-loop`
+skill; `apply` upserts the rows of a changes file by each table's key column; `report`
+publishes a week's local reports to the reports sheet. Standard library only.
 
 Authentication reuses the visibility collector's: the operator's gcloud session mints
 a 15-minute token for the same service account, limited to the `spreadsheets` scope.
@@ -17,6 +18,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import string
 import sys
 import urllib.parse
@@ -32,6 +34,7 @@ SCOPES = ("https://www.googleapis.com/auth/spreadsheets",)
 SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets"
 MAX_ROWS = 2_000  # far above a weekly log's size; a larger table is a mistake, not growth
 MAX_COLUMNS = 26
+MAX_CELL_CHARACTERS = 50_000  # the Sheets limit for one cell
 
 
 @dataclass(frozen=True)
@@ -39,12 +42,18 @@ class Table:
     name: str
     setting: str
     key: str
+    required: bool = True
 
 
 TABLES = (
     Table("experiments", "GROWTH_EXPERIMENT_LOG_SHEET", "ID"),
     Table("weeks", "GROWTH_WEEKLY_FIGURES_SHEET", "Semana ISO"),
+    Table("reports", "GROWTH_REPORTS_SHEET", "Semana ISO", required=False),
 )
+REPORT_FILES = {
+    "Informe del estratega": "{week}-estratega.md",
+    "Informe de visibilidad": "{week}.md",
+}
 TABLE_RANGE = f"A1:{string.ascii_uppercase[MAX_COLUMNS - 1]}{MAX_ROWS + 1}"
 
 
@@ -95,6 +104,9 @@ def plan_changes(table: Table, header: list[str], rows: list[dict], changes: lis
             raise ConfigError(f"{table.name}: '{key}' appears twice in the changes")
         seen.add(key)
         values = {name: "" if value is None else str(value) for name, value in change.items()}
+        too_long = sorted(name for name, value in values.items() if len(value) > MAX_CELL_CHARACTERS)
+        if too_long:
+            raise ConfigError(f"{table.name} {key}: {too_long} exceed {MAX_CELL_CHARACTERS} characters")
         existing = by_key.get(key)
         if existing:
             edits = {name: value for name, value in values.items() if existing.get(name, "") != value}
@@ -134,6 +146,7 @@ def apply_plan(client: Client, spreadsheet: str, header: list[str], plan: list[d
 class Settings:
     command: str
     changes: Path | None
+    week: str | None
     dry_run: bool
     service_account: str | None
     spreadsheets: dict[str, str]
@@ -147,12 +160,16 @@ def parse_settings(argv: list[str], environ: dict[str, str]) -> Settings:
     apply = commands.add_parser("apply", help="upsert the rows of a changes file")
     apply.add_argument("changes", help='JSON file: {"experiments": [rows], "weeks": [rows]}')
     apply.add_argument("--dry-run", action="store_true", help="print the plan without writing")
+    report = commands.add_parser("report", help="publish a week's local reports to the reports sheet")
+    report.add_argument("week", help="ISO week, for example 2026-W48")
+    report.add_argument("--dry-run", action="store_true", help="print the plan without writing")
     parser.add_argument("--report-dir", help=f"local directory (default: {DEFAULT_REPORT_DIR})")
     arguments = parser.parse_args(argv)
     report_dir = arguments.report_dir or environ.get("VISIBILITY_REPORT_DIR") or str(DEFAULT_REPORT_DIR)
     return Settings(
         command=arguments.command,
         changes=Path(arguments.changes).expanduser() if arguments.command == "apply" else None,
+        week=getattr(arguments, "week", None),
         dry_run=getattr(arguments, "dry_run", False),
         service_account=environ.get("VISIBILITY_SERVICE_ACCOUNT") or None,
         spreadsheets={table.name: environ.get(table.setting, "") for table in TABLES},
@@ -163,7 +180,8 @@ def parse_settings(argv: list[str], environ: dict[str, str]) -> Settings:
 def _require(settings: Settings) -> None:
     if not settings.service_account:
         raise ConfigError("VISIBILITY_SERVICE_ACCOUNT is not set")
-    missing = [table.setting for table in TABLES if not settings.spreadsheets[table.name]]
+    needed = [table for table in TABLES if table.required or (settings.command == "report" and table.name == "reports")]
+    missing = [table.setting for table in needed if not settings.spreadsheets[table.name]]
     if missing:
         raise ConfigError(f"not set: {', '.join(missing)}")
 
@@ -171,6 +189,8 @@ def _require(settings: Settings) -> None:
 def read(settings: Settings, client: Client, now: dt.datetime) -> dict:
     tables = {}
     for table in TABLES:
+        if not table.required:
+            continue
         header, rows = read_table(client, settings.spreadsheets[table.name], table)
         tables[table.name] = {"key": table.key, "columns": header, "rows": rows}
     return {"schema": SCHEMA, "read_at": now.isoformat(timespec="seconds"), "tables": tables}
@@ -187,15 +207,30 @@ def load_changes(path: Path) -> dict[str, list[dict]]:
     return changes
 
 
-def apply(settings: Settings, client: Client, out=None) -> None:
+def report_changes(settings: Settings) -> dict[str, list[dict]]:
+    """Build the reports-table row for one week from the local report files."""
+    if not re.fullmatch(r"\d{4}-W\d{2}", settings.week or ""):
+        raise ConfigError(f"week must look like 2026-W48, not {settings.week!r}")
+    row = {"Semana ISO": settings.week}
+    for column, pattern in REPORT_FILES.items():
+        path = settings.report_dir / pattern.format(week=settings.week)
+        if not path.is_file():
+            raise ConfigError(f"missing {path.name} in the report directory")
+        row[column] = path.read_text(encoding="utf-8")
+    return {"reports": [row]}
+
+
+def apply(settings: Settings, client: Client, out=None, changes: dict | None = None) -> None:
     out = out or sys.stdout
-    changes = load_changes(settings.changes)
+    changes = load_changes(settings.changes) if changes is None else changes
     plans = []
     for table in TABLES:
         requested = changes.get(table.name) or []
         if not requested:
             continue
         spreadsheet = settings.spreadsheets[table.name]
+        if not spreadsheet:
+            raise ConfigError(f"{table.setting} is not set")
         header, rows = read_table(client, spreadsheet, table)
         plans.append((table, spreadsheet, header, plan_changes(table, header, rows, requested)))
     for table, spreadsheet, header, plan in plans:
@@ -224,6 +259,8 @@ def main(argv: list[str] | None = None, transport: Transport = urllib_transport)
             target.write_text(json.dumps(log, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             counts = ", ".join(f"{name} {len(table['rows'])} rows" for name, table in log["tables"].items())
             print(f"written {target} ({counts})")
+        elif settings.command == "report":
+            apply(settings, client, changes=report_changes(settings))
         else:
             apply(settings, client)
     except (ConfigError, HttpError) as error:

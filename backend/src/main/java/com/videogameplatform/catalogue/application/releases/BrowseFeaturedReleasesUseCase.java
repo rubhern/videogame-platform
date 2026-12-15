@@ -31,9 +31,13 @@ public interface BrowseFeaturedReleasesUseCase {
      * for a month. Empty means the current week or month at the trusted evaluation date; a
      * visitor never supplies the evaluation date itself. {@code platformIds} restricts the
      * candidates before ranking, combining its values with OR; empty means every platform.
+     * {@code indieOnly} restricts the period selection to the local Indie genre before ranking.
      */
     record Query(
-            Granularity granularity, Optional<LocalDate> periodStart, List<String> platformIds) {
+            Granularity granularity,
+            Optional<LocalDate> periodStart,
+            List<String> platformIds,
+            boolean indieOnly) {
         public Query {
             Objects.requireNonNull(granularity, "granularity");
             Objects.requireNonNull(periodStart, "periodStart");
@@ -53,6 +57,13 @@ public interface BrowseFeaturedReleasesUseCase {
                                     "A featured period starts on a Monday or a first of month");
                         }
                     });
+        }
+
+        public Query(
+                Granularity granularity,
+                Optional<LocalDate> periodStart,
+                List<String> platformIds) {
+            this(granularity, periodStart, platformIds, false);
         }
 
         /** One period across every platform, as before platform restrictions. */

@@ -53,24 +53,27 @@ EDGE_MODULE = "github.com/mholt/caddy-ratelimit"
 EDGE_MODULE_VERSION = "v0.1.1-0.20260612195517-5625512f24f6"
 # Security overrides in caddy/Dockerfile: {module: (stock version, patched version)}. A stock
 # release that moves the module fails the policy, so the override is reviewed and removed.
-EDGE_OVERRIDES = {"golang.org/x/net": ("v0.59.0", "v0.62.0"),
-                  "golang.org/x/crypto": ("v0.57.0", "v0.58.1-0.20261009181718-2f1f834330b2"),
+EDGE_OVERRIDES = {"golang.org/x/net": ("v0.59.0", "v0.64.0"),
+                  "golang.org/x/crypto": ("v0.57.0", "v0.60.0"),
+                  "github.com/go-jose/go-jose/v4": ("v4.1.5", "v4.1.6"),
+                  "github.com/go-chi/chi/v5": ("v5.3.2", "v5.5.0"),
                   "github.com/klauspost/compress": ("v1.20.1", "v1.20.2"),
                   "go.opentelemetry.io/otel": ("v1.46.0", "v1.47.0"),
                   "go.opentelemetry.io/otel/sdk": ("v1.46.0", "v1.47.0"),
                   "go.opentelemetry.io/otel/trace": ("v1.46.0", "v1.47.0"),
                   "go.opentelemetry.io/otel/sdk/log": ("v0.22.0", "v1.47.0")}
 # What the module graph selects before each replacement applies.
-EDGE_OVERRIDE_SELECTED = {"golang.org/x/net": "v0.60.0", "golang.org/x/crypto": "v0.58.0",
+EDGE_OVERRIDE_SELECTED = {"golang.org/x/net": "v0.63.0", "golang.org/x/crypto": "v0.60.0",
+                          "github.com/go-jose/go-jose/v4": "v4.1.5", "github.com/go-chi/chi/v5": "v5.3.2",
                           "github.com/klauspost/compress": "v1.20.1",
                           "go.opentelemetry.io/otel": "v1.47.0", "go.opentelemetry.io/otel/sdk": "v1.47.0",
                           "go.opentelemetry.io/otel/trace": "v1.47.0", "go.opentelemetry.io/otel/sdk/log": "v0.22.0"}
-# Exact transitive upgrades required by the x/net v0.62.0 and OpenTelemetry v1.47.0 module graphs.
+# Exact transitive upgrades required by the x/net v0.64.0 and OpenTelemetry v1.47.0 module graphs.
 EDGE_TRANSITIVE_UPGRADES = {
-    "golang.org/x/sync": ("v0.23.0", "v0.24.0"),
-    "golang.org/x/sys": ("v0.48.0", "v0.49.0"),
-    "golang.org/x/term": ("v0.46.0", "v0.47.0"),
-    "golang.org/x/text": ("v0.42.0", "v0.43.0"),
+    "golang.org/x/sync": ("v0.23.0", "v0.25.0"),
+    "golang.org/x/sys": ("v0.48.0", "v0.50.0"),
+    "golang.org/x/term": ("v0.46.0", "v0.48.0"),
+    "golang.org/x/text": ("v0.42.0", "v0.44.0"),
     "go.opentelemetry.io/otel/log": ("v0.22.0", "v1.47.0"),
     "go.opentelemetry.io/otel/metric": ("v1.46.0", "v1.47.0"),
     "go.opentelemetry.io/otel/sdk/metric": ("v1.46.0", "v1.47.0"),
@@ -288,12 +291,15 @@ def self_test():
     for label, image_report, fragment in scan_cases:
         if not any(fragment in finding for finding in added_findings(image_report, base)[0]):
             failures.append(f"scan policy accepted an {label}")
-    stock = ("go\tgo1.26.8\ndep\tgithub.com/caddyserver/caddy/v2\tv2.11.7\th1:x\ndep\tgolang.org/x/net\tv0.59.0\th1:y\n"
+    net_stock, net_patched = EDGE_OVERRIDES["golang.org/x/net"]
+    net_selected = EDGE_OVERRIDE_SELECTED["golang.org/x/net"]
+    text_new = EDGE_TRANSITIVE_UPGRADES["golang.org/x/text"][1]
+    stock = (f"go\tgo1.26.8\ndep\tgithub.com/caddyserver/caddy/v2\tv2.11.7\th1:x\ndep\tgolang.org/x/net\t{net_stock}\th1:y\n"
              "dep\tgolang.org/x/text\tv0.42.0\th1:t\n")
     for name, (old, _) in EDGE_TRANSITIVE_UPGRADES.items():
         if name not in modules(stock):
             stock += f"dep\t{name}\t{old}\th1:t\n"
-    approved = stock.replace("v0.59.0\th1:y\n", "v0.60.0\th1:y\n=>\tgolang.org/x/net\tv0.62.0\th1:p\n") \
+    approved = stock.replace(f"{net_stock}\th1:y\n", f"{net_selected}\th1:y\n=>\tgolang.org/x/net\t{net_patched}\th1:p\n") \
         + f"dep\t{EDGE_MODULE}\t{EDGE_MODULE_VERSION}\th1:z\n"
     for name, (old, new) in EDGE_TRANSITIVE_UPGRADES.items():
         approved = approved.replace(f"{name}\t{old}", f"{name}\t{new}")
@@ -302,13 +308,13 @@ def self_test():
     module_cases = [
         ("missing approved module", stock, "must be added"),
         ("another module version", approved.replace(EDGE_MODULE_VERSION, "v0.1.0"), "must be added"),
-        ("changed stock dependency", approved.replace("x/text\tv0.43.0", "x/text\tv0.41.0"), "security override"),
+        ("changed stock dependency", approved.replace(f"x/text\t{text_new}", "x/text\tv0.41.0"), "security override"),
         ("extra module", approved + "dep\texample.com/plugin\tv1.0.0\th1:w\n", "example.com/plugin differs"),
-        ("replaced module", approved.replace("v0.43.0\th1:t\n", "v0.43.0\th1:t\n=>\tgolang.org/x/text\tv0.44.0\th1:r\n"),
+        ("replaced module", approved.replace(f"{text_new}\th1:t\n", f"{text_new}\th1:t\n=>\tgolang.org/x/text\tv9.9.9\th1:r\n"),
          "security override"),
         ("missing security override", stock + f"dep\t{EDGE_MODULE}\t{EDGE_MODULE_VERSION}\th1:z\n", "security override"),
-        ("previous vulnerable override", approved.replace("x/net\tv0.62.0", "x/net\tv0.60.0"), "security override"),
-        ("override to a fork", approved.replace("golang.org/x/net\tv0.62.0", "example.com/net\tv0.62.0"),
+        ("previous vulnerable override", approved.replace(f"x/net\t{net_patched}", "x/net\tv0.60.0"), "security override"),
+        ("override to a fork", approved.replace(f"golang.org/x/net\t{net_patched}", f"example.com/net\t{net_patched}"),
          "security override"),
     ]
     for label, image_info, fragment in module_cases:
@@ -318,7 +324,7 @@ def self_test():
         failures.append("edge module policy accepted missing stock build information")
     # Stock Caddy shipping the fix must fail, so the override is removed rather than kept.
     if not any("security override" in item for item in module_violations(
-            approved, stock.replace("x/net\tv0.59.0", "x/net\tv0.62.0"))):
+            approved, stock.replace(f"x/net\t{net_stock}", f"x/net\t{net_patched}"))):
         failures.append("edge module policy kept an override that stock Caddy no longer needs")
     stream = ('{"config":{"scan_mode":"binary"}}\n{"finding":{"osv":"GO-0000-0001","trace":[{"module":"stdlib"}]}}\n'
               '{"finding":{"osv":"GO-0000-0002","fixed_version":"v0.60.0","trace":[{"module":"golang.org/x/net"}]}}\n'

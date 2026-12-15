@@ -396,27 +396,19 @@ export interface paths {
          * @description Reads the automatic selection of one calendar period from the last valid local catalogue:
          *     an ISO 8601 week, Monday to Sunday, or a calendar month.
          *
-         *     Since 5.9.0 the selection is the head of the release explorer: for the same period and
-         *     platforms, the items are the first games of `GET /releases` with `from` and `to` set to
-         *     the period's window, `sort=hype` and approximate dates left out, in the same order, each
-         *     presenting the same releases and date, counting only games with release attention
-         *     (`ReleaseSort` `hype`). Since 5.14.0 only a launch gives a game attention: a release
-         *     whose `stage` is `full_release` or `unknown` in the period. Early access, advance access,
-         *     betas and alphas never feature, although the explorer still lists them. Ports, remakes
-         *     and editions take part whatever the game's first release was. Candidates rank by attention descending
-         *     (since 5.14.0), then the `releaseDate` order, whose last key is the unique `gameId`. A game
-         *     without any attention signal stays a normal catalogue and discovery result but is not
-         *     ranked, and no value is ever invented. The first item is the period's featured release and
-         *     up to five more follow; fewer items are returned rather than filling slots. Clients
-         *     should expect a port as the featured release; a featured game may still present an early
-         *     or advance access release on another platform beside its launch, so read each `stage`. Attention combines provider-observed interest with the operator's editorial
-         *     anticipation list for the period; it never measures quality or a rating, and its value is
-         *     not exposed. The application derives the evaluation date, the current week and the
-         *     current month in `Europe/Madrid`. Without parameters the current calendar month is
-         *     served. Any period inside the navigation bounds may be selected; it is ranked with the
-         *     same current local popularity evidence, because no popularity history is kept. The
-         *     navigation bounds and the attention weights are operator product settings (`UC-024`):
-         *     by default weeks reach 16 weeks before and after the current week, and months reach 10
+         *     Eligibility follows the release explorer with approximate dates left out. A release must
+         *     have stage full_release or unknown to give its game attention. Ports, remakes and editions
+         *     take part whatever the game's first release was. The first ranked game is the featured
+         *     release and up to five more follow. Each game may still present its early or advance access
+         *     release on another platform beside its launch. Games scored in the applicable period list
+         *     rank first by editorial score.
+         *     Remaining places use provider-observed interest from the local catalogue. If no period score applies,
+         *     provider interest orders the whole selection. Each group uses release order, title and gameId
+         *     to resolve ties. The provider calculation uses the configured provider weights. The interest score
+         *     is private and does not measure quality. The application derives the evaluation date and current
+         *     week and month in Europe/Madrid. Without parameters the current calendar month is served.
+         *     Any period inside the navigation bounds may be selected using the same current local evidence.
+         *     By default weeks reach 16 weeks before and after the current week, and months reach 10
          *     calendar months back, across years, and 5 forward. The bounds never state that the
          *     local catalogue is complete. `navigation` names
          *     the adjacent periods inside these bounds. PostgreSQL selects the
@@ -436,6 +428,15 @@ export interface paths {
          *     when none of the named platforms has a qualifying release in the period. Without
          *     `platformIds` the selection is unchanged. The representation depends only on the
          *     request's explicit parameters, never on a session.
+         *
+         *     Since 5.28.0, `indieOnly=true` applies to a weekly or monthly selection. It restricts the
+         *     candidates to games with the local `indie` genre before attention is calculated
+         *     and before the limit, together with any platform restriction. The genre reflects
+         *     IGDB's Indie classification. Games without it are excluded. Results keep the
+         *     period's release eligibility, total order and bound of six distinct games.
+         *     The first item carries the same hero media and summary as a general lead. The selection status describes
+         *     only the restricted candidates. Omit the parameter or send false for the general
+         *     selection.
          */
         get: operations["getFeaturedReleases"];
         put?: never;
@@ -567,6 +568,8 @@ export interface paths {
          *     usual Destacados attention ordering applies over the rest of that edition, the
          *     returned `window`: the whole year before it begins, then from the day after
          *     `evaluatedOn` to December 31. The unique gameId is the final tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+         *     When an annual editorial list overlaps that window, only the games it scores are
+         *     listed; a game scored only by a period list is left out.
          *     Attention describes interest, never quality, and its numeric value is not exposed.
          *
          *     A release qualifies when its entire known date period falls in the selected year and
@@ -577,6 +580,8 @@ export interface paths {
          *     betas and alphas are excluded from both selection and the presented release rows.
          *     PostgreSQL ranks and limits candidates and bounds the presented releases per game.
          *     There are no provider calls, and a sparse selection is returned as it is.
+         *     The optional Indie filter retains the annual editorial restriction and runs before
+         *     ranking and the fifteen-game limit, across the same edition.
          */
         get: operations["getNextYearHighlights"];
         put?: never;
@@ -1668,9 +1673,9 @@ export interface paths {
          *     or none, which leaves the entry out. Entries without a game are left out, and a game named
          *     twice keeps its highest score. The list replaces the list with exactly the same range in
          *     one transaction; a list overlapping the range otherwise is refused with `409` and nothing
-         *     changes. Period list scores apply to overlapping period reads. The annual list raises
-         *     annual interest and can supply the editorial score of a launch when no period-list
-         *     entry is available. Before storing an annual list, the server removes
+         *     changes. Period list scores apply to overlapping period reads. An annual list's score
+         *     takes precedence over a period list's for every overlapping read, and the annual list
+         *     limits the annual highlights to the games it scores. Before storing an annual list, the server removes
          *     games without a qualifying upcoming launch, even when assigned by hand. A file with
          *     no eligible games yields 422 and does not replace the existing list.
          */
@@ -2270,8 +2275,8 @@ export interface components {
             navigation: components["schemas"]["FeaturedNavigation"];
             selection: components["schemas"]["FeaturedSelection"];
             /**
-             * @description Ranked games, highest popularity first. The first item is the period's featured
-             *     release and up to five other featured releases follow. Each item holds only the game's
+             * @description Ranked games, highest attention first. In the general selection the first item is
+             *     the period's featured release. Each item holds only the game's
              *     qualifying releases inside the period, at most one per platform, chosen by the
              *     `ReleaseItem` presentation precedence, in the order the release explorer presents
              *     them: the last day of the known period first, then an exact day before a coarser
@@ -4089,7 +4094,7 @@ export interface components {
         };
         /**
          * @description The requested week or month is malformed, outside the navigation bounds or combined with
-         *     the other granularity, a platform is unknown, or a request parameter is invalid.
+         *     the other granularity, a platform is unknown or a request parameter is invalid.
          */
         FeaturedReleaseValidationFailed: {
             headers: {
@@ -4403,6 +4408,12 @@ export interface components {
         PlatformIdsQuery: components["schemas"]["PlatformId"][];
         /** @example gameometro_community */
         RankingSourceQuery: components["schemas"]["RankingSource"];
+        /**
+         * @description Restrict the candidate set to games tagged with the local IGDB Indie genre
+         *     before computing interest or ranking by player ratings. Missing tags are excluded.
+         *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
+         */
+        FeaturedIndieOnly: boolean;
         /**
          * @description Repeatable platform restriction (`platformIds=a&platformIds=b`) applied before ranking:
          *     values combine with OR. Omit it for every platform. Values are trimmed and
@@ -5333,6 +5344,12 @@ export interface operations {
                  *     ]
                  */
                 platformIds?: components["parameters"]["FeaturedPlatformIdsQuery"];
+                /**
+                 * @description Restrict the candidate set to games tagged with the local IGDB Indie genre
+                 *     before computing interest or ranking by player ratings. Missing tags are excluded.
+                 *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
+                 */
+                indieOnly?: components["parameters"]["FeaturedIndieOnly"];
             };
             header?: {
                 /**
@@ -5385,6 +5402,12 @@ export interface operations {
                 platformIds?: components["parameters"]["FeaturedPlatformIdsQuery"];
                 /** @description Select the fixed top ten of the current calendar year. */
                 currentYear?: boolean;
+                /**
+                 * @description Restrict the candidate set to games tagged with the local IGDB Indie genre
+                 *     before computing interest or ranking by player ratings. Missing tags are excluded.
+                 *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
+                 */
+                indieOnly?: components["parameters"]["FeaturedIndieOnly"];
                 /**
                  * @description One-based page; a page beyond the last returns an empty page.
                  * @example 1
@@ -5519,7 +5542,14 @@ export interface operations {
     };
     getNextYearHighlights: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Restrict the candidate set to games tagged with the local IGDB Indie genre
+                 *     before computing interest or ranking by player ratings. Missing tags are excluded.
+                 *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
+                 */
+                indieOnly?: components["parameters"]["FeaturedIndieOnly"];
+            };
             header?: {
                 /**
                  * @description Opaque public representation tag for a conditional read.
@@ -5548,6 +5578,7 @@ export interface operations {
             400: components["responses"]["MalformedRequest"];
             405: components["responses"]["MethodNotAllowed"];
             406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["FeaturedReleaseValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["CatalogueUnavailable"];

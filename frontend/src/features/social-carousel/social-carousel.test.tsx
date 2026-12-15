@@ -73,7 +73,7 @@ describe("Weekly social carousel", () => {
     const fetchMock = stub();
     renderApp("/administracion/catalogo?tab=redes");
 
-    const panel = await screen.findByRole("tabpanel", { name: "Redes sociales" });
+    const panel = await screen.findByRole("region", { name: "Contenido de Redes sociales" });
     const slides = await within(panel).findByRole("list", { name: "Diapositivas del carrusel (4)" });
     const images = within(slides).getAllByRole("img");
     expect(images.map((image) => image.getAttribute("aria-label"))).toEqual([

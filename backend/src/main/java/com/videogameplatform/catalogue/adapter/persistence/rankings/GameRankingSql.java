@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.rankings;
 
 import com.videogameplatform.catalogue.adapter.persistence.CompactReleaseSummarySql;
+import com.videogameplatform.catalogue.adapter.persistence.IndieGenreSql;
 import com.videogameplatform.catalogue.adapter.persistence.ReleasePresentationOrder;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase.Source;
 import com.videogameplatform.catalogue.application.rankings.port.GameRankingReadPort.Criteria;
@@ -189,11 +190,16 @@ final class GameRankingSql {
     }
 
     static String page(Source source, boolean scoped, boolean currentYear) {
+        return page(source, scoped, currentYear, false);
+    }
+
+    static String page(Source source, boolean scoped, boolean currentYear, boolean indieOnly) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + "), page AS (\n"
                 + "    SELECT scored.* FROM scored WHERE "
                 + eligible(scoped, currentYear)
+                + (indieOnly ? IndieGenreSql.forGame("scored") : "")
                 + "    ORDER BY "
                 + order("scored")
                 + "\n    LIMIT :pageSize OFFSET :offset\n)\n"

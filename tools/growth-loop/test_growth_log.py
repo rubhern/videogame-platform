@@ -166,6 +166,56 @@ class GrowthLogTest(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertIn("weeks: the header has no 'Semana ISO' column", err)
 
+    def write_reports(self, week: str, strategist: str = "# Informe del estratega") -> None:
+        directory = Path(self.directory.name)
+        (directory / f"{week}-estratega.md").write_text(strategist, encoding="utf-8")
+        (directory / f"{week}.md").write_text("# Visibilidad", encoding="utf-8")
+
+    def test_report_publishes_both_reports_and_skips_an_unchanged_week(self):
+        self.sheets.tables["reports-sheet"] = [
+            ["Semana ISO", "Informe del estratega", "Informe de visibilidad"],
+            ["2026-W47", "# Informe del estratega", "# Visibilidad"],
+        ]
+        self.environment["GROWTH_REPORTS_SHEET"] = "reports-sheet"
+        self.write_reports("2026-W48")
+        self.write_reports("2026-W47")
+
+        status, out, err = self.run_main("report", "2026-W48")
+        self.assertEqual(status, 0, err)
+        self.assertIn("reports      append  2026-W48 -> end of table", out)
+        self.assertEqual(self.sheets.writes[0][1]["values"], [["2026-W48", "# Informe del estratega", "# Visibilidad"]])
+
+        status, out, _ = self.run_main("report", "2026-W47")
+        self.assertEqual(status, 0)
+        self.assertIn("reports      unchanged", out)
+        self.assertEqual(len(self.sheets.writes), 1)
+
+    def test_report_needs_its_sheet_both_files_and_a_cell_sized_report(self):
+        self.write_reports("2026-W48")
+        status, _, err = self.run_main("report", "2026-W48")
+        self.assertEqual(status, 2)
+        self.assertIn("not set: GROWTH_REPORTS_SHEET", err)
+
+        self.environment["GROWTH_REPORTS_SHEET"] = "reports-sheet"
+        self.sheets.tables["reports-sheet"] = [["Semana ISO", "Informe del estratega", "Informe de visibilidad"]]
+        for week, message in [("2026-W49", "missing 2026-W49-estratega.md"), ("W49", "week must look like")]:
+            with self.subTest(week=week):
+                status, _, err = self.run_main("report", week)
+                self.assertEqual(status, 2)
+                self.assertIn(message, err)
+
+        self.write_reports("2026-W48", strategist="x" * 50_001)
+        status, _, err = self.run_main("report", "2026-W48")
+        self.assertEqual(status, 2)
+        self.assertIn("exceed 50000 characters", err)
+        self.assertEqual(self.sheets.writes, [])
+
+    def test_read_ignores_the_optional_reports_sheet(self):
+        status, _, err = self.run_main("read")
+        self.assertEqual(status, 0, err)
+        log = json.loads((Path(self.directory.name) / "growth-log.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(log["tables"]), ["experiments", "weeks"])
+
     def test_report_directory_inside_the_repository_is_refused(self):
         self.environment["VISIBILITY_REPORT_DIR"] = str(Path(__file__).resolve().parent)
         status, _, err = self.run_main("read")

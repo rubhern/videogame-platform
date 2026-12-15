@@ -51,8 +51,8 @@ describe("catalogue translation administration", () => {
   it("distinguishes persisted coverage from run progress across the three kinds", async () => {
     stub(running);
     renderApp(path);
-    const tab = await screen.findByRole("tab", { name: "Traducciones" });
-    expect(tab).toHaveAttribute("aria-selected", "true");
+    const tab = await screen.findByRole("link", { name: "Traducciones" });
+    expect(tab).toHaveAttribute("aria-current", "page");
     const summaries = within(await screen.findByRole("region", { name: "Resúmenes" }));
     expect(summaries.getByText(/75\s*%/)).toBeVisible();
     expect(summaries.getByText(/6 · 60\s*%/)).toBeVisible();

@@ -5,7 +5,7 @@ import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
 import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
-import { ANNUAL_RANKING_PATH, annualRankingYear, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
 export { PLATFORMS_PATH };
@@ -15,7 +15,7 @@ export type ReleaseDestination = { label: string; path: string; to: string };
 /**
  * The primary sections, shared by the header's visible navigation and the compact menu so both
  * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
- * Calendario), **Lo mejor** (TOPómetro) and **Plataformas**.
+ * Calendario), **Lo mejor** (general and annual rankings) and **Plataformas**.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
@@ -32,12 +32,18 @@ export function usePrimaryDestinations() {
     },
     { label: "Calendario", path: CALENDAR_PATH, to: CALENDAR_PATH },
   ];
+  const year = annualRankingYear();
+  const indieRanking = annualRankingPath("igdb", undefined, true);
   const rankings = [
-    { path: TOPOMETRO_PATH, scope: "General" },
-    { path: ANNUAL_RANKING_PATH, scope: annualRankingYear() },
+    { path: TOPOMETRO_PATH, year: null, indieOnly: false },
+    { path: ANNUAL_RANKING_PATH, year, indieOnly: false },
+    { path: indieRanking, year, indieOnly: true },
   ];
-  // A section is current on its own page and, for Plataformas, on a platform's destinations too.
+  const onAnnualRanking = location.pathname === ANNUAL_RANKING_PATH;
+  const onIndieRanking = onAnnualRanking && new URLSearchParams(location.search).get("indie") === "true";
   const current = (path: string) => {
+    if (path === indieRanking) return onIndieRanking ? "page" as const : undefined;
+    if (path === ANNUAL_RANKING_PATH) return onAnnualRanking && !onIndieRanking ? "page" as const : undefined;
     if (location.pathname === path) return "page" as const;
     return path === PLATFORMS_PATH && location.pathname.startsWith(`${path}/`)
       ? ("true" as const)
@@ -47,7 +53,7 @@ export function usePrimaryDestinations() {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
     rankings,
-    bestActive: rankings.some(destination => destination.path === location.pathname),
+    bestActive: onAnnualRanking || location.pathname === TOPOMETRO_PATH,
     current,
   };
 }

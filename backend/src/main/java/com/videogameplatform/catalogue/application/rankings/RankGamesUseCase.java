@@ -55,12 +55,24 @@ public interface RankGamesUseCase {
             List<String> platformIds,
             int pageNumber,
             int pageSize,
-            boolean currentYear) {
+            boolean currentYear,
+            boolean indieOnly) {
+        public Query(
+                Source source,
+                List<String> platformIds,
+                int pageNumber,
+                int pageSize,
+                boolean currentYear) {
+            this(source, platformIds, pageNumber, pageSize, currentYear, false);
+        }
+
         public Query(Source source, List<String> platformIds, int pageNumber, int pageSize) {
             this(source, platformIds, pageNumber, pageSize, false);
         }
 
         public Query {
+            if (indieOnly && !currentYear)
+                throw new IllegalArgumentException("Indie ranking requires the annual scope");
             if (source == null) {
                 throw new IllegalArgumentException("A ranking source is required");
             }

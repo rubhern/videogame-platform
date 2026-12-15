@@ -84,7 +84,10 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                                         FEATURED_LIMIT,
                                         browsePolicy.releaseGroupLimit(),
                                         normalize(query.platformIds()),
-                                        current.attention()))
+                                        current.attention(),
+                                        query.indieOnly()
+                                                ? FeaturedReleaseReadPort.Scope.INDIE_PERIOD
+                                                : FeaturedReleaseReadPort.Scope.WEEK_OR_MONTH))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(
@@ -109,9 +112,18 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
 
     public NextYearHighlightsResult browseNextYear(
             java.util.function.Function<LocalDate, Year> chooseYear) {
+        return browseNextYear(chooseYear, false);
+    }
+
+    public NextYearHighlightsResult browseNextYear(
+            java.util.function.Function<LocalDate, Year> chooseYear, boolean indieOnly) {
         Instant evaluatedAt = clock.instant();
         LocalDate evaluatedOn = LocalDate.ofInstant(evaluatedAt, clock.getZone());
-        Year year = chooseYear.apply(evaluatedOn);
+        var window = annualWindow(evaluatedOn, chooseYear.apply(evaluatedOn));
+        return annualSelection(evaluatedOn, evaluatedAt, window, indieOnly);
+    }
+
+    private static BrowseReleasesResult.Window annualWindow(LocalDate evaluatedOn, Year year) {
         // Interest is ranked over what is still to come: the whole year before it begins, then
         // from tomorrow to its end.
         LocalDate tomorrow = evaluatedOn.plusDays(1);
@@ -120,23 +132,30 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                 year.atDay(1).isBefore(tomorrow)
                         ? (tomorrow.isAfter(to) ? to : tomorrow)
                         : year.atDay(1);
+        return new BrowseReleasesResult.Window(from, to);
+    }
+
+    private NextYearHighlightsResult annualSelection(
+            LocalDate evaluatedOn,
+            Instant evaluatedAt,
+            BrowseReleasesResult.Window window,
+            boolean indieOnly) {
         FeaturedReleaseReadPort.Result result =
                 readPort.findFeaturedReleases(
                                 new FeaturedReleaseReadPort.Criteria(
-                                        from,
-                                        to,
+                                        window.from(),
+                                        window.to(),
                                         evaluatedOn,
                                         NEXT_YEAR_LIMIT,
                                         browsePolicy.releaseGroupLimit(),
                                         List.of(),
                                         settings.current().attention(),
-                                        FeaturedReleaseReadPort.Scope.NEXT_YEAR))
+                                        indieOnly
+                                                ? FeaturedReleaseReadPort.Scope.INDIE_NEXT_YEAR
+                                                : FeaturedReleaseReadPort.Scope.NEXT_YEAR))
                         .orElseThrow(CatalogueNotReadyException::new);
         return new NextYearHighlightsResult(
-                evaluatedOn,
-                new BrowseReleasesResult.Window(from, to),
-                selection(result, evaluatedAt),
-                mapItems(result, evaluatedOn));
+                evaluatedOn, window, selection(result, evaluatedAt), mapItems(result, evaluatedOn));
     }
 
     private List<FeaturedReleasesResult.Item> mapItems(

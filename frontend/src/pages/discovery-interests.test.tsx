@@ -102,7 +102,9 @@ function stubBff(visitor: Visitor, { featuredItems = [item("game-one", "Juego un
         ? Response.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
         : Response.json(visitor.preferences);
     }
-    if (url.pathname === "/api/v1/featured-releases") return Response.json(featured(featuredItems));
+    if (url.pathname === "/api/v1/featured-releases") {
+      return Response.json(featured(url.searchParams.has("indieOnly") ? [] : featuredItems));
+    }
     if (url.pathname === "/api/v1/releases") return Response.json(releasePage(releaseItems));
     return new Response(null, { status: 404 });
   });
@@ -142,10 +144,13 @@ describe("Mis plataformas on Destacados", () => {
     renderApp("/lanzamientos/destacados");
 
     await screen.findByRole("heading", { name: /Juego uno/ });
-    // The first and only read is already the restricted one; nothing filters the six afterwards.
+    await screen.findByText("No hay lanzamientos indie destacados en las plataformas seleccionadas para esta semana.");
     const featuredReads = reads(fetchMock, "/api/v1/featured-releases");
-    expect(featuredReads).toHaveLength(1);
-    expect(featuredReads[0]?.searchParams.getAll("platformIds")).toEqual(["switch-2", "ps5"]);
+    expect(featuredReads.map((url) => url.searchParams.getAll("platformIds"))).toEqual([
+      ["switch-2", "ps5"], ["switch-2", "ps5"],
+    ]);
+    expect(featuredReads.map((url) => url.searchParams.get("indieOnly"))).toEqual([null, "true"]);
+    expect(featuredReads[1]?.searchParams.get("week")).toBe("2026-W40");
     // No list of the applied platforms is printed on the screen.
     expect(screen.queryByText(/Nintendo Switch 2 · PlayStation 5/)).not.toBeInTheDocument();
 

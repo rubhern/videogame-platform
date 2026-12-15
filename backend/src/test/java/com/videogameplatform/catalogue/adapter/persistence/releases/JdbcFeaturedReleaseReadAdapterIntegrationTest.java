@@ -223,12 +223,12 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         Map.of(60, 100, 61, 100));
         var may = editorialList(MAY_2037.atDay(1), MAY_2037.atEndOfMonth(), Map.of(64, 90, 61, 80));
         try {
-            // Half the weight is the editorial score: Wished (80) and Editorial Pick (90) overtake
-            // the provider signals, and Editorial Pick now ranks with no provider signal at all.
-            // June's list scores May's games but never reaches May (ATT-004, ATT-005).
+            // Destacados ranks applicable editorial scores first, including Editorial Pick
+            // without a provider signal, then fills from the provider order. June's list does
+            // not affect May. The explorer still uses the configured mix (ATT-004, ATT-005).
             assertThat(titles(criteria(MAY_2037, 6, 25)))
                     .containsExactly(
-                            "Wished", "Editorial Pick", "Anticipated", "Port Of Hit", "Re-release");
+                            "Editorial Pick", "Wished", "Anticipated", "Port Of Hit", "Re-release");
             assertThat(explorerTitles(MAY_2037))
                     .containsExactly(
                             "Wished",
@@ -843,6 +843,59 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
         assertThat(annualItems("2043-06-14").getFirst().releases().getFirst().releaseDate())
                 .isEqualTo(new ReleaseDate.Day(LocalDate.parse("2043-06-16")));
         assertThat(annualItems("2043-06-16")).isEmpty();
+    }
+
+    @Test
+    void anAnnualEditorialListLimitsTheAnnualViewToTheGamesItScores() {
+        game(95, "Annual tenth", "10");
+        day(951, 95, PS5, WORLDWIDE, "2045-05-20", "announced", "not_required", "full_release");
+        game(96, "Period first", "5000");
+        day(961, 96, PS5, WORLDWIDE, "2045-03-10", "announced", "not_required", "full_release");
+        game(97, "Annual first", "20");
+        day(971, 97, PS5, WORLDWIDE, "2045-02-23", "announced", "not_required", "full_release");
+
+        // Without an annual list every candidate with attention ranks, by its signals.
+        assertThat(annualTitles("2045"))
+                .containsExactly("Period first", "Annual first", "Annual tenth");
+
+        var period =
+                editorialList(
+                        LocalDate.parse("2045-01-01"),
+                        LocalDate.parse("2045-03-31"),
+                        Map.of(96, 100));
+        var annual =
+                editorialList(
+                        LocalDate.parse("2045-01-01"),
+                        LocalDate.parse("2045-12-31"),
+                        Map.of(97, 100, 95, 60));
+        try {
+            // A period list's top score never lifts a game the annual list leaves out (ATT-008).
+            assertThat(annualTitles("2045")).containsExactly("Annual first", "Annual tenth");
+            // The release explorer still lists the games the annual list leaves out.
+            assertThat(explorerTitles(YearMonth.of(2045, 3))).containsExactly("Period first");
+        } finally {
+            assertThat(editorialStore.delete(annual)).isTrue();
+            assertThat(editorialStore.delete(period)).isTrue();
+        }
+    }
+
+    private List<String> annualTitles(String year) {
+        return adapter
+                .findFeaturedReleases(
+                        new FeaturedReleaseReadPort.Criteria(
+                                LocalDate.parse(year + "-01-01"),
+                                LocalDate.parse(year + "-12-31"),
+                                LocalDate.parse((Integer.parseInt(year) - 1) + "-12-31"),
+                                15,
+                                25,
+                                List.of(),
+                                AttentionWeights.DEFAULT,
+                                FeaturedReleaseReadPort.Scope.NEXT_YEAR))
+                .orElseThrow()
+                .items()
+                .stream()
+                .map(Item::canonicalTitle)
+                .toList();
     }
 
     private List<Item> annualItems(String evaluatedOn) {

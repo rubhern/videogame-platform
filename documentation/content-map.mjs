@@ -20,8 +20,10 @@ export const groups = [
     ['docs/marketing/brand-voice.md', 'Brand voice and editorial guide'],
     ['docs/marketing/departments.md', 'Growth departments'],
     ['docs/marketing/growth-system.md', 'Agent-run growth system'],
+    ['docs/marketing/daily-digest.md', 'Daily growth digest setup'],
     ['tools/visibility-report/README.md', 'Weekly visibility report collector'],
     ['tools/growth-loop/README.md', 'Growth log tool'],
+    ['tools/seo-audit/README.md', 'Monthly SEO audit collector'],
   ]],
   ['Architecture & contracts', [
     ['docs/architecture/mvp-solution-architecture.md', 'Solution architecture'],
@@ -36,6 +38,7 @@ export const groups = [
   ]],
   ['Decisions', [
     ['docs/decisions/README.md', 'Decision register'],
+    ['docs/decisions/0054-publish-social-posts-through-buffer-free.md', 'Social publishing through Buffer · accepted'],
     ['docs/decisions/0053-publish-revocable-player-profiles-by-alias.md', 'Opt-in public profiles · proposed'],
     ['docs/decisions/0052-roll-back-compatible-production-releases-by-owner-triggered-reverse-handover.md', 'Production release rollback · proposed'],
     ['docs/decisions/0051-keep-one-exclusive-personal-state-per-library-entry.md', 'Personal game states · proposed'],
@@ -82,6 +85,7 @@ export const groups = [
     ['docs/research/historical-sync-pilot.md', 'Historical sync pilot · #246'],
     ['docs/research/product-analytics.md', 'Product analytics evaluation · #330'],
     ['docs/research/search-engine-discoverability.md', 'Search-engine discoverability · #537'],
+    ['docs/research/social-publishing-routes.md', 'Social publishing routes · #692'],
     ['docs/research/public-production-candidate-acceptance.md', 'Production candidate acceptance · #275'],
     ['docs/research/public-production-release-acceptance.md', 'Production release acceptance · #276'],
     ['docs/research/public-production-backup-storage.md', 'Off-host backup storage · #276'],

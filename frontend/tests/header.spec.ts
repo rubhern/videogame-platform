@@ -91,7 +91,7 @@ for (const width of [320, 360, 390]) {
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas"]);
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro General", /TOPómetro\s*\d{4}/, "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toHaveAttribute("aria-current", "page");
     // Menú holds the navigation only; the account keeps its own sheet.
     await expect(page.getByRole("group", { name: "Mi cuenta" })).toHaveCount(0);
@@ -109,6 +109,13 @@ for (const width of [320, 360, 390]) {
     expect(Number.parseFloat(await nav.getByRole("link", { name: "Calendario" }).evaluate(link => getComputedStyle(link).fontSize))).toBeGreaterThanOrEqual(16);
     await expectNoPageOverflow(page);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    // A brand name stays intact even on the narrowest phone.
+    const playstation = nav.getByRole("link", { name: "PlayStation 5" });
+    expect(await playstation.getByText("PlayStation 5").evaluate(name => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      return range.getClientRects().length;
+    })).toBe(1);
     await page.screenshot({ path: testInfo.outputPath(`compact-menu-authenticated-${width}.png`) });
 
     await page.keyboard.press("Tab");
@@ -266,6 +273,11 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
       await expectNoPageOverflow(page);
       await page.screenshot({ path: testInfo.outputPath(`header-${authenticated ? "authenticated" : "anonymous"}-${width}.png`) });
 
+      // Tab leaves the search field directly for the next visible control.
+      await searchField.getByRole("combobox").focus();
+      await page.keyboard.press("Tab");
+      await expect(authenticated ? page.getByRole("button", { name: "Avisos" }) : account).toBeFocused();
+
       // The Plataformas panel sets its four tiles two by two and stays within the viewport.
       await platforms.click();
       const tiles = nav.getByRole("listitem").getByRole("link");
@@ -285,9 +297,9 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
 
       // Lo mejor holds TOPómetro, named by its lockup at the rows' cap height, never an icon's.
       await best.click();
-      const topometro = nav.getByRole("link", { name: "TOPómetro General" });
+      const topometro = nav.getByRole("link", { name: "TOPómetro" });
       await expect(topometro).toHaveAttribute("href", "/topometro");
-      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro General" }) }));
+      await settled(nav.locator(".releases-panel").filter({ has: page.getByRole("link", { name: "TOPómetro" }) }));
       expect(Math.round((await topometro.locator("svg").first().boundingBox())?.width ?? 0)).toBeGreaterThan(60);
       await page.keyboard.press("Escape");
       await expect(best).toHaveAttribute("aria-expanded", "false");

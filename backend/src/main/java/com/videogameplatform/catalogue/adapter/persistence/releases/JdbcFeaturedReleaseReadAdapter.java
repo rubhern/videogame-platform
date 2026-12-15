@@ -5,6 +5,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CatalogueGenresReader
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueSummaryRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.IndieGenreSql;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
 import com.videogameplatform.catalogue.application.details.GameDetailsResult;
@@ -30,9 +31,9 @@ import org.springframework.transaction.support.TransactionOperations;
  * PostgreSQL read adapter for one calendar period's featured releases (UC-010): an ISO week or a
  * calendar month.
  *
- * <p>The selection is the head of the release explorer's attention order for the same range and
- * platforms (FEAT-001, FEAT-002, ATT-005): {@link ReleaseRangeSql} decides which releases qualify and {@link
- * ReleaseRangeGameSql} presents and positions their games, so the two cannot drift apart. PostgreSQL
+ * <p>The selection uses the same range and platforms as the release explorer. Period picks put
+ * editorial scores first (FEAT-002). {@link ReleaseRangeSql} decides which releases qualify and {@link
+ * ReleaseRangeGameSql} presents their games. PostgreSQL
  * does all the work. Only games with attention enter, ranked_game keeps the bounded top, and
  * only the ranked games read their stored featured hero/card images and card logo, each by key.
  * Work grows with the period's releases, never with the catalogue, the evidence tables or the
@@ -51,12 +52,19 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // identifiers were validated to exist before they reach the cast.
     private static final String PLATFORM_PREDICATE = " AND " + ReleaseRangeSql.PLATFORM_PREDICATE;
 
+    private static final String INDIE_PREDICATE =
+            QUALIFYING_PREDICATE + IndieGenreSql.forGame("rs");
+
     private static final String NEXT_YEAR_PREDICATE =
             ReleaseRangeSql.PUBLICATION_PREDICATE + " AND " + AnnualUpcomingReleaseSql.PREDICATE;
 
     private static final String QUALIFYING_EXISTS_SQL = qualifyingExistsSql(QUALIFYING_PREDICATE);
     private static final String RESTRICTED_QUALIFYING_EXISTS_SQL =
             qualifyingExistsSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
+
+    private static final String INDIE_EXISTS_SQL = qualifyingExistsSql(INDIE_PREDICATE);
+    private static final String RESTRICTED_INDIE_EXISTS_SQL =
+            qualifyingExistsSql(INDIE_PREDICATE + PLATFORM_PREDICATE);
 
     // Only a launch qualifies a period (ATT-007): a period holding early access alone has no
     // qualifying releases rather than releases without attention.
@@ -68,26 +76,62 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE);
+    // Once the operator has loaded the annual editorial list overlapping the edition, the annual
+    // view ranks only the games that list scores (ATT-008), so no period list can lift an unlisted
+    // game above a listed one. Without an annual list every candidate with attention still ranks.
+    private static final String ANNUAL_LIST_PREDICATE =
+            """
+            AND (gt.editorial_annual OR NOT EXISTS (
+                SELECT 1 FROM catalogue.editorial_attention_list annual_list
+                WHERE annual_list.annual
+                  AND daterange(annual_list.range_from, annual_list.range_to, '[]')
+                      && daterange(CAST(:attentionFrom AS date), CAST(:attentionTo AS date), '[]')))\
+            """;
+
+    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, "", true);
     private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
-    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE);
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, "", true);
+    private static final String INDIE_PAGE_SQL = pageSql(INDIE_PREDICATE, "", true);
+    private static final String RESTRICTED_INDIE_PAGE_SQL =
+            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, "", true);
+    private static final String INDIE_ANNUAL_PREDICATE =
+            NEXT_YEAR_PREDICATE + IndieGenreSql.forGame("rs");
+    private static final String INDIE_NEXT_YEAR_PAGE_SQL =
+            pageSql(INDIE_ANNUAL_PREDICATE, ANNUAL_LIST_PREDICATE, false);
+    private static final String INDIE_NEXT_YEAR_EXISTS_SQL =
+            qualifyingExistsSql(INDIE_ANNUAL_PREDICATE);
+    private static final String NEXT_YEAR_PAGE_SQL =
+            pageSql(NEXT_YEAR_PREDICATE, ANNUAL_LIST_PREDICATE, false);
     private static final String NEXT_YEAR_EXISTS_SQL =
             "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
                     + NEXT_YEAR_PREDICATE
                     + ")";
 
+    private static String featuredOrder(String alias, boolean editorialPriority) {
+        if (!editorialPriority) {
+            return ReleaseRangeGameSql.gameOrder(Sort.HYPE, alias);
+        }
+        return alias
+                + ".editorial_score DESC NULLS LAST, CASE WHEN "
+                + alias
+                + ".editorial_score IS NULL THEN "
+                + alias
+                + ".attention END DESC NULLS LAST, "
+                + ReleaseRangeGameSql.gameOrder(Sort.RELEASE_DATE, alias);
+    }
+
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(String qualifyingPredicate) {
+    private static String pageSql(
+            String qualifyingPredicate, String rankedPredicate, boolean editorialPriority) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
                 %5$s,
                 ranked_game AS MATERIALIZED (
                     SELECT * FROM game_signal gt
-                    WHERE gt.attention IS NOT NULL
+                    WHERE gt.attention IS NOT NULL %6$s
                     ORDER BY %1$s
                     LIMIT :limit
                 )
@@ -134,11 +178,14 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 ORDER BY %3$s, %4$s
                 """
                         .formatted(
-                                ReleaseRangeGameSql.gameOrder(Sort.HYPE, "gt"),
+                                featuredOrder("gt", editorialPriority),
                                 ReleaseRangeGameSql.releaseOrder("p"),
-                                ReleaseRangeGameSql.gameOrder(Sort.HYPE, "rg"),
+                                featuredOrder("rg", editorialPriority),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                ReleaseAttentionSql.signals("game_top"));
+                                (editorialPriority
+                                        ? ReleaseAttentionSql.periodSignals("game_top")
+                                        : ReleaseAttentionSql.signals("game_top")),
+                                rankedPredicate);
     }
 
     private static final String SUMMARY_SQL =
@@ -190,7 +237,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         // The annual edition's releases qualify across its whole year; once the year has begun,
         // only its attention range starts tomorrow, so a month or year date still qualifies.
         LocalDate qualifyingFrom =
-                criteria.scope() == Scope.NEXT_YEAR
+                (criteria.scope() == Scope.NEXT_YEAR || criteria.scope() == Scope.INDIE_NEXT_YEAR)
                         ? criteria.periodStart().withDayOfYear(1)
                         : criteria.periodStart();
         parameters.putAll(
@@ -208,6 +255,12 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         if (criteria.scope() == Scope.NEXT_YEAR) {
             pageSql = NEXT_YEAR_PAGE_SQL;
             existsSql = NEXT_YEAR_EXISTS_SQL;
+        } else if (criteria.scope() == Scope.INDIE_NEXT_YEAR) {
+            pageSql = INDIE_NEXT_YEAR_PAGE_SQL;
+            existsSql = INDIE_NEXT_YEAR_EXISTS_SQL;
+        } else if (criteria.scope() == Scope.INDIE_PERIOD) {
+            pageSql = restricted ? RESTRICTED_INDIE_PAGE_SQL : INDIE_PAGE_SQL;
+            existsSql = restricted ? RESTRICTED_INDIE_EXISTS_SQL : INDIE_EXISTS_SQL;
         } else {
             pageSql = restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL;
             existsSql = restricted ? RESTRICTED_QUALIFYING_EXISTS_SQL : QUALIFYING_EXISTS_SQL;
@@ -234,7 +287,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         return known != null && known == platformIds.size();
     }
 
-    /** Two indexed reads enrich only the ranked page: at most twelve terms and one summary. */
+    /** Indexed reads enrich only the ranked games, and only the hero needs a summary. */
     private List<Item> enrich(List<Item> items, Map<String, Object> parameters) {
         if (items.isEmpty()) return items;
         var genres =
@@ -243,10 +296,15 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                         parameters.get("publicationId").toString(),
                         items.stream().map(Item::gameId).toList(),
                         2);
-        parameters.put("leadId", items.getFirst().gameId());
         GameDetailsResult.Summary summary =
                 jdbcOperations.queryForObject(
-                        SUMMARY_SQL, parameters, (rs, row) -> CatalogueSummaryRowMapper.map(rs));
+                        SUMMARY_SQL,
+                        Map.of(
+                                "publicationId",
+                                parameters.get("publicationId"),
+                                "leadId",
+                                items.getFirst().gameId()),
+                        (rs, row) -> CatalogueSummaryRowMapper.map(rs));
         return items.stream()
                 .map(
                         item ->

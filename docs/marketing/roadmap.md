@@ -100,6 +100,7 @@ Owner decisions that change what an agent may do, for both [departments](departm
 | 2026-12-07 | Agents may contact anyone who can help Gameómetro grow (creators, press, curators, directories, other sites), under [guardrail 8](README.md#guardrails) | Act and report |
 | 2026-12-07 | Posts on Gameómetro's own profiles may use IGDB images in any format, including scheduled publishing ([ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)) | Unchanged: each post is still approved |
 | 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
+| 2026-12-12 | Zero-cost items of the strategist's weekly action plan inside the guardrails are approved unless the owner vetoes them within 24 hours; spending, national or international media, a new place for the brand and legal, rights or privacy matters still need an explicit yes ([growth system D10](growth-system.md#owner-decisions)) | Unchanged levels; approval is by default and running still needs the owner's "adelante" |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
 No format has qualified yet.
@@ -111,7 +112,6 @@ No format has qualified yet.
 | A1 | Look at Search Console again on 2026-12-15 and close #649 | Owner, with the agent | — |
 | A2 | Finish the weekly visibility report (#647); its GA4 section needs the numeric property ID | Agent; owner provides the ID | — |
 | A3 | Set the first quarterly ranges after four weekly reports (#651) | Owner, with the agent | A2 |
-| A4 | Analyse no-cost publishing routes beyond Metricool's free cap ([#692](https://github.com/rubhern/videogame-platform/issues/692)) | Agent | — |
 
 ## Issues
 
@@ -131,22 +131,22 @@ No format has qualified yet.
 
 ### Next
 
-- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing capacity
-  beyond Metricool's free cap, then controls and automatic publishing of qualified
-  formats.
+- [#692](https://github.com/rubhern/videogame-platform/issues/692) — publishing through
+  Buffer's free plan ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)),
+  then automatic publishing of qualified formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
-  videos from Gameómetro's data.
+  video ideas from both departments, in four blocks ([video ideas](departments.md#video-ideas)).
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
   with prioritized fixes; it needs #649.
 - [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and
   outreach that earn links.
+- [#696](https://github.com/rubhern/videogame-platform/issues/696) — community radar
+  with replies drafted for the owner ([departments](departments.md#community-radar)).
 
 ### Later
 
 - [#695](https://github.com/rubhern/videogame-platform/issues/695) — platform pages in the
   sitemap; confirm the value with #649 first.
-- [#696](https://github.com/rubhern/videogame-platform/issues/696) — community listening
-  with replies drafted for the owner.
 - [#698](https://github.com/rubhern/videogame-platform/issues/698) — free directories and
   curated lists.
 - **Paid promotion.** Each proposal becomes an issue or an owner decision when an agent

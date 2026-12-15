@@ -1057,19 +1057,19 @@
                   "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
                   "const body = pm.response.json();",
                   "pm.test(\"The prompt names its version and the range placeholders\", () => {",
-                  "    pm.expect(body.prompt.version).to.eql(\"editorial-anticipation@2\");",
-                  "    pm.expect(body.prompt.template).to.include(\"{{FROM}}\").and.to.include(\"{{TO}}\");",
+                  "    pm.expect(body.prompt.version).to.eql(\"editorial-anticipation@3\");",
+                  "    pm.expect(body.prompt.template).to.include(\"{{FROM}}\").and.to.include(\"{{TO}}\").and.to.include(\"At most 30 entries\");",
                   "});",
                   "pm.test(\"Annual highlights have a separate prompt and list history\", () => {",
                   "    const annual = body.annual;",
-                  "    pm.expect(annual.prompt.version).to.eql(\"editorial-annual-anticipation@1\");",
-                  "    pm.expect(annual.prompt.template).to.include(\"15 games\");",
+                  "    pm.expect(annual.prompt.version).to.eql(\"editorial-annual-anticipation@3\");",
+                  "    pm.expect(annual.prompt.template).to.include(\"25 games\").and.to.include(\"IGDB Indie\");",
                   "    pm.expect(annual.window.from).to.match(/^\\d{4}-01-01$/);",
                   "    pm.expect(annual.window.to).to.eql(annual.window.from.slice(0, 4) + \"-12-31\");",
                   "    pm.collectionVariables.set(\"editorialAnnualFrom\", annual.window.from);",
                   "    pm.collectionVariables.set(\"editorialAnnualTo\", annual.window.to);",
                   "    pm.expect(annual.lists).to.have.lengthOf.at.most(36);",
-                  "    annual.lists.forEach(list => pm.expect(list.entryCount).to.be.at.most(15));",
+                  "    annual.lists.forEach(list => pm.expect(list.entryCount).to.be.at.most(25));",
                   "});",
                   "pm.test(\"At most 36 lists, latest range first\", () => {",
                   "    pm.expect(body.lists.length).to.be.at.most(36);",
@@ -1092,7 +1092,7 @@
             "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention/previews",
             "body": {
               "mode": "raw",
-              "raw": "{\"content\":\"{\\\"schemaVersion\\\":1,\\\"range\\\":{\\\"from\\\":\\\"{{editorialAnnualFrom}}\\\",\\\"to\\\":\\\"{{editorialAnnualTo}}\\\"},\\\"generator\\\":{\\\"prompt\\\":\\\"editorial-annual-anticipation@1\\\"},\\\"entries\\\":[{\\\"rank\\\":1,\\\"title\\\":\\\"Fictitious annual preview fixture\\\",\\\"score\\\":80}]}\"}"
+              "raw": "{\"content\":\"{\\\"schemaVersion\\\":1,\\\"range\\\":{\\\"from\\\":\\\"{{editorialAnnualFrom}}\\\",\\\"to\\\":\\\"{{editorialAnnualTo}}\\\"},\\\"generator\\\":{\\\"prompt\\\":\\\"editorial-annual-anticipation@3\\\"},\\\"entries\\\":[{\\\"rank\\\":1,\\\"title\\\":\\\"Fictitious annual preview fixture\\\",\\\"score\\\":80}]}\"}"
             }
           },
           "event": [

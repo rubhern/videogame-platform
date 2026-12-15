@@ -26,6 +26,8 @@ public interface FeaturedReleaseReadPort {
 
     enum Scope {
         WEEK_OR_MONTH,
+        INDIE_PERIOD,
+        INDIE_NEXT_YEAR,
         NEXT_YEAR
     }
 

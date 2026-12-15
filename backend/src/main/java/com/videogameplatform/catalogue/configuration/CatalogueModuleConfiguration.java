@@ -203,7 +203,7 @@ class CatalogueModuleConfiguration {
                         browsePolicy,
                         freshnessPolicy,
                         settings);
-        return () -> featured.browseNextYear(editorial::annualYear);
+        return indieOnly -> featured.browseNextYear(editorial::annualYear, indieOnly);
     }
 
     @Bean

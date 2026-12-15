@@ -3,15 +3,14 @@ import { Link } from "react-router-dom";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { NavigationDisclosure } from "./navigation-disclosure";
 import { NextYearNavigationLabel } from "./next-year-navigation-label";
-import { TopometroNavigationLabel } from "./topometro-navigation-label";
+import { RankingNavigationLabel } from "./ranking-navigation-label";
 import { PlatformShortcuts } from "./platform-shortcuts";
 import { PLATFORMS_PATH, usePrimaryDestinations } from "./primary-destinations";
 
 /**
  * The visible primary navigation from tablet width: three disclosures in the same interaction and
  * surface language. **Lanzamientos** holds Destacados, Más esperados, Explorar and Calendario; **Lo mejor**
- * holds TOPómetro (#386), named by its own lockup, and is where the next rankings will go (owner
- * decision, 2026-11-26); **Plataformas** holds the four catalogue shortcuts and the index.
+ * holds TOPómetro (#386) and the general and Indie annual rankings; **Plataformas** holds the four catalogue shortcuts and the index.
  * Narrower screens carry the same sections in the compact `NavigationMenu` (#358).
  */
 export function ReleasesNavigation() {
@@ -30,10 +29,10 @@ export function ReleasesNavigation() {
         ))}
       </NavigationDisclosure>
       <NavigationDisclosure label="Lo mejor" current={bestActive ? "true" : undefined}>
-        {rankings.map(({ path, scope }) => (
-          <Link className="account-option navigation-option-with-readout" key={path} to={path}
+        {rankings.map(({ path, year, indieOnly }) => (
+          <Link className={year ? "account-option navigation-option-with-readout" : "account-option"} key={path} to={path}
             aria-current={current(path)}>
-            <TopometroNavigationLabel scope={scope} />
+            <RankingNavigationLabel year={year} indieOnly={indieOnly} />
           </Link>
         ))}
       </NavigationDisclosure>
