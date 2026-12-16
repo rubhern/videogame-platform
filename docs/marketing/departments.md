@@ -121,10 +121,13 @@ between the two departments.
 ## Community radar
 
 Both departments look for conversations where Gameómetro can genuinely help, and draft
-a reply for the owner to post ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
+a reply for each one ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
 The owner wants a wide choice and picks the ones that fit (owner decision, 2026-12-13),
 so the two radars search the same networks and may propose the same conversation.
-Posting stays with the owner ([guardrail 5](README.md#guardrails)).
+In third-party communities, posting stays with the owner ([guardrail 5](README.md#guardrails)).
+On X, Instagram, TikTok and YouTube, the Claude department posts a reply from the
+brand's account once the owner approves that conversation
+([autonomy decisions](roadmap.md#autonomy-decisions)).
 
 | Department | When | Delivered through |
 |---|---|---|
