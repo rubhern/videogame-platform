@@ -214,12 +214,15 @@ for (const width of [320, 390, 834, 1320]) {
     const hero = indie.getByRole("article", { name: title });
     const mainHero = page.getByRole("main").locator("[data-analytics-list='featured_hero']");
     const dial = width >= 620 ? ".featured-dial-g" : ".featured-dial-emblem";
+    const light = hero.locator(".featured-hero-light");
+    await expect(light).toHaveCSS("top", "0px");
     await expect(hero.locator(dial)).toBeVisible();
     await expect(mainHero.locator(dial)).toBeVisible();
     await expect(hero.getByRole("list", { name: "Plataformas" })).toHaveText("PlayStation 5");
     await expect(hero.getByRole("list", { name: "Lanzamiento" })).toContainText("16 de agosto de 2026");
     await page.getByRole("navigation", { name: "Periodo de Destacados" }).getByRole("link", { name: "Mes" }).press("Enter");
     await expect(indie.getByText("Indie del mes")).toBeVisible();
+    await expect(light).toHaveCSS("top", "0px");
     await expect(indie.getByRole("article")).toHaveCount(4);
     await indie.getByRole("article").first().screenshot({ path: test.info().outputPath(`featured-indie-${width}.png`) });
     const link = indie.getByRole("heading", { name: title }).getByRole("link");

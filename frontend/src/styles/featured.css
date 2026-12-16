@@ -1120,9 +1120,12 @@
     animation: none;
   }
 
+  .indie-highlights .featured-hero-light {
+    top: 0;
+  }
+
   @media (min-width: 1024px) {
-    .indie-highlights .featured-hero-visual,
-    .indie-highlights .featured-hero-light {
+    .indie-highlights .featured-hero-visual {
       top: 0;
     }
   }
