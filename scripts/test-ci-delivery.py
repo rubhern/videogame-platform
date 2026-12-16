@@ -26,11 +26,17 @@ class DeliveryTests(unittest.TestCase):
         retry = ['--update-snapshots', *initial]
         central = 'central (https://repo.maven.apache.org/maven2)'
         parent = '[FATAL] Non-resolvable parent POM: Could not transfer artifact example:parent:pom:1 from/to '
+        distribution = ('https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/'
+                        'apache-maven-3.10.2-bin.tar.gz')
+        wrapper_http_error = 'Exception in thread "main" java.io.IOException: Server returned HTTP response code:'
         surefire = ('[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test '
                     '(default-test) on project videogame-platform-backend: Failed to collect dependencies at '
                     'org.apache.maven.surefire:surefire-junit-platform:jar:3.6.1: Failed to read artifact descriptor: '
                     'Could not transfer artifact org.apache.maven.surefire:surefire-junit-platform:pom:3.6.1 from/to ')
         cases = [
+            (f'{wrapper_http_error} 429 for URL: {distribution}', True, [initial, retry], 0),
+            (f'{wrapper_http_error} 429 for URL: {distribution}', False, [initial, retry, retry, retry], 1),
+            (f'{wrapper_http_error} 403 for URL: {distribution}', True, [initial], 1),
             (f'{surefire}{central}: HTTP Status: 429', True, [initial, retry], 0),
             (f'{surefire}{central}: HTTP Status: 429', False, [initial, retry, retry, retry], 1),
             (f'{surefire}{central}: HTTP Status: 403', True, [initial], 1),

@@ -21,11 +21,12 @@ Maven's [resolver configuration](../../.mvn/maven.config) bounds recovery from
 temporary artifact-server throttling. Its HTTP transport retries the failed
 download request while the same build invocation continues. Compilation, tests
 and Sonar qualification retain their normal failure semantics.
-Packaging, fresh migrations, Java CodeQL, and Sonar use a
+Packaging, the application image build, fresh migrations, Java CodeQL, and Sonar use a
 [resolution retry](../../scripts/maven-with-resolution-retry.sh) when Maven Central
 reports a missing parent POM or build plugin, or returns HTTP 429 while resolving
-either of them or the Surefire JUnit Platform provider. The wrapper limits transport
-retries on every invocation to leave time for bounded build retries.
+either of them or the Surefire JUnit Platform provider. It also retries HTTP 429
+from the Maven Wrapper's Java downloader while bootstrapping Maven. The script
+limits transport retries on every invocation to leave time for bounded build retries.
 
 ### Environment admission
 

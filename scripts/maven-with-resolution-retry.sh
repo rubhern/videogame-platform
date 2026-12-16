@@ -12,9 +12,11 @@ central_resolution_error="($central_missing|$central_throttled)"
 
 surefire_test_goal='Failed to execute goal .*maven-surefire-plugin:[^[:space:]]+:test '
 surefire_provider='Failed to collect dependencies at org\.apache\.maven\.surefire:surefire-junit-platform:'
+maven_distribution='https://repo\.maven\.apache\.org/maven2/org/apache/maven/apache-maven/[^/[:space:]]+/apache-maven-[^/[:space:]]+-bin\.(tar\.gz|zip)$'
 
 is_resolution_failure() {
-  grep -Eq "Non-resolvable parent POM.*$central_resolution_error" "$log" ||
+  grep -Eq "java\.io\.IOException: Server returned HTTP response code: 429 for URL: $maven_distribution" "$log" ||
+    grep -Eq "Non-resolvable parent POM.*$central_resolution_error" "$log" ||
     { grep -Eq 'Plugin .* or one of its dependencies could not be resolved:' "$log" &&
       grep -Eq "$central_resolution_error" "$log"; } ||
     grep -Eq "$surefire_test_goal.*$surefire_provider.*$central_throttled" "$log"

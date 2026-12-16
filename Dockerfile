@@ -41,11 +41,11 @@ COPY mvnw pom.xml ./
 COPY backend/pom.xml backend/pom.xml
 COPY backend/src backend/src
 COPY docs/architecture/api/openapi.yaml docs/architecture/api/openapi.yaml
-COPY scripts/backend-artifact.sh scripts/backend-artifact.sh
+COPY scripts/backend-artifact.sh scripts/maven-with-resolution-retry.sh scripts/
 COPY --from=frontend-build /workspace/frontend/dist frontend/dist
 
 RUN --mount=type=cache,target=/root/.m2 \
-    ./mvnw --batch-mode --no-transfer-progress \
+    bash scripts/maven-with-resolution-retry.sh --batch-mode --no-transfer-progress \
       -Pwith-frontend,production-image \
       -Dmaven.test.skip=true \
       -Dsource.revision="${SOURCE_REVISION}" \
