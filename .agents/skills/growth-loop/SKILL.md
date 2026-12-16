@@ -47,7 +47,9 @@ written; this skill never redefines them.
 3. **ChatGPT department.** If the Google Drive connector is available, read that
    week's summary, the Doc `Resumen ChatGPT <week>` in the *Experimentos* folder
    ([convention](../../../docs/marketing/growth-system.md#weekly-loop)). If there is
-   none, say so in the report and continue with the Claude department's data.
+   none, say so in the report and continue with the Claude department's data. The
+   month's first summary also carries Search Console's *Pages* totals and crawl stats:
+   copy them into section 1 of the report, so the SEO audit can read them.
 4. **Week's figures.** Prepare the `weeks` row for the ISO week:
    - visits: GA4 sessions from the visibility data, noting the consent bias;
    - sign-ups: only a figure the owner supplied from the *Gameómetro · Growth*
@@ -97,7 +99,7 @@ written; this skill never redefines them.
 ```text
 # Informe del estratega <week> (<start>–<end>)
 Fuentes: visibility report, log, ChatGPT summary (each: read / missing and why)
-1. Cifras de la semana: visits, sign-ups, activation (or why not measured)
+1. Cifras de la semana: visits, sign-ups, activation (or why not measured); Search Console Pages totals and crawl stats when the summary carries them
 2. Experimentos revisados: ID → metric vs range → result → decision
 3. Experimentos en curso: ID → next review date
 4. Propuestas (máx. 3): hypothesis → metric and range → owner action → cost

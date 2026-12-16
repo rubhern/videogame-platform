@@ -389,8 +389,9 @@ Only production is indexable: its Compose file sets `APPLICATION_SEARCH_INDEXING
 and every other deployment serves `Disallow: /` and no sitemap
 ([audit and design](../research/search-engine-discoverability.md)).
 
-**Performed on production (#537, 2026-12-01).** Steps 1 to 3 are done on production, and the first
-observations are recorded in #649. Step 1 on `vgpdev` is not recorded. After the upgrade that ships it:
+**Performed on production (#537).** Steps 1 to 3 are done on production. The baseline
+observations of 2026-12-01 and 2026-12-15 are recorded in #649. Step 1 on `vgpdev` is not
+recorded. After the upgrade that ships it:
 
 1. Check `https://gameometro.com/robots.txt` (`/search`, `/auth/`, `/login` and the personal
    and administration APIs disallowed, one `Sitemap:` line) and `https://gameometro.com/sitemap.xml` (a sitemap index whose children list
@@ -404,6 +405,14 @@ observations are recorded in #649. Step 1 on `vgpdev` is not recorded. After the
    the rendered page; that comparison feeds the #537 rendering evaluation.
 4. Record what was observed in #537. Do not claim coverage, ranking or Core Web Vitals
    results before Search Console reports them.
+
+**Monthly reading.** Search Console's API does not expose the **Pages** totals (indexed,
+not indexed and the reasons) or the crawl stats. The ChatGPT department reads them in the
+Search Console interface during its first Sunday review of each month, and reports them
+in that week's summary ([departments](../marketing/departments.md#routines)). The
+strategist copies them into its report, and the
+[monthly SEO audit](../../tools/seo-audit/README.md) uses them. The weekly visibility
+report already covers search performance, the sitemap and Core Web Vitals field data.
 
 ## Weekly visibility report
 
