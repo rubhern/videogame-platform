@@ -77,7 +77,9 @@ Parte <fecha>
    primero responda a la pregunta y mencione Gameómetro solo si viene a cuento y la
    comunidad lo permite, con enlace sin parámetros UTM. Indica si menciona
    Gameómetro. No copies nombres, usuarios, datos de perfil ni el texto de nadie.
-   Las publica el propietario; tú nunca respondes, votas ni sigues a nadie.
+   Si el hilo está en X, Instagram, TikTok o YouTube, la publicas tú desde la cuenta
+   de la marca cuando el propietario la apruebe («sí a C1»). En Reddit, foros,
+   Discord, grupos o servidores la publica él. Nunca votas ni sigues a nadie.
 5. Ideas de vídeo (V1–V4), solo los viernes: una idea de vídeo vertical para la semana
    siguiente en cada bloque, en este orden:
    - Funcionalidad: un uso real de la web en producción (marcar un deseado, poner
@@ -114,8 +116,11 @@ Después:
 
 Cuando el propietario apruebe («sí a A», «sí a A menos A3», o «adelante» para todo
 lo listo para ejecutar), ejecuta solo lo aprobado, guarda «Parte <fecha> · ejecución» en Experimentos/Partes con lo hecho, lo
-descartado y lo que falló. Si el propietario dice qué conversaciones C publicó, anótalo
-ahí también, solo con su número. Si elige ideas V, anota cuáles y quién las produce
+descartado y lo que falló. Antes de publicar una conversación C aprobada, vuelve a
+abrir el hilo: si ya no admite respuestas, o lo dicho después hace inútil el borrador,
+ajústalo sin cambiar los datos comprobados o descártalo, y anótalo. Anota también las
+conversaciones C que publicaste o que el propietario dice que publicó, solo con su
+número. Si elige ideas V, anota cuáles y quién las produce
 (Claude, ChatGPT o él). Una idea que produce ChatGPT va como documento a la carpeta
 Entregas. Un vídeo de Claude aprobado se programa en Buffer, después de mirar el
 calendario compartido. Incluye en ese documento cada contacto hecho, con los datos

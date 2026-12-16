@@ -46,8 +46,10 @@ expected reach per effort:
    follow the account.
 3. **Links and mentions.** Data stories and outreach earn links from people who already
    have an audience.
-4. **Communities.** Players are already there, but only the owner posts in them
-   ([guardrail 5](README.md#guardrails)).
+4. **Communities.** Players are already there. Only the owner posts in third-party
+   communities ([guardrail 5](README.md#guardrails)); on X, Instagram, TikTok and
+   YouTube, approved replies go out from the brand's accounts
+   ([community radar](departments.md#community-radar)).
 
 Scheduled posts on their own are the least effective lever until there is an audience.
 
@@ -65,7 +67,7 @@ department that already holds its inputs, so the two departments do not duplicat
 | **Video** | Both propose; the owner picks who produces | The live site, that week's public data and each department's own ideas ([video ideas](departments.md#video-ideas)) | Four ideas a week per department, one per block; two or three approved 9:16 videos a week | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
 | **Social content** | ChatGPT | Weekly carousel export, chosen videos, community ideas | Captions and pieces for approval | Weekly | — |
 | **Publishing** | ChatGPT; Claude for its own videos | Approved pieces | Scheduled posts, delivery checks, daily recap | Daily | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
-| **Community** | Both draft, owner posts | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
+| **Community** | Both draft; the owner posts, or approves and Claude posts on open networks | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
 | **Press, creators and directories** | Both | Story pieces, directory lists, creator radar | Contacts sent and answers, recorded privately | Weekly | [#697](https://github.com/rubhern/videogame-platform/issues/697), [#698](https://github.com/rubhern/videogame-platform/issues/698) |
 
 ### Handoff between departments
@@ -174,7 +176,7 @@ blocks, and a fourth on Tuesdays, Thursdays and Fridays:
 | **Lo hago yo si dices sí** (`A1`, `A2`…) | Actions the agent can complete end to end with its tools. Each says what it does, where, and the exact text | "Sí a A", "sí a A menos A3", or a change to one item |
 | **Te toca a ti** (`T1`, `T2`…) | What needs the owner: logins, accounts, terms, CAPTCHAs, payments, posting in third-party communities ([guardrail 5](README.md#guardrails)), product and money decisions. Each has the link and ready-to-copy text | Done or discarded |
 | **Ideas de vídeo** (`V1`–`V4`), Fridays only | Claude's [video ideas](departments.md#video-ideas): one per block | The owner picks the ones to make and who makes each one |
-| **Conversaciones** (`C1`, `C2`…), Tuesdays and Thursdays only | Claude's [community radar](departments.md#community-radar): up to five conversations, each with a drafted reply | The owner posts the ones that fit; the rest expire with the digest |
+| **Conversaciones** (`C1`, `C2`…), Tuesdays and Thursdays only | Claude's [community radar](departments.md#community-radar): up to five conversations, each with a drafted reply | "Sí a C1" for the agent to post it from the brand's account on X, Instagram, TikTok or YouTube; the owner posts in third-party communities himself; the rest expire with the digest |
 
 **Planned items.** Each digest takes the items of the current week's
 [action plan](#weekly-loop) that are due and lists them as `A` or `T` items. An item
@@ -288,7 +290,8 @@ once its condition holds.
 | Data stories | Website or social | Draft and approve | Draft and approve |
 | Outreach to creators, press, curators and directories | Email, forms, professional DMs | Act and report | Act and report |
 | Replies on Gameómetro's own posts | Own profiles | Draft and approve | Draft and approve |
-| Posts or replies in third-party communities and other people's threads | Reddit, forums, Discord, any network | Never: the [community radar](departments.md#community-radar) drafts, the owner posts | Never |
+| Replies in other people's public threads, from Gameómetro's own accounts | X, Instagram, TikTok, YouTube | Draft and approve: the Claude department posts a [community radar](departments.md#community-radar) reply only after the owner approves that conversation in the digest session ([roadmap](roadmap.md#autonomy-decisions), 2026-12-15) | Draft and approve |
+| Posts or replies in third-party communities | Reddit, forums, Discord, groups and servers | Never: the [community radar](departments.md#community-radar) drafts, the owner posts | Never |
 | Spending, legal, rights or privacy requests | Any | Never | Never |
 
 **Default approval (D10).** A zero-cost item of the weekly action plan inside the
