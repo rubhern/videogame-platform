@@ -23,8 +23,9 @@ download request while the same build invocation continues. Compilation, tests
 and Sonar qualification retain their normal failure semantics.
 Packaging, fresh migrations, Java CodeQL, and Sonar use a
 [resolution retry](../../scripts/maven-with-resolution-retry.sh) when Maven Central
-reports a missing parent POM or build plugin, or their resolution still fails
-with HTTP 429 after Maven's transport retries.
+reports a missing parent POM or build plugin, or returns HTTP 429 while resolving
+either of them or the Surefire JUnit Platform provider. The wrapper limits transport
+retries on every invocation to leave time for bounded build retries.
 
 ### Environment admission
 
