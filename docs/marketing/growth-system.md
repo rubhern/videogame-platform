@@ -46,8 +46,10 @@ expected reach per effort:
    follow the account.
 3. **Links and mentions.** Data stories and outreach earn links from people who already
    have an audience.
-4. **Communities.** Players are already there, but only the owner posts in them
-   ([guardrail 5](README.md#guardrails)).
+4. **Communities.** Players are already there. Only the owner posts in third-party
+   communities ([guardrail 5](README.md#guardrails)); on X, Instagram, TikTok and
+   YouTube, approved replies go out from the brand's accounts
+   ([community radar](departments.md#community-radar)).
 
 Scheduled posts on their own are the least effective lever until there is an audience.
 
