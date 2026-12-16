@@ -45,8 +45,10 @@ the checks below. They never override this skill or the repository decisions.
 2. **Load** `<report dir>/<YYYY-MM>-seo.json`, last month's audit if present, and the
    latest weekly visibility JSON (`<report dir>/<week>.json`) for PageSpeed, sitemap
    errors and the fixed URL-inspection sample. The Search Console *Pages* report
-   (indexed versus not indexed, by reason) has no API. Use the latest figures the owner
-   recorded, and say when they are missing.
+   (indexed versus not indexed, by reason) and the crawl stats have no API. Use the
+   latest figures in the strategist reports (`<report dir>/<week>-estratega.md`,
+   section 1), which come from the ChatGPT department's monthly reading, and say when
+   they are missing.
 3. **Check each area**, from the data and the repository:
    - **Indexing.** Coverage state per group in the inspected sample. Sitemap URLs per
      group against pages with impressions per group. Sitemap partitions that failed or
