@@ -334,23 +334,52 @@ python3() {
         workflows = ROOT / '.github/workflows'
         build = (workflows / 'build-and-verify.yml').read_text()
         jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:|\Z)', build, re.M | re.S))
-        reactor = ('cache-dependency-path: |\n            pom.xml\n            backend/pom.xml\n'
-                   '            .mvn/wrapper/maven-wrapper.properties\n            .mvn/maven.config\n')
-        for job in ['backend', 'package-journeys', 'sonarcloud', 'container-image']:
-            self.assertIn(reactor, jobs[job])
-            self.assertEqual('cache-read-only: true' in jobs[job], job != 'backend')
+        setup = 'uses: ./.github/actions/setup-maven'
+        for job in ['migrations', 'package-journeys', 'sonarcloud', 'container-image']:
+            self.assertIn(setup + '\n\n', jobs[job], job)
+        self.assertIn(setup + '\n        with:\n          save: "true"', jobs['backend'])
+        self.assertIn('scope: igdb-poc\n          save: "true"', jobs['provider-fixtures'])
         for job in ['backend', 'provider-fixtures']:
             self.assertIn('bash scripts/maven-with-resolution-retry.sh', jobs[job])
-        self.assertIn('scripts/validate-migrations.sh', jobs['migrations'].split(reactor)[1].split('\n')[0])
         submission = (workflows / 'dependency-submission.yml').read_text()
-        self.assertIn('cache-read-only: true', submission)
-        self.assertIn('cache-dependency-path: ${{ matrix.cache_inputs }}', submission)
-        self.assertIn('cache_inputs: tools/igdb-poc/pom.xml', submission)
+        self.assertIn(setup + '\n        with:\n          scope: ${{ matrix.graph }}\n\n', submission)
+        security = (workflows / 'security.yml').read_text()
+        self.assertIn("scope: codeql\n          save: ${{ needs.detect-changes.outputs.backend == 'true' "
+                      "&& needs.detect-changes.outputs.provider_fixtures == 'true' }}", security)
         self.assertIn('for path in repository wrapper/dists;', jobs['container-image'])
         self.assertIn('MAVEN_BUILD_SEED:', jobs['container-image'])
         self.assertIn('--build-context "maven-seed=$MAVEN_BUILD_SEED"',
                       (ROOT / 'scripts/validate-container-image.sh').read_text())
         self.assertIn('from=maven-seed,target=/root/.m2', (ROOT / 'Dockerfile').read_text())
+
+    def test_maven_cache_fallback_is_scoped_and_keeps_wrapper_exact(self):
+        action = (ROOT / '.github/actions/setup-maven/action.yml').read_text()
+        self.assertIn('default: backend-reactor', action)
+        self.assertIn('default: "false"', action)
+        self.assertIn("if: inputs.save != 'true'\n      uses: actions/cache/restore@", action)
+        self.assertIn("if: inputs.save == 'true'\n      uses: actions/cache@", action)
+        self.assertEqual(action.count('restore-keys:'), 2)
+        self.assertEqual(action.count('restore-keys: |\n          ${{ steps.keys.outputs.legacy }}\n'
+                                      '          ${{ steps.keys.outputs.prefix }}'), 2)
+        script = action.split('      run: |\n', 1)[1].split('\n    - name:', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'outputs'
+            def keys(scope, backend_hash):
+                output.write_text('')
+                subprocess.run(['bash', '-euo', 'pipefail', '-c', script], check=True,
+                               env={**os.environ, 'RUNNER_ARCH': 'X64', 'RUNNER_OS': 'Linux',
+                                    'GITHUB_OUTPUT': str(output), 'SCOPE': scope, 'WRAPPER_HASH': 'wrapper',
+                                    'BACKEND_HASH': backend_hash, 'FIXTURES_HASH': 'fixtures', 'CODEQL_HASH': 'both'})
+                return dict(line.split('=', 1) for line in output.read_text().splitlines())
+
+            previous = keys('backend-reactor', 'old')
+            current = keys('backend-reactor', 'new')
+            self.assertNotEqual(previous['key'], current['key'])
+            self.assertTrue(previous['key'].startswith(current['prefix']))
+            self.assertEqual(current['legacy'], 'setup-java-Linux-x64-maven-new')
+            self.assertEqual(current['wrapper'], 'setup-java-Linux-x64-maven-wrapper-wrapper')
+            for scope in ['igdb-poc', 'codeql']:
+                self.assertFalse(keys(scope, 'new')['key'].startswith(current['prefix']))
 
     def test_codeql_init_and_analyze_keep_one_revision_and_one_update_group(self):
         workflow = (ROOT / '.github/workflows/security.yml').read_text()

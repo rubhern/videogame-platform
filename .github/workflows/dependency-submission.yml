@@ -10,6 +10,7 @@ on:
       - tools/igdb-poc/pom.xml
       - mvnw
       - .mvn/wrapper/**
+      - .github/actions/setup-maven/action.yml
       - .github/workflows/dependency-submission.yml
   workflow_dispatch:
 
@@ -33,15 +34,9 @@ jobs:
           - graph: backend-reactor
             correlator: maven-backend-reactor
             pom: pom.xml
-            cache_inputs: |
-              pom.xml
-              backend/pom.xml
-              .mvn/wrapper/maven-wrapper.properties
-              .mvn/maven.config
           - graph: igdb-poc
             correlator: maven-igdb-poc
             pom: tools/igdb-poc/pom.xml
-            cache_inputs: tools/igdb-poc/pom.xml
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,13 +45,9 @@ jobs:
 
       # A graph resolves only POMs. Reuse build artifacts without saving a partial repository.
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: 25
-          cache-read-only: true
-          cache: maven
-          cache-dependency-path: ${{ matrix.cache_inputs }}
+          scope: ${{ matrix.graph }}
 
       - name: Bootstrap the pinned Maven Wrapper
         env:

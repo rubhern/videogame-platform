@@ -17,11 +17,15 @@ Secret scanning remains applicable to every pull request.
 Changes to Flyway migration or development seed SQL also select both runtime
 gates because their disposable observability databases load those sources.
 
-The backend verification job owns the shared Maven cache. Packaging, Sonar,
-the application image and dependency submission may restore build inputs without
-saving a partial repository over the verification key. The image build accepts
-only cached artifacts and wrapper distributions from the runner. A cold cache
-still permits a build. Migration, IGDB and CodeQL jobs use separate keys.
+The [Maven setup action](../../.github/actions/setup-maven/action.yml) restores
+dependencies by exact key first. When build inputs change, it can reuse an
+earlier repository for the same dependency set and download missing artifacts.
+The wrapper distribution requires an exact match. Cold builds can still run.
+
+Backend verification owns the shared repository cache. Migrations, packaging,
+Sonar, the application image and dependency submission consume it read-only.
+The image build accepts only artifacts and wrapper distributions from the runner.
+IGDB fixtures and combined CodeQL builds populate separate caches on success.
 
 Maven's [HTTP transport](../../.mvn/maven.config) retries individual downloads.
 Java verification, packaging, migrations, image builds, Java CodeQL and Sonar

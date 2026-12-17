@@ -208,17 +208,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-          cache-read-only: true
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            backend/pom.xml
-            .mvn/wrapper/maven-wrapper.properties
-            .mvn/maven.config
+        uses: ./.github/actions/setup-maven
 
       - name: Package the test application and retain Maven tests when no backend gate applies
         env:
@@ -566,17 +556,7 @@ jobs:
           persist-credentials: false
 
       - name: Restore Maven inputs for the image build
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-          cache-read-only: true
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            backend/pom.xml
-            .mvn/wrapper/maven-wrapper.properties
-            .mvn/maven.config
+        uses: ./.github/actions/setup-maven
 
       - name: Stage only Maven artifacts and wrapper distributions for BuildKit
         run: |
@@ -722,16 +702,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: 25
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            backend/pom.xml
-            .mvn/wrapper/maven-wrapper.properties
-            .mvn/maven.config
+          save: "true"
 
       - name: Test catalogue localization helper and operator boundaries
         run: python3 -m unittest discover -s tools/catalogue-localization -p 'test_*.py'
@@ -762,19 +735,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-          cache: maven
-          # Its own key: this short job never runs `clean`, and saving the shared key first left
-          # every `clean` build fetching maven-clean-plugin from Maven Central (HTTP 429).
-          cache-dependency-path: |
-            pom.xml
-            backend/pom.xml
-            .mvn/wrapper/maven-wrapper.properties
-            .mvn/maven.config
-            scripts/validate-migrations.sh
+        uses: ./.github/actions/setup-maven
 
       - name: Bootstrap roles without exposing passwords in process arguments or logs
         run: python3 -I scripts/test-postgres-bootstrap.py
@@ -797,12 +758,10 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: 25
-          cache: maven
-          cache-dependency-path: tools/igdb-poc/pom.xml
+          scope: igdb-poc
+          save: "true"
 
       - name: Verify provider behaviour with local fixtures only
         run: bash scripts/maven-with-resolution-retry.sh -f tools/igdb-poc/pom.xml clean verify
@@ -842,17 +801,7 @@ jobs:
 
       - name: Set up Java 25
         if: ${{ env.SONAR_ANALYSIS_ENABLED == 'true' && env.SONAR_TOKEN != '' }}
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-          cache-read-only: true
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            backend/pom.xml
-            .mvn/wrapper/maven-wrapper.properties
-            .mvn/maven.config
+        uses: ./.github/actions/setup-maven
 
       - name: Set up Node.js 24 for JavaScript and TypeScript analysis
         if: ${{ env.SONAR_ANALYSIS_ENABLED == 'true' && env.SONAR_TOKEN != '' }}
