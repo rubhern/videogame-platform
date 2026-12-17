@@ -33,7 +33,23 @@ class DeliveryTests(unittest.TestCase):
                     '(default-test) on project videogame-platform-backend: Failed to collect dependencies at '
                     'org.apache.maven.surefire:surefire-junit-platform:jar:3.6.1: Failed to read artifact descriptor: '
                     'Could not transfer artifact org.apache.maven.surefire:surefire-junit-platform:pom:3.6.1 from/to ')
+        spotless = (
+            '[WARNING] GET request to https://repo.maven.apache.org/maven2/com/diffplug/spotless/'
+            'spotless-lib/4.12.0/spotless-lib-4.12.0.pom failed (attempt 1 of 2) due to status 429. Retrying\n'
+            '[ERROR] Plugin com.diffplug.spotless:spotless-maven-plugin:3.12.0 or one of its dependencies '
+            'could not be resolved:\n'
+            '[ERROR] \tFailed to read artifact descriptor for com.diffplug.spotless:spotless-lib:jar:4.12.0')
         cases = [
+            (spotless, True, [initial, retry], 0),
+            (spotless.replace('jar:4.12.0', 'jar:4.11.0'), True, [initial], 1),
+            (spotless.replace('429', '403'), True, [initial], 1),
+            (f'ERROR 429: Too Many Requests.\nwget: Failed to fetch {distribution}', True, [initial, retry], 0),
+            (f'curl: (22) The requested URL returned error: 503\ncurl: Failed to fetch {distribution}',
+             True, [initial, retry], 0),
+            (f'ERROR 403: Forbidden.\nwget: Failed to fetch {distribution}', True, [initial], 1),
+            ('[ERROR] Could not resolve dependencies for project example:app:jar:1\n'
+             f'[ERROR] Could not transfer artifact example:lib:jar:1 from/to {central}: HTTP Status: 502',
+             True, [initial, retry], 0),
             (f'{wrapper_http_error} 429 for URL: {distribution}', True, [initial, retry], 0),
             (f'{wrapper_http_error} 429 for URL: {distribution}', False, [initial, retry, retry, retry], 1),
             (f'{wrapper_http_error} 403 for URL: {distribution}', True, [initial], 1),
@@ -250,7 +266,7 @@ python3() {
         self.assertIn('      - publication-secrets\n', jobs['publish-container-image'])
         self.assertNotIn('required-quality-gate', jobs['publish-container-image'])
         self.assertIn('backend "$BACKEND_EXPECTED" "$BACKEND"', gate)
-        self.assertIn('./mvnw -Dsource.revision="${GITHUB_SHA}" clean verify', jobs['backend'])
+        self.assertIn('bash scripts/maven-with-resolution-retry.sh -Dsource.revision="${GITHUB_SHA}" clean verify', jobs['backend'])
         self.assertNotIn('setup-qemu', workflow)
         self.assertNotIn('linux/arm64', workflow)
         self.assertIn("github.event_name == 'push'", jobs['publish-container-image'])
@@ -317,14 +333,24 @@ python3() {
     def test_build_jobs_never_restore_a_partial_maven_repository(self):
         workflows = ROOT / '.github/workflows'
         build = (workflows / 'build-and-verify.yml').read_text()
-        # A POM-only graph saved first under the build key left every build downloading
-        # nearly all dependencies again; the submission graph therefore keeps no cache.
+        jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:|\Z)', build, re.M | re.S))
+        reactor = ('cache-dependency-path: |\n            pom.xml\n            backend/pom.xml\n'
+                   '            .mvn/wrapper/maven-wrapper.properties\n            .mvn/maven.config\n')
+        for job in ['backend', 'package-journeys', 'sonarcloud', 'container-image']:
+            self.assertIn(reactor, jobs[job])
+            self.assertEqual('cache-read-only: true' in jobs[job], job != 'backend')
+        for job in ['backend', 'provider-fixtures']:
+            self.assertIn('bash scripts/maven-with-resolution-retry.sh', jobs[job])
+        self.assertIn('scripts/validate-migrations.sh', jobs['migrations'].split(reactor)[1].split('\n')[0])
         submission = (workflows / 'dependency-submission.yml').read_text()
-        self.assertNotIn('cache: maven', submission)
-        self.assertNotIn('cache-dependency-path', submission)
-        reactor = 'cache-dependency-path: |\n            pom.xml\n            backend/pom.xml\n'
-        self.assertEqual(build.count(reactor), 4)
-        self.assertEqual(build.count(reactor + '            .mvn/wrapper/maven-wrapper.properties\n'), 4)
+        self.assertIn('cache-read-only: true', submission)
+        self.assertIn('cache-dependency-path: ${{ matrix.cache_inputs }}', submission)
+        self.assertIn('cache_inputs: tools/igdb-poc/pom.xml', submission)
+        self.assertIn('for path in repository wrapper/dists;', jobs['container-image'])
+        self.assertIn('MAVEN_BUILD_SEED:', jobs['container-image'])
+        self.assertIn('--build-context "maven-seed=$MAVEN_BUILD_SEED"',
+                      (ROOT / 'scripts/validate-container-image.sh').read_text())
+        self.assertIn('from=maven-seed,target=/root/.m2', (ROOT / 'Dockerfile').read_text())
 
     def test_codeql_init_and_analyze_keep_one_revision_and_one_update_group(self):
         workflow = (ROOT / '.github/workflows/security.yml').read_text()

@@ -212,11 +212,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+          cache-read-only: true
           cache: maven
           cache-dependency-path: |
             pom.xml
             backend/pom.xml
             .mvn/wrapper/maven-wrapper.properties
+            .mvn/maven.config
 
       - name: Package the test application and retain Maven tests when no backend gate applies
         env:
@@ -563,6 +565,29 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore Maven inputs for the image build
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache-read-only: true
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            backend/pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+            .mvn/maven.config
+
+      - name: Stage only Maven artifacts and wrapper distributions for BuildKit
+        run: |
+          seed="$RUNNER_TEMP/maven-seed"
+          mkdir -p "$seed/wrapper"
+          for path in repository wrapper/dists; do
+            if [[ -d "$HOME/.m2/$path" ]]; then
+              cp -a "$HOME/.m2/$path" "$seed/$path"
+            fi
+          done
+
       - name: Set up pinned Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -586,6 +611,7 @@ jobs:
       - name: Build, inspect, run and scan the AMD64 application image
         env:
           SOURCE_REVISION: ${{ github.sha }}
+          MAVEN_BUILD_SEED: ${{ runner.temp }}/maven-seed
           TRIVY_DB_CACHE_DIRECTORY: ${{ runner.temp }}/application-trivy-db
         run: bash scripts/validate-container-image.sh
 
@@ -705,12 +731,13 @@ jobs:
             pom.xml
             backend/pom.xml
             .mvn/wrapper/maven-wrapper.properties
+            .mvn/maven.config
 
       - name: Test catalogue localization helper and operator boundaries
         run: python3 -m unittest discover -s tools/catalogue-localization -p 'test_*.py'
 
       - name: Compile, test and package the backend
-        run: ./mvnw -Dsource.revision="${GITHUB_SHA}" clean verify
+        run: bash scripts/maven-with-resolution-retry.sh -Dsource.revision="${GITHUB_SHA}" clean verify
 
       - name: Preserve JaCoCo XML and HTML reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -746,6 +773,7 @@ jobs:
             pom.xml
             backend/pom.xml
             .mvn/wrapper/maven-wrapper.properties
+            .mvn/maven.config
             scripts/validate-migrations.sh
 
       - name: Bootstrap roles without exposing passwords in process arguments or logs
@@ -777,7 +805,7 @@ jobs:
           cache-dependency-path: tools/igdb-poc/pom.xml
 
       - name: Verify provider behaviour with local fixtures only
-        run: ./mvnw -f tools/igdb-poc/pom.xml clean verify
+        run: bash scripts/maven-with-resolution-retry.sh -f tools/igdb-poc/pom.xml clean verify
 
   sonarcloud:
     name: SonarQube Cloud quality gate
@@ -818,11 +846,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+          cache-read-only: true
           cache: maven
           cache-dependency-path: |
             pom.xml
             backend/pom.xml
             .mvn/wrapper/maven-wrapper.properties
+            .mvn/maven.config
 
       - name: Set up Node.js 24 for JavaScript and TypeScript analysis
         if: ${{ env.SONAR_ANALYSIS_ENABLED == 'true' && env.SONAR_TOKEN != '' }}

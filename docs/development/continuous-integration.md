@@ -17,16 +17,18 @@ Secret scanning remains applicable to every pull request.
 Changes to Flyway migration or development seed SQL also select both runtime
 gates because their disposable observability databases load those sources.
 
-Maven's [resolver configuration](../../.mvn/maven.config) bounds recovery from
-temporary artifact-server throttling. Its HTTP transport retries the failed
-download request while the same build invocation continues. Compilation, tests
-and Sonar qualification retain their normal failure semantics.
-Packaging, the application image build, fresh migrations, Java CodeQL, and Sonar use a
-[resolution retry](../../scripts/maven-with-resolution-retry.sh) when Maven Central
-reports a missing parent POM or build plugin, or returns HTTP 429 while resolving
-either of them or the Surefire JUnit Platform provider. It also retries HTTP 429
-from the Maven Wrapper's Java downloader while bootstrapping Maven. The script
-limits transport retries on every invocation to leave time for bounded build retries.
+The backend verification job owns the shared Maven cache. Packaging, Sonar,
+the application image and dependency submission may restore build inputs without
+saving a partial repository over the verification key. The image build accepts
+only cached artifacts and wrapper distributions from the runner. A cold cache
+still permits a build. Migration, IGDB and CodeQL jobs use separate keys.
+
+Maven's [HTTP transport](../../.mvn/maven.config) retries individual downloads.
+Java verification, packaging, migrations, image builds, Java CodeQL and Sonar
+also use [bounded recovery](../../scripts/maven-with-resolution-retry.sh) for
+transient Maven Central distribution and artifact download failures and missing
+parent POMs or plugins. A throttling warning alone cannot trigger a build retry.
+Compilation, tests and Sonar qualification retain their normal failure semantics.
 
 ### Environment admission
 

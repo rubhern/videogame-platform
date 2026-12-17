@@ -139,10 +139,13 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+          # Only a complete build may populate this combined cache.
+          cache-read-only: ${{ needs.detect-changes.outputs.backend != 'true' || needs.detect-changes.outputs.provider_fixtures != 'true' }}
           cache-dependency-path: |
             pom.xml
             backend/pom.xml
             tools/igdb-poc/pom.xml
+            .mvn/maven.config
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
