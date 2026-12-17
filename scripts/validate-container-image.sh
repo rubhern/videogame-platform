@@ -404,6 +404,9 @@ else
 fi
 
 build_cache_arguments=()
+if [[ -n "${MAVEN_BUILD_SEED:-}" ]]; then
+  build_cache_arguments+=(--build-context "maven-seed=$MAVEN_BUILD_SEED")
+fi
 if [[ "${GITHUB_ACTIONS:-false}" == "true" ]]; then
   build_cache_arguments+=(
     --cache-from type=gha,scope=application-container
