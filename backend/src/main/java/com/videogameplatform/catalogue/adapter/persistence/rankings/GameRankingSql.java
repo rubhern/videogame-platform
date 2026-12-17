@@ -80,8 +80,11 @@ final class GameRankingSql {
 
     /**
      * A launch needs corroborating published release evidence at its own precision. The work's
-     * known first date must fall within that release, and earlier-year commercial evidence
-     * prevents a later platform or regional release from restarting the work's year.
+     * known first date must fall within that release. Any earlier-year release of the game, at any
+     * stage (early access, advance access, beta and alpha included) and whatever its review, keeps a
+     * game that already came out from re-entering the year through a 1.0, platform or regional
+     * release (#739); only a cancelled or delayed release never happened. Releases after the year
+     * never disqualify it.
      *
      * <p>A work observed before its original-work signal existed has no signal yet. Until a later
      * synchronization records it, an eligible product without a parent product's signals counts as
@@ -119,9 +122,7 @@ final class GameRankingSql {
                       WHERE earlier.publication_id = CAST(:publicationId AS uuid)
                         AND earlier.game_id = scored.game_id
                         AND earlier.period_start < :yearStart
-                        AND earlier.release_stage IN ('full_release', 'unknown')
                         AND earlier.release_status NOT IN ('cancelled', 'delayed')
-                        AND earlier.review_status = 'not_required'
                   )
             """;
 

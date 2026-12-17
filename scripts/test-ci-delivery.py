@@ -33,7 +33,23 @@ class DeliveryTests(unittest.TestCase):
                     '(default-test) on project videogame-platform-backend: Failed to collect dependencies at '
                     'org.apache.maven.surefire:surefire-junit-platform:jar:3.6.1: Failed to read artifact descriptor: '
                     'Could not transfer artifact org.apache.maven.surefire:surefire-junit-platform:pom:3.6.1 from/to ')
+        spotless = (
+            '[WARNING] GET request to https://repo.maven.apache.org/maven2/com/diffplug/spotless/'
+            'spotless-lib/4.12.0/spotless-lib-4.12.0.pom failed (attempt 1 of 2) due to status 429. Retrying\n'
+            '[ERROR] Plugin com.diffplug.spotless:spotless-maven-plugin:3.12.0 or one of its dependencies '
+            'could not be resolved:\n'
+            '[ERROR] \tFailed to read artifact descriptor for com.diffplug.spotless:spotless-lib:jar:4.12.0')
         cases = [
+            (spotless, True, [initial, retry], 0),
+            (spotless.replace('jar:4.12.0', 'jar:4.11.0'), True, [initial], 1),
+            (spotless.replace('429', '403'), True, [initial], 1),
+            (f'ERROR 429: Too Many Requests.\nwget: Failed to fetch {distribution}', True, [initial, retry], 0),
+            (f'curl: (22) The requested URL returned error: 503\ncurl: Failed to fetch {distribution}',
+             True, [initial, retry], 0),
+            (f'ERROR 403: Forbidden.\nwget: Failed to fetch {distribution}', True, [initial], 1),
+            ('[ERROR] Could not resolve dependencies for project example:app:jar:1\n'
+             f'[ERROR] Could not transfer artifact example:lib:jar:1 from/to {central}: HTTP Status: 502',
+             True, [initial, retry], 0),
             (f'{wrapper_http_error} 429 for URL: {distribution}', True, [initial, retry], 0),
             (f'{wrapper_http_error} 429 for URL: {distribution}', False, [initial, retry, retry, retry], 1),
             (f'{wrapper_http_error} 403 for URL: {distribution}', True, [initial], 1),
@@ -250,7 +266,7 @@ python3() {
         self.assertIn('      - publication-secrets\n', jobs['publish-container-image'])
         self.assertNotIn('required-quality-gate', jobs['publish-container-image'])
         self.assertIn('backend "$BACKEND_EXPECTED" "$BACKEND"', gate)
-        self.assertIn('./mvnw -Dsource.revision="${GITHUB_SHA}" clean verify', jobs['backend'])
+        self.assertIn('bash scripts/maven-with-resolution-retry.sh -Dsource.revision="${GITHUB_SHA}" clean verify', jobs['backend'])
         self.assertNotIn('setup-qemu', workflow)
         self.assertNotIn('linux/arm64', workflow)
         self.assertIn("github.event_name == 'push'", jobs['publish-container-image'])
@@ -317,14 +333,53 @@ python3() {
     def test_build_jobs_never_restore_a_partial_maven_repository(self):
         workflows = ROOT / '.github/workflows'
         build = (workflows / 'build-and-verify.yml').read_text()
-        # A POM-only graph saved first under the build key left every build downloading
-        # nearly all dependencies again; the submission graph therefore keeps no cache.
+        jobs = dict(re.findall(r'^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:|\Z)', build, re.M | re.S))
+        setup = 'uses: ./.github/actions/setup-maven'
+        for job in ['migrations', 'package-journeys', 'sonarcloud', 'container-image']:
+            self.assertIn(setup + '\n\n', jobs[job], job)
+        self.assertIn(setup + '\n        with:\n          save: "true"', jobs['backend'])
+        self.assertIn('scope: igdb-poc\n          save: "true"', jobs['provider-fixtures'])
+        for job in ['backend', 'provider-fixtures']:
+            self.assertIn('bash scripts/maven-with-resolution-retry.sh', jobs[job])
         submission = (workflows / 'dependency-submission.yml').read_text()
-        self.assertNotIn('cache: maven', submission)
-        self.assertNotIn('cache-dependency-path', submission)
-        reactor = 'cache-dependency-path: |\n            pom.xml\n            backend/pom.xml\n'
-        self.assertEqual(build.count(reactor), 4)
-        self.assertEqual(build.count(reactor + '            .mvn/wrapper/maven-wrapper.properties\n'), 4)
+        self.assertIn(setup + '\n        with:\n          scope: ${{ matrix.graph }}\n\n', submission)
+        security = (workflows / 'security.yml').read_text()
+        self.assertIn("scope: codeql\n          save: ${{ needs.detect-changes.outputs.backend == 'true' "
+                      "&& needs.detect-changes.outputs.provider_fixtures == 'true' }}", security)
+        self.assertIn('for path in repository wrapper/dists;', jobs['container-image'])
+        self.assertIn('MAVEN_BUILD_SEED:', jobs['container-image'])
+        self.assertIn('--build-context "maven-seed=$MAVEN_BUILD_SEED"',
+                      (ROOT / 'scripts/validate-container-image.sh').read_text())
+        self.assertIn('from=maven-seed,target=/root/.m2', (ROOT / 'Dockerfile').read_text())
+
+    def test_maven_cache_fallback_is_scoped_and_keeps_wrapper_exact(self):
+        action = (ROOT / '.github/actions/setup-maven/action.yml').read_text()
+        self.assertIn('default: backend-reactor', action)
+        self.assertIn('default: "false"', action)
+        self.assertIn("if: inputs.save != 'true'\n      uses: actions/cache/restore@", action)
+        self.assertIn("if: inputs.save == 'true'\n      uses: actions/cache@", action)
+        self.assertEqual(action.count('restore-keys:'), 2)
+        self.assertEqual(action.count('restore-keys: |\n          ${{ steps.keys.outputs.legacy }}\n'
+                                      '          ${{ steps.keys.outputs.prefix }}'), 2)
+        script = action.split('      run: |\n', 1)[1].split('\n    - name:', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'outputs'
+            def keys(scope, backend_hash):
+                output.write_text('')
+                subprocess.run(['bash', '-euo', 'pipefail', '-c', script], check=True,
+                               env={**os.environ, 'RUNNER_ARCH': 'X64', 'RUNNER_OS': 'Linux',
+                                    'GITHUB_OUTPUT': str(output), 'SCOPE': scope, 'WRAPPER_HASH': 'wrapper',
+                                    'BACKEND_HASH': backend_hash, 'FIXTURES_HASH': 'fixtures', 'CODEQL_HASH': 'both'})
+                return dict(line.split('=', 1) for line in output.read_text().splitlines())
+
+            previous = keys('backend-reactor', 'old')
+            current = keys('backend-reactor', 'new')
+            self.assertNotEqual(previous['key'], current['key'])
+            self.assertTrue(previous['key'].startswith(current['prefix']))
+            self.assertEqual(current['legacy'], 'setup-java-Linux-x64-maven-new')
+            self.assertEqual(current['wrapper'], 'setup-java-Linux-x64-maven-wrapper-wrapper')
+            for scope in ['igdb-poc', 'codeql']:
+                self.assertFalse(keys(scope, 'new')['key'].startswith(current['prefix']))
 
     def test_codeql_init_and_analyze_keep_one_revision_and_one_update_group(self):
         workflow = (ROOT / '.github/workflows/security.yml').read_text()

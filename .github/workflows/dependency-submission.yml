@@ -10,6 +10,7 @@ on:
       - tools/igdb-poc/pom.xml
       - mvnw
       - .mvn/wrapper/**
+      - .github/actions/setup-maven/action.yml
       - .github/workflows/dependency-submission.yml
   workflow_dispatch:
 
@@ -42,13 +43,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # No Maven cache: this graph resolves only POMs, and saving that first would leave the
-      # build jobs restoring an almost empty repository under the same key.
+      # A graph resolves only POMs. Reuse build artifacts without saving a partial repository.
       - name: Set up Java 25
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: ./.github/actions/setup-maven
         with:
-          distribution: temurin
-          java-version: 25
+          scope: ${{ matrix.graph }}
 
       - name: Bootstrap the pinned Maven Wrapper
         env:

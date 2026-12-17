@@ -17,16 +17,22 @@ Secret scanning remains applicable to every pull request.
 Changes to Flyway migration or development seed SQL also select both runtime
 gates because their disposable observability databases load those sources.
 
-Maven's [resolver configuration](../../.mvn/maven.config) bounds recovery from
-temporary artifact-server throttling. Its HTTP transport retries the failed
-download request while the same build invocation continues. Compilation, tests
-and Sonar qualification retain their normal failure semantics.
-Packaging, the application image build, fresh migrations, Java CodeQL, and Sonar use a
-[resolution retry](../../scripts/maven-with-resolution-retry.sh) when Maven Central
-reports a missing parent POM or build plugin, or returns HTTP 429 while resolving
-either of them or the Surefire JUnit Platform provider. It also retries HTTP 429
-from the Maven Wrapper's Java downloader while bootstrapping Maven. The script
-limits transport retries on every invocation to leave time for bounded build retries.
+The [Maven setup action](../../.github/actions/setup-maven/action.yml) restores
+dependencies by exact key first. When build inputs change, it can reuse an
+earlier repository for the same dependency set and download missing artifacts.
+The wrapper distribution requires an exact match. Cold builds can still run.
+
+Backend verification owns the shared repository cache. Migrations, packaging,
+Sonar, the application image and dependency submission consume it read-only.
+The image build accepts only artifacts and wrapper distributions from the runner.
+IGDB fixtures and combined CodeQL builds populate separate caches on success.
+
+Maven's [HTTP transport](../../.mvn/maven.config) retries individual downloads.
+Java verification, packaging, migrations, image builds, Java CodeQL and Sonar
+also use [bounded recovery](../../scripts/maven-with-resolution-retry.sh) for
+transient Maven Central distribution and artifact download failures and missing
+parent POMs or plugins. A throttling warning alone cannot trigger a build retry.
+Compilation, tests and Sonar qualification retain their normal failure semantics.
 
 ### Environment admission
 

@@ -30,6 +30,9 @@ RUN node --version \
     && APPLICATION_VERSION="${APPLICATION_VERSION:?Build caller must supply the reactor version}" \
        SOURCE_REVISION="${SOURCE_REVISION}" npm run frontend:build
 
+# CI supplies a named context. Local builds start with an empty Maven cache.
+FROM scratch AS maven-seed
+
 FROM --platform=$BUILDPLATFORM ${JDK_IMAGE} AS backend-build
 
 ARG SOURCE_REVISION=local-development
@@ -44,7 +47,7 @@ COPY docs/architecture/api/openapi.yaml docs/architecture/api/openapi.yaml
 COPY scripts/backend-artifact.sh scripts/maven-with-resolution-retry.sh scripts/
 COPY --from=frontend-build /workspace/frontend/dist frontend/dist
 
-RUN --mount=type=cache,target=/root/.m2 \
+RUN --mount=type=cache,from=maven-seed,target=/root/.m2,sharing=locked \
     bash scripts/maven-with-resolution-retry.sh --batch-mode --no-transfer-progress \
       -Pwith-frontend,production-image \
       -Dmaven.test.skip=true \

@@ -484,10 +484,13 @@ export interface paths {
          *     Since 5.26.0, `currentYear=true` returns the ten best qualifying games of the current
          *     calendar year in Europe/Madrid, as a single page of at most ten places. `page` and
          *     `pageSize` do not affect this scope. The first commercial launch must be evidenced
-         *     within the year through the evaluation day. Remakes qualify as separate works; ports,
-         *     remasters and expanded reissues do not qualify. A platform filter also requires an
-         *     effective commercial release on that platform. Each source applies its own annual
-         *     minimum (50 IGDB player ratings or 1 community rating by default).
+         *     within the year through the evaluation day. Since 5.28.1, any release of the game
+         *     before the year, at any stage including early access, disqualifies it unless it was
+         *     cancelled or delayed; releases planned after the year never do. Remakes qualify as
+         *     separate works; ports, remasters and expanded reissues do not qualify. A platform
+         *     filter also requires an effective commercial release on that platform. Each source
+         *     applies its own annual minimum (50 IGDB player ratings or 1 community rating by
+         *     default).
          */
         get: operations["rankGames"];
         put?: never;

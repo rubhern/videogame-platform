@@ -376,6 +376,66 @@ class JdbcGameRankingReadAdapterIntegrationTest {
         }
     }
 
+    @Test
+    void excludesAGameReleasedAtAnyStageBeforeTheYearButKeepsLaterPlannedReleases() {
+        String lastMonth = "Last month";
+        String game =
+                admin.queryForObject(
+                        "SELECT game_id::text FROM catalogue.game_snapshot WHERE canonical_title = ?",
+                        String.class,
+                        lastMonth);
+        List<String> added = new ArrayList<>();
+        try {
+            // A release planned for next year never disqualifies a launch of this year.
+            added.add(stagedRelease(game, "2027-03-01", "full_release", "announced", "required"));
+            assertThat(annualTitles(TODAY)).contains(lastMonth);
+
+            // A cancelled earlier release never happened.
+            added.add(stagedRelease(game, "2025-06-01", "early_access", "cancelled", "required"));
+            assertThat(annualTitles(TODAY)).contains(lastMonth);
+
+            // An earlier early access is an earlier launch, whatever its review status (#739).
+            added.add(stagedRelease(game, "2024-12-06", "early_access", "released", "required"));
+            assertThat(annualTitles(TODAY)).doesNotContain(lastMonth);
+            assertThat(
+                            titles(
+                                    adapter.findRankedGames(
+                                                    annual(
+                                                            IGDB_PLAYERS,
+                                                            List.of(PLATFORM_A),
+                                                            TODAY))
+                                            .orElseThrow()))
+                    .doesNotContain(lastMonth);
+        } finally {
+            for (String release : added) {
+                admin.update(
+                        "DELETE FROM catalogue.release_snapshot WHERE release_id = ?::uuid",
+                        release);
+                admin.update(
+                        "DELETE FROM catalogue.game_release WHERE release_id = ?::uuid", release);
+            }
+        }
+        assertThat(annualTitles(TODAY)).contains(lastMonth);
+    }
+
+    private static List<String> annualTitles(LocalDate evaluatedOn) {
+        return titles(
+                adapter.findRankedGames(annual(IGDB_PLAYERS, List.of(), evaluatedOn))
+                        .orElseThrow());
+    }
+
+    /** A day-precision release on platform A at the given stage; returns its release id. */
+    private static String stagedRelease(
+            String game, String day, String stage, String status, String review) {
+        release(game, PLATFORM_A, "day", day, status, "verified", review);
+        String releaseId = "40000000-0000-4000-8000-%012d".formatted(releaseSequence);
+        admin.update(
+                "UPDATE catalogue.release_snapshot SET release_stage = ? WHERE release_id = ?::uuid",
+                stage,
+                releaseId);
+        return releaseId;
+    }
+
     private static GameRankingReadPort.Criteria annual(
             Source source, List<String> platforms, LocalDate evaluatedOn) {
         return new GameRankingReadPort.Criteria(

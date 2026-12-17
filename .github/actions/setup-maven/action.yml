@@ -1,0 +1,71 @@
+name: Set up Java and Maven
+description: Restore a compatible Maven repository and the pinned wrapper distribution
+inputs:
+  scope:
+    description: Dependency set (backend-reactor, igdb-poc or codeql)
+    default: backend-reactor
+  save:
+    description: Save the repository after a successful complete build
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 25
+
+    - name: Select the Maven cache keys
+      id: keys
+      shell: bash
+      env:
+        SCOPE: ${{ inputs.scope }}
+        WRAPPER_HASH: ${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+        BACKEND_HASH: ${{ hashFiles('pom.xml', 'backend/pom.xml', '.mvn/wrapper/maven-wrapper.properties', '.mvn/maven.config') }}
+        FIXTURES_HASH: ${{ hashFiles('tools/igdb-poc/pom.xml') }}
+        CODEQL_HASH: ${{ hashFiles('pom.xml', 'backend/pom.xml', 'tools/igdb-poc/pom.xml', '.mvn/maven.config') }}
+      run: |
+        case "$SCOPE" in
+          backend-reactor) digest=$BACKEND_HASH ;;
+          igdb-poc) digest=$FIXTURES_HASH ;;
+          codeql) digest=$CODEQL_HASH ;;
+          *) echo "::error::Unknown Maven cache scope"; exit 1 ;;
+        esac
+        # setup-java uses an absolute path for the cache version and Node's architecture in the key.
+        architecture=${RUNNER_ARCH,,}
+        prefix="maven-$RUNNER_OS-$architecture-$SCOPE-"
+        legacy="setup-java-$RUNNER_OS-$architecture-maven"
+        {
+          echo "directory=$HOME/.m2"
+          echo "prefix=$prefix"
+          echo "key=$prefix${digest:?Missing Maven inputs}"
+          echo "legacy=$legacy-$digest"
+          echo "wrapper=$legacy-wrapper-${WRAPPER_HASH:?Missing Maven wrapper properties}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Cache the exact wrapper distribution
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.keys.outputs.directory }}/wrapper/dists
+        key: ${{ steps.keys.outputs.wrapper }}
+
+    # Only the current digest is safe to import from setup-java's unscoped keys.
+    - name: Restore dependencies for a read-only consumer
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.keys.outputs.directory }}/repository
+        key: ${{ steps.keys.outputs.key }}
+        restore-keys: |
+          ${{ steps.keys.outputs.legacy }}
+          ${{ steps.keys.outputs.prefix }}
+
+    - name: Restore dependencies and save the complete repository on success
+      if: inputs.save == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.keys.outputs.directory }}/repository
+        key: ${{ steps.keys.outputs.key }}
+        restore-keys: |
+          ${{ steps.keys.outputs.legacy }}
+          ${{ steps.keys.outputs.prefix }}
