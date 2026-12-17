@@ -1,4 +1,4 @@
-ctranslate2==4.8.5
+ctranslate2==4.9.2
 sentencepiece==0.2.3
 sacremoses==0.2.0
 click==8.5.1
