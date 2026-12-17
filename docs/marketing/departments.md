@@ -48,7 +48,7 @@ All times are Europe/Madrid.
 |---|---|---|---|
 | Daily social and community recap | Daily, 22:30 | Reconciles what was actually published, sent or done, and by whom. It separates confirmed activity from drafts, scheduled posts and the owner's manual queue. It never acts on an account | A short private message to the owner |
 | Community and creator radar ([#696](https://github.com/rubhern/videogame-platform/issues/696)) | Tuesdays and Thursdays, 12:30 | Runs the department's [community radar](#community-radar). Keeps up to five conversations per run, at most ten a week, each with a drafted reply, plus one creator opportunity. It never posts | Entries in the private community page and a private message to the owner with that run's list |
-| Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices | Private dashboard update and summary, with at most three decisions for the owner |
+| Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices, and proposes its four [video ideas](#video-ideas). On the first Sunday of each month it also reads Search Console's **Pages** totals and crawl stats ([monthly reading](../development/operations-runbook.md#search-engine-indexing)) | Private dashboard update and summary, with at most three decisions for the owner |
 | Analytics export | Daily, 13:00–14:00, Google Apps Script | Refreshes the last 14 complete GA4 reporting days through D−2, keeping older history | Aggregate tables in a private sheet; no notification |
 | Campaign controls | Around each scheduled post | Preflight before the slot, then a delivery check and measurement at +24 h and +7 days | Notes in the private analytics page; an alert only for an actionable incident |
 
@@ -88,7 +88,7 @@ and waits for approval before scheduling.
 
 | Tool | Use and limits |
 |---|---|
-| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link |
+| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link. The Claude department schedules its own approved videos there too |
 | Metricool (free plan) | Social analytics and delivery checks. Publishes, within its cap of 20 posts a month, only the formats Buffer cannot publish automatically. A paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
 | Gameómetro's official social accounts and a dedicated browser profile | Brand accounts only, never personal ones. Cloud tools and connectors come first, the browser profile second and manual work last. Credentials never appear in handoffs |
 | Catalogue operator account and the public site | Exporting the weekly carousel and verifying features. No catalogue, synchronization, configuration or administration changes |
@@ -108,6 +108,8 @@ runs:
   Search Console, GA4 and PageSpeed Insights ([#647](https://github.com/rubhern/videogame-platform/issues/647));
 - the [weekly growth loop](growth-system.md#weekly-loop) with the strategist and the
   private experiment log ([#690](https://github.com/rubhern/videogame-platform/issues/690));
+- four [video ideas](#video-ideas) a week, in the Friday daily digest
+  ([#693](https://github.com/rubhern/videogame-platform/issues/693));
 - the [community radar](#community-radar), in the Tuesday and Thursday daily digests
   ([#696](https://github.com/rubhern/videogame-platform/issues/696));
 - SEO, structured data and directory work with the growth skills;
@@ -119,10 +121,13 @@ between the two departments.
 ## Community radar
 
 Both departments look for conversations where Gameómetro can genuinely help, and draft
-a reply for the owner to post ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
+a reply for each one ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
 The owner wants a wide choice and picks the ones that fit (owner decision, 2026-12-13),
 so the two radars search the same networks and may propose the same conversation.
-Posting stays with the owner ([guardrail 5](README.md#guardrails)).
+In third-party communities, posting stays with the owner ([guardrail 5](README.md#guardrails)).
+On X, Instagram, TikTok and YouTube, the Claude department posts a reply from the
+brand's account once the owner approves that conversation
+([autonomy decisions](roadmap.md#autonomy-decisions)).
 
 | Department | When | Delivered through |
 |---|---|---|
@@ -164,6 +169,45 @@ the same rules:
   owner answered: ChatGPT in its weekly summary, Claude in the digest's *ejecución*
   documents. The counts never name who wrote the conversations, and they show which
   radar's proposals the owner actually uses.
+
+## Video ideas
+
+Every week both departments propose ideas for short vertical videos (Reels, TikTok and
+Shorts), and the owner picks the ones to make
+([#693](https://github.com/rubhern/videogame-platform/issues/693), owner decision
+2026-12-13). An idea costs little and a finished video costs a lot, so only the ideas
+the owner picks are produced.
+
+| Department | When | Delivered through |
+|---|---|---|
+| Claude | The Friday [daily digest](daily-digest.md) | The digest's *Ideas de vídeo* block |
+| ChatGPT | The Sunday weekly operating review | Its private summary to the owner |
+
+Each department proposes **one idea per block** every week:
+
+| Block | What it shows |
+|---|---|
+| **Funcionalidad** | One real use of the live site: marking a game as wished, setting *Jugando*, searching for a game. Only features already in production, under their [glossary](../product/glossary.md) labels |
+| **Información con la web** | Useful information found on Gameómetro: the week's releases, next month's, upcoming indies. Facts come only from Gameómetro's data ([guardrail 2](README.md#guardrails)) |
+| **Humor** | Video-game humour unrelated to the site, in the [brand voice](brand-voice.md#tone). Original material only: no game footage, other people's memes or music the brand has no right to use |
+| **Libre** | Anything else the department expects to attract people, within the voice and the guardrails |
+
+- **No technical limits on ideas.** A department proposes what it thinks will work,
+  whether or not it can produce it itself. How an idea is made, and with which tool,
+  is decided when the owner picks it.
+- **Idea.** Each idea has its block, the hook for the first second, a short script, what
+  is seen on screen, where its facts come from and why it could work.
+- **Choice.** The owner picks the ideas to make, usually two or three a week, and who
+  produces each one: either department, or the owner. An idea handed to the other
+  department goes to it through the *Entregas* folder.
+- **Publishing.** Every video is approved before it goes out. The department that
+  produced it schedules it through Buffer
+  ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md#amendment-2026-12-13)),
+  after checking the shared calendar. The same video is never scheduled by both.
+- **Measurement.** Each published video carries its block and the department that
+  proposed it. The weekly summary reports its views, non-follower reach and social
+  sessions by [campaign](utm-convention.md). Experiment E5 compares the blocks and the
+  departments.
 
 ## Measurement
 

@@ -30,6 +30,7 @@
 !/docs/legal/public-texts-es.md
 
 !/scripts/backend-artifact.sh
+!/scripts/maven-with-resolution-retry.sh
 !/scripts/prepare-legal-content.mjs
 
 !/deploy/public-production/keycloak/import/gameometro-realm.json

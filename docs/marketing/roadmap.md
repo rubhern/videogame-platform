@@ -101,6 +101,7 @@ Owner decisions that change what an agent may do, for both [departments](departm
 | 2026-12-07 | Posts on Gameómetro's own profiles may use IGDB images in any format, including scheduled publishing ([ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)) | Unchanged: each post is still approved |
 | 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
 | 2026-12-12 | Zero-cost items of the strategist's weekly action plan inside the guardrails are approved unless the owner vetoes them within 24 hours; spending, national or international media, a new place for the brand and legal, rights or privacy matters still need an explicit yes ([growth system D10](growth-system.md#owner-decisions)) | Unchanged levels; approval is by default and running still needs the owner's "adelante" |
+| 2026-12-15 | The Claude department may post a [community radar](departments.md#community-radar) reply in someone else's public thread from Gameómetro's own account on X, Instagram, TikTok or YouTube, once the owner approves that conversation in the daily digest session. Reddit, forums, Discord, groups and servers stay with the owner ([guardrail 5](README.md#guardrails)) | Draft and approve, per conversation |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
 No format has qualified yet.
@@ -135,7 +136,7 @@ No format has qualified yet.
   Buffer's free plan ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)),
   then automatic publishing of qualified formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
-  videos from Gameómetro's data.
+  video ideas from both departments, in four blocks ([video ideas](departments.md#video-ideas)).
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
   with prioritized fixes; it needs #649.
 - [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and

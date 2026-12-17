@@ -27,7 +27,8 @@ TikTok, YouTube), ten queued posts per channel at a time, and no monthly cap.
 - **Who schedules.** The ChatGPT department schedules each approved piece on the
   channels it is meant for, through Buffer's official connector. Claude's Buffer
   connector is a fallback. Claude may use it only for an item the owner has approved,
-  after the owner's "adelante" in that session.
+  after the owner's "adelante" in that session. The [2026-12-13 amendment](#amendment-2026-12-13) adds
+  Claude's own approved videos.
 - **Approval does not change.** Every post is still approved under the
   [autonomy matrix](../marketing/growth-system.md#autonomy-matrix). Buffer removes the
   manual copying, not the approval.
@@ -42,6 +43,22 @@ TikTok, YouTube), ten queued posts per channel at a time, and no monthly cap.
 
 The owner's test on 2026-12-13 published one video automatically and publicly on all
 three networks.
+
+## Amendment 2026-12-13
+
+The owner decided that both departments propose weekly
+[video ideas](../marketing/departments.md#video-ideas) and that the department that
+produces a chosen video also publishes it
+([#693](https://github.com/rubhern/videogame-platform/issues/693)). So Claude's Buffer
+connector is no longer only a fallback:
+
+- Claude schedules the videos it produced once the owner has approved each one. It
+  does so after the owner's "adelante" in that session, and after checking the shared
+  calendar.
+- The ChatGPT department still schedules everything else.
+- The same piece is never scheduled by both departments.
+
+The rest of the decision is unchanged.
 
 ## Alternatives considered
 
