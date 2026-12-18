@@ -149,7 +149,11 @@ class ProductSettingsApiIntegrationTest {
                         Map.of("key", "rankings.annual-igdb-minimum-ratings", "value", 125),
                         Map.of("key", "rankings.annual-community-minimum-ratings", "value", 4),
                         Map.of("key", "rankings.annual-indie-igdb-minimum-ratings", "value", 12),
-                        Map.of("key", "rankings.annual-indie-community-minimum-ratings", "value", 2));
+                        Map.of(
+                                "key",
+                                "rankings.annual-indie-community-minimum-ratings",
+                                "value",
+                                2));
         mockMvc.perform(update(0, annual).with(operator()).with(csrf().asHeader()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.revision").value(1))
@@ -163,7 +167,12 @@ class ProductSettingsApiIntegrationTest {
         assertMinimum("?currentYear=true&indieOnly=true&source=gameometro_community", 2);
 
         mockMvc.perform(
-                        update(1, List.of(Map.of("key", "rankings.annual-indie-igdb-minimum-ratings")))
+                        update(
+                                        1,
+                                        List.of(
+                                                Map.of(
+                                                        "key",
+                                                        "rankings.annual-indie-igdb-minimum-ratings")))
                                 .with(operator())
                                 .with(csrf().asHeader()))
                 .andExpect(status().isOk());

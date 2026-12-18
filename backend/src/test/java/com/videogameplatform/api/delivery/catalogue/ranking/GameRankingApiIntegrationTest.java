@@ -152,7 +152,8 @@ class GameRankingApiIntegrationTest {
                     VALUES ('rankings.annual-indie-igdb-minimum-ratings', 201, 1, now(), gen_random_uuid())
                     """);
             var stricter = get(filter, null);
-            assertThat(JSON.readTree(stricter.body()).path("minimumRatings").asInt()).isEqualTo(201);
+            assertThat(JSON.readTree(stricter.body()).path("minimumRatings").asInt())
+                    .isEqualTo(201);
             assertThat(ids(JSON.readTree(stricter.body()))).isEmpty();
             assertThat(ids(JSON.readTree(get(PATH + "?currentYear=true", null).body())))
                     .containsExactly(GAME_ONE);
