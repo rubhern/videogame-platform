@@ -43,8 +43,16 @@ public final class GameRankingService implements RankGamesUseCase {
         this.settings = settings;
     }
 
-    /** The operator's minimum number of ratings for a source (#450). */
     private static int minimumRatings(ProductSettings settings, Query query) {
+        if (query.indieOnly()) {
+            return settings.integer(
+                    switch (query.source()) {
+                        case IGDB_PLAYERS ->
+                                ProductSetting.RANKINGS_ANNUAL_INDIE_IGDB_MINIMUM_RATINGS;
+                        case GAMEOMETRO_COMMUNITY ->
+                                ProductSetting.RANKINGS_ANNUAL_INDIE_COMMUNITY_MINIMUM_RATINGS;
+                    });
+        }
         return settings.integer(
                 switch (query.source()) {
                     case IGDB_PLAYERS ->

@@ -53,7 +53,7 @@ class DatabaseMigrationApplicationTest {
                             singleInt(
                                     statement,
                                     "SELECT count(*) FROM flyway_schema_history WHERE success"))
-                    .isEqualTo(58);
+                    .isEqualTo(59);
             assertThat(
                             singleString(
                                     statement,
@@ -64,6 +64,50 @@ class DatabaseMigrationApplicationTest {
         try (Connection connection = PostgreSqlTestDatabase.runtimeConnection(databaseName);
                 Statement statement = connection.createStatement()) {
             assertThat(singleInt(statement, "SELECT count(*) FROM catalogue.game")).isZero();
+        }
+    }
+
+    @Test
+    void splitsAnnualOverridesOnceWithoutChangingTheirProvenance() throws SQLException {
+        String database = PostgreSqlTestDatabase.isolatedDatabaseName("annual_indie_upgrade");
+        PostgreSqlTestDatabase.createDatabase(database);
+        var configuration =
+                org.flywaydb.core.Flyway.configure()
+                        .dataSource(
+                                PostgreSqlTestDatabase.adminUrl(database),
+                                PostgreSqlTestDatabase.migratorUsername(),
+                                PostgreSqlTestDatabase.migratorPassword())
+                        .locations("classpath:db/migration");
+        configuration.target("20261208.120000").load().migrate();
+        try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
+                var statement = connection.createStatement()) {
+            statement.execute(
+                    """
+                    UPDATE catalogue.product_setting_revision SET revision = 2;
+                    INSERT INTO catalogue.product_setting
+                        (setting_key, setting_value, revision, changed_at, changed_by)
+                    VALUES ('rankings.annual-igdb-minimum-ratings', 120, 1, now(), gen_random_uuid()),
+                           ('rankings.annual-community-minimum-ratings', 4, 2, now(), gen_random_uuid())
+                    """);
+            var flyway = configuration.target("latest").load();
+            flyway.migrate();
+            assertThat(
+                            singleInt(
+                                    statement,
+                                    """
+                                    SELECT count(*) FROM catalogue.product_setting annual
+                                    JOIN catalogue.product_setting indie
+                                      USING (setting_value, revision, changed_at, changed_by)
+                                    WHERE (annual.setting_key, indie.setting_key) IN (
+                                        ('rankings.annual-igdb-minimum-ratings', 'rankings.annual-indie-igdb-minimum-ratings'),
+                                        ('rankings.annual-community-minimum-ratings', 'rankings.annual-indie-community-minimum-ratings'))
+                                    """))
+                    .isEqualTo(2);
+            statement.execute(
+                    "DELETE FROM catalogue.product_setting WHERE setting_key='rankings.annual-indie-igdb-minimum-ratings'");
+            flyway.migrate();
+            assertThat(singleInt(statement, "SELECT count(*) FROM catalogue.product_setting"))
+                    .isEqualTo(3);
         }
     }
 
@@ -91,7 +135,7 @@ class DatabaseMigrationApplicationTest {
                         gen_random_uuid(), now(), 'wishlist-launch-email-v1')
                     """);
         }
-        assertThat(configuration.target("latest").load().migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(configuration.target("latest").load().migrate().migrationsExecuted).isEqualTo(4);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -136,7 +180,7 @@ class DatabaseMigrationApplicationTest {
                         ('shared-profile', gen_random_uuid(), now(), gen_random_uuid(), true, true, false, true)
                     """);
         }
-        assertThat(configuration.target("latest").load().migrate().migrationsExecuted).isEqualTo(8);
+        assertThat(configuration.target("latest").load().migrate().migrationsExecuted).isEqualTo(9);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -329,7 +373,7 @@ class DatabaseMigrationApplicationTest {
                 """);
         }
         assertThat(configuration.target("latest").load().migrate().migrationsExecuted)
-                .isEqualTo(12);
+                .isEqualTo(13);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -385,7 +429,7 @@ class DatabaseMigrationApplicationTest {
         }
 
         var flyway = configuration.target("latest").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(26);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(27);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
@@ -431,7 +475,7 @@ class DatabaseMigrationApplicationTest {
                     """);
         }
         var flyway = configuration.target("latest").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(23);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(24);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = PostgreSqlTestDatabase.adminConnection(database);

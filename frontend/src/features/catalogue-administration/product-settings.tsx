@@ -34,7 +34,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "rankings",
     title: "TOPómetros",
-    lead: "Cuántas puntuaciones necesita un juego para entrar en cada TOPómetro.",
+    lead: "Define cuántas valoraciones necesita un juego para entrar en cada lista. Los mínimos de IGDB y Gameómetro se aplican por separado.",
   },
   {
     id: "calendar",
@@ -60,10 +60,12 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "attention.editorial-weight": { label: "Peso editorial", unit: "de 0 a 1" },
   "attention.inherited-share": { label: "Parte heredada por ports y remakes", unit: "de 0 a 1" },
   "attention.re-release-share": { label: "Parte que conserva un relanzamiento", unit: "de 0 a 1" },
-  "rankings.igdb-minimum-ratings": { label: "Mínimo de puntuaciones IGDB", unit: "puntuaciones" },
-  "rankings.community-minimum-ratings": { label: "Mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "rankings.igdb-minimum-ratings": { label: "TOPómetro general y por plataforma: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.community-minimum-ratings": { label: "TOPómetro general y por plataforma: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "rankings.annual-igdb-minimum-ratings": { label: "Mejores juegos del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
   "rankings.annual-community-minimum-ratings": { label: "Mejores juegos del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "rankings.annual-indie-igdb-minimum-ratings": { label: "Mejores indies del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.annual-indie-community-minimum-ratings": { label: "Mejores indies del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "calendar.minimum-hypes": { label: "Hypes mínimos para el cálculo antiguo del calendario", unit: "Hypes" },
   "calendar.day-preview-size": { label: "Juegos mostrados al elegir un día", unit: "juegos" },
   "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Puntos de interés al día" },

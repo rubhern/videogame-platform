@@ -113,7 +113,7 @@ class ProductSettingsApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.revision").value(0))
-                        .andExpect(jsonPath("$.settings.length()").value(25))
+                        .andExpect(jsonPath("$.settings.length()").value(27))
                         .andExpect(
                                 jsonPath("$.settings[4].key")
                                         .value("upcoming-highlights.horizon-months"))
@@ -127,7 +127,15 @@ class ProductSettingsApiIntegrationTest {
                                 jsonPath("$.settings[14].key")
                                         .value("rankings.annual-community-minimum-ratings"))
                         .andExpect(jsonPath("$.settings[14].value").value(1))
-                        .andExpect(jsonPath("$.settings[24].origin").value("deployment"))
+                        .andExpect(
+                                jsonPath("$.settings[15].key")
+                                        .value("rankings.annual-indie-igdb-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[15].value").value(50))
+                        .andExpect(
+                                jsonPath("$.settings[16].key")
+                                        .value("rankings.annual-indie-community-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[16].value").value(1))
+                        .andExpect(jsonPath("$.settings[26].origin").value("deployment"))
                         .andExpect(jsonPath("$.recentChanges").isEmpty())
                         .andReturn()
                         .getResponse();
@@ -135,29 +143,48 @@ class ProductSettingsApiIntegrationTest {
     }
 
     @Test
-    void updatesBothAnnualThresholdsIndependentlyOfTheGeneralRanking() throws Exception {
+    void appliesAndResetsAnnualMinimumsIndependentlyBySourceAndList() throws Exception {
         var annual =
                 List.<Map<String, Object>>of(
                         Map.of("key", "rankings.annual-igdb-minimum-ratings", "value", 125),
-                        Map.of("key", "rankings.annual-community-minimum-ratings", "value", 4));
+                        Map.of("key", "rankings.annual-community-minimum-ratings", "value", 4),
+                        Map.of("key", "rankings.annual-indie-igdb-minimum-ratings", "value", 12),
+                        Map.of(
+                                "key",
+                                "rankings.annual-indie-community-minimum-ratings",
+                                "value",
+                                2));
         mockMvc.perform(update(0, annual).with(operator()).with(csrf().asHeader()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.settings[13].value").value(125))
-                .andExpect(jsonPath("$.settings[14].value").value(4));
+                .andExpect(jsonPath("$.revision").value(1))
+                .andExpect(jsonPath("$.recentChanges.length()").value(4));
+
+        assertMinimum("", 50);
+        assertMinimum("?source=gameometro_community", 1);
+        assertMinimum("?currentYear=true", 125);
+        assertMinimum("?currentYear=true&source=gameometro_community", 4);
+        assertMinimum("?currentYear=true&indieOnly=true", 12);
+        assertMinimum("?currentYear=true&indieOnly=true&source=gameometro_community", 2);
 
         mockMvc.perform(
-                        get("/api/v1/game-rankings?currentYear=true")
-                                .accept(MediaType.APPLICATION_JSON))
+                        update(
+                                        1,
+                                        List.of(
+                                                Map.of(
+                                                        "key",
+                                                        "rankings.annual-indie-igdb-minimum-ratings")))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isOk());
+        assertMinimum("?currentYear=true&indieOnly=true", 50);
+        assertMinimum("?currentYear=true&indieOnly=true&source=gameometro_community", 2);
+        assertMinimum("?currentYear=true", 125);
+    }
+
+    private void assertMinimum(String query, int expected) throws Exception {
+        mockMvc.perform(get("/api/v1/game-rankings" + query).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.minimumRatings").value(125));
-        mockMvc.perform(
-                        get("/api/v1/game-rankings?currentYear=true&source=gameometro_community")
-                                .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.minimumRatings").value(4));
-        mockMvc.perform(get("/api/v1/game-rankings").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.minimumRatings").value(50));
+                .andExpect(jsonPath("$.minimumRatings").value(expected));
     }
 
     @Test

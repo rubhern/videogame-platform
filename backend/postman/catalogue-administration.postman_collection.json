@@ -1382,8 +1382,8 @@
                   "pm.test(\"Operator settings are never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"productSettingsRevision\", String(body.revision));",
-                  "pm.test(\"The closed registry of 25 settings, each inside its range\", () => {",
-                  "    pm.expect(body.settings.length).to.eql(25);",
+                  "pm.test(\"The closed registry of 27 settings, each inside its range\", () => {",
+                  "    pm.expect(body.settings.length).to.eql(27);",
                   "    body.settings.forEach((setting) => {",
                   "        pm.expect(setting.value).to.be.within(setting.minimum, setting.maximum);",
                   "        pm.expect([\"default\", \"deployment\", \"operator\", \"invalid_override\"]).to.include(setting.origin);",
@@ -1395,11 +1395,13 @@
                   "    pm.expect(horizon.minimum).to.eql(1);",
                   "    pm.expect(horizon.maximum).to.eql(24);",
                   "});",
-                  "pm.test(\"Each source has its own annual minimum in the ranking settings\", () => {",
+                  "pm.test(\"Each source has separate general and Indie annual minimums\", () => {",
                   "    const annual = body.settings.filter(setting => setting.key.startsWith(\"rankings.annual-\"));",
                   "    pm.expect(annual.map(setting => [setting.key, setting.group, setting.defaultValue])).to.eql([",
                   "        [\"rankings.annual-igdb-minimum-ratings\", \"rankings\", 50],",
-                  "        [\"rankings.annual-community-minimum-ratings\", \"rankings\", 1]",
+                  "        [\"rankings.annual-community-minimum-ratings\", \"rankings\", 1],",
+                  "        [\"rankings.annual-indie-igdb-minimum-ratings\", \"rankings\", 50],",
+                  "        [\"rankings.annual-indie-community-minimum-ratings\", \"rankings\", 1]",
                   "    ]);",
                   "});",
                   "pm.test(\"No secret or infrastructure setting is editable\", () => {",
@@ -1565,10 +1567,10 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/admin/catalogue/product-settings",
-            "description": "Twenty-five months is beyond the upcoming horizon's range of 1 to 24; nothing changes.",
+            "description": "An Indie minimum of zero rejects the entire update, including the valid general annual minimum.",
             "body": {
               "mode": "raw",
-              "raw": "{\"revision\": {{productSettingsRevision}}, \"changes\": [{\"key\": \"upcoming-highlights.horizon-months\", \"value\": 25}]}"
+              "raw": "{\"revision\": {{productSettingsRevision}}, \"changes\": [{\"key\": \"rankings.annual-indie-igdb-minimum-ratings\", \"value\": 0}, {\"key\": \"rankings.annual-igdb-minimum-ratings\", \"value\": 75}]}"
             }
           },
           "event": [
