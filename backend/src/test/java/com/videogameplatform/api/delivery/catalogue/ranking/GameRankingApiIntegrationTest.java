@@ -145,6 +145,17 @@ class GameRankingApiIntegrationTest {
                                                             null)
                                                     .body())))
                     .isEmpty();
+            jdbc.update(
+                    """
+                    INSERT INTO catalogue.product_setting
+                        (setting_key, setting_value, revision, changed_at, changed_by)
+                    VALUES ('rankings.annual-indie-igdb-minimum-ratings', 201, 1, now(), gen_random_uuid())
+                    """);
+            var stricter = get(filter, null);
+            assertThat(JSON.readTree(stricter.body()).path("minimumRatings").asInt()).isEqualTo(201);
+            assertThat(ids(JSON.readTree(stricter.body()))).isEmpty();
+            assertThat(ids(JSON.readTree(get(PATH + "?currentYear=true", null).body())))
+                    .containsExactly(GAME_ONE);
             community(GAME_ONE, "9", "9", 1);
             assertThat(
                             ids(
@@ -153,6 +164,8 @@ class GameRankingApiIntegrationTest {
                                                     .body())))
                     .containsExactly(GAME_ONE);
         } finally {
+            jdbc.update(
+                    "DELETE FROM catalogue.product_setting WHERE setting_key='rankings.annual-indie-igdb-minimum-ratings'");
             jdbc.update("DELETE FROM catalogue.game_genre WHERE genre_id=?", genre);
             jdbc.update("DELETE FROM catalogue.genre WHERE genre_id=?", genre);
         }
