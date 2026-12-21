@@ -490,7 +490,8 @@ export interface paths {
          *     separate works; ports, remasters and expanded reissues do not qualify. A platform
          *     filter also requires an effective commercial release on that platform. Each source
          *     applies its own annual minimum (50 IGDB player ratings or 1 community rating by
-         *     default).
+         *     default). Since 6.0.0, the annual Indie ranking (`indieOnly=true`) uses a separate
+         *     minimum per source, with the same defaults, before selecting the ten places.
          */
         get: operations["rankGames"];
         put?: never;
@@ -3445,10 +3446,13 @@ export interface components {
             failedGames: components["schemas"]["RunCount"];
         };
         /**
-         * @description The stable key of a registered product setting.
+         * @description The stable key of a registered product setting. In 6.0.0, clients reading settings
+         *     must handle two new annual Indie keys. Existing annual keys now govern only the
+         *     general annual ranking. The upgrade copies existing annual overrides to the Indie
+         *     keys once. Subsequent updates and resets affect only the named keys.
          * @enum {string}
          */
-        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
+        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
         ProductSettingsOverview: {
             /**
              * Format: int64

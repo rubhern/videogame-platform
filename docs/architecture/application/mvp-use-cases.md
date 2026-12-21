@@ -261,8 +261,10 @@ records the new eligibility signal for existing works. Until it does, a work who
 yet to be observed counts as original when it is an eligible product without a parent product's
 attention signals, so the year is not emptied of every work observed before the signal existed;
 an observed signal always wins. PostgreSQL takes the first ten positions
-after filtering and ordering. The response describes only these positions. Each source reads its
-own annual minimum from `UC-024`, independently of the global and platform TOPómetro minimums.
+after filtering and ordering. The response describes only these positions. For each source,
+`UC-018` reads the general or Indie annual minimum from `UC-024` according to the requested
+list, independently of the global and platform TOPómetro. The upgrade preserves the previous
+annual minimum on both lists. Operators can then change or reset either one independently.
 The server returns the evaluated year even for an empty result.
 
 Post-MVP (#574, implemented; awaiting owner review), each `UC-018` page also states the source's
