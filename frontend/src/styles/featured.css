@@ -1415,7 +1415,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .featured-heading,
     .featured-hero-body {
-      animation: fade-in 700ms var(--ease-out) both;
+      animation: opening-in 700ms var(--ease-out) both;
     }
 
     .featured-hero-visual .featured-art-image {
@@ -2111,9 +2111,10 @@
   }
 }
 
+/* Like every page opening, the art settles from a faint start, never from transparent (#668). */
 @keyframes featured-art-settle {
   from {
-    opacity: 0;
+    opacity: 0.1;
     transform: scale(1.05);
   }
 

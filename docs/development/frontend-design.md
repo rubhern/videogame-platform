@@ -626,7 +626,9 @@ the executable values; these constraints hold wherever they are used:
   surfaces redraws them every frame and flickers on high-density phones while they scroll
   (#209).
 - Composition a browser check measures — page openings, filters, the detail cover, title and
-  readings — uses an opacity-only entrance, never a transform.
+  readings — uses an opacity-only entrance, never a transform. A page opening starts faintly
+  visible, never transparent: browsers do not count content painted at opacity 0, so a
+  transparent start delays the page's measured largest paint until the fade ends (#668).
 - Forced colours drop every stage, scale, shade, gradient, shadow and mask and return to system
   colours.
 

@@ -138,7 +138,12 @@ release row, a game's cover) is fetched first and never deferred; every other im
 The server preloads the same images from the document head on those routes' plain paths
 ([ADR-0049](../docs/decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md#first-paint-image-preloads-656)),
 so a change to which images a page marks high priority, or to their renditions, changes the
-backend's `FirstPaintImages` in the same change.
+backend's `FirstPaintImages` in the same change. [`index.html`](index.html) also preloads the
+`/web-analytics` configuration and the `/session` read, which the first paint and discovery's
+reads wait for (#668). A preload must keep the exact URL and the same-origin `fetch` the app
+sends, or the browser fetches twice. Page openings fade in from a faint start, never from
+transparent, so the browser counts their first paint
+([depth and motion](../docs/development/frontend-design.md#depth-and-motion)).
 
 React Router owns navigation. TanStack Query owns server state, caching, loading, and
 invalidation. Component state owns transient interaction state; URL parameters own
