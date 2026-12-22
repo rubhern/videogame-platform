@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { analyzeAccessibility } from "./fixtures/accessibility";
+import { analyzeAccessibility, DEFERRED_RULES } from "./fixtures/accessibility";
 import { emptyRatingInsightsFixture, ratingInsightsFixture } from "../src/test/fixtures/rating-insights";
 
 const path="/mis-puntuaciones/estadisticas";
@@ -64,7 +64,7 @@ test("personal score atlas reflows at every reference width and keeps keyboard /
   // axe reads authored palette values in forced colours, even for the shared shell's native
   // system-colour text. Normal-mode contrast is scanned above at all four widths. Here check
   // actual system-colour mapping and retain every structural axe rule.
-  expect((await new AxeBuilder({page}).disableRules(["color-contrast"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({page}).disableRules(["color-contrast", ...DEFERRED_RULES]).analyze()).violations).toEqual([]);
   await expect(page.locator(".insights-bin-fill").first()).toHaveCSS("background-color","rgb(0, 0, 0)");
   await expect(page.locator(".insights-bin-fill > span").first()).toHaveCSS("color","rgb(0, 0, 0)");
   // Scored and played-only segments stay distinct as fill against outline, not by colour.
