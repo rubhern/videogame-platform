@@ -1,5 +1,6 @@
 apiVersion: 1
 datasources:
+  # Both sources share the reader role's two connections: one each.
   - name: Platform read models
     uid: private-dev-postgres
     type: grafana-postgresql-datasource
@@ -12,7 +13,24 @@ datasources:
       sslmode: disable
       postgresVersion: 1800
       timescaledb: false
-      maxOpenConns: 2
+      maxOpenConns: 1
+      maxIdleConns: 1
+      connMaxLifetime: 300
+    secureJsonData:
+      password: $GRAFANA_ANALYTICS_PASSWORD
+  - name: Identity account counts
+    uid: private-dev-identity
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: videogame_grafana
+    editable: false
+    jsonData:
+      database: videogame_keycloak
+      sslmode: disable
+      postgresVersion: 1800
+      timescaledb: false
+      maxOpenConns: 1
       maxIdleConns: 1
       connMaxLifetime: 300
     secureJsonData:

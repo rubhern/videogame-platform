@@ -184,8 +184,9 @@ Catalogue tables to Ratings tables. Rating-owner identities never leave an aggre
 Public titles/slugs can appear in bounded SQL rankings, never in Prometheus labels.
 
 The [reader provisioning contract](../../deploy/private-dev/grafana/provision-reader.sql)
-grants only explicit view reads: no base tables, writes, role inheritance, schema
-creation or Keycloak access. A separate secret supplies its password. Query/lock,
+grants only explicit view reads: no base tables, writes, role inheritance or schema
+creation. In the identity database it can only execute the
+[registered-account count](#registered-account-count). A separate secret supplies its password. Query/lock,
 connection and refresh bounds limit interference with product traffic. Aggregations
 still scan current source rows in PostgreSQL; they are not constant-cost queries.
 If measured query time or database contention grows, review cadence/query plans
@@ -231,7 +232,7 @@ not affect readiness. The datasource is replaceable with the rest of telemetry.
   a vote is a rating's one contribution: the score distribution places it in its half-up
   integer bucket and rankings average the unrounded contributions, so scoring several
   platforms never adds votes.
-- Unique visitors, sessions, registered users, conversion, retention, most visited
+- Unique visitors, sessions, conversion, retention, most visited
   Games and navigation cannot be derived from this instrumentation. No view-event
   ledger or identity analytics is added to it. Post-MVP (#507), behavioural product
   analytics is a separate, consent-gated GA4 measurement in the browser
@@ -407,9 +408,30 @@ The dashboard shows observed registrations/rating creations today (Europe/Madrid
 seven-day activity, verification events, update/delete activity, current active
 ratings and moving 24-hour trends. The JSON owns exact queries and labels. Trend
 points are overlapping rolling windows, **not** independent calendar-day totals.
-Current account totals and distinct verified-account totals are explicitly
-unsupported: no approved persistent identity aggregate exists, and this package
-neither queries Keycloak tables nor adds privileged Admin API polling.
+Current account totals come from the separate count below, never from these events.
+
+### Registered-account count
+
+The Growth dashboard's **Registered users** panel (#519) shows the accounts that exist now
+in the product realm: all, with a verified email, and awaiting verification. It includes
+operator and test accounts and excludes service accounts and other realms. It is not a count
+of sessions, visitors or registrations in a period, and it falls when an account is
+deleted, including by the unverified-account cleanup. The value is a current reading with
+no stored history; a weekly figure needs a recorded weekly reading.
+
+The source is one aggregate function in the identity database, created by the
+[reader provisioning contract](../../deploy/private-dev/grafana/provision-reader.sql) in its
+own `observability` schema. It runs with the rights of Keycloak's database role, not the
+administrator's. The Grafana reader can execute it and read no identity table, so no
+username, email or user ID can reach Grafana. The product application still has no access to
+that database. PL/pgSQL resolves Keycloak's columns at call time, so the function never
+blocks a Keycloak schema upgrade; the production identity gate compares it with Keycloak's
+own Admin API count and fails if an upgrade moves those columns.
+
+A failed query shows an error and an unknown realm shows **No data**; only an existing realm
+without accounts shows zero. The count scans the realm's accounts once per dashboard refresh,
+inside the reader's statement limit. If that limit is reached, review the refresh interval
+before adding a stored summary.
 
 `ratings.personal.activity{action=created|updated|deleted}` is preinitialized with
 three zero counters. The persistence adapter registers a Spring `afterCommit`
@@ -784,10 +806,10 @@ adds any new rule. This section adds none.
 **Implemented local candidate (#275 increment 7), not deployed or accepted on a VPS.**
 The [production overlay](../../deploy/public-production/compose.observability.yaml)
 reuses Collector → Prometheus → Grafana, the five canonical private-dev dashboard
-JSON files, both datasource definitions, view-only SQL grants and native Telegram
+JSON files, the datasource definitions, read-only SQL grants and native Telegram
 provisioning. Stable datasource UIDs retain their historical private-dev names inside
 an independent production Grafana database; they never point to private-dev services.
-Only the Growth dashboard's literal realm selector is substituted at startup.
+Only the Growth dashboard's literal realm is substituted at startup.
 Runtime / Resources, Application / HTTP, Product / Business, Catalogue Synchronization
 and Growth remain complete; Production / Capacity, security and recovery adds the
 operational signals. Application logs reach a production Loki through the same Collector
@@ -806,8 +828,9 @@ on application loopback. None of the monitoring services publishes a host port;
 Grafana administration needs the existing private host/tunnel boundary. Only Grafana
 joins the separate notification egress bridge. Its analytics network reaches the
 application database with the existing restricted reader and approved observability
-views, two connections and short query limits; no identity database privileges or
-new analytics queries across base tables are granted. The reader runs without JIT or
+views, and the identity database only for the
+[registered-account count](#registered-account-count). Both datasources share the reader's
+two connections and short query limits; no analytics queries across base tables are granted. The reader runs without JIT or
 parallel workers because PostgreSQL has a single CPU here: with them, two dashboard panels
 querying the localization coverage view at once exceeded the statement limit.
 

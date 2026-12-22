@@ -332,8 +332,11 @@ Keycloak image compiles event metrics before optimized startup. The
 owns enabling, verification and disabling. Do not change public identity/verification
 policy for these metrics.
 No growth activity while idle is normal, and an email-verification event is not a new
-registration. Current accounts, distinct verified accounts, organic totals and lifetime
-milestones are unsupported; the dashboard states those limits.
+registration. **Registered users** is the exact number of
+[accounts that exist now](observability.md#registered-account-count). An error there means the
+reader or the identity database is unavailable: rerun the
+[reader provisioning](../../deploy/private-dev/README.md#metrics-dashboards) first. Organic
+totals and lifetime milestones are unsupported; the dashboard states those limits.
 
 Registration notices are window observations, sent by production only, with its alerts. No closing message is sent when
 the window ends; several registrations can share one notice, and sparse/restarted

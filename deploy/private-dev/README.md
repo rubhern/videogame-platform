@@ -849,6 +849,8 @@ Recreate those metrics services with `--no-deps --force-recreate` when their mou
 Collector/Prometheus/datasource configuration changes; a normal `up` does not reload
 that configuration. Dashboard JSON alone is watched by Grafana’s file provider.
 Keep the named volumes so metric history and Grafana state survive.
+Rerun the role procedure after a release that changes `provision-reader.sql`; no promotion
+runs it, while the production upgrader runs it on every upgrade.
 The role procedure is idempotent and aligns the database password with its protected
 file; restart Grafana after rotating that file. Do not print either secret or put it
 in `runtime.env`, command arguments or a URL. Grafana reads its admin secret at first

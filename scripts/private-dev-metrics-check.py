@@ -40,7 +40,7 @@ for path in dashboards:
                 cells.add((x,y))
         for target in panel.get('targets', []):
             uid = target['datasource']['uid']
-            assert uid in {'private-dev-prometheus', 'private-dev-postgres'}
+            assert uid in {'private-dev-prometheus', 'private-dev-postgres', 'private-dev-identity'}
             if uid == 'private-dev-prometheus':
                 expression = target['expr']
                 # Operators read explicit series names; raw PromQL stays in inspection/Explore.
@@ -52,6 +52,9 @@ for path in dashboards:
                 assert set(re.findall(r'\$[A-Za-z_]+', expression)) <= {'$__rate_interval', '$__range', '$route', '$method'}
                 if path.stem == 'vgp-runtime':
                     assert 'http_server' not in expression and 'catalogue_' not in expression
+            elif uid == 'private-dev-identity':
+                # The identity database offers one aggregate and nothing else.
+                assert re.fullmatch(r"""SELECT [^;()]+ FROM observability\.registered_accounts\('videogame-platform'\)""", target['rawSql'])
             else:
                 assert target['rawSql'].startswith('SELECT ')
                 assert re.search(r'(catalogue|ratings|public)\.observability_', target['rawSql'])
@@ -262,6 +265,14 @@ if args.synthetic:
     db_secret = pathlib.Path(config['secrets']['grafana_database_password']['file']).read_text().strip()
     script = "\\set reader_password '" + db_secret.replace('\\', '\\\\').replace("'", "\\'") + "'\n"
     script += (root / 'deploy/private-dev/grafana/provision-reader.sql').read_text()
+    # Keycloak does not run here: its two tables, reduced to the columns the account count reads.
+    script += """
+SET ROLE videogame_keycloak;
+CREATE TABLE public.realm (id text PRIMARY KEY, name text);
+CREATE TABLE public.user_entity (id text PRIMARY KEY, realm_id text, email_verified boolean NOT NULL, service_account_client_link text);
+INSERT INTO public.realm VALUES ('m','master'),('p','videogame-platform');
+INSERT INTO public.user_entity VALUES ('1','p',true,NULL),('2','p',true,NULL),('3','p',false,NULL),('4','p',false,'client'),('5','m',true,NULL);
+"""
     result = subprocess.run(compose + ['exec', '-T', '--user', 'postgres', 'postgres', 'psql', '--username=postgres',
                             '--dbname=videogame_platform', '--set=ON_ERROR_STOP=1', '--quiet'],
                             input=script, text=True, capture_output=True, timeout=30)
@@ -309,6 +320,7 @@ eventually(lambda: bool(query('otelcol_receiver_accepted_metric_points_total{job
 reader = request('http://grafana:3000/api/datasources/uid/private-dev-postgres', authenticated=True)
 assert reader['user'] == 'videogame_grafana' and reader['readOnly']
 request('http://grafana:3000/api/datasources/uid/private-dev-postgres/health', authenticated=True)
+request('http://grafana:3000/api/datasources/uid/private-dev-identity/health', authenticated=True)
 if args.synthetic:
     request('http://telemetry:4318/v1/metrics', synthetic_metrics(1))
     eventually(lambda: bool(query('http_server_requests_milliseconds_count')), 'OTLP histogram missing')
@@ -319,6 +331,9 @@ if args.synthetic:
     outcomes = query(panel_query('vgp-synchronization', 'Player-score outcomes · observed process'), grafana=True)
     assert {s['metric']['kind']: float(s['value'][1]) for s in outcomes} == PLAYER_SCORE_RECORDS, 'Player-score series mismatch'
     assert values('vgp-synchronization', 'Invalid score answers · observed process') == [1], 'Invalid score answers lost'
+    accounts = sql_query(sql_target('vgp-growth', 'Registered users'))[0]
+    assert {field['name']: column for field, column in zip(accounts['schema']['fields'], accounts['data']['values'])} == \
+        {'Registered': [3], 'Verified email': [2], 'Awaiting verification': [1]}, 'Registered-account count mismatch'
     coverage = sql_query(sql_target('vgp-synchronization', 'Stored player-score coverage · current'))
     assert [field['name'] for field in coverage[0]['schema']['fields']] == ['usable score', 'checked, no score', 'never checked', 'coverage %']
     assert [float(column[0]) for column in coverage[0]['data']['values']] == [2, 1, 9, 16.7], 'Stored coverage mismatch'
@@ -362,7 +377,7 @@ for path in sorted((root / 'deploy/private-dev/grafana/dashboards').glob('*.json
     nonempty = 0
     for panel in expected['panels']:
         for target in panel.get('targets', []):
-            if target['datasource']['uid'] == 'private-dev-postgres':
+            if target['datasource']['uid'] in ('private-dev-postgres', 'private-dev-identity'):
                 sql_query(target)
                 continue
             expression = expand(target['expr'])
