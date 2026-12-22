@@ -51,6 +51,8 @@ test("sets a game's state on its page, offers rating and lists it in Mis juegos"
   await quick.click();
   const current = page.getByRole("button", { name: `Jugando: cambiar el estado de ${game.canonicalTitle}` });
   await expect(current).toBeFocused();
+  // The new state shows while it is still being saved, and the button ignores presses until then.
+  await expect(current).toBeEnabled();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Elige el estado de este juego" });
   await expect(dialog.getByRole("button", { name: "Jugando", pressed: true })).toBeFocused();
