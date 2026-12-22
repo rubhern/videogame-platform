@@ -448,6 +448,28 @@ class FastEvidenceTests(unittest.TestCase):
                     with self.assertRaisesRegex(policy.Refused, re.escape(required)):
                         policy.fast_promotion(api, REVISION, (quality, security))
 
+    def test_every_required_check_is_a_real_workflow_job(self):
+        # A misnamed check stays absent until CI completes and then refuses the promotion.
+        for workflow, mapping, always in (
+            ("build-and-verify.yml", policy.FAST_QUALITY,
+             (*self.QUALITY_BASELINE, "Secret scan before application publication")),
+            ("security.yml", policy.FAST_SECURITY, self.SECURITY_BASELINE),
+        ):
+            source = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
+            names = set()
+            for job in re.split(r"(?m)^  (?=[a-z][a-z0-9-]*:$)", source.split("\njobs:\n", 1)[1]):
+                name = re.search(r"(?m)^    name: (.+)$", job)
+                if name is None:
+                    continue
+                if "${{ matrix.leg }}" in name[1]:
+                    legs = re.search(r"(?m)^        leg: \[(.+)\]$", job)[1].split(", ")
+                    names.update(name[1].replace("${{ matrix.leg }}", leg) for leg in legs)
+                else:
+                    names.add(name[1])
+            for gate in (*always, *(gate for gates in mapping.values() for gate in gates)):
+                with self.subTest(workflow=workflow, gate=gate):
+                    self.assertIn(gate, names)
+
     def test_unknown_and_workflow_paths_require_full_ci(self):
         for path in ("unclassified/data.txt", ".github/actions/scan-source-secrets/action.yml"):
             classified = subprocess.run([str(ROOT / "scripts/detect-ci-changes.sh"), "--paths-from-stdin"],
