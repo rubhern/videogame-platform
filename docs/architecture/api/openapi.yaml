@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 5.28.1
+  version: 6.0.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -1199,7 +1199,8 @@ paths:
         separate works; ports, remasters and expanded reissues do not qualify. A platform
         filter also requires an effective commercial release on that platform. Each source
         applies its own annual minimum (50 IGDB player ratings or 1 community rating by
-        default).
+        default). Since 6.0.0, the annual Indie ranking (`indieOnly=true`) uses a separate
+        minimum per source, with the same defaults, before selecting the ten places.
       security: []
       parameters:
         - $ref: '#/components/parameters/RankingSourceQuery'
@@ -6769,7 +6770,11 @@ components:
       unevaluatedProperties: false
     ProductSettingKey:
       type: string
-      description: The stable key of a registered product setting.
+      description: |
+        The stable key of a registered product setting. In 6.0.0, clients reading settings
+        must handle two new annual Indie keys. Existing annual keys now govern only the
+        general annual ranking. The upgrade copies existing annual overrides to the Indie
+        keys once. Subsequent updates and resets affect only the named keys.
       enum:
         - featured.weeks-back
         - featured.weeks-forward
@@ -6786,6 +6791,8 @@ components:
         - rankings.community-minimum-ratings
         - rankings.annual-igdb-minimum-ratings
         - rankings.annual-community-minimum-ratings
+        - rankings.annual-indie-igdb-minimum-ratings
+        - rankings.annual-indie-community-minimum-ratings
         - calendar.minimum-hypes
         - calendar.day-preview-size
         - calendar.low-interest-hypes

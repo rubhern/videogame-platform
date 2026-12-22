@@ -2132,6 +2132,19 @@
   }
 }
 
+/* A page opening fades in from a faint start, never from transparent: a browser does not count
+   content painted at opacity 0, so a transparent start holds back the page's measured largest
+   paint until the fade has run (#668). */
+@keyframes opening-in {
+  from {
+    opacity: 0.1;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes pop-in {
   from {
     opacity: 0;

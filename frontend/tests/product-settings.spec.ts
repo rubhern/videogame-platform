@@ -32,6 +32,8 @@ function settings(horizon: number): Setting[] {
     integer("rankings.community-minimum-ratings", "rankings", 1, 100000, 1),
     integer("rankings.annual-igdb-minimum-ratings", "rankings", 50, 100000, 1),
     integer("rankings.annual-community-minimum-ratings", "rankings", 1, 100000, 1),
+    integer("rankings.annual-indie-igdb-minimum-ratings", "rankings", 50, 100000, 1),
+    integer("rankings.annual-indie-community-minimum-ratings", "rankings", 1, 100000, 1),
     integer("calendar.minimum-hypes", "calendar", 10, 1000000, 1),
     integer("calendar.day-preview-size", "calendar", 3, 10, 1),
     integer("calendar.low-interest-hypes", "calendar", 10, 10000000, 1),
@@ -61,7 +63,7 @@ function overview(horizon: number) {
   };
 }
 
-async function install(page: Page) {
+async function install(page: Page, afterSave = overview(8)) {
   const saved: unknown[] = [];
   await page.route("**/api/v1/session", (route) => route.fulfill({ json: {
     authenticated: true, csrfToken: "csrf", capabilities: ["catalogue_administration"],
@@ -70,10 +72,10 @@ async function install(page: Page) {
   await page.route("**/api/v1/admin/catalogue/product-settings", async (route) => {
     if (route.request().method() === "PUT") {
       saved.push(route.request().postDataJSON());
-      await route.fulfill({ json: overview(8) });
+      await route.fulfill({ json: afterSave });
       return;
     }
-    await route.fulfill({ json: overview(saved.length > 0 ? 8 : 6) });
+    await route.fulfill({ json: saved.length > 0 ? afterSave : overview(6) });
   });
   return saved;
 }
@@ -86,6 +88,8 @@ for (const width of [1320, 834, 390, 320]) {
     await expect(page.getByLabel("Horizonte")).toHaveValue("6");
     await expect(page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB")).toHaveValue("50");
     await expect(page.getByLabel("Mejores juegos del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+    await expect(page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
     await expect(page.getByRole("heading", { level: 2, name: "Sincronización programada" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBeLessThanOrEqual(0);
@@ -93,6 +97,33 @@ for (const width of [1320, 834, 390, 320]) {
     await page.screenshot({ path: `test-results/product-settings-${width}.png`, fullPage: true });
   });
 }
+
+test("an operator can save different IGDB minimums for the two annual lists", async ({ page }) => {
+  const afterSave = overview(6);
+  afterSave.revision = 1;
+  for (const setting of afterSave.settings) {
+    if (setting.key === "rankings.annual-igdb-minimum-ratings") setting.value = 125;
+    if (setting.key === "rankings.annual-indie-igdb-minimum-ratings") setting.value = 12;
+    if (setting.value !== setting.defaultValue) setting.origin = "operator";
+  }
+  const saved = await install(page, afterSave);
+  await page.goto("/administracion/catalogo?tab=ajustes");
+  const general = page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB");
+  const indie = page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB");
+  await general.fill("125");
+  await indie.fill("12");
+  await expect(page.getByText("2 cambios pendientes.")).toBeVisible();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText(/Cambios guardados/)).toBeVisible();
+  expect(saved).toEqual([{ revision: 0, changes: [
+    { key: "rankings.annual-igdb-minimum-ratings", value: 125 },
+    { key: "rankings.annual-indie-igdb-minimum-ratings", value: 12 },
+  ] }]);
+  await page.reload();
+  await expect(general).toHaveValue("125");
+  await expect(indie).toHaveValue("12");
+  await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+});
 
 test("an operator changes the upcoming horizon by keyboard and reads the coverage warning", async ({ page }) => {
   const saved = await install(page);

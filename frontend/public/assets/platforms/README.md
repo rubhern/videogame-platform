@@ -52,6 +52,11 @@ release gates, not an indefinitely open asset-selection issue.
 | Meta Quest · `meta-quest.png` | Provisional | Retain existing infinity plus full product/device name, native 256×256; large width capped at 128 CSS px for 2×. Family-level, not a Quest 2-only identity. Seek a generic official Quest lockup under [Meta's conditions](https://developers.meta.com/vr/resources/publish-brand-guidelines/); exact artwork/permission not established. |
 | SteamVR · plain `SteamVR` text | Final name-based selection for this increment; graphical candidate isolated | Explicit name at compact and large sizes. Official positive/white-inverse SteamVR lockups were verified in Valve's brand book and the original EPS pack was retrieved for local review. Its permission requirement and 50px minimum logo height are not satisfied by a 20px game-card mark. The name is the supported selection, not a pending implementation task. No fabricated logo or Steam storefront substitution. |
 
+Bundled files are encoded for delivery without changing the artwork (#668): every PNG
+master is recompressed losslessly and stays pixel-identical, and the Tux SVG is minified
+(editor metadata removed, coordinates kept to three decimals) with no visible difference at
+any displayed size. Encode a new or replaced master the same way.
+
 Generic internal `playstation` and `xbox` presentation aliases retain their previous
 file resolution. They do not merge product IDs. A genuinely unknown platform retains
 the generic controller **and its product-owned name**. Failed newly sourced images
@@ -131,10 +136,12 @@ nor third-party permission. No IGDB evaluation binary is bundled here.
 
 ## Provenance fingerprints and notices
 
-The SVG originals were retrieved on 2026-10-27, unmodified. Their fingerprints:
+The SVG originals were retrieved on 2026-10-27. Android and Windows are bundled unmodified;
+Tux is bundled minified for delivery, as described above. The originals' fingerprints:
 
 - `android.svg`: `5f05dae657da9f31e5d4a09b7976f39881617f6b3e4d4562d9ee16295d250bdb`
 - `linux.svg`: `a31038faddfc457ada7948ab18c5cd8bad68863f5520144d5cbed5acb84f7b33`
+  (bundled minified file: `e01f8f2814a62635c7b163e69da1f23f73daa4d382d8d7a36113463777df5c3c`)
 - `windows.svg`: `0f6b74d8d8ede1ec0e454b3c6fcdfba65fbe989af9a49ad4ff0c498f4dc3afbb`
 
 Android robot credit is reproduced in the shared footer with the

@@ -184,7 +184,7 @@
     .game-detail-heading,
     .game-artwork,
     .game-scores {
-      animation: fade-in 700ms var(--ease-out) both;
+      animation: opening-in 700ms var(--ease-out) both;
     }
 
     .game-scores {
