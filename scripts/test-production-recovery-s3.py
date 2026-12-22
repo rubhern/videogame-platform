@@ -306,7 +306,7 @@ class S3Tests(unittest.TestCase):
     def test_expiry_bad_ack_status_and_skew_are_failure(self):
         self.publish(); self.age()
         original = self.fake.delete_object
-        for change in ({'VersionId': 'wrong'}, {'VersionId': None}, {'DeleteMarker': True},
+        for change in ({'VersionId': 'wrong'}, {'DeleteMarker': True},
                        {'ResponseMetadata': {'HTTPStatusCode': 200}}):
             def bad(**kw):
                 return {**original(**kw), **change}
@@ -315,6 +315,30 @@ class S3Tests(unittest.TestCase):
             self.assertFalse(self.expiry_receipt['absenceVerified'])
         self.fake.now += dt.timedelta(seconds=61)
         with self.assertRaises(core.Refused): self.expire()
+
+    def test_expiry_accepts_an_acknowledgement_without_echo_only_with_proven_absence(self):
+        # A provider may answer 204 without the version or the marker flag: the inventory decides.
+        self.publish(); self.age()
+        key = next(iter(self.fake.objects))[0]
+        self.fake.markers[key, 'marker'] = self.now
+        original = self.fake.delete_object
+        def silent(**kw):
+            return {'ResponseMetadata': original(**kw)['ResponseMetadata']}
+        def ignored(**kw):
+            identity = kw['Key'], kw['VersionId']
+            objects, markers = dict(self.fake.objects), dict(self.fake.markers)
+            result = silent(**kw)
+            self.fake.objects, self.fake.markers = objects, markers
+            self.assertIn(identity, {*objects, *markers})
+            return result
+        with patch.object(self.fake, 'delete_object', side_effect=ignored):
+            with self.assertRaisesRegex(core.Refused, 'absence unconfirmed'): self.expire()
+        self.assertFalse(self.expiry_receipt['absenceVerified'])
+        with patch.object(self.fake, 'delete_object', side_effect=silent):
+            result = self.expire()
+        self.assertTrue(result['absenceVerified'])
+        self.assertEqual(len(result['attempts']), 6)
+        self.assertFalse(self.fake.objects or self.fake.markers)
 
     def test_expiry_predelete_inventory_change_and_verification_failure(self):
         self.publish(); self.age()
@@ -350,7 +374,7 @@ class S3Tests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertTrue(result['absenceVerified'])
         self.assertEqual(result['outcome'], 'success')
-        self.assertEqual(result['adapterVersion'], '0.3.0')
+        self.assertEqual(result['adapterVersion'], '0.3.1')
         self.assertFalse(result['productionReady'])
 
     def test_cli_failed_execution_persists_sanitized_attempt(self):
@@ -691,10 +715,10 @@ class S3Tests(unittest.TestCase):
             core.write(self.proof, {**evidence, field: value}); self.proof.chmod(0o600)
             with self.subTest(field=field), self.assertRaises(core.Refused): self.publish()
 
-    def second_pair(self):
+    def second_pair(self, backup_id='b' * 32):
         self.now += dt.timedelta(hours=12); self.fake.now = self.now
         manifest = json.loads((self.pair / 'manifest.json').read_text())
-        manifest.update(backupId='b' * 32, recoveryPoint=self.now.isoformat())
+        manifest.update(backupId=backup_id, recoveryPoint=self.now.isoformat())
         core.write(self.pair / 'manifest.json', manifest)
         (self.pair / 'SHA256SUMS').write_text(''.join(f'{core.digest(self.pair/n)}  {n}\n' for n in core.FILES[:-1]))
         self.refresh()
@@ -727,6 +751,62 @@ class S3Tests(unittest.TestCase):
         self.assertEqual([p['backupId'] for p in result['pairs']], [newest['backupId']])
         self.assertNotIn('incomplete-attempt', result['alerts'])
         self.assertNotIn('integrity-backlog', self.store.observe(self.lifecycle, 1000000, state=state, verify_limit=1)['alerts'])
+
+    def restored(self, proof):
+        return {'kind': 'recovery-rehearsal', 'outcome': 'success', 'deletionReplay': True, 'readiness': True,
+                'scope': 'owner-reconstructed-target', 'backupId': proof['backupId'], 'manifestSha256': proof['manifestSha256'],
+                'verifiedAt': self.now.isoformat()}
+
+    def test_lost_observer_state_never_contradicts_the_restore_evidence(self):
+        restore = self.restored(self.publish())
+        for name in 'bcde': newest = self.second_pair(name * 32)
+        # One pair per run: the restored pair is still pending, which is a backlog and not a mismatch.
+        state = {}
+        first = self.store.observe(self.lifecycle, 1000000, restore, state=state, verify_limit=1)
+        self.assertEqual(first['alerts'], ['integrity-backlog'])
+        self.assertEqual([p['backupId'] for p in first['pairs']], [newest['backupId']])
+        second = self.store.observe(self.lifecycle, 1000000, restore, state=state, verify_limit=1)
+        self.assertIn(restore['backupId'], [p['backupId'] for p in second['pairs']], 'The restored pair goes right after the newest.')
+        # A different manifest for the same pair is still refused as soon as it is hashed.
+        with self.assertRaisesRegex(core.Refused, 'restore evidence mismatch'):
+            self.store.observe(self.lifecycle, 1000000, {**restore, 'manifestSha256': 'b' * 64}, state={}, verify_limit=2)
+
+    def test_restore_evidence_of_an_expired_pair_is_critical_and_keeps_the_observation(self):
+        proof = self.publish(); restore = self.restored(proof)
+        newest = self.second_pair()
+        self.fake.objects = {k: v for k, v in self.fake.objects.items() if proof['backupId'] not in k[0]}
+        result = self.store.observe(self.lifecycle, 1000000, restore, state={}, verify_limit=2)
+        self.assertEqual(result['alerts'], ['restore-critical'])
+        self.assertEqual([p['backupId'] for p in result['pairs']], [newest['backupId']])
+
+    def test_reconstruction_hashes_only_the_newest_pair(self):
+        sys.path.insert(0, str(ROOT / 'scripts')); self.addCleanup(sys.path.remove, str(ROOT / 'scripts'))
+        loader = importlib.machinery.SourceFileLoader('reconstruction_under_test', str(ROOT / 'scripts/reconstruct-production-recovery.py'))
+        reconstruction = importlib.util.module_from_spec(importlib.util.spec_from_loader('reconstruction_under_test', loader))
+        loader.exec_module(reconstruction)
+        self.publish(); newest = self.second_pair()
+        config, directory = self.root / 'observer.json', self.root / 'owner'
+        directory.mkdir(mode=0o700)
+        core.write(config, {'endpoint': 'https://s3.gra.io.cloud.ovh.net', 'region': 'gra', 'bucket': 'synthetic',
+                            'accessKey': 'synthetic', 'secretKey': 'private-test-secret', 'lifecycleSha256': self.lifecycle})
+        config.chmod(0o600)
+        modules = {'boto3': types.SimpleNamespace(client=lambda *a, **kw: self.fake),
+                   'botocore.config': types.SimpleNamespace(Config=lambda **kw: kw)}
+        def actor(command, **_):
+            handlers = {sig: core.signal.getsignal(sig) for sig in (core.signal.SIGALRM, core.signal.SIGINT, core.signal.SIGTERM)}
+            mask = os.umask(0o077)
+            try:
+                with patch.dict(sys.modules, modules), patch.object(sys, 'argv', command[2:]):
+                    return types.SimpleNamespace(returncode=core.main())
+            finally:
+                core.signal.alarm(0)
+                for sig, handler in handlers.items(): core.signal.signal(sig, handler)
+                os.umask(mask)
+        self.fake.calls.clear()
+        with patch.object(reconstruction.subprocess, 'run', side_effect=actor):
+            observation = reconstruction.observe_newest('python3', config, directory)
+        self.assertEqual(reconstruction.newest_pair(observation)['backupId'], newest['backupId'])
+        self.assertEqual(self.object_reads(), 5, 'Only the newest pair and its receipt are read.')
 
     def test_observer_state_detects_a_removed_version_and_forgets_expired_pairs(self):
         proof = self.publish(); state = {}

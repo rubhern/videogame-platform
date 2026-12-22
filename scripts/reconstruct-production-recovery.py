@@ -61,6 +61,12 @@ def s3(python, command, config, receipt, *arguments):
     return json.loads(receipt.read_text())
 
 
+def observe_newest(python, config, directory):
+    """List the whole bucket but hash only the newest pair; the hourly observer covers the others."""
+    return s3(python, 'observe', config, directory / 'observation.json',
+              '--observer-state', directory / 'observer-state.json', '--max-verify-pairs', 1)
+
+
 def newest_pair(observation):
     pairs = [p for p in observation.get('pairs', []) if isinstance(p.get('objects'), dict)]
     require(pairs, 'The observer found no complete pair to reconstruct.')
@@ -116,7 +122,7 @@ def main():
         owner.mkdir(mode=0o700); independent.mkdir(mode=0o700)
 
         print('Listing the bucket with the observer and fetching the newest pair with the recovery reader.', flush=True)
-        observation = s3(a.s3_python, 'observe', a.observer_config, owner / 'observation.json')
+        observation = observe_newest(a.s3_python, a.observer_config, owner)
         pair = newest_pair(observation)
         reference = owner / 'pair-reference.json'
         core.write(reference, {k: v for k, v in pair.items() if k != 'receiptObject'})
