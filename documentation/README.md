@@ -77,7 +77,7 @@ No live deployment or public publication is authorized by building the portal.
 
 ## Dependency and image maintenance
 
-The lockfile fixes the complete npm graph. `package.json` carries two transitive
+The lockfile fixes the complete npm graph. `package.json` carries transitive
 security overrides; remove them only after upstream constraints admit patched
 versions and the audit/render checks still pass. Build-time licence inventory and
 notices are generated into `.cache/licenses.json` and `public/third-party-notices.txt`.
