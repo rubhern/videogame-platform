@@ -1,6 +1,9 @@
+import twitterText from "twitter-text";
+
 import type { FeaturedArt, FeaturedItem, FeaturedReleasesViewModel } from "../releases/featured-releases-view-model";
+import { featuredSearchPath } from "../releases/featured-search";
 import { formatWeekRange } from "../releases/featured-releases-view-model";
-import { formatDayRange, shortMonthName } from "../../shared/catalogue/release-date";
+import { shortMonthName } from "../../shared/catalogue/release-date";
 import { isPlatformLogoName, type PlatformLogoName } from "../../shared/catalogue/platform-logo-assets";
 import { platformIcon } from "../../shared/catalogue/taxonomy-icons";
 
@@ -36,10 +39,10 @@ export type GameSlide = {
   kind: "game";
   /** The period's most important release, introduced as `Lanzamiento de la semana`. */
   featured: boolean;
+  periodName: string;
   title: string;
-  /** The seal for a day-precision date; null when the date is a month, quarter, year or unknown. */
-  day: SlideDay | null;
-  /** The visible release row's date in words, which replaces the seal when there is no day. */
+  day: SlideDay;
+  /** The visible release date in words for assistive technology. */
   date: string;
   platforms: SlidePlatform[];
   genres: string[];
@@ -58,20 +61,22 @@ export type ClosingSlide = {
 
 export type CarouselSlide = CoverSlide | GameSlide | ClosingSlide;
 
-export type WeeklyCarousel =
+export type Carousel =
   | {
       status: "ready";
-      week: string;
+      period: string;
       range: string;
       slides: CarouselSlide[];
-      caption: string;
+      heading: string;
+      lines: string[];
+      link: string;
       /** `gameometro-lanzamientos-2026-W47`, the stem of every exported file. */
       fileStem: string;
     }
-  | { status: "empty"; week: string; range: string };
+  | { status: "empty"; period: string; range: string };
 
-const HEADING = "Lanzamientos de la semana";
-const HASHTAGS = "#videojuegos #lanzamientos #gaming #gameometro";
+export const CREDIT = "Datos e imágenes: IGDB";
+const HASHTAGS = "#Gameómetro #Lanzamientos #Videojuegos";
 const FALLBACK_COVER = "/assets/covers/fallback.svg";
 const FALLBACK_ART = "/assets/featured/fallback.svg";
 const WEEKDAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
@@ -100,7 +105,7 @@ function gameArt(item: FeaturedItem): SlideImage {
     ?? (item.cover.kind === "provider" ? { url: item.cover.url, fit: "contain" } : { url: FALLBACK_ART, fit: "fill" });
 }
 
-/** Every platform the game launches on this week, once each and in release order. */
+/** Every platform the game launches on in this period, once each and in release order. */
 function platforms(item: FeaturedItem): SlidePlatform[] {
   const seen = new Set<string>();
   const result: SlidePlatform[] = [];
@@ -117,72 +122,84 @@ function platforms(item: FeaturedItem): SlidePlatform[] {
   return result;
 }
 
-function toGameSlide(item: FeaturedItem, featured: boolean): GameSlide {
-  const [visible] = item.releaseGroups;
+function toGameSlide(item: FeaturedItem, day: SlideDay, date: string, featured: boolean, periodName: string): GameSlide {
   return {
     kind: "game",
     featured,
+    periodName,
     title: item.title,
-    day: toSlideDay(visible?.day ?? null),
-    date: visible?.date ?? "Fecha por confirmar",
+    day,
+    date,
     platforms: platforms(item),
     genres: item.genres.slice(0, 2).map((genre) => genre.name),
     art: gameArt(item),
   };
 }
 
-function captionLine(slide: GameSlide, position: number): string {
-  const names = slide.platforms.map((platform) => platform.name);
-  return `${position}. ${slide.title}: ${slide.date}${names.length > 0 ? ` · ${names.join(", ")}` : ""}`;
+export type Network = "Instagram" | "X";
+export type ReadyCarousel = Extract<Carousel, { status: "ready" }>;
+
+export function composeCaption(carousel: ReadyCarousel, network: Network, opening: string) {
+  const { heading, lines, link } = carousel;
+  const intro = opening.trim();
+  const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+  if (network === "Instagram") {
+    const text = join(intro, heading, lines.join("\n"), `Más información en ${SITE_HOST}. Enlace en el perfil.`, HASHTAGS);
+    return { text, count: null, valid: true, omitted: 0 };
+  }
+
+  // X counts URLs at their shortened length. Keep the editor's opening and whole titles.
+  const start = intro || heading;
+  const included = [...lines];
+  const draft = () => join(start, included.join("\n"), link, HASHTAGS);
+  while (included.length && twitterText.parseTweet(draft()).weightedLength > 280) included.pop();
+  const text = draft();
+  const { weightedLength, valid } = twitterText.parseTweet(text);
+  return { text, count: weightedLength, valid, omitted: lines.length - included.length };
 }
 
-function toCaption(range: string, games: GameSlide[]): string {
-  return [
-    `${HEADING}, ${range}:`,
-    "",
-    ...games.map((game, index) => captionLine(game, index + 1)),
-    "",
-    `Todos los lanzamientos de la semana, filtrados por tus plataformas, en ${SITE_HOST}`,
-    "",
-    HASHTAGS,
-  ].join("\n");
-}
-
-/**
- * The week's carousel from the same Destacados selection the site shows: a cover with every
- * featured game's cover, the most important release as `Lanzamiento de la semana`, one slide per
- * other featured game in rank order, and a closing slide. A week without featured games is
- * empty, never a carousel of blank slides. Scores stay on the site.
- */
-export function toWeeklyCarousel(featured: FeaturedReleasesViewModel): WeeklyCarousel {
-  const range = formatWeekRange(featured.window.from, featured.window.to);
-  const week = featured.period;
+export function toCarousel(featured: FeaturedReleasesViewModel): Carousel {
+  const { period, granularity } = featured;
+  const monthly = granularity === "month";
+  const periodName = monthly ? "del mes" : "de la semana";
+  const range = monthly ? featured.periodPhrase : formatWeekRange(featured.window.from, featured.window.to);
   const items = featured.lead === null ? [] : [featured.lead, ...featured.others].slice(0, MAX_GAME_SLIDES);
-  if (items.length === 0) return { status: "empty", week, range };
-  const games = items.map((item, index) => toGameSlide(item, index === 0));
+  const dated = items.flatMap((item) => {
+    const [release] = item.releaseGroups;
+    const date = release?.day;
+    const day = toSlideDay(date ?? null);
+    return release && date && day ? [{ item, date, day, label: release.date,
+      line: `${day.day} ${shortMonthName(date.slice(5, 7))} · ${item.title}` }] : [];
+  });
+  if (!dated.length) return { status: "empty", period, range };
+  const games = dated.map(({ item, day, label }, index) => toGameSlide(item, day, label, index === 0, periodName));
+  const campaign = monthly ? "monthly-carousel" : "weekly-carousel";
+  const path = featuredSearchPath({ granularity, period });
   return {
     status: "ready",
-    week,
+    period,
     range,
+    heading: `Lanzamientos destacados ${monthly ? "de " : ""}${range}:`,
+    lines: dated.toSorted((a, b) => a.date.localeCompare(b.date)).map(({ line }) => line),
+    link: `https://${SITE_HOST}${path}&utm_source=x&utm_medium=social&utm_campaign=${campaign}`,
     slides: [
       {
         kind: "cover",
-        heading: { lead: "Lanzamientos de la", accent: "semana" },
-        range: formatDayRange(featured.window.from, featured.window.to),
-        covers: items.map((item) => ({ url: item.cover.kind === "fallback" ? FALLBACK_COVER : item.cover.url, fit: "fill" })),
+        heading: monthly ? { lead: "Lanzamientos del", accent: "mes" } : { lead: "Lanzamientos de la", accent: "semana" },
+        range: featured.periodLabel,
+        covers: dated.map(({ item }) => ({ url: item.cover.kind === "fallback" ? FALLBACK_COVER : item.cover.url, fit: "fill" })),
       },
       ...games,
       {
         kind: "closing",
         question: { lead: "¿Cuál vas a ", accent: "jugar", end: "?" },
-        lines: ["Todos los lanzamientos de la semana,", "filtrados por tus plataformas"],
+        lines: [`Todos los lanzamientos ${periodName},`, "filtrados por tus plataformas"],
         host: SITE_HOST,
         cue: "Enlace en el perfil",
-        credit: "Datos e imágenes: IGDB",
+        credit: CREDIT,
       },
     ],
-    caption: toCaption(range, games),
-    fileStem: `gameometro-lanzamientos-${week}`,
+    fileStem: `gameometro-lanzamientos-${period}`,
   };
 }
 
@@ -190,13 +207,13 @@ export function toWeeklyCarousel(featured: FeaturedReleasesViewModel): WeeklyCar
 export function describeSlide(slide: CarouselSlide): string {
   if (slide.kind === "cover") {
     const count = slide.covers.length;
-    return `Portada: ${HEADING}, ${slide.range}. ${count} ${count === 1 ? "portada" : "portadas"} de juegos.`;
+    return `Portada: ${slide.heading.lead} ${slide.heading.accent}, ${slide.range}. ${count} ${count === 1 ? "portada" : "portadas"} de juegos.`;
   }
   if (slide.kind === "closing") {
     return `Cierre: ${slide.question.lead}${slide.question.accent}${slide.question.end} ${slide.lines.join(" ")}. ${slide.host}. ${slide.cue}. ${slide.credit}.`;
   }
   const parts = [
-    slide.featured ? `Lanzamiento de la semana: ${slide.title}` : slide.title,
+    slide.featured ? `Lanzamiento ${slide.periodName}: ${slide.title}` : slide.title,
     slide.date,
     slide.platforms.map((platform) => platform.name).join(", ") || null,
     slide.genres.join(" · ") || null,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "../../shared/api/generated/schema";
 import { toFeaturedReleasesViewModel } from "../releases/featured-releases-view-model";
-import { describeSlide, MAX_GAME_SLIDES, toSlideDay, toWeeklyCarousel, type GameSlide } from "./weekly-carousel-model";
+import { composeCaption, describeSlide, MAX_GAME_SLIDES, toSlideDay, toCarousel, type GameSlide } from "./carousel-model";
 
 type FeaturedReleases = components["schemas"]["FeaturedReleases"];
 type FeaturedReleaseItem = components["schemas"]["FeaturedReleaseItem"];
@@ -54,15 +54,15 @@ function week(items: FeaturedReleaseItem[], overrides: Partial<FeaturedReleases>
   } as FeaturedReleases);
 }
 
-function games(carousel: ReturnType<typeof toWeeklyCarousel>): GameSlide[] {
+function games(carousel: ReturnType<typeof toCarousel>): GameSlide[] {
   return carousel.status === "ready"
     ? carousel.slides.filter((slide): slide is GameSlide => slide.kind === "game")
     : [];
 }
 
-describe("toWeeklyCarousel", () => {
+describe("toCarousel", () => {
   it("opens with every featured cover, then the week's release, the other games in rank order and a closing slide", () => {
-    const carousel = toWeeklyCarousel(week([item("a"), item("b"), item("c")]));
+    const carousel = toCarousel(week([item("a"), item("b"), item("c")]));
 
     expect(carousel.status).toBe("ready");
     if (carousel.status !== "ready") return;
@@ -88,7 +88,7 @@ describe("toWeeklyCarousel", () => {
   it("never holds more than six games, whatever the response carries", () => {
     const many = Array.from({ length: 9 }, (_, index) => item(`g${index}`));
 
-    const carousel = toWeeklyCarousel(week(many));
+    const carousel = toCarousel(week(many));
 
     expect(games(carousel)).toHaveLength(MAX_GAME_SLIDES);
     expect(carousel.status === "ready" ? carousel.slides : []).toHaveLength(8);
@@ -97,33 +97,33 @@ describe("toWeeklyCarousel", () => {
   });
 
   it("produces fewer slides for a week with fewer featured games", () => {
-    const carousel = toWeeklyCarousel(week([item("solo")]));
+    const carousel = toCarousel(week([item("solo")]));
 
     expect(carousel.status === "ready" ? carousel.slides.map((slide) => slide.kind) : [])
       .toEqual(["cover", "game", "closing"]);
   });
 
   it("is empty, with no slides, when the week has no featured game", () => {
-    const carousel = toWeeklyCarousel(week([], { selection: { status: "no_qualifying_releases" } }));
+    const carousel = toCarousel(week([], { selection: { status: "no_qualifying_releases" } }));
 
-    expect(carousel).toEqual({ status: "empty", week: "2026-W47", range: "del 16 al 22 de noviembre de 2026" });
+    expect(carousel).toEqual({ status: "empty", period: "2026-W47", range: "del 16 al 22 de noviembre de 2026" });
   });
 
-  it("seals a day-precision date with its weekday and keeps any other precision in words", () => {
-    const carousel = toWeeklyCarousel(week([
+  it("seals a day-precision date with its weekday and excludes imprecise dates", () => {
+    const carousel = toCarousel(week([
       item("day"),
       item("month", { releases: [release("month", { releaseDate: { precision: "month", value: "2026-11" } })] }),
     ] as FeaturedReleaseItem[]));
 
     const [day, month] = games(carousel);
     expect(day).toMatchObject({ day: { day: "20", weekday: "VIERNES", monthYear: "NOV 2026" }, date: "20 de noviembre de 2026" });
-    expect(month).toMatchObject({ day: null, date: "noviembre de 2026" });
+    expect(month).toBeUndefined();
     expect(toSlideDay("2026-11-24")).toEqual({ day: "24", weekday: "MARTES", monthYear: "NOV 2026" });
     expect(toSlideDay(null)).toBeNull();
   });
 
   it("shows every platform once with its mark, keeps an unknown one by name, and two genres", () => {
-    const carousel = toWeeklyCarousel(week([item("a", {
+    const carousel = toCarousel(week([item("a", {
       genres: [{ genreId: "30000000-0000-4000-8000-000000000001", name: "Aventura" },
         { genreId: "30000000-0000-4000-8000-000000000002", name: "Rol" }],
       releases: [
@@ -156,7 +156,7 @@ describe("toWeeklyCarousel", () => {
         compactUrl: "/assets/featured/fallback.svg", alternativeText: "Sin imagen", attribution: null },
     } as Partial<FeaturedReleaseItem>);
 
-    const carousel = toWeeklyCarousel(week([item("art"), item("second"), cover, none]));
+    const carousel = toCarousel(week([item("art"), item("second"), cover, none]));
 
     expect(games(carousel).map((slide) => slide.art)).toEqual([
       { url: "https://images.igdb.com/art.jpg", fit: "fill" },
@@ -169,33 +169,51 @@ describe("toWeeklyCarousel", () => {
   });
 
   it("carries no score onto any slide", () => {
-    const carousel = toWeeklyCarousel(week([item("rated", { scores: {
+    const carousel = toCarousel(week([item("rated", { scores: {
       community: { status: "available", mean: 8.4, count: 1234 },
     } })]));
 
     expect(JSON.stringify(carousel)).not.toMatch(/8[,.]4|valoraci/);
   });
 
-  it("writes a ready-to-paste Spanish caption with the games, dates, platforms, link and hashtags", () => {
-    const carousel = toWeeklyCarousel(week([
+  it("lists only dated titles in calendar order, leaving slides in rank order", () => {
+    const carousel = toCarousel(week([
       item("a"),
       item("b", { releases: [release("b", { releaseDate: { precision: "unknown", value: null } })] }),
-    ] as FeaturedReleaseItem[]));
-
-    expect(carousel.status === "ready" ? carousel.caption : "").toBe([
-      "Lanzamientos de la semana, del 16 al 22 de noviembre de 2026:",
+      item("c", { releases: [release("c", { releaseDate: { precision: "day", value: "2026-11-18" } })] }),
+    ]));
+    if (carousel.status !== "ready") throw new Error("Missing carousel");
+    expect(games(carousel).map((game) => game.title)).toEqual(["Juego a", "Juego c"]);
+    expect(composeCaption(carousel, "Instagram", "Tu lista de pendientes pide tregua.").text).toBe([
+      "Tu lista de pendientes pide tregua.",
       "",
-      "1. Juego a: 20 de noviembre de 2026 · PlayStation 5",
-      "2. Juego b: Fecha por confirmar · PlayStation 5",
+      "Lanzamientos destacados del 16 al 22 de noviembre de 2026:",
       "",
-      "Todos los lanzamientos de la semana, filtrados por tus plataformas, en gameometro.com",
+      "18 nov · Juego c",
+      "20 nov · Juego a",
       "",
-      "#videojuegos #lanzamientos #gaming #gameometro",
+      "Más información en gameometro.com. Enlace en el perfil.",
+      "",
+      "#Gameómetro #Lanzamientos #Videojuegos",
     ].join("\n"));
   });
 
+  it("counts X links and emoji, fits whole lines and protects the opening at 280", () => {
+    const carousel = toCarousel(week([item("a"), item("b")]));
+    if (carousel.status !== "ready") throw new Error("Missing carousel");
+    const draft = (opening: string) => composeCaption(carousel, "X", opening);
+    expect(draft("🎮").count).toBe(draft("xx").count);
+    expect(draft("https://gameometro.com/test").count).toBe(draft("x".repeat(23)).count);
+    expect(draft("").text).toContain("?week=2026-W47&utm_source=x&utm_medium=social&utm_campaign=weekly-carousel");
+    const base = draft("x".repeat(280));
+    const exact = "x".repeat(560 - Number(base.count));
+    expect(draft(exact)).toMatchObject({ count: 280, valid: true, omitted: 2 });
+    expect(draft(exact + "x")).toMatchObject({ count: 281, valid: false });
+    expect(draft(exact.slice(20)).text).toContain("20 nov · Juego a\n\nhttps:");
+  });
+
   it("describes every slide in words for assistive technology", () => {
-    const carousel = toWeeklyCarousel(week([item("a"), item("b")]));
+    const carousel = toCarousel(week([item("a"), item("b")]));
     const slides = carousel.status === "ready" ? carousel.slides : [];
 
     expect(slides.map(describeSlide)).toEqual([

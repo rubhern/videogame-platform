@@ -7,7 +7,7 @@
  */
 const SOURCES = new Set(["instagram", "x", "tiktok", "youtube"]);
 const MEDIUMS = new Set(["social"]);
-const CAMPAIGNS = new Set(["bio", "weekly-carousel"]);
+const CAMPAIGNS = new Set(["bio", "weekly-carousel", "monthly-carousel"]);
 
 /** The query string GA4 attributes the visit by, or an empty string for any other visit. */
 export function campaignQuery(search: string): string {

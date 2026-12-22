@@ -27,7 +27,7 @@ It links to these owners instead of restating them:
 | Indexing mechanics, route inventory and rendering reopening triggers | [Search-engine discoverability research](../research/search-engine-discoverability.md) and the code it names |
 | GA4 consent boundary and event dictionary | [ADR-0038](../decisions/0038-measure-product-use-with-consent-gated-ga4.md) and [product analytics research](../research/product-analytics.md) |
 | Use of IGDB images outside the site | [ADR-0001 amendment](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07) |
-| Weekly social carousel procedure | [Operations runbook](../development/operations-runbook.md#weekly-social-carousel) |
+| Weekly and monthly social carousel procedure | [Operations runbook](../development/operations-runbook.md#weekly-and-monthly-social-carousels) |
 | Personal data, suppliers and transfers | [Data-protection record](../development/data-protection.md) |
 | Visual rules for any branded image | [Frontend design guidelines](../development/frontend-design.md) |
 | Agent configuration and the skill catalogue | [AI assistance](../development/ai-assistance.md) |

@@ -50,6 +50,16 @@ function stub() {
     }
     if (url.pathname === "/api/v1/admin/catalogue/synchronization") return Response.json({ recentRuns: [] });
     if (url.pathname === "/api/v1/featured-releases") {
+      if (url.searchParams.get("granularity") === "month" || url.searchParams.has("month")) {
+        const january = url.searchParams.get("month") === "2027-01";
+        const month = january ? "2027-01" : "2026-12";
+        const items = ["a", "b", "c", "d"].map((id) => {
+          const game = featuredItem(id, `Juego ${id}`);
+          return { ...game, releases: game.releases.map((r) => ({ ...r, releaseDate: { precision: "day", value: `${month}-20` } })) };
+        });
+        return Response.json({ ...current, week: undefined, granularity: "month", month, evaluatedOn: "2026-12-29",
+          window: { from: `${month}-01`, to: `${month}-31` }, navigation: january ? { previous: "2026-12" } : { next: "2027-01" }, items });
+      }
       return Response.json(url.searchParams.get("week") === "2026-W46" ? empty : current);
     }
     return Response.json({ code: "NOT_FOUND" }, { status: 404, headers: { "Content-Type": "application/problem+json" } });
@@ -68,7 +78,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Weekly social carousel", () => {
+describe("Social carousel", () => {
   it("shows the current week's slides, described in words, and its ready-to-paste caption", async () => {
     const fetchMock = stub();
     renderApp("/administracion/catalogo?tab=redes");
@@ -83,7 +93,7 @@ describe("Weekly social carousel", () => {
       "Cierre: ¿Cuál vas a jugar? Todos los lanzamientos de la semana, filtrados por tus plataformas. gameometro.com. Enlace en el perfil. Datos e imágenes: IGDB.",
     ]);
     expect((within(panel).getByRole("textbox", { name: "Texto de la publicación" }) as HTMLTextAreaElement).value)
-      .toContain("1. Juego Alfa: 20 de noviembre de 2026 · PlayStation 5");
+      .toContain("20 nov · Juego Alfa");
     // The current week is the API's own: no week is sent.
     const featuredReads = fetchMock.mock.calls.map(([request]) => new URL((request as Request).url))
       .filter((url) => url.pathname === "/api/v1/featured-releases");
@@ -104,6 +114,33 @@ describe("Weekly social carousel", () => {
     expect(screen.queryByRole("textbox", { name: "Texto de la publicación" })).not.toBeInTheDocument();
   });
 
+  it("prepares January in December and keeps network drafts separate", async () => {
+    stub();
+    const user = userEvent.setup();
+    const { router } = renderApp("/administracion/catalogo?tab=redes&month=9&week=2026-W47");
+    await user.click(await screen.findByRole("button", { name: "Mes" }));
+    await screen.findByRole("heading", { name: "Diciembre 2026" });
+    await user.click(screen.getByRole("button", { name: "Mes siguiente" }));
+    await screen.findByRole("heading", { name: "Enero 2027" });
+    expect(router.state.location.search).toBe("?tab=redes&month=9&socialMonth=2027-01");
+    expect(screen.getByRole("button", { name: "Mes siguiente" })).toBeDisabled();
+    expect(screen.getByRole("img", { name: /Portada: Lanzamientos del mes, Enero 2027/ })).toBeVisible();
+    expect(screen.getByRole("img", { name: /Lanzamiento del mes: Juego a/ })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Diapositivas del carrusel (6)" })).toBeVisible();
+    await user.type(screen.getByLabelText(/Entradilla para Instagram/), "Año nuevo.");
+    await user.click(screen.getByRole("button", { name: "X" }));
+    expect(screen.getByRole("list", { name: "Diapositivas del carrusel (4)" })).toBeVisible();
+    const caption = screen.getByLabelText("Texto de la publicación") as HTMLTextAreaElement;
+    expect(caption.value).toContain("Lanzamientos destacados de enero de 2027");
+    expect(caption.value).toContain("?month=2027-01&utm_source=x&utm_medium=social&utm_campaign=monthly-carousel");
+    expect(caption.value).not.toContain("Año nuevo.");
+    await user.click(screen.getByLabelText(/Entradilla para X/));
+    await user.paste("a".repeat(281));
+    expect(screen.getByRole("button", { name: "Copiar texto" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Instagram" }));
+    expect(screen.getByLabelText(/Entradilla para Instagram/)).toHaveValue("Año nuevo.");
+  });
+
   it("copies the caption and reports the result", async () => {
     stub();
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
@@ -113,6 +150,6 @@ describe("Weekly social carousel", () => {
 
     await user.click(await screen.findByRole("button", { name: "Copiar texto" }));
 
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("#gameometro"));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("#Gameómetro"));
   });
 });

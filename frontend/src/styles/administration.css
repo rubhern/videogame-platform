@@ -718,6 +718,8 @@
 /* The slides are drawn at 1080×1350 and previewed scaled down, two to four abreast; each keeps
    its ratio and a hairline frame. The canvas is the exported PNG itself. */
 @layer components {
+  .admin-field textarea.social-opening { min-height: 5rem; }
+
   .social-week { margin-block: 12px 4px; }
 
   .social-slides {

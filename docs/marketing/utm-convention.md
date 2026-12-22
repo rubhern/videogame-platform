@@ -20,7 +20,8 @@ in the same reviewed change as this table.
 | `utm_source` | `instagram`, `x`, `tiktok`, `youtube` | The network the link was published on |
 | `utm_medium` | `social` | Always `social`, so GA4's default channel grouping files every network as Organic Social |
 | `utm_campaign` | `bio` | The fixed link in a profile's bio or website field |
-| | `weekly-carousel` | The link that accompanies the [weekly social carousel](../development/operations-runbook.md#weekly-social-carousel) |
+| | `weekly-carousel` | The link that accompanies the [weekly social carousel](../development/operations-runbook.md#weekly-and-monthly-social-carousels) |
+| | `monthly-carousel` | The monthly Destacados carousel |
 
 Never add `utm_term`, `utm_content` or any value that names a person, post or account:
 the frontend discards them, and the repository is public.
@@ -39,12 +40,15 @@ Profile bio or website field:
 | TikTok | `https://gameometro.com/?utm_source=tiktok&utm_medium=social&utm_campaign=bio` |
 | YouTube | `https://gameometro.com/?utm_source=youtube&utm_medium=social&utm_campaign=bio` |
 
-Weekly carousel, where the network makes a post's link clickable (X; an Instagram caption
+Carousels, where the network makes a post's link clickable (X; an Instagram caption
 link is not clickable, so Instagram relies on the bio link):
 
 ```text
-https://gameometro.com/lanzamientos/destacados?utm_source=x&utm_medium=social&utm_campaign=weekly-carousel
+https://gameometro.com/lanzamientos/destacados?week=YYYY-Www&utm_source=x&utm_medium=social&utm_campaign=weekly-carousel
+https://gameometro.com/lanzamientos/destacados?month=YYYY-MM&utm_source=x&utm_medium=social&utm_campaign=monthly-carousel
 ```
+
+Use the generated X caption to fill in the selected ISO week or calendar month.
 
 ## Checking a link
 

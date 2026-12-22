@@ -54,7 +54,7 @@ All times are Europe/Madrid.
 
 The **Lanzamientos destacados** carousel on Mondays is an editorial slot, not unattended
 publishing. The department prepares the selection and the hook, checks the exported
-slides from the [weekly social carousel](../development/operations-runbook.md#weekly-social-carousel)
+slides from the [weekly social carousel](../development/operations-runbook.md#weekly-and-monthly-social-carousels)
 and waits for approval before scheduling.
 
 ### Data and assets

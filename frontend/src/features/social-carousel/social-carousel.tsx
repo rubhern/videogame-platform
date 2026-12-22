@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -7,6 +7,7 @@ import {
   toFeaturedReleasesViewModel,
   type FeaturedReleasesViewModel,
 } from "../releases/featured-releases-view-model";
+import { readFeaturedSearch, type FeaturedGranularity } from "../releases/featured-search";
 import type { ReleasesApiError } from "../releases/releases-api";
 import { featuredReleasesQueryOptions } from "../releases/use-featured-releases-query";
 import { canShareImages, saveBlob } from "../../shared/share-image/canvas-kit";
@@ -15,14 +16,12 @@ import {
   describeSlide,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
-  toWeeklyCarousel,
+  toCarousel,
   type CarouselSlide,
-  type WeeklyCarousel,
-} from "./weekly-carousel-model";
-
-/** The ISO week the URL asks for; anything else is the current week, as Destacados reads it. */
-const WEEK = /^(?!0000)\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
-const WEEK_PARAM = "week";
+  composeCaption,
+  type Network,
+  type ReadyCarousel,
+} from "./carousel-model";
 
 function fileName(stem: string, index: number): string {
   return `${stem}-${String(index + 1).padStart(2, "0")}.png`;
@@ -52,7 +51,15 @@ function SlideCanvas({ slide, index, total, assets, register, onPainted }: {
     ref={(element) => { canvas.current = element; register(element); }} />;
 }
 
-function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { status: "ready" }> }) {
+function CarouselPreview({ carousel, network, opening, onEdit }: {
+  carousel: ReadyCarousel;
+  network: Network;
+  opening: string;
+  onEdit: (value: string) => void;
+}) {
+  const caption = composeCaption(carousel, network, opening);
+  const slides = network === "X" ? carousel.slides.slice(0, 4) : carousel.slides;
+  const stem = network === "X" ? `${carousel.fileStem}-x` : carousel.fileStem;
   const [assets, setAssets] = useState<SlideAssets | null>(null);
   const [shareable] = useState(canShareImages);
   const [outcome, setOutcome] = useState("");
@@ -69,12 +76,12 @@ function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { sta
   }, []);
 
   async function slideFiles(): Promise<File[] | null> {
-    const blobs = await Promise.all(carousel.slides.map((_, index) => {
+    const blobs = await Promise.all(slides.map((_, index) => {
       const canvas = canvases.current[index];
       return canvas ? slideToBlob(canvas) : Promise.resolve(null);
     }));
     if (blobs.some((blob) => blob === null)) return null;
-    return blobs.map((blob, index) => new File([blob as Blob], fileName(carousel.fileStem, index), { type: "image/png" }));
+    return blobs.map((blob, index) => new File([blob as Blob], fileName(stem, index), { type: "image/png" }));
   }
 
   async function downloadOne(index: number) {
@@ -84,7 +91,7 @@ function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { sta
       setOutcome("No se pudo generar la imagen. Recarga la página e inténtalo de nuevo.");
       return;
     }
-    saveBlob(blob, fileName(carousel.fileStem, index));
+    saveBlob(blob, fileName(stem, index));
     setOutcome(`Imagen ${index + 1} descargada.`);
   }
 
@@ -105,7 +112,7 @@ function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { sta
       return;
     }
     try {
-      await navigator.share({ files, text: carousel.caption });
+      await navigator.share({ files, text: caption.text });
       setOutcome("Imágenes enviadas a la aplicación elegida.");
     } catch (error) {
       setOutcome(error instanceof DOMException && error.name === "AbortError"
@@ -115,28 +122,30 @@ function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { sta
 
   async function copyCaption() {
     try {
-      await navigator.clipboard.writeText(carousel.caption);
+      await navigator.clipboard.writeText(caption.text);
       setOutcome("Texto copiado.");
     } catch {
       setOutcome("No se pudo copiar: selecciona el texto y cópialo a mano.");
     }
   }
 
-  const ready = painted.size === carousel.slides.length;
+  const ready = painted.size === slides.length;
   return <>
     <div className="admin-control-actions">
       <button className="button button-primary" type="button" disabled={!ready}
         onClick={() => { void downloadAll(); }}>Descargar todas</button>
-      {shareable ? <button className="button" type="button" disabled={!ready}
+      {shareable ? <button className="button" type="button" disabled={!ready || !caption.valid}
         onClick={() => { void share(); }}>Compartir imágenes</button> : null}
-      <p className="admin-quiet" role="status">{ready ? outcome : "Preparando las imágenes…"}</p>
+      {!ready ? <p className="admin-quiet" role="status">Preparando las imágenes…</p> : null}
     </div>
-    <ol className="social-slides" aria-label={`Diapositivas del carrusel (${carousel.slides.length})`}>
-      {carousel.slides.map((slide, index) => <li className="social-slide" key={`${carousel.week}-${index}`}>
-        <SlideCanvas slide={slide} index={index} total={carousel.slides.length} assets={assets}
+    {network === "X" && carousel.slides.length > slides.length
+      ? <p className="admin-quiet">Para X se exportan la portada y los tres primeros juegos de Destacados.</p> : null}
+    <ol className="social-slides" aria-label={`Diapositivas del carrusel (${slides.length})`}>
+      {slides.map((slide, index) => <li className="social-slide" key={`${carousel.period}-${index}`}>
+        <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets}
           onPainted={markPainted} register={(canvas) => { canvases.current[index] = canvas; }} />
         <div className="social-slide-foot">
-          <span>{index + 1} de {carousel.slides.length}</span>
+          <span>{index + 1} de {slides.length}</span>
           <button className="button" type="button" disabled={!ready}
             aria-label={`Descargar diapositiva ${index + 1}`}
             onClick={() => { void downloadOne(index); }}>Descargar</button>
@@ -144,83 +153,101 @@ function CarouselPreview({ carousel }: { carousel: Extract<WeeklyCarousel, { sta
       </li>)}
     </ol>
     <div className="admin-field">
+      <label htmlFor="social-opening">Entradilla para {network} (opcional)</label>
+      <textarea id="social-opening" rows={3} maxLength={1500} className="admin-prompt social-opening" value={opening}
+        placeholder="¿Qué juego merece un hueco en tu lista y por qué?"
+        onChange={(event) => { setOutcome(""); onEdit(event.target.value); }} />
+    </div>
+    <div className="admin-field">
       <label htmlFor="social-caption">Texto de la publicación</label>
-      <textarea id="social-caption" className="admin-prompt" readOnly rows={14} value={carousel.caption} />
+      <textarea id="social-caption" className="admin-prompt" readOnly rows={14} value={caption.text} />
     </div>
+    {caption.count !== null ? <p className="admin-quiet" role="status">
+      X · {caption.count}/280 caracteres.
+      {caption.omitted > 0 ? ` Se incluyen ${carousel.lines.length - caption.omitted} de ${carousel.lines.length} juegos en el texto.` : ""}
+      {!caption.valid ? " Revisa o acorta la entradilla para poder copiar o compartir." : ""}
+    </p> : null}
     <div className="admin-control-actions">
-      <button className="button" type="button" onClick={() => { void copyCaption(); }}>Copiar texto</button>
+      <button className="button" type="button" disabled={!caption.valid} onClick={() => { void copyCaption(); }}>Copiar texto</button>
     </div>
+    <p className="admin-quiet" role="status">{outcome}</p>
   </>;
 }
 
-function WeekControls({ featured, onSelect }: {
-  featured: FeaturedReleasesViewModel | undefined;
-  onSelect: (week: string | null) => void;
-}) {
-  return <div className="admin-control-actions social-week">
-    <button className="button" type="button" disabled={!featured?.previous}
-      onClick={() => { if (featured?.previous) onSelect(featured.previous.period); }}>Semana anterior</button>
-    <button className="button" type="button" disabled={featured === undefined || featured.isCurrent}
-      onClick={() => onSelect(null)}>Semana actual</button>
-    <button className="button" type="button" disabled={!featured?.next}
-      onClick={() => { if (featured?.next) onSelect(featured.next.period); }}>Semana siguiente</button>
-  </div>;
+function Publication({ carousel, network }: { carousel: ReadyCarousel; network: Network }) {
+  const [openings, setOpenings] = useState({ Instagram: "", X: "" });
+  return <CarouselPreview key={network} carousel={carousel} network={network} opening={openings[network]}
+    onEdit={(value) => setOpenings({ ...openings, [network]: value })} />;
 }
 
-/**
- * The weekly social carousel (#589): the week's Destacados selection as 1080×1350 PNG slides and a
- * ready-to-paste caption. It reads the same public featured-releases response as the site, so no
- * provider is called, and publishing stays a manual step outside Gameómetro.
- */
 export function SocialCarousel() {
   const [params, setParams] = useSearchParams();
-  const requested = params.get(WEEK_PARAM);
-  const week = requested !== null && WEEK.test(requested) ? requested : null;
+  const [network, setNetwork] = useState<Network>("Instagram");
+  // The catalogue's other tabs already own "month".
+  const query = new URLSearchParams();
+  const month = params.get("socialMonth");
+  if (month === "current") query.set("granularity", "month");
+  else if (month !== null) query.set("month", month);
+  else if (params.has("week")) query.set("week", params.get("week") ?? "");
+  const search = readFeaturedSearch(query);
+  const monthly = search.granularity === "month";
+  const label = monthly ? "Mes" : "Semana";
+  const phrase = monthly ? "del mes" : "de la semana";
   const featured = useQuery<FeaturedReleasesResponse, ReleasesApiError, FeaturedReleasesViewModel>({
-    ...featuredReleasesQueryOptions({ granularity: "week", period: week }),
+    ...featuredReleasesQueryOptions(search),
     select: toFeaturedReleasesViewModel,
-    placeholderData: keepPreviousData,
   });
-  // A stable carousel per response keeps the slides from being painted again on every render.
-  const carousel = useMemo(
-    () => (featured.data === undefined ? null : toWeeklyCarousel(featured.data)), [featured.data]);
+  const data = featured.data;
+  const carousel = useMemo(() => data && toCarousel(data), [data]);
 
-  function selectWeek(next: string | null) {
-    setParams((current) => {
-      const updated = new URLSearchParams(current);
-      if (next === null) updated.delete(WEEK_PARAM);
-      else updated.set(WEEK_PARAM, next);
-      return updated;
-    });
+  function select(granularity: FeaturedGranularity, period: string | null = null) {
+    const updated = new URLSearchParams(params);
+    updated.delete("socialMonth");
+    updated.delete("week");
+    if (granularity === "month") updated.set("socialMonth", period ?? "current");
+    else if (period) updated.set("week", period);
+    setParams(updated);
   }
 
   return <section className="admin-section" aria-labelledby="social-title">
-    <h2 id="social-title">Carrusel semanal</h2>
-    <p className="admin-lead">
-      Las imágenes y el texto salen de la misma selección automática que Destacados, con las portadas
-      y artes de IGDB. Descárgalas, o compártelas desde el móvil, y publícalas a mano en las redes de
-      Gameómetro con el texto copiado.
-    </p>
-    <WeekControls featured={featured.data} onSelect={selectWeek} />
-    {carousel !== null ? <p className="admin-quiet">
-      Semana {carousel.range} ({carousel.week}){featured.isFetching ? " · Actualizando…" : ""}
-    </p> : null}
-    {featured.isPending ? <p className="result-count" role="status">Cargando los destacados de la semana…</p>
+    <h2 id="social-title">Carrusel de destacados</h2>
+    <p className="admin-lead">Elige el periodo y la red. Para programar el próximo mes, selecciona Mes y
+      luego Mes siguiente. Descarga las imágenes y copia el texto en tu gestor de redes.</p>
+    <div className="admin-control-actions" role="group" aria-label="Periodo">
+      {(["week", "month"] as const).map((unit) => <button key={unit} type="button"
+        className={unit === search.granularity ? "button button-primary" : "button"}
+        aria-pressed={unit === search.granularity} onClick={() => { if (unit !== search.granularity) select(unit); }}>
+        {unit === "month" ? "Mes" : "Semana"}</button>)}
+    </div>
+    <div className="admin-control-actions social-week">
+      <button className="button" type="button" disabled={!data?.previous}
+        onClick={() => { if (data?.previous) select(search.granularity, data.previous.period); }}>{label} anterior</button>
+      <button className="button" type="button" disabled={!data || data.isCurrent}
+        onClick={() => select(search.granularity)}>{label} actual</button>
+      <button className="button" type="button" disabled={!data?.next}
+        onClick={() => { if (data?.next) select(search.granularity, data.next.period); }}>{label} siguiente</button>
+    </div>
+    {data ? <h3>{data.periodLabel}</h3> : null}
+    <div className="admin-control-actions" role="group" aria-label="Red social">
+      {(["Instagram", "X"] as const).map((name) => <button key={name} type="button"
+        className={network === name ? "button button-primary" : "button"}
+        aria-pressed={network === name} onClick={() => setNetwork(name)}>{name}</button>)}
+    </div>
+    {featured.isPending ? <p className="result-count" role="status">Cargando los destacados {phrase}…</p>
       : featured.isError ? <div className="notice notice-danger" role="alert">
-        <p className="notice-kicker">Error de carga</p>
-        <h3>No se pudieron leer los destacados de la semana</h3>
-        <p>{featured.error.status === 422 ? "Esa semana queda fuera de las que ofrece Destacados." : "Inténtalo de nuevo en unos momentos."}</p>
+        <h3>No se pudieron leer los destacados {phrase}</h3>
+        <p>{featured.error.status === 422 ? "Periodo fuera del intervalo disponible." : "Inténtalo de nuevo en unos momentos."}</p>
         <div className="admin-control-actions">
           <button className="button" type="button" onClick={() => { void featured.refetch(); }}>Reintentar</button>
-          {week !== null ? <button className="button" type="button" onClick={() => selectWeek(null)}>Ir a la semana actual</button> : null}
+          {search.period ? <button className="button" type="button" onClick={() => select(search.granularity)}>
+            Volver al periodo actual</button> : null}
         </div>
         {featured.error.correlationId ? <p className="notice-reference">Referencia para soporte: {featured.error.correlationId}</p> : null}
       </div>
         : carousel?.status === "empty" ? <div className="notice notice-empty" role="status">
-          <p className="notice-kicker">Sin carrusel</p>
-          <h3>No hay lanzamientos destacados esta semana</h3>
-          <p>Destacados no tiene juegos para {carousel.range}, así que no se genera ninguna imagen.</p>
+          <h3>No hay lanzamientos destacados {monthly ? "este mes" : "esta semana"}</h3>
+          <p>Sin fechas confirmadas para {carousel.range} no se genera ninguna imagen.</p>
         </div>
-          : carousel?.status === "ready" ? <CarouselPreview key={carousel.week} carousel={carousel} /> : null}
+          : carousel?.status === "ready" ? <Publication key={carousel.period} carousel={carousel} network={network} /> : null}
   </section>;
 }
