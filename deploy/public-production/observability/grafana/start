@@ -2,9 +2,10 @@
 set -eu
 umask 077
 mkdir -p /tmp/production-dashboards /tmp/grafana-provisioning/alerting /tmp/grafana-provisioning/dashboards
-# Same canonical JSON; the one literal realm selector is an environment input.
+# Same canonical JSON; the literal realm, in PromQL and in the account count, is an environment input.
 for source in /etc/grafana/canonical-dashboards/*.json; do
-  sed 's/realm=\\"videogame-platform\\"/realm=\\"gameometro\\"/g' "$source" > "/tmp/production-dashboards/${source##*/}"
+  sed -e 's/realm=\\"videogame-platform\\"/realm=\\"gameometro\\"/g' \
+      -e "s/registered_accounts('videogame-platform')/registered_accounts('gameometro')/g" "$source" > "/tmp/production-dashboards/${source##*/}"
 done
 cp /etc/grafana/production/capacity.json /tmp/production-dashboards/
 /bin/sh /etc/grafana/provision-notifications

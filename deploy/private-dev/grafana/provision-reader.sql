@@ -28,3 +28,30 @@ GRANT SELECT ON catalogue.observability_inventory, catalogue.observability_relea
     ratings.observability_score_distribution, ratings.observability_game_rankings,
     public.observability_database TO videogame_grafana;
 COMMIT;
+
+-- Registered accounts (#519). The reader gets one aggregate from the identity database and no table:
+-- the function runs with its owner's rights, which are Keycloak's own role and never a superuser.
+-- PL/pgSQL binds late, so it neither needs Keycloak's schema to exist yet nor blocks its upgrades.
+\connect videogame_keycloak
+BEGIN;
+REVOKE ALL ON DATABASE videogame_keycloak FROM videogame_grafana;
+GRANT CONNECT ON DATABASE videogame_keycloak TO videogame_grafana;
+SET LOCAL ROLE videogame_keycloak;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM videogame_grafana;
+CREATE SCHEMA IF NOT EXISTS observability;
+-- An unknown realm returns no row, so a wrong name reads as missing data and never as zero accounts.
+CREATE OR REPLACE FUNCTION observability.registered_accounts(realm_name text)
+    RETURNS TABLE (registered bigint, verified bigint, unverified bigint)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$ BEGIN
+    RETURN QUERY
+    SELECT count(u.id), count(u.id) FILTER (WHERE u.email_verified), count(u.id) FILTER (WHERE NOT u.email_verified)
+    FROM public.realm r
+    LEFT JOIN public.user_entity u ON u.realm_id = r.id AND u.service_account_client_link IS NULL
+    WHERE r.name = realm_name
+    GROUP BY r.id;
+END $$;
+REVOKE ALL ON FUNCTION observability.registered_accounts(text) FROM PUBLIC;
+GRANT USAGE ON SCHEMA observability TO videogame_grafana;
+GRANT EXECUTE ON FUNCTION observability.registered_accounts(text) TO videogame_grafana;
+COMMIT;

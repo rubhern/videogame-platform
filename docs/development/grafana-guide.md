@@ -219,7 +219,7 @@ own every panel and query; production reuses the same dashboards as private-dev.
 | **Runtime / Resources** | Is the Java process healthy? Uptime, heap, garbage collection, threads, database pool, and whether telemetry is arriving | Platform metrics, plus PostgreSQL for database connections |
 | **Catalogue Synchronization** | What did the IGDB imports do? Run history and outcomes, Games processed, catalogue quality, provider calls and retries, player scores, translation coverage and the translation helper's resources | Mostly Platform read models, provider panels from Platform metrics |
 | **Product / Business** | How is the product used? Active ratings, rating distribution, most rated games, searches, page reads | Mixed |
-| **Gameómetro · Growth** | Registrations and rating activity per day and per week | Mostly Platform metrics |
+| **Gameómetro · Growth** | Registered users now, plus registrations and rating activity per day and per week | Mostly Platform metrics; the user count comes from Identity account counts |
 
 ### How to read a panel
 

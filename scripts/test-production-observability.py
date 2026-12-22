@@ -90,10 +90,31 @@ def static():
     assert services['grafana']['environment']['GRAFANA_PRODUCT_NOTIFICATIONS_ENABLED'] == services['grafana']['environment']['GRAFANA_TELEGRAM_ENABLED']
     assert set(services['grafana']['networks']) == {'telemetry', 'notification-egress', 'observability-data'}
     assert set(services['postgres']['networks']) == {'application-data', 'identity-data', 'observability-data'}
-    # Only the read-only, existing analytics grants and two connections; no new DB privilege.
+    # Read-only analytics grants, one identity aggregate (#519) and two connections in total.
     sql = (SHARED / 'grafana/provision-reader.sql').read_text()
     assert 'CONNECTION LIMIT 2' in sql and 'default_transaction_read_only = on' in sql
-    assert 'GRANT SELECT ON catalogue.observability_inventory' in sql and 'keycloak' not in sql.lower()
+    application, identity = sql.split('\\connect videogame_keycloak\n')
+    assert 'GRANT SELECT ON catalogue.observability_inventory' in application and 'videogame_keycloak' not in application
+    assert re.findall(r'^\s*GRANT .*;$', identity, re.M) == [
+        'GRANT CONNECT ON DATABASE videogame_keycloak TO videogame_grafana;',
+        'GRANT USAGE ON SCHEMA observability TO videogame_grafana;',
+        'GRANT EXECUTE ON FUNCTION observability.registered_accounts(text) TO videogame_grafana;']
+    # The definer is Keycloak's own role, never the administrator that runs the script.
+    assert identity.index('SET LOCAL ROLE videogame_keycloak;') < identity.index('CREATE OR REPLACE FUNCTION')
+    assert 'SECURITY DEFINER SET search_path = pg_catalog, pg_temp' in identity
+    sources = (SHARED / 'grafana/provisioning/datasources/postgres.yaml').read_text()
+    assert re.findall(r'^      database: (\S+)$', sources, re.M) == ['videogame_platform', 'videogame_keycloak']
+    assert sum(map(int, re.findall(r'^      maxOpenConns: (\d+)$', sources, re.M))) == 2
+    # Production reads its own realm: the substitution the Grafana entrypoint applies, on the real file.
+    growth = (SHARED / 'grafana/dashboards/vgp-growth.json').read_text()
+    entrypoint = (OBS / 'grafana/start').read_text()
+    substitution = re.search(r'(?s)for source in .*?done\n', entrypoint)[0]
+    with tempfile.TemporaryDirectory() as directory:
+        subprocess.run(['sh', '-euc', substitution.replace('/etc/grafana/canonical-dashboards', str(SHARED / 'grafana/dashboards'))
+                        .replace('/tmp/production-dashboards', directory)], check=True)
+        production_growth = (Path(directory) / 'vgp-growth.json').read_text()
+    assert "registered_accounts('videogame-platform')" in growth
+    assert "registered_accounts('gameometro')" in production_growth and 'videogame-platform' not in production_growth
     canonical = list((SHARED / 'grafana/dashboards').glob('*.json'))
     assert len(canonical) == 5 and not list((OBS / 'grafana').glob('vgp-*.json'))
     for path in canonical:
@@ -102,7 +123,7 @@ def static():
         for panel in dashboard['panels']:
             for target in panel.get('targets', []):
                 datasource = target.get('datasource', panel.get('datasource', {}))
-                assert datasource.get('uid') in ('private-dev-prometheus', 'private-dev-postgres')
+                assert datasource.get('uid') in ('private-dev-prometheus', 'private-dev-postgres', 'private-dev-identity')
     # Only PostgreSQL and Prometheus backends may run: each plugin consumes Grafana's PID ceiling.
     disabled = set(services['grafana']['environment']['GF_PLUGINS_DISABLE_PLUGINS'].split(','))
     used = {t['datasource']['type'] for path in canonical for p in json.loads(path.read_text())['panels'] for t in p.get('targets', [])}

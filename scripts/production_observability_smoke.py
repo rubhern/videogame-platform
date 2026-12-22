@@ -113,10 +113,10 @@ def main():
                 time.sleep(1)
             raise AssertionError(description+' did not pass')
         def query(expr):return api('/api/v1/query?'+urllib.parse.urlencode({'query':expr}),base=prom_origin)['data']['result']
-        def sql(command):
+        def sql(command, database='videogame_platform', transaction=True):
             return run(compose + ['exec', '-T', 'postgres', 'psql', '--set=ON_ERROR_STOP=1',
-                                  '--username=postgres', '--dbname=videogame_platform',
-                                  '--single-transaction', '--file=-'], input=command)
+                                  '--username=postgres', '--dbname='+database,
+                                  *(['--single-transaction'] if transaction else []), '--file=-'], input=command)
         messages=lambda:[json.loads(x) for x in (d/'messages').read_text().splitlines()]
         try:
             run(compose+['up','-d','mock'])
@@ -134,10 +134,37 @@ def main():
             # Apply each migration in its own transaction, as Flyway does.
             migrations=sorted([*(ROOT/'backend/src/main/resources/db/migration').glob('*.sql'),*(ROOT/'backend/src/main/resources/db/dev-seed').glob('*.sql')],key=lambda x:x.name)
             for path in migrations:sql(path.read_text())
-            sql("\\set reader_password '"+password+"'\n"+(SHARED/'grafana/provision-reader.sql').read_text())
+            sql('CREATE DATABASE videogame_keycloak OWNER videogame_keycloak;\nREVOKE ALL ON DATABASE videogame_keycloak FROM PUBLIC;', transaction=False)
+            # Provisioned before Keycloak's schema exists, as on a first installation.
+            for _ in range(2):sql("\\set reader_password '"+password+"'\n"+(SHARED/'grafana/provision-reader.sql').read_text(), transaction=False)
+            def panel_sql(raw,uid):
+                model={'refId':'A','datasource':{'uid':uid,'type':'grafana-postgresql-datasource'},'rawSql':raw,'format':'table','rawQuery':True,'intervalMs':60000,'maxDataPoints':100}
+                try:return api('/api/ds/query',{'from':'0','to':'1','queries':[model]})['results']['A']
+                except AssertionError:return {'error':'refused'}
+            growth=json.loads((SHARED/'grafana/dashboards/vgp-growth.json').read_text())
+            registered=next(p for p in growth['panels'] if p['title']=='Registered users')['targets'][0]['rawSql'].replace('videogame-platform','gameometro')
+            def counted(raw=registered):
+                result=panel_sql(raw,'private-dev-identity');assert not result.get('error')
+                return [column for frame in result['frames'] for column in frame['data']['values']]
+            assert panel_sql(registered,'private-dev-identity').get('error'), 'An unreadable identity schema must be an error'
+            # Keycloak's two tables, reduced to the columns the count reads.
+            sql("""SET ROLE videogame_keycloak;
+CREATE TABLE public.realm (id text PRIMARY KEY, name text);
+CREATE TABLE public.user_entity (id text PRIMARY KEY, email text, realm_id text, email_verified boolean NOT NULL, service_account_client_link text);
+INSERT INTO public.realm VALUES ('m','master');""",'videogame_keycloak')
+            assert not any(counted()), 'A missing realm must read as no data'
+            sql("INSERT INTO public.realm VALUES ('g','gameometro');",'videogame_keycloak')
+            assert counted()==[[0],[0],[0]], 'An empty realm is a real zero'
+            sql("""INSERT INTO public.user_entity VALUES ('1','sensitive-marker','g',true,NULL),('2','b','g',true,NULL),('3','c','g',false,NULL),
+('4','d','g',false,'client'),('5','e','m',true,NULL);""",'videogame_keycloak')
+            assert counted()==[[3],[2],[1]], 'Registered-account count mismatch'
+            for raw in ('SELECT email FROM public.user_entity','SELECT name FROM public.realm','DELETE FROM public.user_entity','CREATE TABLE observability.forbidden (id int)'):
+                refused=panel_sql(raw,'private-dev-identity')
+                assert refused.get('error') and 'sensitive-marker' not in json.dumps(refused), 'The reader reached the identity tables'
+            print('Registered-account count: missing data, real zero, realm and service-account scope, and table refusal passed.',flush=True)
             dashboards=api('/api/search?type=dash-db')
             assert {x['uid'] for x in dashboards}=={'vgp-runtime','vgp-application','vgp-product','vgp-synchronization','vgp-growth','vgp-production'}
-            for uid in ('private-dev-prometheus','private-dev-postgres'):
+            for uid in ('private-dev-prometheus','private-dev-postgres','private-dev-identity'):
                 assert api('/api/datasources/uid/'+uid+'/health')['status']=='OK'
             poll(lambda:api('/api/datasources/uid/private-dev-loki/health')['status']=='OK','Production Grafana reaches Loki through its provisioned datasource',seconds=120)
             poll(lambda:api('/api/datasources/uid/production-tempo/health')['status']=='OK','Production Grafana reaches Tempo through its provisioned datasource',seconds=120)
@@ -149,13 +176,14 @@ def main():
                 canonical=SHARED/'grafana/dashboards'/(''+obj['uid']+'.json')
                 if canonical.exists():
                     expected=json.loads(canonical.read_text())
+                    assert [t['rawSql'] for p in obj['panels'] for t in p.get('targets',[]) if 'rawSql' in t]==[t['rawSql'].replace("registered_accounts('videogame-platform')","registered_accounts('gameometro')") for p in expected['panels'] for t in p.get('targets',[]) if 'rawSql' in t], 'Canonical dashboard SQL parity lost'
                     actual_expr=[t['expr'] for p in obj['panels'] for t in p.get('targets',[]) if 'expr' in t]
                     expected_expr=[t['expr'].replace('realm="videogame-platform"','realm="gameometro"') for p in expected['panels'] for t in p.get('targets',[]) if 'expr' in t]
                     assert actual_expr==expected_expr, 'Canonical dashboard query parity lost'
                 for panel in obj['panels']:
                     for target in panel.get('targets',[]):
                         if 'rawSql' not in target:continue
-                        model=copy.deepcopy(target);model.update(refId='A',datasource={'uid':'private-dev-postgres','type':'grafana-postgresql-datasource'},intervalMs=60000,maxDataPoints=100)
+                        model=copy.deepcopy(target);model.update(refId='A',datasource={'uid':target.get('datasource',panel.get('datasource'))['uid'],'type':'grafana-postgresql-datasource'},intervalMs=60000,maxDataPoints=100)
                         result=api('/api/ds/query',{'from':str(int((time.time()-86400)*1000)),'to':str(int(time.time()*1000)),'queries':[model]})
                         assert not result['results']['A'].get('error');checked+=1
             print(f'All six dashboards provisioned; {checked} real PostgreSQL panel queries passed with the view-only role.',flush=True)

@@ -44,6 +44,43 @@
   ],
   "panels": [
     {
+      "id": 14,
+      "title": "Registered users",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "private-dev-identity"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 5
+      },
+      "description": "Accounts that exist now in the product realm, independent of the selected time range. Includes operator and test accounts; excludes service accounts and other realms. Not sessions, visitors or registrations in a period. Deleted accounts leave the count. No data or an error means the count is unavailable, never zero.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "private-dev-identity"
+          },
+          "rawSql": "SELECT registered AS \"Registered\", verified AS \"Verified email\", unverified AS \"Awaiting verification\" FROM observability.registered_accounts('videogame-platform')",
+          "format": "table",
+          "rawQuery": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
       "id": 2,
       "title": "Registrations today",
       "type": "stat",
@@ -53,7 +90,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 5,
         "w": 6,
         "h": 5
       },
@@ -92,7 +129,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 0,
+        "y": 5,
         "w": 6,
         "h": 5
       },
@@ -130,7 +167,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 5,
         "w": 6,
         "h": 5
       },
@@ -168,7 +205,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 0,
+        "y": 5,
         "w": 6,
         "h": 5
       },
@@ -205,7 +242,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 10,
         "w": 6,
         "h": 5
       },
@@ -244,7 +281,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 5,
+        "y": 10,
         "w": 6,
         "h": 5
       },
@@ -282,7 +319,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 10,
         "w": 6,
         "h": 5
       },
@@ -320,7 +357,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 5,
+        "y": 10,
         "w": 6,
         "h": 5
       },
@@ -358,7 +395,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 15,
         "w": 12,
         "h": 8
       },
@@ -396,7 +433,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 15,
         "w": 12,
         "h": 8
       },
@@ -434,7 +471,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 23,
         "w": 24,
         "h": 5
       },
@@ -483,13 +520,13 @@
       "title": "What is measured and what is missing",
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 28,
         "w": 24,
         "h": 7
       },
       "options": {
         "mode": "markdown",
-        "content": "**Current accounts and distinct verified users: not available.** Neither the identity database nor the Admin API is queried. A successful registration, an email verification and an existing account are different quantities.\n\nCounters describe observed, confirmed activity, including tests that use the same paths. They are neither organic adoption nor durable historical totals, and values are estimates that can be fractional. Seven-day estimates can cover less history because of retention, restarts or collection gaps. “Today” uses Europe/Madrid; trends use rolling 24-hour windows. Zero is only valid when the source is configured and healthy.\n\n**Milestones of 10 cumulative rating creations: pending a durable source and reliable exclusion of synthetic activity.** They are not simulated with Prometheus windows."
+        "content": "**Registered users** counts the accounts that exist now, read as one aggregate from the identity database. It has no history here. A successful registration, an email verification and an existing account are different quantities.\n\nCounters describe observed, confirmed activity, including tests that use the same paths. They are neither organic adoption nor durable historical totals, and values are estimates that can be fractional. Seven-day estimates can cover less history because of retention, restarts or collection gaps. “Today” uses Europe/Madrid; trends use rolling 24-hour windows. Zero is only valid when the source is configured and healthy.\n\n**Milestones of 10 cumulative rating creations: pending a durable source and reliable exclusion of synthetic activity.** They are not simulated with Prometheus windows."
       }
     }
   ]

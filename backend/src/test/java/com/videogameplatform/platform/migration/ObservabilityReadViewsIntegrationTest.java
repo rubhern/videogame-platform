@@ -33,9 +33,12 @@ class ObservabilityReadViewsIntegrationTest {
                             + " LOGIN PASSWORD 'fixture' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION CONNECTION LIMIT 2");
             String contract =
                     Files.readString(Path.of("../deploy/private-dev/grafana/provision-reader.sql"));
-            // Role creation/password transport is exercised by the disposable Compose smoke.
+            // Role creation, password transport and the identity-database half are exercised by the
+            // disposable Compose smoke; JDBC cannot switch databases as psql does.
             statement.execute(
-                    contract.substring(contract.indexOf("ALTER ROLE videogame_grafana NOSUPERUSER"))
+                    contract.substring(
+                                    contract.indexOf("ALTER ROLE videogame_grafana NOSUPERUSER"),
+                                    contract.indexOf("\\connect videogame_keycloak"))
                             .replace("videogame_grafana", reader)
                             .replace("videogame_platform", database)
                             .replace("COMMIT;", ""));

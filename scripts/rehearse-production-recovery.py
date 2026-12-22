@@ -400,6 +400,14 @@ def main():
             input=(reader_password.read_text()+"\nSHOW default_transaction_read_only; SELECT count(*) >= 0 FROM ratings.observability_summary;\n").encode(),capture_output=True)
         require(reader_check.returncode==0 and reader_check.stdout.splitlines()==[b'on',b't'],'Reconstructed monitoring reader could not authenticate/read safely.')
         receipt['monitoringReaderFreshLoginVerified']=True
+        # #519: the restored account count matches the identity tables and still exposes none of them.
+        identity_check=lambda query: subprocess.run([*restored.base,'exec','-T','postgres','bash','-ec',
+            'IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -XqAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -U videogame_grafana -d videogame_keycloak'],
+            input=(reader_password.read_text()+'\n'+query+'\n').encode(),capture_output=True)
+        counted=identity_check("SELECT registered FROM observability.registered_accounts('gameometro');")
+        require(counted.returncode==0 and counted.stdout.decode().strip()==replacement.sql("SELECT count(*) FROM user_entity WHERE service_account_client_link IS NULL AND realm_id=(SELECT id FROM realm WHERE name='gameometro');",'videogame_keycloak'),'Restored account count differs from the identity tables.')
+        require(identity_check('SELECT id FROM public.user_entity;').returncode!=0,'Monitoring reader reached an identity table.')
+        receipt['registeredAccountCountReconstructed']=True
         receipt['monitoringReaderReconstructedAndReopened']=True
         replacement.up('mailpit', 'caddy', 'application', 'grafana')
         grafana_datasource(replacement)

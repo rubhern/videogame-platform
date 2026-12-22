@@ -428,6 +428,44 @@ assert set(rated) <= derived, "a rating is keyed by a UserId not derived from th
 print(f"The rating's UserId derives from {issuer} and one of {len(subjects)} realm subjects.")
 OWNERSHIP
 
+# #519: the monitoring count on Keycloak's real schema equals what Keycloak itself reports. A
+# Keycloak upgrade that moves those columns fails here instead of leaving a panel without data.
+reader_password="$(random_secret | tr -d '\n')"
+{
+  printf "\\\\set reader_password '%s'\n" "$reader_password"
+  cat "$repository_root/deploy/private-dev/grafana/provision-reader.sql"
+} | docker exec --interactive --user postgres "$postgres_container" \
+  psql --username=postgres --dbname=videogame_platform --set=ON_ERROR_STOP=1 --quiet >/dev/null
+reader_sql() {
+  docker exec --env PGPASSWORD="$reader_password" "$postgres_container" \
+    psql --host=127.0.0.1 --username=videogame_grafana --dbname=videogame_keycloak \
+    --no-align --tuples-only --field-separator=' ' --command="$1"
+}
+reader_sql "SELECT * FROM observability.registered_accounts('gameometro')" >"$run_dir/evidence/registered-accounts.txt"
+if reader_sql 'SELECT id FROM public.user_entity' >/dev/null 2>&1; then
+  echo "The monitoring reader can read identity rows." >&2
+  test_failed=true
+  exit 1
+fi
+run_python - <<'ACCOUNTS'
+import json, os, pathlib, ssl, urllib.parse, urllib.request
+
+origin = os.environ["KEYCLOAK_TEST_ORIGIN"]
+tls = ssl.create_default_context(cafile=os.environ["KEYCLOAK_TEST_CA_FILE"])
+form = urllib.parse.urlencode({"client_id": "admin-cli", "grant_type": "password",
+    "username": os.environ["KEYCLOAK_TEST_ADMIN_USERNAME"], "password": os.environ["KEYCLOAK_TEST_ADMIN_PASSWORD"]}).encode()
+with urllib.request.urlopen(f"{origin}/realms/master/protocol/openid-connect/token", form, context=tls) as response:
+    token = json.load(response)["access_token"]
+reported = []
+for condition in ("", "?emailVerified=true", "?emailVerified=false"):
+    request = urllib.request.Request(f"{origin}/admin/realms/gameometro/users/count{condition}", headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(request, context=tls) as response:
+        reported.append(json.load(response))
+counted = [int(value) for value in pathlib.Path(os.environ["TEST_EVIDENCE_DIR"], "registered-accounts.txt").read_text().split()]
+assert counted == reported and counted[0] > 0, f"account count {counted} differs from Keycloak's own {reported}"
+print(f"The monitoring count of registered, verified and unverified accounts {counted} matches Keycloak's Admin API.")
+ACCOUNTS
+
 # Credential material, addresses and the client network address must never reach the logs.
 docker logs "$keycloak_container" >"$run_dir/keycloak.log" 2>&1
 docker logs "$application_container" >"$run_dir/application.log" 2>&1
