@@ -16,7 +16,7 @@ import uuid
 import urllib.request
 import urllib.error
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 
 PART = 16 * 1024 * 1024
 MAX_VERSIONS = 2048
@@ -316,8 +316,12 @@ class Store:
             receipt['attempts'].append(attempt)
             checkpoint()  # Durable intent survives timeout, termination or lost acknowledgement.
             response = self.call('delete_object', Key=identity[0], VersionId=identity[1])
-            self.c.require(response.get('VersionId') == identity[1]
-                           and response.get('DeleteMarker', False) is entry['marker'], 'Ambiguous S3 deletion acknowledgement.')
+            # S3 echoes the version and marker flag optionally, and a provider may omit both. A field
+            # that contradicts the request is refused; a missing one leaves the proof to the final
+            # inventory, which decides absence in every case.
+            self.c.require(response.get('VersionId') in (None, identity[1])
+                           and response.get('DeleteMarker', entry['marker']) is entry['marker'],
+                           'Ambiguous S3 deletion acknowledgement.')
             attempt.update(acknowledgedAt=self.c.utc().isoformat())
             removed.add(identity)
             checkpoint()
@@ -351,8 +355,9 @@ class Store:
     def observe(self, lifecycle, max_bytes, restore=None, plan=False, state=None, verify_limit=None, checkpoint=None):
         """With a state, each version set is hashed once; later runs inspect metadata only.
 
-        verify_limit bounds the ciphertext streamed by one run, newest pair first. A pair
-        not yet hashed is never counted as integrity evidence.
+        verify_limit bounds the ciphertext streamed by one run: the newest pair first, then the
+        restored one, then the rest by age. A pair not yet hashed is never counted as integrity
+        evidence, so a lost state delays the restore evidence but never contradicts it.
         """
         if plan:
             return self.expiry_plan()
@@ -383,12 +388,17 @@ class Store:
                 elif self.c.utc() - until >= dt.timedelta(hours=2): alerts.add('expiry-warning')
             if not e['marker'] and match[4] == 'receipt.json':
                 receipts.append(e)
-        hashed = 0
-        for e in sorted(receipts, key=lambda item: item['Key'], reverse=True):  # Keys sort by recovery point.
+        hashed, pending = 0, set()
+        def restored(e):
+            return restore is not None and KEY.fullmatch(e['Key'])[2] == restore['backupId']
+        queue = sorted(receipts, key=lambda item: item['Key'], reverse=True)  # Keys sort by recovery point.
+        queue = queue[:1] + sorted(queue[1:], key=lambda item: not restored(item))
+        for e in queue:
             reference = e['Key'] + '@' + e['VersionId']
             proof = verified.get(reference)
             if proof is None and verify_limit is not None and hashed >= verify_limit:
                 alerts.add('integrity-backlog')
+                pending.add(KEY.fullmatch(e['Key'])[2])
                 continue
             if proof is None:
                 proof = self.receipt(e)
@@ -418,8 +428,10 @@ class Store:
             self.c.require(restore['kind'] == 'recovery-rehearsal' and restore['outcome'] == 'success'
                            and restore['deletionReplay'] is True and restore['readiness'] is True
                            and restore['scope'] == 'owner-reconstructed-target'
-                           and any(p['backupId'] == restore['backupId'] and p['manifestSha256'] == restore['manifestSha256'] for p in pairs),
+                           and all(p['manifestSha256'] == restore['manifestSha256'] for p in pairs if p['backupId'] == restore['backupId']),
                            'S3 restore evidence mismatch.')
+            # Evidence for a pair that has left the bucket proves nothing about what is retained now.
+            if restore['backupId'] not in pending | {p['backupId'] for p in pairs}: alerts.add('restore-critical')
             restored_age = self.c.utc() - self.c.timestamp(restore['verifiedAt'])
             self.c.require(restored_age >= dt.timedelta(), 'Future restore evidence.')
             # Owner policy (2026-11-08): a full verified restore at least every 30 days, before the

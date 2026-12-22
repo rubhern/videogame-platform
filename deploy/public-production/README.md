@@ -469,8 +469,10 @@ from that actor, not cryptographic proof of physical or administrative isolation
 For full-restore age, optionally supply `--verified-receipt` to `observe`: a protected
 owner evidence envelope containing the existing successful `recovery-rehearsal` receipt
 fields plus the independently recorded `verifiedAt` timestamp. The original #275 receipt
-format is unchanged. It must match an observed pair's backup ID and manifest hash and
-have `scope: owner-reconstructed-target`, successful deletion replay and readiness.
+format is unchanged. It must have `scope: owner-reconstructed-target`, successful deletion
+replay and readiness, and must not contradict the manifest hash of the observed pair with
+its backup ID. A restored pair still waiting to be hashed is only a backlog; one that has
+left the bucket reports `restore-critical`.
 An isolated-local rehearsal is refused as production recovery evidence. Integrity and
 full-restore timestamps are reported separately. S3 evidence never sets the existing
 filesystem attestation's `independentRecoveryVerified` flag.
@@ -493,7 +495,8 @@ P1–P5.
 The protected execution receipt records the fresh plan and inventory fingerprint, lifecycle
 fingerprint, version-specific intent before each request, acknowledgement times and a
 complete final inventory fingerprint. Only final absence of every attempted version and
-an unchanged remainder allow `absenceVerified: true` and success. A partial failure, lost
+an unchanged remainder allow `absenceVerified: true` and success. The provider may omit the
+version and marker flag from its acknowledgement, but a contradictory value is refused. A partial failure, lost
 acknowledgement, uncertain response or failed final listing leaves attempts `unconfirmed`,
 even if a request may have deleted bytes. Retain that receipt and reconcile it with a fresh
 complete inventory; retry with a new receipt path re-plans remaining versions. Do not
@@ -605,8 +608,8 @@ observer may also hold `RESTORE_EVIDENCE`, the envelope described under
 
 [`backup-watch.yml`](../../.github/workflows/backup-watch.yml) runs hourly and is inert until the
 repository variables `BACKUP_OBSERVER_ENABLED` and `BACKUP_EXPIRY_ENABLED` are `true`. The observer
-hashes each pair once, newest first and at most two per run, keeping its checkpoint in the Actions
-cache; a lost checkpoint only re-hashes. The expiry job deletes exact versions after a fresh plan.
+hashes each pair once, at most two per run, keeping its checkpoint in the Actions cache. It takes
+the newest pair first, then the restored one, so a lost checkpoint only re-hashes. The expiry job deletes exact versions after a fresh plan.
 The repository is **public**: logs and artefacts are readable, so the tool prints fixed lines, uploads
 no artefact, and sends findings to the private channel only. A changed finding is sent at once, and
 every finding, healthy included, at 07:00 UTC. A missing daily message is the dead-man signal: GitHub
@@ -879,7 +882,7 @@ the empty ledger once in both locked copies; it refuses when either copy already
 [`scripts/reconstruct-production-recovery.py`](../../scripts/reconstruct-production-recovery.py) runs
 this whole sequence for the owner from S3 alone:
 
-1. The observer lists the bucket, and the recovery reader fetches the newest pair.
+1. The observer lists the bucket and hashes only the newest pair, and the recovery reader fetches it.
 2. `ledger-fetch` rebuilds the ledger.
 3. The pair is restored under the production project name into a disposable target on the owner's
    Docker engine.
