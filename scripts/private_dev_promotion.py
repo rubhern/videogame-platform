@@ -258,7 +258,7 @@ FAST_QUALITY = {
         "Private-dev topology and telemetry", "Private-dev alert rules and Grafana lifecycle",
         "Private-dev optimized Keycloak registration metrics",
         "Private-dev native Telegram routing against isolated mock",
-        "Private-dev structured log collection and search",
+        "Private-dev structured log collection",
     ),
     "localization_image": ("AMD64 localization helper image",),
 }
