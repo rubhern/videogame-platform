@@ -7,13 +7,13 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
   <groupId>com.videogameplatform</groupId>
   <artifactId>videogame-platform</artifactId>
-  <version>1.21.1-SNAPSHOT</version>
+  <version>1.21.2-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>VideoGame Platform</name>
@@ -45,10 +45,6 @@
     <postgresql.version>42.7.12</postgresql.version>
     <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
-    <!-- Security override above the Spring Boot 4.2.0 parent (11.0.27): clears CVE-2026-118028
-         (GHSA-hjgg-fgrg-v37h, RewriteValve, fixed in 11.0.29) in embedded Tomcat. Remove it with
-         the Spring Boot 4.2.1 upgrade, which manages 11.0.30; keeping it would downgrade Tomcat. -->
-    <tomcat.version>11.0.29</tomcat.version>
     <source.revision>local-development</source.revision>
     <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/backend/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     <sonar.exclusions>frontend/src/shared/api/generated/**,docs/architecture/api/reference/**,**/target/**,frontend/dist/**,frontend/playwright-report/**,frontend/test-results/**</sonar.exclusions>

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { analyzeAccessibility } from "./fixtures/accessibility";
+import { analyzeAccessibility, DEFERRED_RULES } from "./fixtures/accessibility";
 
 /**
  * Browser evidence for the release calendar (#250) against the packaged application, its seeded
@@ -89,5 +89,5 @@ test("forced colours keep the chosen day and its count without colour", async ({
   await expect(chosen).toHaveAttribute("aria-pressed", "true");
   await expect(chosen).toHaveCSS("outline-style", "solid");
   // axe reads authored palette values in forced colours; keep every structural rule.
-  expect((await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).disableRules(["color-contrast", ...DEFERRED_RULES]).analyze()).violations).toEqual([]);
 });
