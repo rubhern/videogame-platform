@@ -9,6 +9,9 @@
     <!-- The first paint waits for this configuration (src/main.tsx); fetching it alongside the
          bundle keeps that wait free (#656). -->
     <link rel="preload" href="/api/v1/web-analytics" as="fetch" crossorigin />
+    <!-- Every page reads the session, and discovery waits for it before its own read; fetching it
+         alongside the bundle takes that round trip off the first paint (#668). -->
+    <link rel="preload" href="/api/v1/session" as="fetch" crossorigin />
     <!-- page-metadata:start -->
     <title>Gameómetro</title>
     <meta name="description" content="Lanzamientos de videojuegos y puntuaciones de la comunidad." />

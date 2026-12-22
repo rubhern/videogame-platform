@@ -144,9 +144,10 @@ describe("TOPómetro page", () => {
   });
 
   it("opens the dedicated annual Indie ranking and preserves the scope in score source links", async () => {
-    const fetchMock = stubRankings(() => Response.json({ ...page(1, [game(1)], 1), year: 2026 }));
+    const fetchMock = stubRankings(() => Response.json({ ...page(1, [game(1)], 1), year: 2026, minimumRatings: 12 }));
     renderApp("/topometro/mejores-del-ano?indie=true");
     expect(await screen.findByRole("heading", { name: "Mejores indies de 2026" })).toBeVisible();
+    expect(await screen.findByText("12 valoraciones")).toBeVisible();
     expect(screen.queryByRole("checkbox", { name: "Solo indies" })).not.toBeInTheDocument();
     expect(rankingRequests(fetchMock)[0]?.searchParams.get("indieOnly")).toBe("true");
     expect(screen.getByRole("link", { name: "Comunidad Gameómetro" })).toHaveAttribute("href", "/topometro/mejores-del-ano?source=gameometro&indie=true");

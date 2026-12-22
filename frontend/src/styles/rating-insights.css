@@ -262,7 +262,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .insights-opening { animation: fade-in 650ms var(--ease-out) both; }
+    .insights-opening { animation: opening-in 650ms var(--ease-out) both; }
     .insights-bin-fill, .insights-genre-track > span { transition: height 220ms ease-out, width 220ms ease-out; }
   }
 
