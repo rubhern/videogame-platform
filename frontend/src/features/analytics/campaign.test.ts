@@ -7,6 +7,9 @@ describe("campaignQuery", () => {
     expect(campaignQuery("?utm_campaign=weekly-carousel&utm_medium=social&utm_source=x")).toBe(
       "?utm_source=x&utm_medium=social&utm_campaign=weekly-carousel",
     );
+    expect(campaignQuery("?month=2027-01&utm_source=x&utm_medium=social&utm_campaign=monthly-carousel")).toBe(
+      "?utm_source=x&utm_medium=social&utm_campaign=monthly-carousel",
+    );
     expect(campaignQuery("?utm_source=instagram&utm_medium=social")).toBe(
       "?utm_source=instagram&utm_medium=social",
     );

@@ -22,6 +22,7 @@ import {
 } from "../../shared/share-image/canvas-kit";
 
 import {
+  CREDIT,
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
   type CarouselSlide,
@@ -29,7 +30,7 @@ import {
   type CoverSlide,
   type GameSlide,
   type SlideImage,
-} from "./weekly-carousel-model";
+} from "./carousel-model";
 
 /**
  * Paints a carousel slide on a 2D canvas with the shared drawing kit, so the preview the operator
@@ -255,29 +256,22 @@ async function paintGame(context: CanvasRenderingContext2D, slide: GameSlide, as
   let y = artHeight - (slide.featured ? 40 : 10);
   if (slide.featured) {
     font(context, 400, 30, MONO, 7);
-    const kicker = "★ LANZAMIENTO DE LA SEMANA";
+    const kicker = `★ LANZAMIENTO ${slide.periodName.toUpperCase()}`;
     context.fillStyle = fireFill(context, palette, PAD, context.measureText(kicker).width);
     context.fillText(kicker, PAD, y);
     y += 30;
   }
 
-  if (slide.day !== null) {
-    font(context, 800, 150, SANS, -6);
-    const top = y + 14;
-    context.fillStyle = iceFill(context, palette, top, top + 120);
-    context.fillText(slide.day.day, PAD - 4, top + 108);
-    const dayWidth = context.measureText(slide.day.day).width;
-    font(context, 400, 34, MONO, 5);
-    context.fillStyle = palette.ink;
-    context.fillText(slide.day.weekday, PAD + dayWidth + 28, top + 42);
-    context.fillText(slide.day.monthYear, PAD + dayWidth + 28, top + 92);
-    y = top + 120;
-  } else {
-    font(context, 800, 64, SANS, -1);
-    context.fillStyle = iceFill(context, palette, y + 20, y + 80);
-    context.fillText(slide.date, PAD, y + 76, SLIDE_WIDTH - PAD * 2);
-    y += 96;
-  }
+  font(context, 800, 150, SANS, -6);
+  const top = y + 14;
+  context.fillStyle = iceFill(context, palette, top, top + 120);
+  context.fillText(slide.day.day, PAD - 4, top + 108);
+  const dayWidth = context.measureText(slide.day.day).width;
+  font(context, 400, 34, MONO, 5);
+  context.fillStyle = palette.ink;
+  context.fillText(slide.day.weekday, PAD + dayWidth + 28, top + 42);
+  context.fillText(slide.day.monthYear, PAD + dayWidth + 28, top + 92);
+  y = top + 120;
 
   const title = fit(context, slide.title, 84, 52, SLIDE_WIDTH - PAD * 2, 2);
   context.fillStyle = palette.ink;
@@ -369,6 +363,11 @@ export async function paintSlide(
   if (slide.kind === "cover") await paintCover(draft, slide, assets, position);
   else if (slide.kind === "game") await paintGame(draft, slide, assets, position);
   else paintClosing(draft, slide, assets);
+  if (slide.kind !== "closing") {
+    font(draft, 400, 24, MONO, 1);
+    draft.fillStyle = assets.palette.ink;
+    centred(draft, CREDIT, 1330);
+  }
   if (!isCurrent()) return false;
   context.clearRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
   context.drawImage(scratch, 0, 0);

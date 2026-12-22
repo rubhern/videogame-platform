@@ -853,33 +853,32 @@ operator's abandonment, before a successor can write. Provider failure never del
 valid publication keeps serving.
 
 
-## Weekly social carousel
+## Weekly and monthly social carousels
 
-Once a week, an operator can post a **Lanzamientos de la semana** carousel to Gameómetro's social
-profiles (#589). The slides come from the same public featured-releases read as Destacados.
-The application calls no provider API. The browser loads the IGDB covers and artwork from
-IGDB's CDN, as the site does. The application posts nothing itself: the slides are published
-by hand or through the scheduling tool the [growth departments](../marketing/departments.md) use.
+Gameómetro prepares a snapshot from the same public selection as Destacados. The browser
+loads the images from IGDB's CDN. Scheduling and publication stay outside Gameómetro.
 
-1. Sign in with a catalogue-operator account and open **Redes sociales** in
-   `/administracion/catalogo`. It opens on the current week; **Semana anterior** and **Semana
-   siguiente** move within the weeks Destacados offers.
-2. Review the slides: a cover with every featured game's cover, the week's most important release,
-   one slide per other featured game in Destacados order (up to six games in all) and a closing
-   slide. The buttons become available once every slide has painted. A week without featured
-   games says so and produces nothing to post.
-3. On a phone, use **Compartir imágenes** to send the PNG images to the Instagram app. Elsewhere,
-   use **Descargar todas** or each slide's **Descargar**. Files are named
-   `gameometro-lanzamientos-<week>-NN.png` in carousel order.
-4. Use **Copiar texto** and paste the caption into the post. Edit it there if needed: the page
-   never stores it.
-5. Publish the slides as one carousel in their numbered order. The 4:5 portrait images also fit X
-   and Bluesky.
-6. Where the post can carry a clickable link, use the weekly-carousel link of the
-   [UTM convention](../marketing/utm-convention.md#links-to-copy).
+1. As a catalogue operator, open **Redes sociales** in `/administracion/catalogo`.
+   The default is the current week. For a month launch, choose **Mes** and **Mes siguiente**
+   from the current period. Check the displayed month and year, especially in December.
+2. Select **Instagram** or **X**. Review the dates, artwork and ordering. The slides follow
+   Destacados rank. The caption lists day-precision releases in calendar order. An empty
+   period produces no export.
+3. Write a short **Entradilla** following the [brand voice guide](../marketing/brand-voice.md).
+   Each network keeps its own draft until you change periods or leave the page. X counts the
+   link at its shortened length and drops whole lines from the end if necessary. Check the
+   number included and shorten the opening if needed. An invalid X draft cannot be copied or shared.
+4. Use **Descargar todas**, individual **Descargar** buttons or **Compartir imágenes** on
+   supported devices. Keep the numbered PNGs together by period and network. Instagram gets
+   the complete set. X gets up to four images, starting with the cover.
+5. Use **Copiar texto**. Instagram relies on the profile link. The X link includes the
+   selected period and [campaign](../marketing/utm-convention.md#links-to-copy).
+   In the external scheduler, attach the corresponding images in order, paste the text and
+   select the intended publication time in Europe/Madrid. Recheck dates and the preview
+   before publication. A scheduled post does not track later catalogue changes.
 
-The slides include IGDB covers and artwork by owner decision, with **Datos e imágenes: IGDB** on
-the closing slide. [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
+Each slide credits **Datos e imágenes: IGDB**.
+[ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
 records that decision and when to reopen it. If a slide shows the product fallback instead of
 the game's image, IGDB's CDN did not answer the browser's cross-origin request. Reload the
 page, and post that slide only if the fallback is acceptable. The
