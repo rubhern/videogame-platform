@@ -4,6 +4,7 @@ import ast
 import copy
 from datetime import datetime, timedelta, timezone
 import contextlib
+import importlib.util
 import io
 import sys
 import json
@@ -1901,6 +1902,258 @@ class HandoverEligibility(unittest.TestCase):
         self.assertEqual(text.count(f'remote_ip {upgrade.BFF_ADDRESS}'), 5, 'Every BFF exemption names its candidate too.')
 
 
+class RebuiltDependencies(unittest.TestCase):
+    """#617: a dependency whose sources did not change keeps running, on the real public-edge rendering path."""
+    IPV4 = '8.8.8.8'
+    RUNNING = {'keycloak': OLD['keycloak'], 'caddy': 'ghcr.io/r/caddy@sha256:' + '8' * 64,
+               'catalogue-localizer': 'ghcr.io/r/loc@sha256:' + '9' * 64}
+
+    def git(self, *args):
+        return subprocess.run(['git', '-C', str(self.repository), '-c', 'user.name=t', '-c', 'user.email=t@example.test', *args],
+                              check=True, capture_output=True).stdout.decode().strip()
+
+    def commit(self, *paths):
+        for path in paths:
+            file = self.repository / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(file.read_text() + 'x' if file.exists() else 'x')
+        self.git('add', '-A')
+        self.git('commit', '-q', '--allow-empty', '-m', 'change')
+        return self.git('rev-parse', 'HEAD')
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.repository = self.root / 'repository'
+        self.repository.mkdir()
+        self.git('init', '-q')
+        self.built = self.commit(*(p + 'source' if p.endswith('/') else p for paths in upgrade.DEPENDENCY_SOURCES.values() for p in paths))
+        self.caddyfile = (ROOT / 'deploy/public-production/caddy/Caddyfile').read_text()
+        self.missing = set()
+        self.labels = {image: self.built for image in self.RUNNING.values()}
+        for target, value in ((install, {'secure': lambda *_, **__: None, 'verify_candidate_mounts': lambda *_: None}),
+                              (prepare, {'export_source': self.export, 'render_base': self.render_base, 'rebind_source': lambda *_: None,
+                                         'adapt': lambda base, *_: base, 'validate': lambda *_: None,
+                                         'prepare_mount_directories': lambda *_: None}),
+                              (upgrade, {'BUNDLES': self.root, 'runtime_inputs': lambda values, *_: (dict(values), {})})):
+            for name, replacement in value.items():
+                patcher = patch.object(target, name, replacement)
+                patcher.start()
+                self.addCleanup(patcher.stop)
+
+    # --- the seams of one rendering ---
+    def export(self, repository, revision, source):
+        self.populate(source)
+
+    def populate(self, source):
+        for name in ('bin/run-postgres', 'bin/run-keycloak', 'bin/run-application', 'bin/run-migrations'):
+            path = source / 'deploy/public-production' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        for path, text in (('deploy/private-dev/bin/run-migrations', 'm'), ('deploy/public-production/runtime.env.example', ''),
+                           ('deploy/public-production/caddy/Caddyfile', self.caddyfile),
+                           ('deploy/private-dev/grafana/dashboards/vgp-synchronization.json', '{}')):
+            (source / path).parent.mkdir(parents=True, exist_ok=True)
+            (source / path).write_text(text)
+
+    def private(self, bundle, images):
+        value = config(bundle, images['application'], images['keycloak'], images['caddy'], images['catalogue-localizer'])
+        value['services']['caddy']['volumes'][1:1] = [bind(install.TLS / n, '/run/private-tls/' + n) for n in ('edge.crt', 'edge.key')]
+        value['services']['application']['networks'] = {'application-edge': {'ipv4_address': upgrade.BFF_ADDRESS}}
+        return value
+
+    def render_base(self, runtime, source):
+        values = prepare.parse_runtime_env(runtime.read_text())
+        images = {n: values[n.upper().replace('-', '_') + '_IMAGE'] for n in IMAGES}
+        value = self.private(self.root / f'{self.target[:12]}-private', images)
+        value['services']['application']['environment']['TELEMETRY_SERVICE_VERSION'] = values['APPLICATION_VERSION']
+        return value
+
+    def active(self, public=True):
+        bundle = self.root / 'active-private'
+        self.populate(bundle / 'candidate')
+        text = prepare.private_caddy(self.caddyfile)
+        (bundle / upgrade.CADDYFILE).write_text(text)
+        (bundle / upgrade.PUBLIC_CADDYFILE).write_text(upgrade.ingress.public_caddyfile(text))
+        (bundle / 'runtime.env').write_text('PRODUCTION_TELEGRAM_ENABLED=false\nPRODUCTION_ACCOUNT_DELETION_ENABLED=false\n')
+        value = self.private(bundle, {'application': OLD['application'], **self.RUNNING})
+        if public:
+            value = upgrade.ingress.derive_public(value, bundle / upgrade.PUBLIC_CADDYFILE, self.IPV4)
+        return {'file': bundle / upgrade.TARGET_CONFIG, 'config': value, 'revision': self.built, 'source': bundle / 'candidate', 'bundle': bundle}
+
+    def upgrader(self, target, *, public=True, forward_of=None):
+        self.target = target
+        for image in IMAGES.values():
+            self.labels[image] = target
+        value = upgrade.Upgrade(target, repository=self.repository, admin=self.root / 'admin', bundles=self.root, forward_of=forward_of)
+        value.active = self.active(public)
+        value.local_image = lambda image: None if image in self.missing else {
+            'Os': 'linux', 'Architecture': 'amd64', 'Config': {'Labels': {'org.opencontainers.image.revision': self.labels.get(image),
+                                                                          'org.opencontainers.image.version': '2'}}}
+        return value
+
+    def stage(self, value):
+        """Rendered and staged as the tool does, then checked as apply and handover check it."""
+        value.bundle.mkdir()
+        material = value.render(value.bundle, type('Api', (), {'request': lambda *_: {}})(), {'images': IMAGES})
+        reviewed = {'targetConfigurationSha256': install.sha(value.bundle / upgrade.TARGET_CONFIG)}
+        (value.bundle / upgrade.PLAN).write_text(json.dumps(reviewed))
+        value.verify_staged(reviewed, material['config'])
+        return material, reviewed
+
+    def refusals(self, value, material):
+        return upgrade.handover_refusals(value.active['config'], material['config'], material['changed'], {'pending': []}, True, [])
+
+    # --- the decision ---
+    def test_an_application_only_release_hands_over_although_every_image_was_rebuilt(self):
+        for public in (True, False):
+            with self.subTest(public=public):
+                target = self.commit(f'backend/src/{public}.java', 'frontend/src/app/router.tsx', 'docs/x.md')
+                value = self.upgrader(target, public=public)
+                material, _ = self.stage(value)
+                self.assertEqual(sorted(material['changed']), ['application', 'migration'])
+                self.assertEqual(self.refusals(value, material), [])
+                for name, image in self.RUNNING.items():
+                    self.assertEqual(material['config']['services'][name], value.active['config']['services'][name],
+                                     f'{name} would be recreated.')
+                    self.assertEqual(material['dependencies'][name],
+                                     {'kept': True, 'image': image, 'builtFrom': self.built, 'changedSources': []})
+                self.assertEqual(material['config']['services']['application']['image'], IMAGES['application'])
+                value.image_identities(value.required_images(material['config']))
+                if public:
+                    twin = json.loads((value.bundle / upgrade.PRIVATE_TWIN).read_text())
+                    self.assertEqual(twin['services']['caddy']['image'], self.RUNNING['caddy'], 'The private twin runs another edge.')
+
+    def test_a_dependency_whose_sources_changed_needs_the_fence(self):
+        sources = {'keycloak': 'docker/keycloak/source', 'caddy': 'deploy/public-production/caddy/source',
+                   'catalogue-localizer': 'tools/catalogue-localization/source'}
+        for name, path in sources.items():
+            with self.subTest(name):
+                value = self.upgrader(self.commit(path))
+                material, _ = self.stage(value)
+                self.assertEqual(material['dependencies'][name],
+                                 {'kept': False, 'image': IMAGES[name], 'builtFrom': self.built, 'changedSources': [path]})
+                self.assertEqual(material['config']['services'][name]['image'], IMAGES[name])
+                self.assertEqual(sorted(material['changed']), sorted(['application', 'migration', name]))
+                self.assertEqual(self.refusals(value, material), ['another-service-changes'])
+                self.labels.update({image: self.git('rev-parse', 'HEAD') for image in self.RUNNING.values()})
+                self.built = self.git('rev-parse', 'HEAD')
+
+    def test_a_changed_build_script_replaces_every_dependency(self):
+        value = self.upgrader(self.commit(upgrade.BUILD_SCRIPT))
+        self.assertFalse(any(v['kept'] for v in value.rebuilt_dependencies({'images': IMAGES}).values()))
+
+    def test_sources_are_compared_from_the_build_of_the_running_image_not_from_the_active_release(self):
+        self.commit('docker/keycloak/source')
+        value = self.upgrader(self.commit('backend/a.java'))
+        value.active['revision'] = self.git('rev-parse', 'HEAD~1')
+        result = value.rebuilt_dependencies({'images': IMAGES})
+        self.assertEqual((result['keycloak']['kept'], result['caddy']['kept']), (False, True))
+
+    def test_anything_unproven_takes_the_publication(self):
+        target = self.commit('backend/a.java')
+        self.git('checkout', '-q', '-b', 'side', self.built)
+        side = self.commit('backend/b.java')
+        keycloak = self.RUNNING['keycloak']
+        for case, change in {'unlabelled': lambda: self.labels.update({keycloak: None}),
+                             'malformed label': lambda: self.labels.update({keycloak: self.built[:12] + '-dirty'}),
+                             'unknown revision': lambda: self.labels.update({keycloak: 'f' * 40}),
+                             'not an ancestor': lambda: self.labels.update({keycloak: side}),
+                             'image missing locally': lambda: self.missing.add(keycloak)}.items():
+            with self.subTest(case):
+                self.labels[keycloak] = self.built
+                change()
+                result = self.upgrader(target).rebuilt_dependencies({'images': IMAGES})
+                self.assertEqual((result['keycloak']['kept'], result['keycloak']['changedSources'], result['keycloak']['image']),
+                                 (False, None, IMAGES['keycloak']))
+                self.assertTrue(result['caddy']['kept'])
+
+    def test_a_forward_fix_never_keeps_the_failed_release_images(self):
+        value = self.upgrader(self.commit('backend/a.java'), forward_of=NEWER)
+        self.assertFalse(any(v['kept'] for v in value.rebuilt_dependencies({'images': IMAGES}).values()))
+
+    def test_a_cancellation_is_never_read_as_unproven_sources(self):
+        value = self.upgrader(self.commit('backend/a.java'))
+        self.addCleanup(control.CANCEL.clear)
+        control.CANCEL.set()
+        self.assertRaises(trust.Refused, value.rebuilt_dependencies, {'images': IMAGES})
+
+    def test_a_kept_edge_whose_mounted_file_changed_refuses(self):
+        value = self.upgrader(self.commit('backend/a.java'))
+        material, reviewed = self.stage(value)
+        edge = upgrade.edge_source(material['config'])
+        self.assertEqual(edge, value.active['bundle'] / upgrade.PUBLIC_CADDYFILE)
+        edge.write_text(edge.read_text() + '# drift')
+        with self.assertRaisesRegex(trust.Refused, 'kept edge'):
+            value.verify_staged(reviewed, material['config'])
+
+    def test_only_the_running_image_may_carry_another_revision(self):
+        value = self.upgrader(self.commit('backend/a.java'))
+        self.labels['ghcr.io/r/kc@sha256:' + '0' * 64] = self.built
+        for images in ({'keycloak': 'ghcr.io/r/kc@sha256:' + '0' * 64}, {'application': OLD['application']}):
+            self.assertRaises(trust.Refused, value.image_identities, images)
+
+    def test_dependency_sources_cover_every_build_input(self):
+        """A Dockerfile that copies a new path must extend the reviewed table, or a changed input would pass as a rebuild."""
+        dockerfiles = {'keycloak': ('deploy/private-dev/keycloak/Dockerfile', ''),
+                       'caddy': ('deploy/public-production/caddy/Dockerfile', 'deploy/public-production/caddy/'),
+                       'catalogue-localizer': ('tools/catalogue-localization/Dockerfile', 'tools/catalogue-localization/')}
+        self.assertEqual(set(dockerfiles), set(upgrade.DEPENDENCY_SOURCES))
+        build = (ROOT / upgrade.BUILD_SCRIPT).read_text()
+        for name, (dockerfile, context) in dockerfiles.items():
+            covered = upgrade.DEPENDENCY_SOURCES[name]
+            self.assertIn(f'dockerfile="{dockerfile}"', build)
+            self.assertTrue(dockerfile.startswith(covered) and upgrade.BUILD_SCRIPT in covered, name)
+            for line in (ROOT / dockerfile).read_text().splitlines():
+                words = line.split()
+                if words[:1] != ['COPY'] or any(w.startswith('--from=') for w in words):
+                    continue
+                for source in [w for w in words[1:-1] if not w.startswith('--')]:
+                    self.assertTrue((context + source.removeprefix('./')).startswith(covered), f'{name}: {source} is not a reviewed source')
+            # An unpinned base image could change without any source change.
+            text = (ROOT / dockerfile).read_text()
+            bases = re.findall(r'^ARG \w+_IMAGE=(\S+)|^FROM (?:--platform=\S+ )?([^\s$]+:\S+)', text, re.M)
+            self.assertTrue(bases and all(re.search('@sha256:[0-9a-f]{64}$', a or b) for a, b in bases), f'{name}: a base image is not pinned')
+
+
+class ReconstructionRelease(unittest.TestCase):
+    """The monthly reconstruction finds a pair's release although the upgrade kept an earlier Keycloak build (#617)."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('reconstruction', ROOT / 'scripts/reconstruct-production-recovery.py')
+        cls.tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.tool)
+
+    def release(self, manifest, changed=(), built=NEWER):
+        def command(args, **_):
+            out = json.dumps([{'Config': {'Labels': {'org.opencontainers.image.revision': built}}}]) if 'inspect' in args else 'token'
+            return type('Result', (), {'stdout': out})()
+
+        def changed_paths(actor, base, head, paths):
+            self.assertEqual((head, paths), (TARGET, upgrade.DEPENDENCY_SOURCES['keycloak']))
+            trust.require(base == NEWER, 'Host prerequisite or operation failed; diagnostics withheld.')
+            return list(changed)
+        with patch.object(self.tool.integration, 'command', command), patch.object(upgrade.Upgrade, 'changed_paths', changed_paths), \
+                patch.object(self.tool.integration, 'resolve', return_value={'images': dict(IMAGES)}):
+            return self.tool.release_for({'images': manifest}, TARGET)
+
+    def test_the_release_keeps_the_keycloak_image_of_the_pair(self):
+        published = {'application': IMAGES['application'], 'keycloak': IMAGES['keycloak']}
+        self.assertEqual(self.release(published)[1]['images'], IMAGES)
+        kept = {**published, 'keycloak': OLD['keycloak']}
+        self.assertEqual(self.release(kept)[1]['images'], {**IMAGES, 'keycloak': OLD['keycloak']})
+
+    def test_another_keycloak_or_application_refuses(self):
+        kept = {'application': IMAGES['application'], 'keycloak': OLD['keycloak']}
+        for case in ({'changed': ['docker/keycloak/x']}, {'built': None}, {'built': 'f' * 40}):
+            with self.subTest(case), self.assertRaisesRegex(self.tool.core.Refused, 'pair Keycloak image'):
+                self.release(kept, **case)
+        with self.assertRaisesRegex(self.tool.core.Refused, 'No retained'):
+            self.release({**kept, 'application': OLD['application']})
+
+
 class LoggingHost:
     def __init__(self, test, role):
         self.test, self.role, self.degraded = test, role, ()
@@ -1942,7 +2195,7 @@ class HandoverUpgrade(FakeUpgrade):
 
     def observe_services(self, gate):
         self.test.log.append('observed')
-        return {}
+        return self.test.services
 
     def available_memory(self):
         return self.test.memory
@@ -1963,7 +2216,7 @@ class Handover(FlowFixture):
         self.recovery.history = len(FILES)  # A compatible release: the schema already is the target's.
         self.recovery.ready, self.recovery.pending = True, False
         (self.admin / 'first-install/recovery/PENDING.json').unlink()
-        self.candidate, self.memory = [], 8 * 1024 ** 3
+        self.candidate, self.memory, self.services = [], 8 * 1024 ** 3, {}
         log = self.log
 
         class Lock:
@@ -2071,6 +2324,15 @@ class Handover(FlowFixture):
                     self.handover()
                 self.assertFalse((self.admin / upgrade.UPGRADES / TARGET / upgrade.JOURNAL).exists())
                 self.assertFalse([e for e in self.log if e.startswith(('up:', 'previous:', 'candidate:', 'target:'))])
+
+    def test_an_optional_service_already_stopped_stays_stopped_and_unsmoked(self):
+        self.services = {'application': 'running', 'catalogue-localizer': 'stopped', 'grafana': 'running'}
+        seen = []
+        with patch.object(LoggingHost, 'smoke', lambda host: seen.append(host.degraded)):
+            self.assertEqual(self.handover()['optionalDegraded'], ['catalogue-localizer'])
+        self.assertEqual(seen, [('catalogue-localizer',)])
+        self.assertEqual(self.journal()['optionalDegraded'], ['catalogue-localizer'])
+        self.assertFalse([e for e in self.log if e.startswith('up:') and 'catalogue-localizer' in e])
 
     def test_a_rolled_back_release_can_be_handed_over_again(self):
         self.start_failures = {('target', 'application')}

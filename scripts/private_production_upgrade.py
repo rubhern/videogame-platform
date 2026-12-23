@@ -8,7 +8,7 @@ Two activations, chosen by the reviewed plan (ADR-0043):
   identity fence until the target is activated. Every step verifies its postcondition before acting,
   so an interruption resumes by fencing again and repeating the same reviewed steps.
 - handover: only for a compatible application-only release (no Flyway, realm, secret, setting or
-  other service change). A temporary candidate of the target serves while the application is
+  other service change; a dependency rebuilt from unchanged sources keeps running, #617). A temporary candidate of the target serves while the application is
   replaced; nothing is fenced, and any failure restores the previous application, which the
   unchanged schema still serves.
 
@@ -62,6 +62,19 @@ PERSISTENT, ONE_SHOT = (*acceptance.PERSISTENT, 'loki', 'tempo'), acceptance.ONE
 # Trusted main publishes these; every other image stays, and PostgreSQL never changes here.
 PUBLISHED = {'application': 'application', 'migration': 'application', 'keycloak': 'keycloak',
              'caddy': 'caddy', 'catalogue-localizer': 'catalogue-localizer'}
+# Every main build republishes these three images, and the builds are not reproducible, so a new
+# digest alone says nothing. The sources each image is built from (its Dockerfile, every COPY source
+# and the build script that sets its arguments); unchanged sources mean a rebuild of the same
+# component, which an upgrade (#617) and a rollback (#488) keep running. Base images are pinned by
+# digest in the Dockerfiles, so a base-image patch is always a source change.
+BUILD_SCRIPT = 'scripts/validate-dependency-image.sh'
+DEPENDENCY_SOURCES = {
+    'keycloak': ('deploy/private-dev/keycloak/', 'docker/keycloak/', 'frontend/src/shared/brand/gameometro-logo.svg',
+                 'frontend/src/shared/brand/gameometro-mark.svg', 'frontend/public/assets/fonts/mona-sans-latin.woff2',
+                 'frontend/public/assets/fonts/monasans-OFL.txt', BUILD_SCRIPT),
+    'caddy': ('deploy/public-production/caddy/', BUILD_SCRIPT),
+    'catalogue-localizer': ('tools/catalogue-localization/', BUILD_SCRIPT),
+}
 ALLOWED_FIELDS = {'image', 'environment', 'volumes', 'labels', 'mem_limit', 'pids_limit'}
 PROTECTED_ENVIRONMENT = ('KC_', 'OIDC_', 'APPLICATION_OIDC_')
 # #543: the self-service deletion executor and the only reviewed form of its settings.
@@ -719,6 +732,13 @@ def reconcile(active, rendered, target_bundle, local=lambda p: p):
     return config, changed
 
 
+def edge_source(config):
+    """The Caddyfile the edge mounts; a kept edge keeps mounting its own bundle's."""
+    mounts = [m for m in config['services']['caddy'].get('volumes', []) if m['target'] == ingress.CADDYFILE_TARGET]
+    require(len(mounts) == 1, 'The edge configuration mount is missing or ambiguous.')
+    return Path(mounts[0]['source'])
+
+
 def mark_changed(config, changed, revision):
     for name in changed:
         config['services'][name].setdefault('labels', {})[UPGRADE_LABEL] = revision
@@ -967,7 +987,10 @@ class Upgrade:
                 continue
             labels = value['Config'].get('Labels') or {}
             require(value.get('Os') == 'linux' and value.get('Architecture') == 'amd64', 'Image is not linux/amd64.')
-            require(name not in integration.REPOSITORIES or labels.get('org.opencontainers.image.revision') == self.target,
+            # A kept dependency is the image already running, built from an earlier revision.
+            kept = name in DEPENDENCY_SOURCES and image == self.active['config']['services'][name]['image']
+            require(name not in integration.REPOSITORIES or kept
+                    or labels.get('org.opencontainers.image.revision') == self.target,
                     'Published image source differs from the target revision.')
             result[name] = {'image': image, 'user': value['Config'].get('User') or '0',
                             'sourceRevision': labels.get('org.opencontainers.image.revision'),
@@ -1022,6 +1045,35 @@ class Upgrade:
         require(comparison.get('status') == 'ahead', 'The target must be strictly ahead of the active source; no downgrade.')
         return selected
 
+    def changed_paths(self, base, head, paths):
+        """Files under paths that the strictly linear source range changes."""
+        self.run(['git', '-C', self.repository, 'merge-base', '--is-ancestor', base, head], output=False)
+        names = self.run(['git', '-C', self.repository, 'diff', '--name-only', '--no-renames', f'{base}..{head}', '--',
+                          *paths]).decode().split()
+        require(len(names) <= 2000, 'Source range exceeds its bound.')
+        return sorted(names)
+
+    def rebuilt_dependencies(self, selected):
+        """Which running dependency images the target only rebuilt (#617), compared from the revision each was built from.
+
+        Anything unproven takes the target's publication, which needs the fenced activation. So does a
+        forward fix, whose failed predecessor may owe its failure to the image itself."""
+        result = {}
+        for name, paths in DEPENDENCY_SOURCES.items():
+            image = self.active['config']['services'][name]['image']
+            labels = (self.local_image(image) or {}).get('Config', {}).get('Labels') or {}
+            built = labels.get('org.opencontainers.image.revision')
+            changed = None  # Unproven.
+            if self.forward_of is None and re.fullmatch('[0-9a-f]{40}', built or ''):
+                try:
+                    changed = self.changed_paths(built, self.target, paths)
+                except trust.Refused:
+                    require(not control.CANCEL.is_set(), 'Operation cancelled; controlled cleanup required.')
+            kept = changed == []
+            result[name] = {'kept': kept, 'image': image if kept else selected['images'][name], 'builtFrom': built,
+                            'changedSources': changed}
+        return result
+
     def render(self, directory, api, selected):
         """Materialize the target in directory; its content is independent of that location."""
         source = directory / 'candidate'
@@ -1050,7 +1102,9 @@ class Upgrade:
                     'Alert delivery needs a valid production Telegram bot token and chat ID; values withheld.')
         version = self.image_identities(selected['images'])['application']['version']
         require(re.fullmatch('[0-9A-Za-z.-]{1,100}', version or ''), 'The target application version is unreadable.')
-        for name, image in selected['images'].items():
+        dependencies = self.rebuilt_dependencies(selected)
+        images = {**selected['images'], **{name: value['image'] for name, value in dependencies.items()}}
+        for name, image in images.items():
             values[name.upper().replace('-', '_') + '_IMAGE'] = image
         values['APPLICATION_VERSION'] = version
         runtime = directory / 'runtime.env'
@@ -1082,18 +1136,19 @@ class Upgrade:
             return directory / path.relative_to(self.bundle) if path.is_relative_to(self.bundle) else path
         config, changed = reconcile(self.active['config'], config, self.bundle, local)
         require(changed, 'Nothing would change; refused.')
-        validate_runtime(config, selected['images'])
+        validate_runtime(config, images)
         mark_changed(config, changed, self.target)
         (directory / TARGET_CONFIG).write_text(canonical(config))
         if private_edge is not None:
             # The private twin differs only in the edge; --revert of the ingress tool uses it.
             twin = json.loads(json.dumps(config))
             twin['services']['caddy'] = {**private_edge, 'labels': config['services']['caddy'].get('labels', {})}
-            require(ingress.derive_public(twin, self.bundle / PUBLIC_CADDYFILE, ipv4) == config,
+            require(ingress.derive_public(twin, edge_source(config), ipv4) == config,
                     'The public target is not exactly the private target plus the reviewed edge.')
             (directory / PRIVATE_TWIN).write_text(canonical(twin))
         prepare.prepare_mount_directories(config, source, self.bundle)
-        return {'tree': tree, 'config': config, 'changed': changed, 'version': version, 'local': local, 'inputs': inputs}
+        return {'tree': tree, 'config': config, 'changed': changed, 'version': version, 'local': local, 'inputs': inputs,
+                'dependencies': dependencies}
 
     def realm_plan(self, source):
         previous = json.loads((self.active['source'] / REALM_IMPORT).read_text())
@@ -1174,7 +1229,7 @@ class Upgrade:
             'targetBundle': str(self.bundle),
             'changedServices': material['changed'], 'changedImages': changed_images,
             'keptRunning': sorted(set(config['services']) - set(material['changed']) - set(ONE_SHOT) - FENCE_WRITERS),
-            'environmentKeys': environment_keys,
+            'environmentKeys': environment_keys, 'dependencies': material['dependencies'],
             'activationOrder': ['keycloak', *ACTIVATION, *OPTIONAL], 'acceptedDashboard': dashboard,
             'activation': 'fenced' if refusals else 'handover', 'handoverRefusals': refusals,
             'flyway': flyway, 'migrationInventory': files, 'realm': realm,
@@ -1296,12 +1351,18 @@ class Upgrade:
         install.verify_candidate_mounts(config, source, self.bundle)
         require((self.bundle / CADDYFILE).read_text() == prepare.private_caddy(
             (source / 'deploy/public-production/caddy/Caddyfile').read_text()), 'The private edge delta changed.')
-        if config['services']['caddy'].get('ports'):
+        public = bool(config['services']['caddy'].get('ports'))
+        edge, expected = edge_source(config), self.bundle / (PUBLIC_CADDYFILE if public else CADDYFILE)
+        if edge != expected:
+            # A kept edge still mounts the bundle it was created from, which must hold this target's bytes.
+            install.secure(edge, mode=0o644)
+            require(edge.read_bytes() == expected.read_bytes(), 'The kept edge does not serve the reviewed configuration.')
+        if public:
             install.secure(self.bundle / PUBLIC_CADDYFILE, mode=0o644)
             install.secure(self.bundle / PRIVATE_TWIN, mode=0o600)
             twin = json.loads((self.bundle / PRIVATE_TWIN).read_text())
             require((self.bundle / PUBLIC_CADDYFILE).read_text() == ingress.public_caddyfile((self.bundle / CADDYFILE).read_text())
-                    and ingress.derive_public(twin, self.bundle / PUBLIC_CADDYFILE,
+                    and ingress.derive_public(twin, edge,
                                              config['services']['caddy']['ports'][0]['host_ip']) == config,
                     'The public edge or its private twin differs from the reviewed derivation.')
         require(all(self.local_images(self.required_images(config)).values()),
@@ -1397,13 +1458,14 @@ class Upgrade:
         self.check_inputs(built['config'], self.bundle / TARGET_CONFIG, self.bundle / 'candidate')
         self.target_config = built['config']
         record = self.claim_record(built, reference)
-        # Optional services are never touched by a handover; they keep running as they are.
-        record.update(activation='handover', optionalDegraded=[])
+        record['activation'] = 'handover'
         with self.recovery.lock():
             gate = self.gate_state()
             require(gate['ready'] and not gate['pending'] and not gate['maintenance'],
                     'A handover needs the open runtime; a closed fence belongs to its owner.')
-            self.observe_services(gate)
+            services = self.observe_services(gate)
+            # Optional services are never touched by a handover; one already stopped stays so and is not smoked (#452).
+            record['optionalDegraded'] = sorted(n for n, state in services.items() if state == 'stopped' and n in OPTIONAL)
             require(not self.candidate_running(), 'A handover candidate already exists; --inspect it.')
             require(not any(self.query('videogame_platform', WORK_SQL).values()),
                     'Synchronization or localization work is recorded as active; let it finish first.')
@@ -1423,6 +1485,7 @@ class Upgrade:
 
     def execute_handover(self, record, reviewed):
         host, previous = self.target_host(reviewed), self.host()
+        host.degraded = tuple(record['optionalDegraded'])
         try:
             self.phase(record, 'candidate')
             candidate = self.candidate_host(reviewed)

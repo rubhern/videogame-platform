@@ -45,18 +45,6 @@ ALLOW, REFUSE, FORWARD = 'ALLOW', 'REFUSE', 'FORWARD_FIX_OR_RECOVER'
 ROLLBACK_PREFIX = 'rollback-'
 ASSESSMENT = 'assessment.json'
 DERIVED, DERIVED_TWIN = 'compose.rollback.json', 'compose.rollback.private.json'
-# Every main build republishes these three images, and the builds are not reproducible, so a new
-# digest alone says nothing. The sources each image is built from (its Dockerfile, every COPY source
-# and the build script that sets its arguments); unchanged sources mean a rebuild of the same
-# component, which the rollback keeps running rather than replacing with an older build.
-BUILD_SCRIPT = 'scripts/validate-dependency-image.sh'
-DEPENDENCY_SOURCES = {
-    'keycloak': ('deploy/private-dev/keycloak/', 'docker/keycloak/', 'frontend/src/shared/brand/gameometro-logo.svg',
-                 'frontend/src/shared/brand/gameometro-mark.svg', 'frontend/public/assets/fonts/mona-sans-latin.woff2',
-                 'frontend/public/assets/fonts/monasans-OFL.txt', BUILD_SCRIPT),
-    'caddy': ('deploy/public-production/caddy/', BUILD_SCRIPT),
-    'catalogue-localizer': ('tools/catalogue-localization/', BUILD_SCRIPT),
-}
 # A change here alters what the database or Keycloak persist or accept, so the previous code is not
 # proven to read what the newer one wrote. The schema is also checked live; these paths catch a range
 # whose effect the live checks cannot see.
@@ -172,14 +160,6 @@ class Rollback(upgrade.Upgrade):
     def reconcile_services(self):
         """Point the backup, cleanup, deletion and telemetry units at the last-known-good bundle again."""
         deploy.backup_units(Path(self.deployment_config()['backupCycleConfig']), self.bundle / 'candidate', apply=True)
-
-    def changed_paths(self, base, head, paths):
-        """Files under paths that the strictly linear source range changes."""
-        self.run(['git', '-C', self.repository, 'merge-base', '--is-ancestor', base, head], output=False)
-        names = self.run(['git', '-C', self.repository, 'diff', '--name-only', '--no-renames', f'{base}..{head}', '--',
-                          *paths]).decode().split()
-        require(len(names) <= 2000, 'Source range exceeds its bound.')
-        return sorted(names)
 
     # --- evidence ---
     def journal_at(self, directory):
@@ -367,7 +347,7 @@ class Rollback(upgrade.Upgrade):
         kept = {}
         try:
             persisted = self.changed_paths(self.target, current['revision'], PERSISTED_CONTRACT_PATHS)
-            for name, paths in DEPENDENCY_SOURCES.items():
+            for name, paths in upgrade.DEPENDENCY_SOURCES.items():
                 if changed.get(name) == ['image'] and not self.changed_paths(self.target, current['revision'], paths):
                     kept[name] = self.active['config']['services'][name]['image']
         except trust.Refused:

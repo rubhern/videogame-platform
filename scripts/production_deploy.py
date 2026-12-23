@@ -405,6 +405,7 @@ class Rollout:
                     'A private, idle, authenticated runtime is required.')
             self.record.update(planSha256=plan['planSha256'], version=plan['target']['version'],
                                activation=plan.get('activation', 'fenced'),
+                               keptDependencies=sorted(n for n, v in plan.get('dependencies', {}).items() if v['kept']),
                                images=plan['target']['images'], adapterFingerprint=fingerprint,
                                migrations=plan['flyway'], sourceRunId=str(plan['target']['sourceRunId']),
                                sourceRunAttempt=str(plan['target']['sourceRunAttempt']), securityRunId=str(plan['target']['securityRunId']))
@@ -627,9 +628,11 @@ def summarize(path, revision, run_id, attempt, plan_only):
             require(isinstance(value.get('services'), list) and set(value['services']) <= set(upgrade.PERSISTENT)
                     and {'application', 'keycloak', 'caddy', 'grafana'} <= set(value['services']), 'Required services not verified.')
             require(value.get('activation', 'fenced') in ACTIVATIONS, 'Unknown activation.')
+            kept = value.get('keptDependencies', [])
+            require(isinstance(kept, list) and set(kept) <= set(upgrade.DEPENDENCY_SOURCES), 'Unknown kept dependency.')
             result.update(outcome='verified', mode='verified', backupId=value['backupId'], admin='verified',
                           backup='published-and-restored', backupServices='reconciled', services=value['services'],
-                          activation=value.get('activation', 'fenced'))
+                          activation=value.get('activation', 'fenced'), keptDependencies=kept)
         # Compare the host's identities with independently admitted runner evidence.
         expected = json.loads(Path('release.json').read_text())
         require(expected['source_revision'] == revision and expected['images'] == images

@@ -5,11 +5,13 @@
 - **Owner:** Ruben Hernandez
 - **Scope:** Scheduled backups, the per-deployment restore proof, application-only releases and the
   edge's behaviour while writers are fenced, on the single production VPS
-- **Issue:** [#485](https://github.com/rubhern/videogame-platform/issues/485)
+- **Issue:** [#485](https://github.com/rubhern/videogame-platform/issues/485), amended by
+  [#617](https://github.com/rubhern/videogame-platform/issues/617)
 - **Related:** [ADR-0027](0027-revoke-and-end-bff-sessions-in-the-application.md),
   [ADR-0030](0030-limit-public-edge-requests-with-a-caddy-module.md),
   [ADR-0033](0033-select-lite-3-and-immutable-offhost-storage.md),
-  [ADR-0036](0036-use-protected-actions-for-production-recovery.md)
+  [ADR-0036](0036-use-protected-actions-for-production-recovery.md),
+  [ADR-0052](0052-roll-back-compatible-production-releases-by-owner-triggered-reverse-handover.md)
 
 ## Context
 
@@ -83,6 +85,27 @@ orchestrator, another database or a paid service are out of scope.
   15 seconds. Any failure restores the previous application, which the unchanged schema serves, and
   records `rolled-back`. The candidate is stopped, never removed by the upgrader.
 
+- **A dependency rebuilt from unchanged sources keeps running (#617, owner decision 2026-12-23).**
+  Every trusted-main build republishes the Keycloak, edge and localizer images with new digests, so
+  a rule that compares digests never finds an application-only release. The upgrader instead compares
+  each image's sources (its Dockerfile, every `COPY` source and the build script) between the
+  revision the running image was built from and the target. Unchanged sources keep the running image,
+  and with it the service's running definition when nothing else differs. A changed source, or any
+  unproven comparison, takes the target's publication and therefore the fenced activation. A forward
+  fix never keeps an image, because its failed predecessor may owe the failure to it. The rollback of
+  ADR-0052 uses the same source table.
+- **Base-image patches reach production as source changes.** The Dockerfiles pin every base image by
+  digest, so a rebuild alone never brought a patched base. A patch is a reviewed pin change, which
+  changes the sources and takes the fenced activation. A test refuses an unpinned base image.
+
+The options for the rebuilt dependencies were:
+
+| Option | Why chosen or not |
+|---|---|
+| Compare sources in the upgrader | Chosen: no CI or publication change, reuses the ADR-0052 criterion, and fails towards the fence |
+| Reuse the previous digest in CI when sources are unchanged | Rejected for now: publication would depend on earlier publication records and their retention, for the same result |
+| Reproducible builds | Rejected: the most work, the least certain, and the image labels name the source revision, so the digest would still change |
+
 ## Consequences
 
 - Scheduled captures no longer interrupt the product. Their cost is the copy's disk and CPU load and
@@ -97,6 +120,11 @@ orchestrator, another database or a paid service are out of scope.
   candidate's sessions end when it stops, at most minutes later. Do not run a revocation or an
   account erasure during a handover. This short overlap does not trigger ADR-0027's shared-store
   revisit; a second long-lived replica would.
+- The running Keycloak, edge or localizer image can be older than the release that names it. The plan
+  lists, for each one, the revision it was built from. Its registry digest must stay available: the
+  isolated restore and the host-loss reconstruction pull the Keycloak image the pair recorded.
+- A release that updates a localizer library still takes the fence, although no visitor uses that
+  service directly.
 - Every other release still interrupts the product, now only for its fenced capture, publication,
   migrations, realm changes and restart, behind a maintenance response instead of a refused
   connection.
@@ -116,4 +144,6 @@ orchestrator, another database or a paid service are out of scope.
 - A release that adds expand-only migrations should hand over too: classify migrations as
   compatible first, with a rollback rule.
 - The online copy's memory no longer fits the host, or measured load from the copy affects serving.
+- Localizer updates alone keep forcing the fenced activation often: decide whether an optional service
+  can be replaced within a handover.
 - The final pair of a fenced release must be restore-proven before migration again.

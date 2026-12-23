@@ -90,8 +90,8 @@ previous code can run against the current state.
   the first installation, cannot be rolled back. That configuration is not a retained bundle. A
   release that is itself the result of a rollback cannot be rolled back again either; a later
   upgrade from it records the derived configuration as its predecessor, which a rollback accepts.
-- The same non-reproducible publications mean the ADR-0043 handover never qualifies for a real
-  release either: every release takes the fenced activation. That is outside this decision.
+- The upgrader applies the same source criterion since #617 (ADR-0043), so a compatible release
+  usually shares its dependency images with its predecessor and the rollback has none left to keep.
 - The Actions deployment is unchanged. A rollback in progress blocks it, the backup cycle, account
   erasure and the upgrader through the shared journal and lock, and a deployment prepared before a
   rollback refuses at apply because its plan no longer matches.
