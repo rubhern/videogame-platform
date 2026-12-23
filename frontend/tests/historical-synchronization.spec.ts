@@ -35,12 +35,14 @@ for (const width of [320, 1320]) {
       route.fulfill({ json: { observedAt: "2026-11-11T07:00:00Z", rows: [] } }));
     await page.route("**/api/v1/admin/catalogue/translations/execution", (route) =>
       route.fulfill({ json: { state: "not_started" } }));
-    await page.route("**/api/v1/admin/catalogue/editorial-attention", (route) =>
-      route.fulfill({ json: {
+    await page.route("**/api/v1/admin/catalogue/editorial-attention*", (route) => {
+      const year = new URL(route.request().url()).searchParams.get("year") ?? "2027";
+      return route.fulfill({ json: {
         prompt: { version: "editorial-anticipation@2", template: "{{FROM}} – {{TO}}" }, lists: [],
-        annual: { window: { from: "2027-01-01", to: "2027-12-31" },
-          prompt: { version: "editorial-annual-anticipation@3", template: "{{FROM}} – {{TO}}" }, lists: [] },
-      } }));
+        annual: { window: { from: year + "-01-01", to: year + "-12-31" },
+          prompt: { version: "editorial-annual-anticipation@4", template: "{{FROM}} – {{TO}}" }, lists: [] },
+      } });
+    });
     await page.route("**/api/v1/admin/catalogue/product-settings", (route) =>
       route.fulfill({ json: { revision: 0, settings: [], recentChanges: [], coverage: {
         evaluatedOn: "2026-11-12", schedulingEnabled: true, acquisitionForwardDays: 180, acquisitionEnd: "2027-05-11",
@@ -63,7 +65,16 @@ for (const width of [320, 1320]) {
     await expect(editorial.getByRole("link", { name: "Destacados por periodo" })).toHaveAttribute("aria-current", "page");
     await expect(editorial.getByRole("link", { name: "Lo mejor del año" })).toHaveCSS("border-bottom-style", "solid");
     await editorial.getByRole("link", { name: "Lo mejor del año" }).press("Enter");
-    await expect(page.getByRole("heading", { name: "Más esperados de 2027" })).toBeVisible();
+    const year = page.getByLabel("Año de la lista");
+    await expect(year).toHaveValue("2027");
+    await year.fill("2026");
+    await year.press("Enter");
+    await expect(page.getByLabel("Prompt", { exact: true })).toHaveValue("2026-01-01 – 2026-12-31");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    // Measure authored colours together, then resume the forced-colours keyboard journey.
+    await page.emulateMedia({ forcedColors: "none" });
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    await page.emulateMedia({ forcedColors: "active" });
     await expect(page.getByLabel("Desde", { exact: true })).toHaveCount(0);
     await editorial.getByRole("link", { name: "Destacados por periodo" }).press("Enter");
     await expect(page.getByLabel("Prompt", { exact: true })).toBeVisible();

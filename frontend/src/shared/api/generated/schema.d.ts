@@ -579,14 +579,15 @@ export interface paths {
         };
         /**
          * Read Destacados for the current calendar year
-         * @description The same selection as /featured-releases over January 1 through December 31
-         *     of the server's current year in Europe/Madrid. No other year can be selected.
+         * @description Covers January 1 through December 31 of the server's current calendar year in
+         *     Europe/Madrid. No other year can be selected.
          *     Exact days qualify throughout the year. Month, quarter and year dates qualify
          *     only after their entire period ends, so a year-only date never qualifies here.
-         *     Unknown dates never qualify. The same launch rules, platform and Indie filters,
-         *     period editorial priority and provider interest apply before the six-game limit.
-         *     Ties use release order, title and unique gameId. This includes past launches
-         *     and ports, unlike the upcoming edition of /next-year-highlights.
+         *     Unknown dates never qualify. The same launch rules, platform and Indie filters
+         *     apply before the six-game limit. With an annual editorial list only eligible
+         *     games scored by that list rank, using the configured editorial and provider
+         *     weights. Without it only provider interest ranks games. Period lists never
+         *     contribute. Ties use release order, title and unique gameId.
          */
         get: operations["getCurrentYearFeaturedReleases"];
         put?: never;
@@ -607,13 +608,12 @@ export interface paths {
         /**
          * Read the most anticipated upcoming games of the active calendar edition
          * @description Returns up to fifteen distinct games from the last valid local catalogue, across all
-         *     platforms. The server uses the current January–December window if it has an annual
-         *     editorial list, otherwise the next calendar year, in Europe/Madrid. The
-         *     usual Destacados attention ordering applies over the rest of that edition, the
-         *     returned `window`: the whole year before it begins, then from the day after
-         *     `evaluatedOn` to December 31. The unique gameId is the final tie-breaker. Each listed game has a qualifying launch and a local attention signal.
+         *     platforms. The window always covers the next calendar year in Europe/Madrid,
+         *     independent of other years' lists. Games rank by weighted attention with
+         *     gameId as the final tie-breaker. Each listed game has a qualifying launch and
+         *     a local attention signal.
          *     When an annual editorial list overlaps that window, only the games it scores are
-         *     listed; a game scored only by a period list is left out.
+         *     listed. Without an annual list only provider interest applies. Period scores never contribute.
          *     Attention describes interest, never quality, and its numeric value is not exposed.
          *
          *     A release qualifies when its entire known date period falls in the selected year and
@@ -1691,10 +1691,12 @@ export interface paths {
          * @description Requires an authenticated session holding the catalogue operator authority (`UC-021`).
          *     Returns the versioned prompt an operator gives a language model with web access to
          *     obtain an editorial anticipation file, and at most 36 loaded period lists, latest range
-         *     first. The annual section provides its own prompt, the active edition window and up to
-         *     36 annual lists. In both templates the client substitutes `{{FROM}}` and `{{TO}}` with
-         *     the inclusive ISO days. Period lists cannot overlap other period lists. One annual
-         *     list can coexist with them in each year. Nothing here reads the provider.
+         *     first. The annual section provides a prompt and window for the requested year.
+         *     With year specified, only that year's list is returned. Otherwise the window
+         *     defaults to next year in Europe/Madrid and up to 36 recent annual lists are returned.
+         *     In both templates the client substitutes `{{FROM}}` and `{{TO}}` with the inclusive
+         *     ISO days. Period lists cannot overlap other period lists. One annual list can
+         *     coexist with them in each year. Nothing here reads the provider.
          */
         get: operations["getEditorialAttention"];
         put?: never;
@@ -1722,7 +1724,7 @@ export interface paths {
          *     to a catalogued game: by the IGDB page slug first, else by a title exactly one catalogued
          *     game carries. Each entry states its match and warnings, and the preview names the list
          *     with the same range that loading would replace and any other list it overlaps within
-         *     its own scope. An annual preview checks upcoming launches against the current
+         *     its own scope. An annual preview checks first launches in the file year against the current
          *     catalogue, and a title without one receives `no_release_in_range`. Nothing
          *     is stored.
          */
@@ -1752,8 +1754,9 @@ export interface paths {
          *     one transaction; a list overlapping the range otherwise is refused with `409` and nothing
          *     changes. Period list scores apply to overlapping period reads. An annual list's score
          *     takes precedence over a period list's for every overlapping read, and the annual list
-         *     limits the annual highlights to the games it scores. Before storing an annual list, the server removes
-         *     games without a qualifying upcoming launch, even when assigned by hand. A file with
+         *     limits both annual selections to the games it scores. Annual files cover one
+         *     calendar year (1–9999). Only first launches in that year qualify, including games
+         *     already released during the year, even when assigned by hand. A file with
          *     no eligible games yields 422 and does not replace the existing list.
          */
         post: operations["loadEditorialAttentionList"];
@@ -3553,7 +3556,7 @@ export interface components {
             /**
              * @description The file text exactly as the language model returned it. Version 1 of the file is a
              *     JSON object with `schemaVersion` 1, `range` (`from`, `to`, inclusive ISO days, at most
-             *     92 days, or the full annual overview window), `generatedAt`, `generator` (`prompt`,
+             *     92 days, or one full calendar year), `generatedAt`, `generator` (`prompt`,
              *     `model`) and 1 to 50 `entries` (1 to 25 for the annual list), each
              *     with a unique `rank` (1–50, or 1–25 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
              *     an integer `score` (1–100), `rationale` (at most 500 characters) and at most 10
@@ -7875,7 +7878,10 @@ export interface operations {
     };
     getEditorialAttention: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Calendar year of the annual editorial prompt and list. */
+                year?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7893,6 +7899,7 @@ export interface operations {
                     "application/json": components["schemas"]["EditorialAttentionOverview"];
                 };
             };
+            400: components["responses"]["MalformedRequest"];
             401: components["responses"]["AuthenticationRequired"];
             403: components["responses"]["AccessDenied"];
             406: components["responses"]["NotAcceptable"];

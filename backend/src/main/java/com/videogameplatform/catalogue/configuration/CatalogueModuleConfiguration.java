@@ -219,8 +219,7 @@ class CatalogueModuleConfiguration {
             Clock clock,
             ReleaseBrowsePolicy browsePolicy,
             CatalogueFreshnessPolicy freshnessPolicy,
-            CurrentProductSettings settings,
-            EditorialAttentionStore editorial) {
+            CurrentProductSettings settings) {
         var featured =
                 new FeaturedReleaseService(
                         readPort,
@@ -230,7 +229,7 @@ class CatalogueModuleConfiguration {
                         browsePolicy,
                         freshnessPolicy,
                         settings);
-        return indieOnly -> featured.browseNextYear(editorial::annualYear, indieOnly);
+        return featured::browseNextYear;
     }
 
     @Bean

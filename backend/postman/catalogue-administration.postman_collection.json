@@ -1062,7 +1062,7 @@
                   "});",
                   "pm.test(\"Annual highlights have a separate prompt and list history\", () => {",
                   "    const annual = body.annual;",
-                  "    pm.expect(annual.prompt.version).to.eql(\"editorial-annual-anticipation@3\");",
+                  "    pm.expect(annual.prompt.version).to.eql(\"editorial-annual-anticipation@4\");",
                   "    pm.expect(annual.prompt.template).to.include(\"25 games\").and.to.include(\"IGDB Indie\");",
                   "    pm.expect(annual.window.from).to.match(/^\\d{4}-01-01$/);",
                   "    pm.expect(annual.window.to).to.eql(annual.window.from.slice(0, 4) + \"-12-31\");",
@@ -1081,6 +1081,31 @@
           ]
         },
         {
+          "name": "Annual editorial prompt and list for a selected year",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention?year=2026"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Only the requested annual edition is returned', () => {",
+                "    pm.response.to.have.status(200);",
+                "    pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                "    const annual = pm.response.json().annual;",
+                "    pm.expect(annual.window).to.eql({from: '2026-01-01', to: '2026-12-31'});",
+                "    pm.expect(annual.prompt.version).to.eql('editorial-annual-anticipation@4');",
+                "    pm.expect(annual.lists.length).to.be.at.most(1);",
+                "    annual.lists.forEach(list => pm.expect(list.from).to.eql(annual.window.from));",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
           "name": "Preview an annual editorial file",
           "request": {
             "method": "POST",
@@ -1092,7 +1117,7 @@
             "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention/previews",
             "body": {
               "mode": "raw",
-              "raw": "{\"content\":\"{\\\"schemaVersion\\\":1,\\\"range\\\":{\\\"from\\\":\\\"{{editorialAnnualFrom}}\\\",\\\"to\\\":\\\"{{editorialAnnualTo}}\\\"},\\\"generator\\\":{\\\"prompt\\\":\\\"editorial-annual-anticipation@3\\\"},\\\"entries\\\":[{\\\"rank\\\":1,\\\"title\\\":\\\"Fictitious annual preview fixture\\\",\\\"score\\\":80}]}\"}"
+              "raw": "{\"content\":\"{\\\"schemaVersion\\\":1,\\\"range\\\":{\\\"from\\\":\\\"{{editorialAnnualFrom}}\\\",\\\"to\\\":\\\"{{editorialAnnualTo}}\\\"},\\\"generator\\\":{\\\"prompt\\\":\\\"editorial-annual-anticipation@4\\\"},\\\"entries\\\":[{\\\"rank\\\":1,\\\"title\\\":\\\"Fictitious annual preview fixture\\\",\\\"score\\\":80}]}\"}"
             }
           },
           "event": [

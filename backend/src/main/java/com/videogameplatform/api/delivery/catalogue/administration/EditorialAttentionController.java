@@ -53,9 +53,9 @@ public class EditorialAttentionController implements EditorialAttentionApi {
     }
 
     @Override
-    public ResponseEntity<EditorialAttentionOverview> getEditorialAttention() {
+    public ResponseEntity<EditorialAttentionOverview> getEditorialAttention(Integer year) {
         EditorialAttentionLists.Prompt prompt = lists.prompt();
-        var annual = lists.annual();
+        var annual = lists.annual(Optional.ofNullable(year).map(java.time.Year::of));
         return ok(
                 new EditorialAttentionOverview(
                                 new EditorialAttentionPrompt(prompt.version(), prompt.template()),

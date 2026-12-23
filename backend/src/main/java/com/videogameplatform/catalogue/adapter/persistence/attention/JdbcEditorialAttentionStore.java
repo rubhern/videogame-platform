@@ -135,7 +135,9 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
         Map<String, Set<LocalDate>> days = new LinkedHashMap<>();
         String datePredicate =
                 annualEvaluation.isPresent()
-                        ? AnnualUpcomingReleaseSql.PREDICATE
+                        ? (from.isAfter(annualEvaluation.orElseThrow())
+                                ? AnnualUpcomingReleaseSql.PREDICATE
+                                : AnnualUpcomingReleaseSql.FIRST_IN_YEAR)
                         : """
                 rs.release_status <> 'cancelled'
                 AND rs.period_start IS NOT NULL AND rs.period_end IS NOT NULL

@@ -14,8 +14,8 @@ import java.util.Optional;
  * Outbound query port for one calendar period's featured releases from the
  * current publication.
  *
- * <p>The selection is the head of the release explorer's Hypes order for the same range and
- * platforms: the store selects the releases that range admits, ranks their games by the local
+ * <p>Period picks prioritize period scores. Full calendar years use annual scores only.
+ * The store selects the releases that range admits, ranks their games by the local
  * popularity signal with a unique final tie-breaker, limits the ranking and presents at most one
  * release per platform, so request memory stays {@code O(limit x releaseGroupLimit)}.
  */

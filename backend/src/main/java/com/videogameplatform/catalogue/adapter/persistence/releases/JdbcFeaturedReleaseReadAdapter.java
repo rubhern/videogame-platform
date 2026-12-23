@@ -17,7 +17,6 @@ import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,8 +27,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * PostgreSQL read adapter for one calendar period's featured releases (UC-010): an ISO week or a
- * calendar month.
+ * PostgreSQL read adapter for one calendar period's featured releases (UC-010): an ISO week,
+ * calendar month or calendar year.
  *
  * <p>The selection uses the same range and platforms as the release explorer. Period picks put
  * editorial scores first (FEAT-002). {@link ReleaseRangeSql} decides which releases qualify and {@link
@@ -76,32 +75,28 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    // Once the operator has loaded the annual editorial list overlapping the edition, the annual
-    // view ranks only the games that list scores (ATT-008), so no period list can lift an unlisted
-    // game above a listed one. Without an annual list every candidate with attention still ranks.
+    // With an annual list only eligible games it scores can rank (ATT-008).
     private static final String ANNUAL_LIST_PREDICATE =
-            """
-            AND (gt.editorial_annual OR NOT EXISTS (
-                SELECT 1 FROM catalogue.editorial_attention_list annual_list
-                WHERE annual_list.annual
-                  AND daterange(annual_list.range_from, annual_list.range_to, '[]')
-                      && daterange(CAST(:attentionFrom AS date), CAST(:attentionTo AS date), '[]')))\
-            """;
+            " AND (gt.editorial_annual OR NOT EXISTS (SELECT 1 FROM annual_list))";
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, "", true);
+    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, true);
     private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, "", true);
-    private static final String INDIE_PAGE_SQL = pageSql(INDIE_PREDICATE, "", true);
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, true);
+    private static final String INDIE_PAGE_SQL = pageSql(INDIE_PREDICATE, true);
     private static final String RESTRICTED_INDIE_PAGE_SQL =
-            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, "", true);
+            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, true);
+    private static final String YEAR_PAGE_SQL = pageSql(QUALIFYING_PREDICATE, false);
+    private static final String RESTRICTED_YEAR_PAGE_SQL =
+            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, false);
+    private static final String INDIE_YEAR_PAGE_SQL = pageSql(INDIE_PREDICATE, false);
+    private static final String RESTRICTED_INDIE_YEAR_PAGE_SQL =
+            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, false);
     private static final String INDIE_ANNUAL_PREDICATE =
             NEXT_YEAR_PREDICATE + IndieGenreSql.forGame("rs");
-    private static final String INDIE_NEXT_YEAR_PAGE_SQL =
-            pageSql(INDIE_ANNUAL_PREDICATE, ANNUAL_LIST_PREDICATE, false);
+    private static final String INDIE_NEXT_YEAR_PAGE_SQL = pageSql(INDIE_ANNUAL_PREDICATE, false);
     private static final String INDIE_NEXT_YEAR_EXISTS_SQL =
             qualifyingExistsSql(INDIE_ANNUAL_PREDICATE);
-    private static final String NEXT_YEAR_PAGE_SQL =
-            pageSql(NEXT_YEAR_PREDICATE, ANNUAL_LIST_PREDICATE, false);
+    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE, false);
     private static final String NEXT_YEAR_EXISTS_SQL =
             "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
                     + NEXT_YEAR_PREDICATE
@@ -123,8 +118,7 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(
-            String qualifyingPredicate, String rankedPredicate, boolean editorialPriority) {
+    private static String pageSql(String qualifyingPredicate, boolean editorialPriority) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
@@ -184,8 +178,8 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                 ReleaseRangeGameSql.releaseOrder("rel"),
                                 (editorialPriority
                                         ? ReleaseAttentionSql.periodSignals("game_top")
-                                        : ReleaseAttentionSql.signals("game_top")),
-                                rankedPredicate);
+                                        : ReleaseAttentionSql.annualSignals("game_top")),
+                                editorialPriority ? "" : ANNUAL_LIST_PREDICATE);
     }
 
     private static final String SUMMARY_SQL =
@@ -234,15 +228,12 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         if (restricted) {
             parameters.put("platformIds", "{" + String.join(",", platformIds) + "}");
         }
-        // The annual edition's releases qualify across its whole year; once the year has begun,
-        // only its attention range starts tomorrow, so a month or year date still qualifies.
-        LocalDate qualifyingFrom =
-                (criteria.scope() == Scope.NEXT_YEAR || criteria.scope() == Scope.INDIE_NEXT_YEAR)
-                        ? criteria.periodStart().withDayOfYear(1)
-                        : criteria.periodStart();
         parameters.putAll(
                 ReleaseRangeSql.range(
-                                qualifyingFrom, criteria.periodEnd(), criteria.evaluatedOn(), false)
+                                criteria.periodStart(),
+                                criteria.periodEnd(),
+                                criteria.evaluatedOn(),
+                                false)
                         .parameters());
         parameters.putAll(
                 ReleaseAttentionSql.parameters(
@@ -250,6 +241,10 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         parameters.put("limit", criteria.limit());
         parameters.put("releaseGroupLimit", criteria.releaseGroupLimit());
 
+        boolean year =
+                criteria.periodStart().getDayOfYear() == 1
+                        && criteria.periodEnd()
+                                .equals(criteria.periodStart().plusYears(1).minusDays(1));
         String pageSql;
         String existsSql;
         if (criteria.scope() == Scope.NEXT_YEAR) {
@@ -259,10 +254,16 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
             pageSql = INDIE_NEXT_YEAR_PAGE_SQL;
             existsSql = INDIE_NEXT_YEAR_EXISTS_SQL;
         } else if (criteria.scope() == Scope.INDIE_PERIOD) {
-            pageSql = restricted ? RESTRICTED_INDIE_PAGE_SQL : INDIE_PAGE_SQL;
+            pageSql =
+                    year
+                            ? (restricted ? RESTRICTED_INDIE_YEAR_PAGE_SQL : INDIE_YEAR_PAGE_SQL)
+                            : (restricted ? RESTRICTED_INDIE_PAGE_SQL : INDIE_PAGE_SQL);
             existsSql = restricted ? RESTRICTED_INDIE_EXISTS_SQL : INDIE_EXISTS_SQL;
         } else {
-            pageSql = restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL;
+            pageSql =
+                    year
+                            ? (restricted ? RESTRICTED_YEAR_PAGE_SQL : YEAR_PAGE_SQL)
+                            : (restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL);
             existsSql = restricted ? RESTRICTED_QUALIFYING_EXISTS_SQL : QUALIFYING_EXISTS_SQL;
         }
         List<Item> items =

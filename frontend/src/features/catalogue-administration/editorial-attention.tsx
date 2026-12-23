@@ -178,7 +178,7 @@ function PreviewTable({ preview, choices, onChoose, annual }: {
               <td>
                 {choice.kind === "match" && entry.warnings.length > 0 ? <ul className="admin-warning">
                   {entry.warnings.map((warning) => <li key={warning}>{annual && warning === "no_release_in_range"
-                    ? "Sin lanzamiento pendiente en el catálogo para este año: se excluirá"
+                    ? "Sin primer lanzamiento en el catálogo para este año. Se excluirá."
                     : WARNINGS[warning]}</li>)}
                 </ul> : null}
                 <div className="admin-control-actions">
@@ -260,7 +260,7 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
     </div>
     {preview.isError ? <Failure error={preview.error} /> : null}
     {wrongSection ? <p className="notice notice-warning" role="alert">
-      {annual ? "Usa el JSON del año indicado en esta sección." : "Carga el JSON de un año completo en Más esperados."}
+      {annual ? "El fichero debe cubrir todo el año seleccionado." : "Carga el JSON de un año completo en Lo mejor del año."}
     </p> : current ? <>
       <p className="admin-lead">
         Periodo {period(current)} · prompt <span className="admin-code">{current.promptVersion}</span>
@@ -283,7 +283,7 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
     <div className="admin-request-feedback" ref={feedback} tabIndex={-1}>
       {load.isError ? <Failure error={load.error} />
         : load.isSuccess ? <p className="notice" role="status">
-          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. {annual ? "Ya aporta interés en Más esperados." : "Ya ordena Destacados y Explorar."}
+          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. {annual ? "Se ha actualizado la selección anual." : "Ya ordena Destacados y Explorar."}
         </p> : null}
     </div>
   </section>;
@@ -325,7 +325,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Listas cargadas</Heading>
     <p className="admin-lead">
-      {annual ? "La lista anual determina qué juegos pueden entrar en Más esperados. Las fechas y la disponibilidad vienen del catálogo." : <>En Destacados, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
+      {annual ? "Solo los juegos de la lista con un lanzamiento válido pueden aparecer en la selección anual. Sin lista, se usa el interés de IGDB." : <>En Destacados de la semana y del mes, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
       Explorar, el calendario y Próximos destacados combinan ambas señales según el peso editorial de Ajustes.</>}
     </p>
     {remove.isError ? <Failure error={remove.error} /> : null}
@@ -346,7 +346,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
           </div>
           {confirming === list.listId ? <div className="admin-confirm" role="group" aria-label={`Eliminar la lista del ${period(list)}`}>
             <p>¿Eliminar la lista del {period(list)}? {annual
-              ? "Más esperados dejará de aplicar estos puntos de interés."
+              ? "La selección de ese año volverá a usar solo el interés de IGDB."
               : "Su periodo se ordenará solo con las señales de IGDB."}</p>
             <div className="admin-confirm-actions">
               <button className="button" type="button" autoFocus onClick={() => setConfirming(null)}>Conservar lista</button>
@@ -368,28 +368,46 @@ export function EditorialAttention({ csrfToken, now, section }: {
   csrfToken: string; now: Date; section: "interes" | "anual";
 }) {
   const annualTitle = useId();
+  const yearId = useId();
+  const [year, setYear] = useState<number>();
   const overview = useQuery({
-    queryKey: EDITORIAL_ATTENTION_KEY,
-    queryFn: ({ signal }) => getEditorialAttention(signal),
+    queryKey: year === undefined ? EDITORIAL_ATTENTION_KEY : [...EDITORIAL_ATTENTION_KEY, "year", year],
+    queryFn: ({ signal }) => getEditorialAttention(signal, year),
     staleTime: 0,
   });
-  if (overview.isPending) return <p className="result-count" role="status">Cargando el interés editorial…</p>;
-  if (overview.isError) return <div className="notice notice-danger" role="alert">
+  const notice = overview.isPending ? <p className="result-count" role="status">Cargando el interés editorial…</p>
+    : overview.isError ? <div className="notice notice-danger" role="alert">
     <p>No se pudo leer el interés editorial.</p>
     <button className="button button-danger" type="button" onClick={() => { void overview.refetch(); }}>Reintentar</button>
-  </div>;
-  if (section === "interes") return <>
-    <PromptSection version={overview.data.prompt.version} template={overview.data.prompt.template} now={now} />
-    <LoadSection csrfToken={csrfToken} />
-    <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
-  </>;
-  const annual = overview.data.annual;
-  if (!annual) return <p className="notice notice-info" role="status">La edición de Más esperados todavía no está disponible.</p>;
+  </div> : null;
+  if (section === "interes") {
+    if (!overview.isSuccess) return notice;
+    return <>
+      <PromptSection version={overview.data.prompt.version} template={overview.data.prompt.template} now={now} />
+      <LoadSection csrfToken={csrfToken} />
+      <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
+    </>;
+  }
+  const annual = overview.data?.annual;
+  const selected = year ?? (annual && Number(annual.window.from.slice(0, 4)));
   return <section className="admin-section" aria-labelledby={annualTitle}>
-    <h2 id={annualTitle}>Más esperados de {annual.window.from.slice(0, 4)}</h2>
-    <p className="admin-lead">Eleva el interés editorial de hasta 25 juegos pendientes de lanzamiento.</p>
-    <PromptSection {...annual.prompt} now={now} annual={annual.window} />
-    <LoadSection csrfToken={csrfToken} annual={annual.window} />
-    <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
+    <h2 id={annualTitle}>Lo mejor del año</h2>
+    <p className="admin-lead">Elige hasta 25 juegos por año. La lista del año actual se usa en Destacados y la del próximo en Más esperados.</p>
+    {selected !== undefined && <form className="admin-request-fields" onSubmit={(event) => {
+      event.preventDefault();
+      setYear(Number(new FormData(event.currentTarget).get("year")));
+    }}>
+      <div className="admin-field">
+        <label htmlFor={yearId}>Año de la lista</label>
+        <input id={yearId} name="year" type="number" min={1} max={9999} required defaultValue={selected} />
+      </div>
+      <button className="button" type="submit">Ver año</button>
+    </form>}
+    {notice ?? (annual ? <div className="admin-section" key={annual.window.from}>
+      <p className="admin-lead" role="status">Lista de {selected}</p>
+      <PromptSection {...annual.prompt} now={now} annual={annual.window} />
+      <LoadSection csrfToken={csrfToken} annual={annual.window} />
+      <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
+    </div> : <p className="notice notice-info" role="status">La lista anual todavía no está disponible.</p>)}
   </section>;
 }

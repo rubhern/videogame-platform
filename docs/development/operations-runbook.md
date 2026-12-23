@@ -782,14 +782,14 @@ its mind, open **Interés editorial** in `/administracion/catalogo`:
 4. **Cargar lista**. Loading the same period again replaces its list; that is how a correction is
    made. A list overlapping another period is refused until that list is deleted.
 
-The list changes Destacados, Explorar's **Interés** order, the calendar's day preview and
+The period list changes weekly and monthly Destacados, Explorar's **Interés** order, the calendar's day preview and
 Próximos destacados on the next read. Deleting it returns its period to the provider signals
 alone. No model or provider is called by the application.
 
-Use **Más esperados de [año]** in the same tab for the annual list. Copy the annual prompt, then
-preview and load its JSON with the same workflow. Refresh an existing edition by uploading a new
-list for the same year. Review the current catalogue if the preview excludes a game or the
-confirmed date has changed. See the [annual decision](../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention).
+For annual selections open **Interés editorial › Lo mejor del año**. Enter the year in
+**Año de la lista** and choose **Ver año**. Check **Lista de [año]** before copying the
+prompt. Preview and load the JSON as above. Refresh the same year to replace only its list.
+Check the catalogue if a game is excluded or its confirmed date has changed. See the [annual decision](../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention).
 
 ### Game of the Year editions
 

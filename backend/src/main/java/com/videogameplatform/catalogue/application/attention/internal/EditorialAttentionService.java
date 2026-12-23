@@ -9,6 +9,7 @@ import com.videogameplatform.catalogue.application.attention.port.EditorialAtten
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore.RangeReleases;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,24 +50,20 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
     }
 
     @Override
-    public AnnualOverview annual() {
+    public AnnualOverview annual(Optional<Year> selectedYear) {
         LocalDate today = LocalDate.now(clock);
-        var year = store.annualYear(today);
+        var year = selectedYear.orElseGet(() -> Year.from(today).plusYears(1));
         return new AnnualOverview(
                 year.atDay(1),
                 year.atMonth(12).atEndOfMonth(),
-                EditorialAttentionPrompt.annual(today),
-                store.lists(OVERVIEW_LIMIT, true));
+                EditorialAttentionPrompt.annual(today, year),
+                selectedYear.isPresent()
+                        ? store.overlapping(year.atDay(1), year.atMonth(12).atEndOfMonth())
+                        : store.lists(OVERVIEW_LIMIT, true));
     }
 
     private Optional<LocalDate> annualEvaluation(EditorialFile file) {
-        if (!file.annual()) return Optional.empty();
-        LocalDate today = LocalDate.now(clock);
-        if (file.from().getYear() != store.annualYear(today).getValue()) {
-            throw new EditorialAttentionFileInvalidException(
-                    "/range", "Use the year shown in the annual prompt.");
-        }
-        return Optional.of(today);
+        return file.annual() ? Optional.of(LocalDate.now(clock)) : Optional.empty();
     }
 
     @Override
@@ -184,7 +181,7 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
             throw new EditorialAttentionFileInvalidException(
                     "/entries",
                     file.annual()
-                            ? "No entry names an upcoming catalogue Game for this year."
+                            ? "No entry names a qualifying catalogue launch in this year."
                             : "No entry names a catalogued Game.");
         }
         Neighbours neighbours = neighbours(file);

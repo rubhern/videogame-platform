@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.administration;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,9 +15,9 @@ import java.util.regex.Pattern;
  * gives a language model, the preview of the file it returns, and the lists that rank release
  * attention.
  *
- * <p>A list covers one date range and scores up to fifty catalogued Games from 1 to 100. Loading a
- * file for a range that already has a list replaces it; a file whose range overlaps another list is
- * refused. Nothing here reads the provider.
+ * <p>A period list scores up to fifty games and an annual list up to twenty-five.
+ * Loading the same range replaces its list. Only period lists conflict with other periods.
+ * Nothing here reads the provider.
  */
 public interface EditorialAttentionLists {
 
@@ -36,7 +37,7 @@ public interface EditorialAttentionLists {
 
     Prompt prompt();
 
-    AnnualOverview annual();
+    AnnualOverview annual(Optional<Year> year);
 
     /** The retained lists, newest range first, bounded by {@link #OVERVIEW_LIMIT}. */
     List<ListSummary> lists();
@@ -85,6 +86,9 @@ public interface EditorialAttentionLists {
                 throw invalid("/range/to", "The range needs a last day.");
             }
             boolean annual = annualRange(from, to);
+            if (annual && (from.getYear() < 1 || from.getYear() > 9999)) {
+                throw invalid("/range", "Use a calendar year between 1 and 9999.");
+            }
             if (to.isBefore(from)
                     || (!annual
                             && java.time.temporal.ChronoUnit.DAYS.between(from, to)

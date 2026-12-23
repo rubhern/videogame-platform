@@ -915,6 +915,63 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
+    void currentYearIgnoresMonthlyWinnersAndUsesOnlyItsOwnAnnualList() {
+        game(201, "January winner", "5");
+        day(2011, 201, PS5, WORLDWIDE, "2054-01-02", "released", "not_required", "full_release");
+        game(202, "November launch", "5000");
+        day(2021, 202, PS5, WORLDWIDE, "2054-11-19", "released", "not_required", "full_release");
+        game(203, "Annual pick", "25");
+        day(
+                2031,
+                203,
+                WINDOWS,
+                WORLDWIDE,
+                "2054-11-05",
+                "released",
+                "not_required",
+                "full_release");
+        var from = LocalDate.parse("2054-01-01");
+        var to = LocalDate.parse("2054-12-31");
+        var criteria = new FeaturedReleaseReadPort.Criteria(from, to, to, 6, 25);
+        var editorialOnly =
+                new FeaturedReleaseReadPort.Criteria(
+                        from, to, to, 6, 25, List.of(), new AttentionWeights(1, 1, 1, 1, 0.5, 0.5));
+        var january = editorialList(from, from.plusDays(30), Map.of(201, 100));
+        var november =
+                editorialList(
+                        from.plusMonths(10), from.plusMonths(11).minusDays(1), Map.of(203, 100));
+        try {
+            assertThat(adapter.findFeaturedReleases(criteria).orElseThrow().items())
+                    .extracting(Item::canonicalTitle)
+                    .containsExactly("November launch", "Annual pick", "January winner");
+            // Even a 100% editorial setting must fall back to provider interest without a list.
+            assertThat(adapter.findFeaturedReleases(editorialOnly).orElseThrow().items())
+                    .extracting(Item::canonicalTitle)
+                    .containsExactly("November launch", "Annual pick", "January winner");
+            var annual = editorialList(from, to, Map.of(203, 100, 202, 95));
+            try {
+                assertThat(adapter.findFeaturedReleases(criteria).orElseThrow().items())
+                        .extracting(Item::canonicalTitle)
+                        .containsExactly("November launch", "Annual pick");
+                assertThat(adapter.findFeaturedReleases(editorialOnly).orElseThrow().items())
+                        .extracting(Item::canonicalTitle)
+                        .containsExactly("Annual pick", "November launch");
+                var restricted =
+                        new FeaturedReleaseReadPort.Criteria(
+                                from, to, to, 6, 25, List.of(PS5), AttentionWeights.DEFAULT);
+                assertThat(adapter.findFeaturedReleases(restricted).orElseThrow().items())
+                        .extracting(Item::canonicalTitle)
+                        .containsExactly("November launch");
+            } finally {
+                editorialStore.delete(annual);
+            }
+        } finally {
+            editorialStore.delete(january);
+            editorialStore.delete(november);
+        }
+    }
+
+    @Test
     void anAnnualEditorialListLimitsTheAnnualViewToTheGamesItScores() {
         game(95, "Annual tenth", "10");
         day(951, 95, PS5, WORLDWIDE, "2045-05-20", "announced", "not_required", "full_release");

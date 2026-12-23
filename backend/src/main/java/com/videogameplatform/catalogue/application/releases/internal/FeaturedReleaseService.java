@@ -106,40 +106,12 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                 items);
     }
 
-    public NextYearHighlightsResult browseNextYear() {
-        return browseNextYear(day -> Year.from(day).plusYears(1));
-    }
-
-    public NextYearHighlightsResult browseNextYear(
-            java.util.function.Function<LocalDate, Year> chooseYear) {
-        return browseNextYear(chooseYear, false);
-    }
-
-    public NextYearHighlightsResult browseNextYear(
-            java.util.function.Function<LocalDate, Year> chooseYear, boolean indieOnly) {
+    public NextYearHighlightsResult browseNextYear(boolean indieOnly) {
         Instant evaluatedAt = clock.instant();
         LocalDate evaluatedOn = LocalDate.ofInstant(evaluatedAt, clock.getZone());
-        var window = annualWindow(evaluatedOn, chooseYear.apply(evaluatedOn));
-        return annualSelection(evaluatedOn, evaluatedAt, window, indieOnly);
-    }
-
-    private static BrowseReleasesResult.Window annualWindow(LocalDate evaluatedOn, Year year) {
-        // Interest is ranked over what is still to come: the whole year before it begins, then
-        // from tomorrow to its end.
-        LocalDate tomorrow = evaluatedOn.plusDays(1);
-        LocalDate to = year.atMonth(12).atEndOfMonth();
-        LocalDate from =
-                year.atDay(1).isBefore(tomorrow)
-                        ? (tomorrow.isAfter(to) ? to : tomorrow)
-                        : year.atDay(1);
-        return new BrowseReleasesResult.Window(from, to);
-    }
-
-    private NextYearHighlightsResult annualSelection(
-            LocalDate evaluatedOn,
-            Instant evaluatedAt,
-            BrowseReleasesResult.Window window,
-            boolean indieOnly) {
+        Year year = Year.from(evaluatedOn).plusYears(1);
+        var window =
+                new BrowseReleasesResult.Window(year.atDay(1), year.atMonth(12).atEndOfMonth());
         FeaturedReleaseReadPort.Result result =
                 readPort.findFeaturedReleases(
                                 new FeaturedReleaseReadPort.Criteria(
