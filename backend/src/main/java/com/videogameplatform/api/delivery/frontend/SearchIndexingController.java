@@ -1,7 +1,9 @@
 package com.videogameplatform.api.delivery.frontend;
 
+import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PlatformPage;
 import com.videogameplatform.catalogue.application.details.IndexableGame;
 import com.videogameplatform.catalogue.application.details.ListIndexableGamesUseCase;
+import com.videogameplatform.catalogue.application.preferences.ListPlatformsUseCase;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -29,13 +31,16 @@ class SearchIndexingController {
 
     /**
      * The fixed public pages {@link PageMetadataResolver.PublicPage} describes, each at its
-     * canonical, parameter-free path. A platform's own pages are reached through {@code
-     * /plataformas}.
+     * canonical, parameter-free path. A platform's own pages have their own sitemap.
      */
     static final List<String> PAGE_PATHS =
             Arrays.stream(PageMetadataResolver.PublicPage.values())
                     .map(PageMetadataResolver.PublicPage::path)
                     .toList();
+
+    /** The pages every platform on offer has; its legacy TOPómetro link is not one. */
+    static final List<PlatformPage> PLATFORM_PAGES =
+            List.of(PlatformPage.CATALOGUE, PlatformPage.UPCOMING);
 
     /**
      * Paths crawlers must not fetch: personal and administration APIs, authentication flows, and
@@ -54,12 +59,15 @@ class SearchIndexingController {
 
     private final SearchIndexingOrigin origin;
     private final ListIndexableGamesUseCase games;
+    private final ListPlatformsUseCase platforms;
 
     SearchIndexingController(
             @Value("${" + SearchIndexingOrigin.PROPERTY + ":}") String publicOrigin,
-            ListIndexableGamesUseCase games) {
+            ListIndexableGamesUseCase games,
+            ListPlatformsUseCase platforms) {
         this.origin = SearchIndexingOrigin.parse(publicOrigin);
         this.games = games;
+        this.platforms = platforms;
     }
 
     @GetMapping("/robots.txt")
@@ -86,6 +94,7 @@ class SearchIndexingController {
                 new StringBuilder(XML_DECLARATION)
                         .append("<sitemapindex xmlns=\"" + NAMESPACE + "\">\n");
         appendSitemap(body, "/sitemaps/pages.xml");
+        appendSitemap(body, "/sitemaps/platforms.xml");
         for (var start : games.partitionStarts(GAMES_PER_SITEMAP)) {
             appendSitemap(body, "/sitemaps/games/" + start + ".xml");
         }
@@ -99,6 +108,24 @@ class SearchIndexingController {
         }
         var body = urlSet();
         PAGE_PATHS.forEach(path -> appendUrl(body, path));
+        return xml(body.append("</urlset>\n"));
+    }
+
+    /**
+     * The pages of every platform on offer that the catalogue holds games for (#695), apart from
+     * the fixed pages so Search Console reports them on their own. The curation and the taxonomy
+     * bound it. A failed read fails the response, so crawlers keep what they knew instead of
+     * reading the platforms as gone.
+     */
+    @GetMapping("/sitemaps/platforms.xml")
+    ResponseEntity<String> platformsSitemap() {
+        if (!origin.indexable()) {
+            return ResponseEntity.notFound().build();
+        }
+        var body = urlSet();
+        for (var key : OfferedPlatforms.canonicalKeys(platforms.list().platforms())) {
+            PLATFORM_PAGES.forEach(page -> appendUrl(body, page.path(key)));
+        }
         return xml(body.append("</urlset>\n"));
     }
 

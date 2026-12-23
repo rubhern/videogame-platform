@@ -93,7 +93,7 @@ describe("Explorar catálogo", () => {
     expect(within(cards[1] as HTMLElement).getByRole("link", { name: "Juego lanzado" }))
       .toHaveAttribute("href", "/games/g-out/g-out");
     expect(screen.getByRole("status", { name: "" })).toHaveTextContent("49 juegos en Gameómetro · Página 1 de 3");
-    expect(document.title).toBe("Nintendo Switch 2 · Explorar catálogo · Gameómetro");
+    expect(document.title).toBe("Juegos de Nintendo Switch 2 · Explorar catálogo · Gameómetro");
 
     const sent = requests.at(-1) as URL;
     expect(sent.searchParams.getAll("platformIds")).toEqual([SWITCH_2]);

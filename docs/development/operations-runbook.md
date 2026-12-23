@@ -398,7 +398,7 @@ recorded. After the upgrade that ships it:
 
 1. Check `https://gameometro.com/robots.txt` (`/search`, `/auth/`, `/login` and the personal
    and administration APIs disallowed, one `Sitemap:` line) and `https://gameometro.com/sitemap.xml` (a sitemap index whose children list
-   only `https://gameometro.com/` URLs). On `vgpdev`, `robots.txt` must be
+   only `https://gameometro.com/` URLs, `platforms.xml` among them since #695). On `vgpdev`, `robots.txt` must be
    `Disallow: /`.
 2. Verify the `gameometro.com` domain property in Google Search Console with a DNS TXT
    record. Bing Webmaster Tools can import it; that step is optional.

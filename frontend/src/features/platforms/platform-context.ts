@@ -32,7 +32,8 @@ export type FeaturedPlatform = PlatformContext & { logo: PlatformLogoName };
  * The owner's four featured platforms, in the owner's order. Featured versus other is product
  * curation only, never a domain subtype. A family may group several product IDs once the taxonomy
  * holds them; today each resolves to one platform seeded with a stable ID in every environment.
- * Identities are never merged by name.
+ * Identities are never merged by name. The server lists and describes the same platforms (#695):
+ * keep `OfferedPlatforms` in the backend's frontend delivery in step with this curation.
  */
 export const featuredPlatforms: readonly FeaturedPlatform[] = [
   {

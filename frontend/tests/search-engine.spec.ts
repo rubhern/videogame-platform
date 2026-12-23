@@ -71,8 +71,12 @@ test("after JavaScript the public pages keep the titles the server wrote", async
     ["/lanzamientos/calendario", "Calendario de lanzamientos · Gameómetro"],
     ["/privacidad", "Política de privacidad · Gameómetro"],
     ["/topometro", "TOPómetro · Gameómetro"],
+    ["/lanzamientos/catalogo", "Explorar catálogo · Gameómetro"],
+    ["/plataformas/playstation-5/catalogo", "Juegos de PlayStation 5 · Explorar catálogo · Gameómetro"],
+    ["/plataformas/playstation-5/proximos", "Juegos más esperados de PlayStation 5 · Próximos destacados · Gameómetro"],
   ] as const) {
-    await page.goto(path);
+    const served = await page.goto(path);
+    expect(head((await served?.text()) ?? "")).toContain(`<title>${title}</title>`);
     await expect(page.locator("h1").first()).toBeVisible();
     await expect(page).toHaveTitle(title);
   }

@@ -92,7 +92,7 @@ export function PlatformUpcomingPage() {
     document.title =
       !context?.key
         ? "Próximos destacados · Gameómetro"
-        : `Próximos destacados de ${context.name} · Gameómetro`;
+        : `Juegos más esperados de ${context.name} · Próximos destacados · Gameómetro`;
     return () => {
       document.title = previousTitle;
     };

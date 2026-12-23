@@ -402,7 +402,7 @@ In order of expected reach per effort. Each one says what it needs from the owne
 | 3 | Weekly video ideas from both departments in four blocks; the owner picks what is produced and by whom | #693 | M | Pick the ideas and approve each video |
 | 4 | Monthly SEO audit, first run after the Search Console baseline (2026-12-15), feeding the weekly SEO quota | #694 | M | Accept proposals; merge the fixes |
 | 5 | Monthly data story with outreach | #697 | M | None beyond the recorded outreach decision (D6) |
-| 6 | Platform pages in the sitemap, if #649 and #694 confirm the value | #695 | M | Merge |
+| 6 | Platform pages in the sitemap | #695 | M | Merge |
 | 7 | Publishing capacity beyond Metricool's free cap: Buffer's free plan chosen 2026-12-13 ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)), with its log and stop action; recurring-format automation once D3 is met | #692 | M | Confirm each format under D3 |
 | 8 | Community listening with drafted replies | #696 | M | Posting stays with the owner |
 

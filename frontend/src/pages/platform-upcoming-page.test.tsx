@@ -105,7 +105,7 @@ describe("Próximos destacados", () => {
     expect(document.body).not.toHaveTextContent(/mejor valorad/i);
     expect(screen.getByRole("link", { name: "Ver todos los próximos juegos" }))
       .toHaveAttribute("href", "/plataformas/playstation-5/catalogo?releaseState=upcoming");
-    expect(document.title).toBe("Próximos destacados de PlayStation 5 · Gameómetro");
+    expect(document.title).toBe("Juegos más esperados de PlayStation 5 · Próximos destacados · Gameómetro");
     expect(requests.at(-1)?.searchParams.getAll("platformIds")).toEqual([PS5]);
     expect([...(requests.at(-1)?.searchParams.keys() ?? [])]).toEqual(["platformIds"]);
 

@@ -229,7 +229,8 @@ They are not browser contract, so OpenAPI does not describe them. Only a deploym
 configured with a public indexing origin is indexable, and that is public production
 alone. Every other deployment disallows every path and serves no sitemap. Game URLs come
 from Catalogue's `details` contract in bounded keyset partitions of the current
-publication, never from the provider. Robots directives steer crawlers. Personal and
+publication, never from the provider. Platform URLs are the pages of the platforms that
+Plataformas offers and the catalogue holds games for (#695). Robots directives steer crawlers. Personal and
 administration routes stay protected by the session and the operator role, never by
 robots. Per-route titles, descriptions, canonical links, `noindex` and 404s come from the
 entry-point metadata of
