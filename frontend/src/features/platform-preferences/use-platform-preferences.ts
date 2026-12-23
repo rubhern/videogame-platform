@@ -50,7 +50,7 @@ export function useMyPlatformPreferences() {
 }
 
 export function usePlatformList(enabled = true) {
-  return useQuery({ ...platformListQueryOptions(), enabled });
+  return useQuery({ ...platformListQueryOptions(), enabled, select: (data) => data.items });
 }
 
 function toInterests(

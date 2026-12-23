@@ -22,6 +22,8 @@ import { gameSearchQueryOptions } from "../features/search/use-game-search-query
 import {
   DEFAULT_RANKING_SOURCE,
   readPlatformRankingKey,
+  rankingDestination,
+  readRankingFilters,
   ANNUAL_PREFERRED_PLATFORM,
   ANNUAL_RANKING_PATH,
   readRankingSource,
@@ -65,7 +67,7 @@ async function readPlatformContext(queryClient: QueryClient, key: string) {
   const featured = featuredPlatforms.find(
     (platform) => platform.key === key || platform.platformIds.includes(key),
   );
-  return featured ?? (directory === undefined ? null : resolvePlatformContext(key, directory));
+  return featured ?? (directory === undefined ? null : resolvePlatformContext(key, directory.items));
 }
 
 /** Complete the destination's read before the router restores its entry's scroll offset.
@@ -145,13 +147,15 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
           );
         }
       }
-    } else if (url.pathname === ANNUAL_RANKING_PATH) {
+    } else if (url.pathname === ANNUAL_RANKING_PATH || url.pathname === TOPOMETRO_PATH) {
+      const annual = url.pathname === ANNUAL_RANKING_PATH;
       const key = readDiscoveryPlatformKey(url.searchParams);
       const source = readRankingSource(url.searchParams);
+      const filters = readRankingFilters(url.searchParams, annual);
       const prefetch = (ids: readonly string[]) =>
-        queryClient
-          .ensureInfiniteQueryData(gameRankingQueryOptions(source, ids, annualRankingDay(), url.searchParams.get("indie") === "true"))
-          .catch(() => undefined);
+        queryClient.ensureInfiniteQueryData(
+          gameRankingQueryOptions(source, ids, annual ? annualRankingDay() : undefined, filters),
+        ).catch(() => undefined);
       if (key === ANNUAL_PREFERRED_PLATFORM) {
         const interests = await loadInterests(queryClient);
         if (interests.status === "ready") {
@@ -163,12 +167,6 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
         const platform = await readPlatformContext(queryClient, key);
         if (platform !== null) await prefetch(platform.platformIds);
       }
-    } else if (url.pathname === TOPOMETRO_PATH) {
-      // The global ranking never reads preferences or the session (#386). Pages already loaded in
-      // this document are kept, so Back and the game page's way back restore their height.
-      await queryClient
-        .ensureInfiniteQueryData(gameRankingQueryOptions(readRankingSource(url.searchParams)))
-        .catch(() => undefined);
     } else if (readPlatformCatalogueKey(url.pathname) !== null) {
       // A platform's catalogue (#389) reads the directory to resolve a platform outside the
       // featured four, then the page the URL names, so Back restores its height.
@@ -181,16 +179,8 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
           .catch(() => undefined);
       }
     } else if (readPlatformRankingKey(url.pathname) !== null) {
-      // A platform's TOPómetro (#387) resolves its platform the same way; loaded pages are kept,
-      // as on the global ranking, so Back and the game page's way back restore their height.
-      const context = await readPlatformContext(queryClient, readPlatformRankingKey(url.pathname) ?? "");
-      if (context !== null) {
-        await queryClient
-          .ensureInfiniteQueryData(
-            gameRankingQueryOptions(readRankingSource(url.searchParams), context.platformIds),
-          )
-          .catch(() => undefined);
-      }
+      return replace(rankingDestination(readRankingSource(url.searchParams),
+        readPlatformRankingKey(url.pathname) ?? undefined, false, readRankingFilters(url.searchParams, false)));
     } else if (readPlatformUpcomingKey(url.pathname) !== null) {
       // A platform's upcoming highlights (#388) resolve their platform the same way, then read
       // the one bounded ranking, so Back and the game page's way back restore their height.

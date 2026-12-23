@@ -1,11 +1,14 @@
 package com.videogameplatform.catalogue.adapter.persistence.settings;
 
+import com.videogameplatform.catalogue.application.settings.ProductSetting;
+import com.videogameplatform.catalogue.application.settings.ProductSettings;
 import com.videogameplatform.catalogue.application.settings.port.ProductSettingStore;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +34,7 @@ public final class JdbcProductSettingStore implements ProductSettingStore {
             """
             SELECT setting_key, setting_value, changed_at
             FROM catalogue.product_setting
+            WHERE setting_key IN (:keys)
             ORDER BY setting_key
             """;
 
@@ -90,12 +94,36 @@ public final class JdbcProductSettingStore implements ProductSettingStore {
     /** The revision and the overrides in one snapshot, so they always belong together. */
     @Override
     public Stored read() {
+        return readRanking(List.of());
+    }
+
+    @Override
+    public boolean knownScope(String scope) {
+        boolean platform = scope.startsWith("platform-");
+        if (!platform && !scope.startsWith("genre-")) return false;
+        String id = scope.substring(scope.indexOf('-') + 1);
+        String sql =
+                platform
+                        ? "SELECT EXISTS (SELECT 1 FROM catalogue.platform WHERE platform_id::text=:id)"
+                        : "SELECT EXISTS (SELECT 1 FROM catalogue.genre WHERE code=:id)";
+        return Boolean.TRUE.equals(jdbc.queryForObject(sql, Map.of("id", id), Boolean.class));
+    }
+
+    @Override
+    public Stored readRanking(List<String> scopes) {
+        var keys = new ArrayList<String>();
+        for (var setting : ProductSetting.values()) keys.add(setting.key());
+        for (String scope : scopes) {
+            keys.add(ProductSettings.rankingKey(scope, true));
+            keys.add(ProductSettings.rankingKey(scope, false));
+        }
         return readTransaction.execute(
                 status -> {
                     Long revision = jdbc.queryForObject(REVISION_SQL, Map.of(), Long.class);
                     Map<String, StoredValue> overrides = new HashMap<>();
                     jdbc.query(
                             OVERRIDES_SQL,
+                            Map.of("keys", keys),
                             resultSet -> {
                                 overrides.put(
                                         resultSet.getString("setting_key"),

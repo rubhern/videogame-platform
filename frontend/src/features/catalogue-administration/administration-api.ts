@@ -219,8 +219,9 @@ export const PRODUCT_SETTINGS_KEY = [...ADMINISTRATION_KEY, "product-settings"] 
 
 /** Every editable product setting with its default, range and origin, coverage and recent changes. */
 export async function getProductSettings(signal?: AbortSignal,
-  client: ProductApiClient = productApiClient): Promise<ProductSettingsOverview> {
+  client: ProductApiClient = productApiClient, rankingScope?: string): Promise<ProductSettingsOverview> {
   const { data, error, response } = await client.GET("/admin/catalogue/product-settings", {
+    ...(rankingScope ? { params: { query: { rankingScope } } } : {}),
     cache: "no-store", ...(signal ? { signal } : {}),
   }).catch(() => { throw new AdministrationError(null, null); });
   if (data !== undefined) return data;

@@ -14,6 +14,8 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -87,6 +89,17 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
     }
 
     @Override
+    public ProductSettings forRanking(List<String> scopes) {
+        return resolve(store.readRanking(scopes)).settings();
+    }
+
+    @Override
+    public Optional<Overview> rankingOverview(String scope) {
+        if (scope.length() > 55 || !store.knownScope(scope)) return Optional.empty();
+        return Optional.of(overview(resolve(store.readRanking(List.of(scope))), scope));
+    }
+
+    @Override
     public Overview overview() {
         return overview(resolve(store.read()));
     }
@@ -96,6 +109,17 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
         Objects.requireNonNull(operatorId, "operatorId");
         if (changes == null || changes.isEmpty() || changes.size() > MAX_CHANGES) {
             return new UpdateOutcome.ChangesInvalid();
+        }
+        Change first = changes.getFirst();
+        if (first != null
+                && first.key() != null
+                && (first.key().startsWith("rankings.igdb.")
+                        || first.key().startsWith("rankings.community."))) {
+            return updateScope(
+                    expectedRevision,
+                    changes,
+                    operatorId,
+                    first.key().substring(first.key().lastIndexOf('.') + 1));
         }
         Resolution before = resolve(store.read());
         if (before.settings().revision() != expectedRevision) {
@@ -127,6 +151,43 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
             return new UpdateOutcome.Stale(store.read().revision());
         }
         return new UpdateOutcome.Updated(overview());
+    }
+
+    private UpdateOutcome updateScope(
+            long revision, List<Change> changes, String operator, String scope) {
+        if (scope.length() > 55 || !store.knownScope(scope))
+            return new UpdateOutcome.UnknownSetting(0);
+        ProductSettings before = forRanking(List.of(scope));
+        if (before.revision() != revision) return new UpdateOutcome.Stale(before.revision());
+        var writes = new ArrayList<ProductSettingStore.Write>();
+        var seen = new HashSet<String>();
+        for (int i = 0; i < changes.size(); i++) {
+            Change change = changes.get(i);
+            if (change == null || !seen.add(change.key()))
+                return new UpdateOutcome.UnknownSetting(i);
+            boolean igdb = ProductSettings.rankingKey(scope, true).equals(change.key());
+            if (!igdb && !ProductSettings.rankingKey(scope, false).equals(change.key()))
+                return new UpdateOutcome.UnknownSetting(i);
+            ProductSetting base =
+                    igdb
+                            ? ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS
+                            : ProductSetting.RANKINGS_COMMUNITY_MINIMUM_RATINGS;
+            if (change.value().isPresent() && !base.admits(change.value().get()))
+                return new UpdateOutcome.ValueInvalid(i);
+            Integer old = before.rankingMinimum(scope, igdb);
+            if (Objects.equals(old, change.value().map(BigDecimal::intValueExact).orElse(null)))
+                continue;
+            writes.add(
+                    new ProductSettingStore.Write(
+                            change.key(),
+                            change.value(),
+                            old == null ? before.value(base) : BigDecimal.valueOf(old),
+                            change.value().orElse(before.value(base))));
+        }
+        if (!writes.isEmpty() && store.apply(revision, writes, operator, clock.instant()).isEmpty())
+            return new UpdateOutcome.Stale(store.read().revision());
+        return new UpdateOutcome.Updated(
+                overview(resolve(store.readRanking(List.of(scope))), scope));
     }
 
     /** The validated changes by setting, or the outcome that rejects the first invalid one. */
@@ -218,7 +279,18 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
                 values.put(setting, defaults.get(setting));
             }
         }
-        return new Resolution(new ProductSettings(stored.revision(), values), origins, changedAt);
+        var scoped = new HashMap<String, Integer>();
+        stored.overrides()
+                .forEach(
+                        (key, entry) -> {
+                            if ((key.startsWith("rankings.igdb.")
+                                            || key.startsWith("rankings.community."))
+                                    && ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS.admits(
+                                            entry.value()))
+                                scoped.put(key, entry.value().intValueExact());
+                        });
+        return new Resolution(
+                new ProductSettings(stored.revision(), values, scoped), origins, changedAt);
     }
 
     private static Set<ProductSetting> settingsOf(Rule rule) {
@@ -266,6 +338,10 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
     }
 
     private Overview overview(Resolution resolution) {
+        return overview(resolution, null);
+    }
+
+    private Overview overview(Resolution resolution, String scope) {
         ProductSettings settings = resolution.settings();
         List<Entry> entries = new ArrayList<>();
         for (ProductSetting setting : ProductSetting.values()) {
@@ -290,7 +366,13 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
                                                 change.restoredDefault(),
                                                 change.changedAt()))
                         .toList();
-        return new Overview(settings.revision(), entries, coverage(settings), recent);
+        return new Overview(
+                settings.revision(),
+                entries,
+                coverage(settings),
+                recent,
+                settings.rankingMinimum(scope, true),
+                settings.rankingMinimum(scope, false));
     }
 
     /**

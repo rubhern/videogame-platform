@@ -1,7 +1,6 @@
 package com.videogameplatform.catalogue.adapter.persistence.rankings;
 
 import com.videogameplatform.catalogue.adapter.persistence.CompactReleaseSummarySql;
-import com.videogameplatform.catalogue.adapter.persistence.IndieGenreSql;
 import com.videogameplatform.catalogue.adapter.persistence.ReleasePresentationOrder;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase.Source;
 import com.videogameplatform.catalogue.application.rankings.port.GameRankingReadPort.Criteria;
@@ -126,8 +125,8 @@ final class GameRankingSql {
                   )
             """;
 
-    private static String eligible(boolean scoped, boolean currentYear) {
-        if (currentYear && !scoped) {
+    private static String eligible(boolean scoped, boolean annual) {
+        if (annual && !scoped) {
             return " TRUE\n" + ORIGINAL_LAUNCH;
         }
         return """
@@ -137,10 +136,10 @@ final class GameRankingSql {
                       AND rs.game_id = scored.game_id
                       AND"""
                 + ELIGIBLE_RELEASE
-                + (currentYear ? COMMERCIAL_RELEASE : "")
+                + (annual ? COMMERCIAL_RELEASE : "")
                 + (scoped ? ON_SCOPE : "")
                 + ")\n"
-                + (currentYear ? ORIGINAL_LAUNCH : "");
+                + (annual ? ORIGINAL_LAUNCH : "");
     }
 
     /**
@@ -148,7 +147,7 @@ final class GameRankingSql {
      * presentation precedence of discovery and game details (REL-013), ending in the earliest date.
      * It is read for the page's games only.
      */
-    private static String presentedRelease(boolean currentYear) {
+    private static String presentedRelease(boolean annual) {
         return """
             CROSS JOIN LATERAL (
                 SELECT rs.platform_id, platform.display_name AS platform_name,
@@ -162,7 +161,7 @@ final class GameRankingSql {
                   AND rs.game_id = page.game_id
                   AND"""
                 + ELIGIBLE_RELEASE
-                + (currentYear ? COMMERCIAL_RELEASE : "")
+                + (annual ? COMMERCIAL_RELEASE : "")
                 + ON_SCOPE
                 + "    ORDER BY "
                 + ReleasePresentationOrder.of("rs", "release_region", "rs.period_end")
@@ -174,11 +173,50 @@ final class GameRankingSql {
         return alias + ".rank_score DESC, " + alias + ".rank_count DESC, " + alias + ".game_id";
     }
 
+    // Probe the platform/year index for the first dated release. An older ranking must
+    // still offer newer years, so this window uses today's date, not the ranking cutoff.
+    static final String AVAILABLE_YEARS =
+            """
+        SELECT y
+        FROM generate_series(:latestYear, :latestYear - 9, -1) AS y
+        WHERE EXISTS (
+            SELECT 1
+            FROM unnest(CAST(:platformIds AS uuid[])) AS scope(platform_id)
+            CROSS JOIN LATERAL (
+                SELECT 1 FROM catalogue.platform_game_presentation p
+                WHERE p.publication_id = CAST(:publicationId AS uuid)
+                  AND p.platform_id = scope.platform_id
+                  AND p.period_end >= make_date(y, 1, 1)
+                  AND p.period_end < make_date(y + 1, 1, 1)
+                  AND coalesce(lower(p.valid_on), '-infinity'::date) <= CAST(:today AS date)
+                  AND coalesce(upper(p.valid_on), 'infinity'::date) > CAST(:today AS date)
+                  AND p.occurrence = 0
+                ORDER BY p.period_end
+                LIMIT 1
+            ) present
+        )
+        ORDER BY y DESC
+        """;
+
+    private static final String GENRE =
+            """
+             AND EXISTS (
+                 SELECT 1 FROM catalogue.game_genre link
+                 WHERE link.game_id = scored.game_id
+                   AND link.genre_id = (SELECT genre_id FROM catalogue.genre WHERE code = :genreCode)
+             )
+            """;
+
     static String count(Source source, boolean scoped) {
+        return count(source, scoped, false);
+    }
+
+    static String count(Source source, boolean scoped, boolean filtered) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + ")\nSELECT count(*) FROM scored WHERE "
-                + eligible(scoped, false);
+                + eligible(scoped, false)
+                + (filtered ? GENRE : "");
     }
 
     /**
@@ -190,17 +228,17 @@ final class GameRankingSql {
         return page(source, scoped, false);
     }
 
-    static String page(Source source, boolean scoped, boolean currentYear) {
-        return page(source, scoped, currentYear, false);
+    static String page(Source source, boolean scoped, boolean annual) {
+        return page(source, scoped, annual, false);
     }
 
-    static String page(Source source, boolean scoped, boolean currentYear, boolean indieOnly) {
+    static String page(Source source, boolean scoped, boolean annual, boolean filtered) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + "), page AS (\n"
                 + "    SELECT scored.* FROM scored WHERE "
-                + eligible(scoped, currentYear)
-                + (indieOnly ? IndieGenreSql.forGame("scored") : "")
+                + eligible(scoped, annual)
+                + (filtered ? GENRE : "")
                 + "    ORDER BY "
                 + order("scored")
                 + "\n    LIMIT :pageSize OFFSET :offset\n)\n"
@@ -226,7 +264,7 @@ final class GameRankingSql {
                 + "JOIN catalogue.game_snapshot gs\n"
                 + "  ON gs.publication_id = CAST(:publicationId AS uuid)"
                 + " AND gs.game_id = page.game_id\n"
-                + (scoped ? presentedRelease(currentYear) : "")
+                + (scoped ? presentedRelease(annual) : "")
                 + CompactReleaseSummarySql.laterals("page.game_id")
                 + "ORDER BY "
                 + order("page");
@@ -253,9 +291,12 @@ final class GameRankingSql {
             String publicationId, Criteria criteria, List<String> platformIds) {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("publicationId", publicationId);
+        parameters.put("today", criteria.today());
+        parameters.put("latestYear", criteria.today().getYear());
+        parameters.put("genreCode", criteria.genreId());
         parameters.put("minimumRatings", criteria.minimumRatings());
         parameters.put("evaluatedOn", criteria.evaluatedOn());
-        if (criteria.currentYear()) {
+        if (criteria.annual()) {
             parameters.put("yearStart", criteria.evaluatedOn().withDayOfYear(1));
         }
         parameters.put("pageSize", criteria.pagination().pageSize());

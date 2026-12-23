@@ -128,6 +128,33 @@ class GameRankingScalabilityIT {
                                 GameRankingSql.parameters(PUBLICATION_ID, annual, ids)));
             }
 
+            var platforms = List.of(BROAD_PLATFORM);
+            var filtered =
+                    new GameRankingReadPort.Criteria(
+                            source,
+                            platforms,
+                            TODAY,
+                            new GameRankingReadPort.Pagination(1, 20, 0),
+                            3,
+                            source.minimumRatings(),
+                            false,
+                            "racing");
+            var matched = adapter.findRankedGames(filtered).orElseThrow();
+            assertThat(matched.items()).hasSize(20);
+            assertThat(matched.totalItems()).isBetween(20L, games / 7L);
+            var parametersForGenre = GameRankingSql.parameters(PUBLICATION_ID, filtered, platforms);
+            recordPlan(
+                    games,
+                    name + "-genre-page",
+                    explain(
+                            jdbc,
+                            GameRankingSql.page(source, true, false, true),
+                            parametersForGenre));
+            recordPlan(
+                    games,
+                    name + "-genre-count",
+                    explain(jdbc, GameRankingSql.count(source, true, true), parametersForGenre));
+
             // A platform scope (RNK-005): one platform holding every game, and a sparse one
             // holding two games in a hundred, whose page has to look further down the rank.
             for (var scope :
@@ -140,6 +167,10 @@ class GameRankingScalabilityIT {
                 Map<String, Object> scopedParameters =
                         GameRankingSql.parameters(
                                 PUBLICATION_ID, scoped, List.of(scope.getValue()));
+                recordPlan(
+                        games,
+                        name + "-" + scope.getKey() + "-years",
+                        explain(jdbc, GameRankingSql.AVAILABLE_YEARS, scopedParameters));
                 recordPlan(
                         games,
                         name + "-" + scope.getKey() + "-page",
@@ -243,8 +274,18 @@ class GameRankingScalabilityIT {
                 FROM generate_series(1, ?) n WHERE n % 20 IN (3, 7)
                 """,
                 games);
+        jdbc.update(
+                "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (md5('ranking-genre')::uuid, 'racing', 'Carreras')");
+        jdbc.update(
+                """
+            INSERT INTO catalogue.game_genre(game_id,genre_id)
+            SELECT md5('ranking-game-' || n)::uuid, md5('ranking-genre')::uuid
+            FROM generate_series(1, ?) n WHERE n % 7 = 0
+            """,
+                games);
         for (String table :
                 List.of(
+                        "game_genre",
                         "game_snapshot",
                         "game_featured_evidence",
                         "release_snapshot",

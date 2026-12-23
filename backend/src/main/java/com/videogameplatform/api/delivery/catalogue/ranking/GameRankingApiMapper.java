@@ -48,7 +48,8 @@ final class GameRankingApiMapper {
                                 ranking.page().size(),
                                 ranking.page().totalItems(),
                                 ranking.page().totalPages()))
-                .year(ranking.year());
+                .year(ranking.year())
+                .availableYears(ranking.availableYears());
     }
 
     private GameRankingItem toItem(GameRanking.Item item) {

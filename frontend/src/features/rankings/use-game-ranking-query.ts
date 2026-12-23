@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, useInfiniteQuery } from "@tanstack/react-query";
 
 import { GAME_RANKING_KEY, rankGames } from "./game-ranking-api";
-import { API_RANKING_SOURCE, type RankingSource } from "./ranking-search";
+import { API_RANKING_SOURCE, type RankingFilters, type RankingSource } from "./ranking-search";
 
 /** One request's worth: the podium plus seventeen places on the first page. */
 export const RANKING_PAGE_SIZE = 20;
@@ -15,22 +15,24 @@ export function gameRankingQueryOptions(
   source: RankingSource,
   platformIds: readonly string[] = [],
   annualDay?: string,
-  indieOnly = false,
+  filters: RankingFilters = {},
 ) {
   const scoped = platformIds.length > 0;
   const currentYear = annualDay !== undefined;
+  const { year, genre } = filters;
+  const indieOnly = currentYear && year === undefined && genre === "indie";
+  const filterKey = { platformIds: [...platformIds], genre, year };
   return infiniteQueryOptions({
     queryKey: currentYear
-      ? [...GAME_RANKING_KEY, "annual", annualDay, source, { ...(indieOnly && { indieOnly }), platformIds: [...platformIds] }]
-      : scoped
-        ? [...GAME_RANKING_KEY, source, { platformIds: [...platformIds] }]
-        : [...GAME_RANKING_KEY, source],
+      ? [...GAME_RANKING_KEY, "annual", annualDay, source, filterKey]
+      : scoped || genre ? [...GAME_RANKING_KEY, source, filterKey] : [...GAME_RANKING_KEY, source],
     queryFn: ({ pageParam, signal }) =>
       rankGames(
         {
           source: API_RANKING_SOURCE[source],
           ...(scoped ? { platformIds: [...platformIds] } : {}),
-          ...(currentYear ? { currentYear: true, ...(indieOnly && { indieOnly }) } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
+          ...(currentYear ? year === undefined ? { currentYear: true } : { year } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
+          ...(indieOnly ? { indieOnly } : genre ? { genreId: genre } : {}),
         },
         undefined,
         signal,
@@ -50,7 +52,7 @@ export function useGameRankingQuery(
   platformIds: readonly string[] = [],
   annualDay?: string,
   enabled = true,
-  indieOnly = false,
+  filters: RankingFilters = {},
 ) {
-  return useInfiniteQuery({ ...gameRankingQueryOptions(source, platformIds, annualDay, indieOnly), enabled });
+  return useInfiniteQuery({ ...gameRankingQueryOptions(source, platformIds, annualDay, filters), enabled });
 }

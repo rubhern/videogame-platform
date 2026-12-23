@@ -292,6 +292,12 @@
               "pm.test(\"Public scores always revalidate\", function () {",
               "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"public, no-cache\");",
               "    pm.expect(pm.response.headers.get(\"ETag\")).to.match(/^\\\"[0-9a-f]{64}\\\"$/);",
+              "});",
+              "pm.test(\"Platform years are bounded and strictly descending\", () => {",
+              "    const years = pm.response.json().availableYears;",
+              "    pm.expect(years).to.be.an(\"array\");",
+              "    pm.expect(years.length).to.be.at.most(10);",
+              "    years.forEach((y, i) => { if (i) pm.expect(y).to.be.below(years[i-1]); });",
               "});"
             ],
             "type": "text/javascript",
@@ -769,7 +775,129 @@
           }
         ],
         "url": "{{baseUrl}}/api/v1/game-rankings?indieOnly=true",
-        "description": "The global TOPómetro does not accept an active Indie restriction."
+        "description": "The legacy indieOnly switch requires currentYear. Use genreId=indie for a historical ranking."
+      },
+      "response": []
+    },
+    {
+      "name": "Reject an unsupported year",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Invalid ranking filter\", () => {",
+              "    pm.response.to.have.status(422);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.code).to.eql(\"FILTER_INVALID\");",
+              "    pm.expect(body.violations[0].pointer).to.eql(\"/query/year\");",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-rankings?year=1999",
+        "description": "Reject an unsupported year"
+      },
+      "response": []
+    },
+    {
+      "name": "Reject an unsupported genreId",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Invalid ranking filter\", () => {",
+              "    pm.response.to.have.status(422);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.code).to.eql(\"FILTER_INVALID\");",
+              "    pm.expect(body.violations[0].pointer).to.eql(\"/query/genreId\");",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-rankings?genreId=unknown-genre",
+        "description": "Reject an unsupported genreId"
+      },
+      "response": []
+    },
+    {
+      "name": "Previous year top ten by genre",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const year = Number(new Intl.DateTimeFormat(\"en\", {year: \"numeric\", timeZone: \"Europe/Madrid\"}).format(new Date()));",
+              "pm.variables.set(\"previousRankingYear\", year - 1);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"One genre in the previous Madrid year\", () => {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    const year = Number(new Intl.DateTimeFormat(\"en\", {year: \"numeric\", timeZone: \"Europe/Madrid\"}).format(new Date()));",
+              "    pm.expect(body.year).to.eql(year - 1);",
+              "    pm.expect(body.minimumRatings).to.be.a(\"number\").and.within(1, 100000);",
+              "    pm.expect(body.source).to.eql(\"gameometro_community\");",
+              "    pm.expect(body.page.number).to.eql(1);",
+              "    pm.expect(body.page.size).to.eql(10);",
+              "    pm.expect(body.items.length).to.be.at.most(10);",
+              "    pm.expect(body.page.totalItems).to.eql(body.items.length);",
+              "    pm.expect(body.page.totalPages).to.eql(body.items.length === 0 ? 0 : 1);",
+              "    pm.expect(new Set(body.items.map(item => item.gameId)).size).to.eql(body.items.length);",
+              "    body.items.forEach((item, index) => {",
+              "        pm.expect(item.position).to.eql(index + 1);",
+              "        pm.expect(item.score.source).to.eql(\"gameometro\");",
+              "        pm.expect(item.score.count).to.be.at.least(body.minimumRatings);",
+              "    });",
+              "});"
+            ],
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-rankings?year={{previousRankingYear}}&genreId=indie&source=gameometro_community",
+        "description": "One genre and an explicit prior year, using the current community scores."
       },
       "response": []
     }

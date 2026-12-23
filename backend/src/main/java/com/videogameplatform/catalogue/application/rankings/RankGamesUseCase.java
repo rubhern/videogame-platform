@@ -56,7 +56,32 @@ public interface RankGamesUseCase {
             int pageNumber,
             int pageSize,
             boolean currentYear,
-            boolean indieOnly) {
+            Integer year,
+            String genreId) {
+        public Query(
+                Source source,
+                List<String> platformIds,
+                int pageNumber,
+                int pageSize,
+                boolean currentYear,
+                boolean indieOnly) {
+            this(
+                    source,
+                    platformIds,
+                    pageNumber,
+                    pageSize,
+                    currentYear,
+                    null,
+                    indieOnly ? "indie" : null);
+            if (indieOnly && !currentYear) {
+                throw new IllegalArgumentException("Indie ranking requires the annual scope");
+            }
+        }
+
+        public boolean annual() {
+            return currentYear || year != null;
+        }
+
         public Query(
                 Source source,
                 List<String> platformIds,
@@ -71,8 +96,9 @@ public interface RankGamesUseCase {
         }
 
         public Query {
-            if (indieOnly && !currentYear)
-                throw new IllegalArgumentException("Indie ranking requires the annual scope");
+            if (currentYear && year != null) {
+                throw new InvalidRankingFilter("year");
+            }
             if (source == null) {
                 throw new IllegalArgumentException("A ranking source is required");
             }

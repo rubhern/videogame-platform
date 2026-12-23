@@ -180,6 +180,7 @@ class PlatformPreferencesApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "public, no-cache"))
                         .andExpect(jsonPath("$.items[0].platformId").exists())
+                        .andExpect(jsonPath("$.genres").isArray())
                         .andReturn();
         LIST_CONTRACT.assertJsonResponse(list.getResponse(), 200, "PlatformList");
         String entityTag = list.getResponse().getHeader(HttpHeaders.ETAG);

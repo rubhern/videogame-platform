@@ -6,8 +6,8 @@ describe("TOPómetro URL state", () => {
   it("names a source globally or on a platform, the default source without a parameter", () => {
     expect(rankingPath("igdb")).toBe("/topometro");
     expect(rankingPath("gameometro")).toBe("/topometro?source=gameometro");
-    expect(rankingPath("igdb", "playstation-5")).toBe("/plataformas/playstation-5/topometro");
-    expect(rankingPath("gameometro", "ps4-id")).toBe("/plataformas/ps4-id/topometro?source=gameometro");
+    expect(rankingPath("igdb", "playstation-5")).toBe("/topometro?plataforma=playstation-5");
+    expect(rankingPath("gameometro", "ps4-id")).toBe("/topometro?source=gameometro&plataforma=ps4-id");
   });
 
   it("reads the platform a path names and nothing else", () => {

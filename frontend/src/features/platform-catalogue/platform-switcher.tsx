@@ -6,6 +6,7 @@ import { featuredPlatforms, type PlatformContext } from "../platforms/platform-c
 
 type PlatformSwitcherProps = {
   current: PlatformContext | null;
+  showMark?: boolean;
   /** The other platforms the directory holds games for; null while it is read or unavailable. */
   others: readonly PlatformContext[] | null;
   pathFor: (context: PlatformContext) => string;
@@ -21,7 +22,7 @@ type PlatformSwitcherProps = {
  * on offer, as native links to the same destination on that platform, keeping its own state.
  * Escape and a press outside close it; the current platform is announced as current.
  */
-export function PlatformSwitcher({ current, others, pathFor, filters }: PlatformSwitcherProps) {
+export function PlatformSwitcher({ current, others, pathFor, filters, showMark }: PlatformSwitcherProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -85,16 +86,20 @@ export function PlatformSwitcher({ current, others, pathFor, filters }: Platform
         aria-controls={`${id}-panel`}
         aria-expanded={open}
         className="platform-switcher-trigger"
+        data-filter={filters?.current}
         onClick={() => setOpen((value) => !value)}
         ref={trigger}
         type="button"
       >
-        <span aria-hidden="true" className="platform-switcher-icon" />
+        {showMark
+          ? <span aria-hidden="true" className="platform-switcher-mark"><SelectIcon name={current?.logo ?? (filters?.current === "preferred" ? "gameometro" : "platform")} /></span>
+          : <span aria-hidden="true" className="platform-switcher-icon" />}
         <span>
           {filters === undefined ? <>Cambiar <span className="platform-switcher-label-rest">plataforma</span></> : (
             <><span className="platform-switcher-filter-label">Plataforma</span> <strong>{current?.name ?? (filters.current === "preferred" ? "Mis plataformas" : "Todas")}</strong></>
           )}
         </span>
+        {showMark && <span className="app-select-chevron" aria-hidden="true" />}
       </button>
       <div className="platform-switcher-panel" hidden={!open} id={`${id}-panel`}>
         {filters !== undefined && (

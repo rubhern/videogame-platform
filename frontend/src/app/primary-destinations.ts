@@ -5,7 +5,7 @@ import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
 import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
-import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
 export { PLATFORMS_PATH };
@@ -40,10 +40,12 @@ export function usePrimaryDestinations() {
     { path: indieRanking, year, indieOnly: true },
   ];
   const onAnnualRanking = location.pathname === ANNUAL_RANKING_PATH;
-  const onIndieRanking = onAnnualRanking && new URLSearchParams(location.search).get("indie") === "true";
+  const selected = readRankingFilters(new URLSearchParams(location.search), onAnnualRanking);
+  const onThisYear = onAnnualRanking && (selected.year === undefined || String(selected.year) === year);
+  const onIndieRanking = onThisYear && selected.genre === "indie";
   const current = (path: string) => {
     if (path === indieRanking) return onIndieRanking ? "page" as const : undefined;
-    if (path === ANNUAL_RANKING_PATH) return onAnnualRanking && !onIndieRanking ? "page" as const : undefined;
+    if (path === ANNUAL_RANKING_PATH) return onThisYear && !onIndieRanking ? "page" as const : undefined;
     if (location.pathname === path) return "page" as const;
     return path === PLATFORMS_PATH && location.pathname.startsWith(`${path}/`)
       ? ("true" as const)

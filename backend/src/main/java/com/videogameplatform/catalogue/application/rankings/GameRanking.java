@@ -22,7 +22,8 @@ public record GameRanking(
         int minimumRatings,
         List<Item> items,
         PageMetadata page,
-        Integer year) {
+        Integer year,
+        List<Integer> availableYears) {
 
     public GameRanking(
             String publicationVersion,
@@ -30,7 +31,7 @@ public record GameRanking(
             int minimumRatings,
             List<Item> items,
             PageMetadata page) {
-        this(publicationVersion, source, minimumRatings, items, page, null);
+        this(publicationVersion, source, minimumRatings, items, page, null, null);
     }
 
     public GameRanking {
@@ -39,6 +40,7 @@ public record GameRanking(
             throw new IllegalArgumentException("A ranking minimum is at least one rating");
         }
         items = List.copyOf(items);
+        availableYears = availableYears == null ? null : List.copyOf(availableYears);
     }
 
     /**

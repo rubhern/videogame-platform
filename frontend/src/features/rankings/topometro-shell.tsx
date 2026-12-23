@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { PlatformNavigation } from "../platforms/platform-navigation";
 
 import { TopometroLogo } from "../../shared/brand/brand-logo";
 import { useGameLinkState } from "../../shared/navigation/use-game-link-state";
@@ -10,7 +9,7 @@ import type { RankedGame, RankingView } from "./game-ranking-view-model";
 import { RankingEntryRule } from "./ranking-entry-rule";
 import { RankingPodium } from "./ranking-podium";
 import { RankingRow } from "./ranking-row";
-import { annualRankingPath, rankingPath, type RankingSource } from "./ranking-search";
+import { rankingPath, type RankingFilters, type RankingSource } from "./ranking-search";
 import { RankingSourceSwitch } from "./ranking-source-switch";
 
 export type TopometroState =
@@ -27,25 +26,22 @@ export type TopometroState =
       moreFailed: { correlationId: string | null } | null;
     };
 
-/** A platform's TOPómetro (#387): its context and the other platforms on offer to switch to. */
-export type TopometroPlatform = {
-  context: PlatformContext;
-  /** The other platforms the directory holds games for; null while it is read or unavailable. */
-  others: readonly PlatformContext[] | null;
-};
-
 type AnnualRankingHeader = {
   indieOnly: boolean;
   title: string;
   platformName?: string | undefined;
-  platformSelector: ReactNode;
   pathForSource: (source: RankingSource) => string;
 };
 
 type TopometroShellProps = {
+  filters?: RankingFilters;
+  resetPath?: string;
+  controls?: ReactNode;
+  preferred?: boolean;
+  pathForSource: (source: RankingSource) => string;
   source: RankingSource;
   /** Absent for the global TOPómetro. */
-  platform?: TopometroPlatform | undefined;
+  platform?: PlatformContext | undefined;
   annual?: AnnualRankingHeader | undefined;
   state: TopometroState;
   onRetry: () => void;
@@ -125,7 +121,7 @@ function EmptyAnnualRanking({ source, annual }: { source: RankingSource; annual:
   return (
     <div className="notice notice-empty ranking-notice" role="status">
       <h2>Todavía no hay juegos clasificados</h2>
-      <p>Ningún juego{annual.indieOnly ? " indie" : ""} con estreno acreditado este año{annual.platformName ? ` en ${annual.platformName}` : ""} alcanza el mínimo de la fuente seleccionada.</p>
+      <p>Ningún juego{annual.indieOnly ? " indie" : ""} con estreno acreditado en el año elegido{annual.platformName ? ` en ${annual.platformName}` : ""} alcanza el mínimo de la fuente seleccionada.</p>
       <Link className="text-link" preventScrollReset to={annual.pathForSource(other)}>
         {other === "igdb" ? "Ver Jugadores IGDB" : "Ver Comunidad Gameómetro"}
       </Link>
@@ -143,12 +139,14 @@ function RankingLoading() {
         {[1, 2, 3].map((place) => (
           <div className="podium-place" data-place={place} key={place}>
             <div className="podium-card">
-              <div className="skeleton skeleton-cover" />
+              <div className="podium-stage">
+                <div className="skeleton skeleton-cover" />
+                <div className="podium-step" />
+              </div>
               <div className="podium-record">
                 <div className="skeleton skeleton-title" />
                 <div className="skeleton skeleton-meta skeleton-meta-short" />
               </div>
-              <div className="podium-step" />
             </div>
           </div>
         ))}
@@ -180,10 +178,9 @@ function RowPlaceholders({ count: rows }: { count: number }) {
  * ledger below are one ranked sequence read page by page; only **Cargar más juegos** reads the
  * next page, never scrolling, and focus moves to the first game of the batch it brought.
  *
- * A platform's TOPómetro shares its contextual navigation with catalogue and upcoming highlights.
  * Its source and further pages stay scoped to the platform.
  */
-export function TopometroShell({ source, platform, annual, state, onRetry, onLoadMore, renderStamp, tools, notice }: TopometroShellProps) {
+export function TopometroShell({ resetPath, filters = {}, controls, preferred, pathForSource, source, platform, annual, state, onRetry, onLoadMore, renderStamp, tools, notice }: TopometroShellProps) {
   const linkState = useGameLinkState();
   const rowLinks = useRef<(HTMLAnchorElement | null)[]>([]);
   // The index of the first line of a batch the visitor asked for, focused once it arrives.
@@ -200,21 +197,7 @@ export function TopometroShell({ source, platform, annual, state, onRetry, onLoa
   }, [rows.length]);
 
   const minimumRatings = ready?.view.minimumRatings ?? null;
-  const entryRule =
-    minimumRatings === null ? null : (
-      <>
-        <div className="ranking-entry">
-          <RankingEntryRule
-            currentYear={annual !== undefined}
-            minimumRatings={minimumRatings}
-            platformName={annual?.platformName ?? platform?.context.name}
-            source={source}
-          />
-          {tools}
-        </div>
-        {notice}
-      </>
-    );
+  const heading = annual?.title ?? (platform ? `TOPómetro de ${platform.name}` : "TOPómetro");
 
   // The stage is lit by the podium's own covers, never by a placeholder.
   const lights =
@@ -231,39 +214,21 @@ export function TopometroShell({ source, platform, annual, state, onRetry, onLoa
     >
       <StageLight images={lights} />
       <div className="page-container topometro-section">
-        {annual !== undefined ? (
-          <header className="topometro-head topometro-head-annual">
-            <div className="topometro-identity">
-              <TopometroLogo className="topometro-logo" />
-              <h1 className="topometro-annual-title" id="topometro-title">{annual.title}</h1>
-            </div>
-            <div className="topometro-annual-controls">
-              {annual.platformSelector}
-              <RankingSourceSwitch note={entryRule} pathForSource={annual.pathForSource} source={source} />
-            </div>
-          </header>
-        ) : platform === undefined ? (
-          <header className="topometro-head">
-            <div className="topometro-identity">
-              <h1 className="topometro-title" id="topometro-title">
-                <span className="sr-only">TOPómetro</span>
-                <TopometroLogo className="topometro-logo" />
-              </h1>
-              <Link className="text-link topometro-annual-link" to={annualRankingPath(source)}>Mejores juegos del año</Link>
-            </div>
-            <RankingSourceSwitch note={entryRule} source={source} />
-          </header>
-        ) : (
-          <header className="topometro-head topometro-head-platform platform-identity-box" data-logo={platform.context.logo}>
-            <PlatformNavigation context={platform.context} active="topometro" others={platform.others}
-              pathForPlatform={(context) => rankingPath(source, context.key)} />
-            <h1 className="topometro-title topometro-identity" id="topometro-title">
-              <span className="sr-only">{`TOPómetro de ${platform.context.name}`}</span>
-              <TopometroLogo className="topometro-logo" />
-            </h1>
-            <RankingSourceSwitch note={entryRule} platformKey={platform.context.key} source={source} />
-          </header>
-        )}
+        <header className="topometro-head">
+          <h1 className="topometro-title" id="topometro-title">
+            <span className="sr-only">{heading}</span>
+            <TopometroLogo className="topometro-logo" />
+          </h1>
+          <RankingSourceSwitch source={source} pathForSource={pathForSource} />
+          {controls}
+          {minimumRatings !== null && <div className="ranking-entry">
+            <RankingEntryRule currentYear={annual !== undefined && !filters.year}
+              year={filters.year} minimumRatings={minimumRatings}
+              platformName={preferred ? "tus plataformas" : platform?.name} source={source} />
+            {tools}
+          </div>}
+          {notice}
+        </header>
 
         {state.status === "loading" ? <RankingLoading /> : null}
 
@@ -293,8 +258,14 @@ export function TopometroShell({ source, platform, annual, state, onRetry, onLoa
         ) : null}
 
         {ready !== null && ready.view.loaded === 0 ? (
-          annual === undefined
-            ? <EmptyRanking platform={platform?.context} source={source} />
+          filters.genre || preferred ? <div className="notice notice-empty ranking-notice" role="status">
+            <h2>Todavía no hay juegos clasificados</h2>
+            <p>Ningún juego cumple los filtros y el mínimo de puntuaciones de esta fuente.</p>
+            <Link className="text-link" to={resetPath ?? rankingPath(source)}>
+              {filters.genre ? "Ver todos los géneros" : "Ver todas las plataformas"}
+            </Link>
+          </div> : annual === undefined
+            ? <EmptyRanking platform={platform} source={source} />
             : <EmptyAnnualRanking annual={annual} source={source} />
         ) : null}
 

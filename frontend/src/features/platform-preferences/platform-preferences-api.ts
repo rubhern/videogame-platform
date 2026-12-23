@@ -3,7 +3,7 @@ import {
   productApiClient,
   type ProductApiClient,
 } from "../../shared/api/product-api-client";
-import type { PlatformOption } from "./interests";
+
 
 export type PlatformPreferences = components["schemas"]["PlatformPreferences"];
 
@@ -32,9 +32,9 @@ function failure(status: number, correlationId: string | null, code: string | nu
 export async function listPlatforms(
   signal?: AbortSignal,
   client: ProductApiClient = productApiClient,
-): Promise<readonly PlatformOption[]> {
+): Promise<components["schemas"]["PlatformList"]> {
   const { data, error, response } = await client.GET("/platforms", signal ? { signal } : {});
-  if (data !== undefined) return data.items;
+  if (data !== undefined) return data;
   throw failure(
     response.status,
     error?.correlationId ?? response.headers.get("X-Correlation-ID"),

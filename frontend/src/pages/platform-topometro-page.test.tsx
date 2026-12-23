@@ -89,9 +89,9 @@ afterEach(() => {
 });
 
 describe("A platform's TOPómetro", () => {
-  it("ranks a featured platform server-side under its plate, dating each game on that platform", async () => {
+  it("filters by a featured platform server-side, dating each game on that platform", async () => {
     const requests = stubApi(() => Response.json(page([igdbGame(1)])));
-    renderApp("/plataformas/playstation-5/topometro");
+    renderApp("/topometro?plataforma=playstation-5");
 
     const podium = await screen.findByRole("list", { name: "Podio" });
     expect(screen.getByRole("heading", { level: 1, name: "TOPómetro de PlayStation 5" })).toBeInTheDocument();
@@ -106,11 +106,10 @@ describe("A platform's TOPómetro", () => {
     expect(within(podium).getByText("5.494 valoraciones")).toBeVisible();
 
     expect(screen.queryByRole("navigation", { name: "Ruta de navegación" })).not.toBeInTheDocument();
-    const trail = screen.getByRole("navigation", { name: "Navegación de PlayStation 5" });
-    expect(within(trail).getByRole("link", { name: "Catálogo" }))
-      .toHaveAttribute("href", "/plataformas/playstation-5/catalogo");
+    expect(screen.queryByRole("navigation", { name: "Navegación de PlayStation 5" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Plataforma PlayStation 5" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Comunidad Gameómetro" }))
-      .toHaveAttribute("href", "/plataformas/playstation-5/topometro?source=gameometro");
+      .toHaveAttribute("href", "/topometro?source=gameometro&plataforma=playstation-5");
     expect(screen.getByRole("link", { name: "Jugadores IGDB" })).toHaveAttribute("aria-current", "true");
     // A shorter ranking fills no place: one game, one podium place, no ledger.
     expect(within(podium).getAllByRole("listitem").filter((item) => item.parentElement === podium)).toHaveLength(1);
@@ -126,39 +125,39 @@ describe("A platform's TOPómetro", () => {
           ? page([game(1, { precision: "month", value: "2025-03" })], 1, "gameometro_community")
           : page([igdbGame(1)]),
       ));
-    const { router } = renderApp("/plataformas/playstation-5/topometro");
+    const { router } = renderApp("/topometro?plataforma=playstation-5");
     await screen.findByRole("list", { name: "Podio" });
 
     await user.click(screen.getByRole("link", { name: "Comunidad Gameómetro" }));
 
     expect(await screen.findByText("Lanzado en PlayStation 5: marzo de 2025")).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/plataformas/playstation-5/topometro");
+    expect(router.state.location.pathname).toBe("/topometro");
     expect(requests.at(-1)?.searchParams.get("source")).toBe("gameometro_community");
     expect(requests.at(-1)?.searchParams.getAll("platformIds")).toEqual([PS5]);
 
-    await user.click(screen.getByRole("button", { name: "Cambiar plataforma" }));
+    await user.click(screen.getByRole("button", { name: "Plataforma PlayStation 5" }));
     const ps4 = await screen.findByRole("link", { name: "PlayStation 4" });
-    expect(ps4).toHaveAttribute("href", "/plataformas/ps4-id/topometro?source=gameometro");
+    expect(ps4).toHaveAttribute("href", "/topometro?source=gameometro&plataforma=ps4-id");
     expect(screen.getAllByRole("link", { name: "PlayStation 5" }).at(-1)).toHaveAttribute("aria-current", "page");
   });
 
   it("resolves another platform by its own identifier and states an empty ranking honestly", async () => {
     const requests = stubApi(() => Response.json(page([])));
-    renderApp("/plataformas/ps4-id/topometro");
+    renderApp("/topometro?plataforma=ps4-id");
 
     expect(await screen.findByRole("heading", { level: 2, name: "Aún no hay juegos de PlayStation 4 con valoraciones de IGDB" }))
       .toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "TOPómetro de PlayStation 4" })).toBeInTheDocument();
     expect(requests.at(-1)?.searchParams.getAll("platformIds")).toEqual(["ps4-id"]);
     expect(screen.getByRole("link", { name: "Ver la Comunidad Gameómetro en PlayStation 4" }))
-      .toHaveAttribute("href", "/plataformas/ps4-id/topometro?source=gameometro");
+      .toHaveAttribute("href", "/topometro?source=gameometro&plataforma=ps4-id");
     expect(screen.getByRole("link", { name: "Ver el TOPómetro de todas las plataformas" }))
       .toHaveAttribute("href", "/topometro");
   });
 
   it.each(["steamvr-id", "dreamcast"])("never ranks %s, which is not on offer", async (key) => {
     const requests = stubApi(() => Response.json(page([igdbGame(1)])));
-    renderApp(`/plataformas/${key}/topometro`);
+    renderApp(`/topometro?plataforma=${key}`);
 
     expect(await screen.findByText("Esa plataforma no tiene juegos en Gameómetro ahora mismo")).toBeVisible();
     expect(screen.getByRole("link", { name: "Ver todas las plataformas" })).toHaveAttribute("href", "/plataformas");
@@ -171,7 +170,7 @@ describe("A platform's TOPómetro", () => {
         { type: "about:blank", title: "Fallo", status: 422, code: "PLATFORM_NOT_SUPPORTED", correlationId: "corr-387" },
         { status: 422, headers: { "Content-Type": "application/problem+json" } },
       ));
-    renderApp("/plataformas/playstation-5/topometro");
+    renderApp("/topometro?plataforma=playstation-5");
 
     await waitFor(() =>
       expect(screen.getByText("Esa plataforma no tiene juegos en Gameómetro ahora mismo")).toBeVisible());
@@ -180,14 +179,14 @@ describe("A platform's TOPómetro", () => {
   it("returns from a game page to the same platform TOPómetro", async () => {
     const user = userEvent.setup();
     stubApi(() => Response.json(page([igdbGame(1)])));
-    const { router } = renderApp("/plataformas/playstation-5/topometro?source=igdb");
+    const { router } = renderApp("/topometro?plataforma=playstation-5");
     const podium = await screen.findByRole("list", { name: "Podio" });
 
     await user.click(within(podium).getByRole("link", { name: "Puesto 1: Juego 1" }));
 
     expect(router.state.location.pathname).toBe("/games/game-1/game-1");
     expect(router.state.location.state).toMatchObject({
-      returnTo: { path: "/plataformas/playstation-5/topometro?source=igdb" },
+      returnTo: { path: "/topometro?plataforma=playstation-5" },
     });
   });
 });

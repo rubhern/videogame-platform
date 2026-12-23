@@ -61,6 +61,9 @@ function rankingPage(source: Source, page: number, size: number) {
 
 async function stubRanking(page: Page) {
   const requested: string[] = [];
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: {
+    items: [], genres: [{ genreId: "racing", name: "Carreras" }, { genreId: "indie", name: "Indie" }],
+  } }));
   await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated: false } }));
   await page.route("**/api/v1/game-rankings?*", route => {
     const params = new URL(route.request().url()).searchParams;
@@ -72,6 +75,7 @@ async function stubRanking(page: Page) {
 }
 
 test("uses the TOPómetro hearts without opening the game", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await stubRanking(page);
   await page.route("**/api/v1/session", (route) => route.fulfill({
     json: { authenticated: true, csrfToken: "wishlist-proof" },
@@ -101,7 +105,7 @@ test("uses the TOPómetro hearts without opening the game", async ({ page }) => 
   expect(commands).toEqual(["game-4", "game-1"]);
 });
 
-for (const width of [320, 390, 834, 1320]) {
+for (const width of [320, 390, 619, 620, 834, 1320]) {
   test(`podium, ledger and header reflow without overflow at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await stubRanking(page);
@@ -110,17 +114,38 @@ for (const width of [320, 390, 834, 1320]) {
     await expect(page).toHaveTitle("TOPómetro · Gameómetro");
     const podium = page.getByRole("list", { name: "Podio" });
     await expect(podium.locator(":scope > li")).toHaveCount(3);
-    const boxes = await podium.locator(":scope > li").evaluateAll(items =>
-      items.map(item => item.getBoundingClientRect()).map(({ x, width: w }) => ({ x, w })));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => document.fonts.ready);
+    const covers = podium.locator(".cover-figure");
+    const boxes = await covers.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
     const [first, second, third] = boxes;
     if (!first || !second || !third) throw new Error("The podium lost a place");
     // The winner stands between its followers and is the widest place.
     expect(second.x).toBeLessThan(first.x);
     expect(first.x).toBeLessThan(third.x);
-    expect(first.w).toBeGreaterThanOrEqual(second.w);
+    expect(first.width).toBeGreaterThan(second.width);
+    expect(first.y).toBeLessThan(second.y);
+    expect(second.y).toBeLessThan(third.y);
+    const steps = await podium.locator(".podium-step").evaluateAll(items =>
+      items.map(item => Math.round(item.getBoundingClientRect().bottom)));
+    expect(new Set(steps).size).toBe(1);
+    if (width < 620) {
+      const records = await podium.locator(".podium-record").evaluateAll(items =>
+        items.map(item => item.getBoundingClientRect()));
+      const stage = await podium.boundingBox();
+      expect(Math.round(records[0]?.y ?? 0)).toBe(steps[0]);
+      for (const [index, record] of records.entries()) {
+        expect(record.width).toBe(stage?.width);
+        expect(record.y).toBeGreaterThanOrEqual(records[index - 1]?.bottom ?? 0);
+      }
+      await expect(podium.locator(".podium-rank")).toHaveText(["1", "2", "3"]);
+    } else {
+      await expect(podium.locator(".podium-rank")).toHaveCount(0);
+      await expect(podium.locator(".platform-marks")).toHaveCount(3);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    // Nothing inside a podium place spills beyond it.
-    const spills = await podium.locator(":scope > li").evaluateAll(items => items.flatMap(item => {
+    // Each record fits its column on desktop or its full row on a phone.
+    const spills = await podium.locator(".podium-record").evaluateAll(items => items.flatMap(item => {
       const box = item.getBoundingClientRect();
       return [...item.querySelectorAll(".ranking-reading, .podium-title, .platform-marks, .quick-rate-stamp")]
         .map(child => child.getBoundingClientRect())
@@ -137,6 +162,105 @@ for (const width of [320, 390, 834, 1320]) {
     await page.screenshot({ path: testInfo.outputPath(`topometro-${width}.png`), fullPage: true });
   });
 }
+
+for (const width of [382, 1320]) {
+  test(`a long second title never displaces a podium cover at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubRanking(page);
+    await page.route("**/api/v1/games/game-2", route => route.fulfill({ status: 404, json: { code: "GAME_NOT_FOUND" } }));
+    await page.goto("/topometro");
+    const podium = page.getByRole("list", { name: "Podio" });
+    const covers = podium.locator(".cover-figure");
+    await expect(covers).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+    const positions = () => covers.evaluateAll(items => items.map(item => item.getBoundingClientRect().y));
+    const before = await positions();
+    const title = podium.locator(".podium-title a").nth(1);
+    await title.evaluate(link => {
+      link.append(" Zero Escape: Virtue’s Last Reward".repeat(4));
+    });
+    expect(await positions()).toEqual(before);
+    // On wide screens the title link stretches over the cover. Click where the visitor does.
+    const cover = covers.nth(1);
+    await cover.scrollIntoViewIfNeeded();
+    const box = await cover.boundingBox();
+    if (!box) throw new Error("Missing cover");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page).toHaveURL(/\/games\/game-2\/game-2$/);
+  });
+}
+
+test("mobile podium opens only the requested platform list and reuses the loaded game", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubRanking(page);
+  const reads: string[] = [];
+  await page.route("**/api/v1/games/*", route => {
+    reads.push(new URL(route.request().url()).pathname);
+    const platforms = ["PlayStation 5", "Windows PC", "Xbox Series X|S", "Linux", "Nintendo Switch"];
+    return route.fulfill({ json: {
+      releases: [...platforms, "Linux"].map(name => ({ platform: { platformId: name, name } })),
+    } });
+  });
+  await page.goto("/topometro");
+  const button = page.getByRole("button", { name: "5 plataformas de Hades 1" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(reads).toEqual([]);
+  await button.click();
+  const names = page.getByText("PlayStation 5 · Windows PC · Xbox Series X|S · Linux · Nintendo Switch");
+  await expect(names).toBeVisible();
+  await button.press("Enter");
+  await expect(names).toBeHidden();
+  await button.press("Space");
+  await expect(names).toBeVisible();
+  expect(reads).toEqual(["/api/v1/games/game-1"]);
+});
+
+for (const places of [1, 2]) {
+  test(`mobile podium with ${places} ranked games shows known platforms without a game request`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubRanking(page);
+    const fixture = rankingPage("igdb_players", 1, places);
+    for (const item of fixture.items) item.releaseSummary.totalPlatforms = item.releaseSummary.platforms.length;
+    await page.route("**/api/v1/game-rankings?*", route => route.fulfill({ json: {
+      ...fixture, page: { number: 1, size: 20, totalItems: places, totalPages: 1 },
+    } }));
+    const reads: string[] = [];
+    page.on("request", request => {
+      if (request.url().includes("/api/v1/games/")) reads.push(request.url());
+    });
+    await page.goto("/topometro");
+    const podium = page.getByRole("list", { name: "Podio" });
+    await expect(podium.getByRole("listitem")).toHaveCount(places);
+    await expect(podium.locator(".podium-step")).toHaveCount(places);
+    await expect(page.getByRole("list", { name: "Clasificación desde el cuarto puesto" })).toHaveCount(0);
+    await podium.getByRole("button", { name: "3 plataformas de Hades 1" }).click();
+    await expect(podium.getByRole("listitem").first().getByText("PlayStation 5 · Windows PC · Xbox Series X|S")).toBeVisible();
+    expect(reads).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test("the mobile platform disclosure keeps known names and can retry a failed lookup", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubRanking(page);
+  let attempts = 0;
+  await page.route("**/api/v1/games/game-1", route => {
+    if (++attempts === 1) return route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } });
+    const names = ["PlayStation 5", "Windows PC", "Xbox Series X|S", "Linux", "Nintendo Switch"];
+    return route.fulfill({ json: { releases: names.map(name => ({ platform: { platformId: name, name } })) } });
+  });
+  await page.goto("/topometro");
+  await page.getByRole("button", { name: "5 plataformas de Hades 1" }).click();
+  const list = page.locator(".podium-platform-list").first();
+  await expect(list).toContainText("No se pudieron cargar todas");
+  await expect(list).toContainText("Windows PC");
+  await list.getByRole("button", { name: "Reintentar" }).click();
+  await expect(list).toContainText("Nintendo Switch");
+  await expect(list).not.toContainText("Reintentar");
+  expect(attempts).toBe(2);
+});
 
 test("loads further places only on request, with keyboard focus on the first new game", async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 900 });
@@ -409,4 +533,93 @@ test("an open annual ranking reloads at Madrid New Year", async ({ page }) => {
   await page.clock.fastForward(11_000);
   await expect(page.getByRole("heading", { name: "Mejores juegos de 2027", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Todavía no hay juegos clasificados" })).toBeVisible();
+});
+
+for (const width of [320, 390, 1320]) {
+  test(`combines a single genre with ten Madrid years and a platform at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.clock.setFixedTime(new Date("2026-10-10T12:00:00Z"));
+    await stubRanking(page);
+    await page.route("**/api/v1/game-rankings?*year=2020*", route => route.fulfill({ json: {
+      ...rankingPage("gameometro_community", 1, 10), year: 2020, minimumRatings: 30,
+      page: { number: 1, size: 10, totalItems: 10, totalPages: 1 },
+    } }));
+    await page.goto("/topometro?source=gameometro");
+    const year = page.getByRole("combobox", { name: "Año" });
+    const genre = page.getByRole("combobox", { name: "Género" });
+    const toggle = page.getByRole("button", { name: /Año y género/ });
+    if (width < 720) {
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(year).toBeHidden();
+      await expect(page.getByRole("list", { name: "Podio" })).toBeInViewport();
+      await toggle.press("Enter");
+    }
+    await year.press("Enter");
+    await expect(page.getByRole("option")).toHaveCount(11);
+    await expect(page.getByRole("option").last()).toHaveText("2017");
+    await year.press("Escape");
+    await genre.click();
+    await page.getByRole("option", { name: "Carreras" }).click();
+    await expect(page).toHaveURL(/genreId=racing/);
+    await year.click();
+    await page.getByRole("option", { name: "2020" }).click();
+    await expect(page.getByRole("heading", { name: "Mejores juegos de 2020" })).toBeVisible();
+    await expect(page.getByText("30 puntuaciones", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Plataforma Todas" }).click();
+    const requested = page.waitForRequest(req => req.url().includes("/game-rankings?") && req.url().includes("platformIds="));
+    await page.getByRole("list", { name: "Destacadas" }).getByRole("link", { name: "PlayStation 5" }).click();
+    const params = new URL((await requested).url()).searchParams;
+    expect(params.getAll("genreId")).toEqual(["racing"]);
+    expect(params.get("year")).toBe("2020");
+    expect(params.get("source")).toBe("gameometro_community");
+    if (width < 720 && !(await genre.isVisible())) await toggle.click();
+    await expect(genre).toContainText("Carreras");
+    await year.click();
+    await expect(page.getByRole("option", { name: "2019" })).toHaveCount(0);
+    await page.getByRole("option", { name: "Histórico" }).click();
+    await expect(page).toHaveURL(/\/topometro\?source=gameometro&plataforma=playstation-5&genreId=racing/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+
+test("switching platform clears an unavailable year and only offers dated release years", async ({ page }) => {
+  await stubRanking(page);
+  await page.clock.setFixedTime(new Date("2026-10-10T12:00:00Z"));
+  await page.route("**/api/v1/game-rankings?*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    return route.fulfill({ json: {
+      ...rankingPage("igdb_players", 1, 10),
+      ...(params.has("platformIds") ? { availableYears: [2025] } : {}),
+      ...(params.has("year") ? { year: 2020 } : {}),
+    } });
+  });
+  await page.goto("/topometro/mejores-del-ano?year=2020&genreId=racing");
+  await page.getByRole("button", { name: "Plataforma Todas" }).click();
+  await page.getByRole("list", { name: "Destacadas" }).getByRole("link", { name: "Nintendo Switch 2" }).click();
+  await expect(page).toHaveURL(/\/topometro\?plataforma=nintendo-switch-2&genreId=racing$/);
+  await page.getByRole("combobox", { name: /Año/ }).click();
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option", { name: "Histórico", selected: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: "2025" })).toBeVisible();
+  expect((await analyzeAccessibility(page)).violations).toEqual([]);
+});
+
+test("the genre menu has distinct icons and supports keyboard selection", async ({ page }) => {
+  await stubRanking(page);
+  await page.goto("/topometro");
+  const genre = page.getByRole("combobox", { name: /Género/ });
+  await genre.press("Enter");
+  const choices = page.getByRole("option");
+  await expect(choices.locator("svg")).toHaveCount(3);
+  const paths = await choices.locator("svg path:first-child").evaluateAll(nodes => nodes.map(node => node.getAttribute("d")));
+  expect(new Set(paths).size).toBe(3);
+  await genre.press("ArrowRight");
+  await genre.press("Enter");
+  await expect(page).toHaveURL(/genreId=racing$/);
+  await expect(genre).toBeFocused();
+  await genre.press("Enter");
+  await genre.press("End");
+  await genre.press("Escape");
+  await expect(genre).toContainText("Carreras");
 });

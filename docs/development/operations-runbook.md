@@ -795,8 +795,13 @@ confirmed date has changed. See the [annual decision](../decisions/0041-rank-rel
 
 Owner: [ADR-0042](../decisions/0042-manage-approved-product-settings-in-postgresql.md) and
 [`UC-024`](../architecture/application/mvp-use-cases.md#product-settings-uc-024-post-mvp-450);
-`ProductSetting` owns the keys, ranges and defaults. Open **Ajustes** in
-`/administracion/catalogo` with an operator session:
+Open **Configuración** in `/administracion/catalogo` with an operator session.
+Choose **TOPómetro** for ranking minimums or **Ajustes** for other settings.
+For an exception select a platform or genre, edit the desired source and choose
+**Guardar mínimos específicos**. Clear that field and save to remove the exception.
+Check the entry rule on the corresponding public ranking. The lowest applicable minimum wins.
+
+For base settings follow these steps.
 
 1. Change the values, or **Restaurar por defecto** for a value an operator set, then **Guardar
    cambios**. Every change in one save applies, or none does. A warning that another change came
@@ -806,7 +811,7 @@ Owner: [ADR-0042](../decisions/0042-manage-approved-product-settings-in-postgres
    forward (applied at the next scheduled run) or request a synchronization of that interval in
    **Ejecuciones**. Showing a period never acquires it.
 3. Public pages use the new values from their next request; there is no restart. Each accepted
-   save logs `Product settings changed` with the revision and the changed keys.
+   save logs `Product settings changed` with the revision and the changed key families.
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

@@ -34,6 +34,7 @@ const ADMIN_GROUPS = [
   ] },
   { label: "Configuración", sections: [
     { id: "ajustes", label: "Ajustes" },
+    { id: "topometro", label: "TOPómetro" },
     { id: "redes", label: "Redes sociales" },
   ] },
 ] as const;
@@ -195,7 +196,7 @@ export function CatalogueAdministrationPage() {
                     </> : active.id === "traducciones" && csrfToken ? <CatalogueTranslations csrfToken={csrfToken} />
                       : (active.id === "interes" || active.id === "anual") && csrfToken
                       ? <EditorialAttention key={active.id} section={active.id} csrfToken={csrfToken} now={now} />
-                      : active.id === "ajustes" && csrfToken ? <ProductSettings csrfToken={csrfToken} />
+                      : (active.id === "ajustes" || active.id === "topometro") && csrfToken ? <ProductSettings key={active.id} rankings={active.id === "topometro"} csrfToken={csrfToken} />
                       : active.id === "redes" ? <SocialCarousel />
                       : active.id === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
                       <h2 id="admin-coverage-title">Cobertura histórica</h2>

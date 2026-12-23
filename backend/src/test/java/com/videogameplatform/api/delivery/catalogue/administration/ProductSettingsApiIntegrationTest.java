@@ -181,6 +181,80 @@ class ProductSettingsApiIntegrationTest {
         assertMinimum("?currentYear=true", 125);
     }
 
+    @Test
+    void appliesOnlyTheLowestActiveOverridePerSourceAndAuditsItsRemoval() throws Exception {
+        String platform = "10000000-0000-4000-8000-000000000001";
+        String ps5 = "rankings.igdb.platform-" + platform;
+        String genre = "rankings.igdb.genre-racing";
+        String both = "?platformIds=" + platform + "&genreId=racing";
+        admin.update(
+                "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (gen_random_uuid(),'racing','Carreras') ON CONFLICT DO NOTHING");
+        mockMvc.perform(
+                        update(
+                                        0,
+                                        List.of(
+                                                Map.of(
+                                                        "key",
+                                                        "rankings.igdb-minimum-ratings",
+                                                        "value",
+                                                        150),
+                                                Map.of(
+                                                        "key",
+                                                        "rankings.community-minimum-ratings",
+                                                        "value",
+                                                        8)))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isOk());
+        mockMvc.perform(
+                        update(1, List.of(Map.of("key", ps5, "value", 50)))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankingMinimums.igdb").value(50));
+        mockMvc.perform(
+                        update(
+                                        2,
+                                        List.of(
+                                                Map.of("key", genre, "value", 30),
+                                                Map.of(
+                                                        "key",
+                                                        "rankings.community.genre-racing",
+                                                        "value",
+                                                        4)))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankingMinimums.igdb").value(30));
+        mockMvc.perform(get(ROOT + "?rankingScope=genre-racing").with(operator()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankingMinimums.community").value(4));
+        assertMinimum("", 150);
+        assertMinimum("?platformIds=" + platform, 50);
+        assertMinimum(both, 30);
+        assertMinimum(both + "&source=gameometro_community", 4);
+        assertMinimum("?source=gameometro_community", 8);
+        assertMinimum(both + "&currentYear=true&source=gameometro_community", 1);
+        mockMvc.perform(
+                        update(2, List.of(Map.of("key", genre)))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isConflict());
+        mockMvc.perform(
+                        update(3, List.of(Map.of("key", genre)))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankingMinimums.igdb").doesNotExist())
+                .andExpect(jsonPath("$.recentChanges[0].restoredDefault").value(true));
+        assertMinimum(both, 50);
+        assertMinimum(both + "&source=gameometro_community", 4);
+        assertRejected(update(4, List.of(Map.of("key", genre, "value", 0))), "/changes/0/value");
+        assertRejected(
+                update(4, List.of(Map.of("key", "rankings.igdb.genre-missing", "value", 1))),
+                "/changes/0/key");
+    }
+
     private void assertMinimum(String query, int expected) throws Exception {
         mockMvc.perform(get("/api/v1/game-rankings" + query).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())

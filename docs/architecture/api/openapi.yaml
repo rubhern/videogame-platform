@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.0.0
+  version: 6.1.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -1201,10 +1201,26 @@ paths:
         applies its own annual minimum (50 IGDB player ratings or 1 community rating by
         default). Since 6.0.0, the annual Indie ranking (`indieOnly=true`) uses a separate
         minimum per source, with the same defaults, before selecting the ten places.
+
+        Since 6.1.0, year selects one of the ten calendar years ending with the current
+        Madrid year. Historical years use the same launch rules through December 31
+        and present the latest available scores. genreId restricts the full game taxonomy
+        before counting or limiting. Annual Indie uses its existing minimum via either
+        spelling. The lowest of the applicable base and explicit source-specific platform
+        and genre minimums applies. Unknown genres, out-of-window years and conflicting
+        selectors return 422 FILTER_INVALID.
       security: []
       parameters:
         - $ref: '#/components/parameters/RankingSourceQuery'
         - $ref: '#/components/parameters/FeaturedPlatformIdsQuery'
+        - name: year
+          in: query
+          description: Calendar year of first launch. Mutually exclusive with currentYear=true.
+          schema: { type: integer, format: int32, minimum: 1, maximum: 9999 }
+        - name: genreId
+          in: query
+          description: One product genre code. Mutually exclusive with indieOnly=true.
+          schema: { $ref: '#/components/schemas/GenreId' }
         - name: currentYear
           in: query
           required: false
@@ -3971,6 +3987,11 @@ paths:
         settings `revision` an update must name, how the featured and upcoming presentation
         windows compare with the configured acquisition horizon, and at most 30 recent changes,
         newest first. Nothing here reads the provider.
+      parameters:
+        - name: rankingScope
+          in: query
+          description: Read overrides for platform-<platformId> or genre-<genreId>.
+          schema: { type: string, minLength: 1, maxLength: 55 }
       security:
         - sessionCookie: []
       responses:
@@ -4792,6 +4813,11 @@ components:
       type: object
       required: [items]
       properties:
+        genres:
+          type: array
+          description: Localized genre directory for TOPómetro, ordered by name and code.
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Genre' }
         items:
           type: array
           items: { $ref: '#/components/schemas/Platform' }
@@ -5614,13 +5640,22 @@ components:
       type: object
       required: [source, minimumRatings, items, page]
       properties:
+        availableYears:
+          type: array
+          description: |
+            On the first page of a platform scope, Madrid years with dated releases on
+            any selected platform, newest first, within the rolling ten-year window.
+            Independent of genre, selected year and votes. An empty array means no dated
+            releases in that window. Unscoped rankings offer the full window.
+          maxItems: 10
+          items: { type: integer, format: int32, minimum: 1, maximum: 9999 }
         source: { $ref: '#/components/schemas/RankingSource' }
         year:
           type: integer
           format: int32
           minimum: 1
           maximum: 9999
-          description: The evaluated calendar year in Europe/Madrid, present only for the current-year ranking.
+          description: The evaluated calendar year in Europe/Madrid, present only for an annual ranking.
         minimumRatings:
           type: integer
           format: int32
@@ -6807,6 +6842,13 @@ components:
       type: object
       required: [revision, settings, coverage, recentChanges]
       properties:
+        rankingMinimums:
+          type: object
+          description: Explicit source minimums for the requested rankingScope. Absent values inherit the applicable base.
+          properties:
+            igdb: { type: integer, minimum: 1, maximum: 100000 }
+            community: { type: integer, minimum: 1, maximum: 100000 }
+          additionalProperties: false
         revision:
           type: integer
           format: int64
@@ -6911,7 +6953,10 @@ components:
           type: string
           minLength: 1
           maxLength: 80
-          description: A registered setting's key, at most once per update.
+          description: |
+            A registered key, at most once per update. A scoped update uses only
+            rankings.igdb.<rankingScope> or rankings.community.<rankingScope> keys
+            for one known scope, integers 1 to 100000. Omit value to remove the override.
         value:
           type: number
           description: The new value; absent restores the default.

@@ -123,7 +123,7 @@ class GameRankingServiceTest {
         assertThat(global.minimumRatings()).isEqualTo(50);
         assertThat(port.asked.getFirst().evaluatedOn()).isEqualTo(LocalDate.of(2027, 1, 1));
         assertThat(port.asked.getFirst().minimumRatings()).isEqualTo(17);
-        assertThat(port.asked.getFirst().currentYear()).isTrue();
+        assertThat(port.asked.getFirst().annual()).isTrue();
         assertThat(port.asked.getFirst().pagination())
                 .isEqualTo(new GameRankingReadPort.Pagination(1, 10, 0));
     }

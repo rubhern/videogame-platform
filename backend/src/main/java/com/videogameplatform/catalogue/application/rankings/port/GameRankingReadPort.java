@@ -34,8 +34,9 @@ public interface GameRankingReadPort {
             Pagination pagination,
             int summaryPlatformLimit,
             int minimumRatings,
-            boolean currentYear,
-            boolean indieOnly) {
+            boolean annual,
+            String genreId,
+            LocalDate today) {
         public Criteria(
                 Source source,
                 List<String> platformIds,
@@ -43,7 +44,8 @@ public interface GameRankingReadPort {
                 Pagination pagination,
                 int summaryPlatformLimit,
                 int minimumRatings,
-                boolean currentYear) {
+                boolean annual,
+                String genreId) {
             this(
                     source,
                     platformIds,
@@ -51,7 +53,47 @@ public interface GameRankingReadPort {
                     pagination,
                     summaryPlatformLimit,
                     minimumRatings,
-                    currentYear,
+                    annual,
+                    genreId,
+                    evaluatedOn);
+        }
+
+        public Criteria(
+                Source source,
+                List<String> platformIds,
+                LocalDate evaluatedOn,
+                Pagination pagination,
+                int summaryPlatformLimit,
+                int minimumRatings,
+                boolean annual,
+                boolean indieOnly) {
+            this(
+                    source,
+                    platformIds,
+                    evaluatedOn,
+                    pagination,
+                    summaryPlatformLimit,
+                    minimumRatings,
+                    annual,
+                    indieOnly ? "indie" : null);
+        }
+
+        public Criteria(
+                Source source,
+                List<String> platformIds,
+                LocalDate evaluatedOn,
+                Pagination pagination,
+                int summaryPlatformLimit,
+                int minimumRatings,
+                boolean annual) {
+            this(
+                    source,
+                    platformIds,
+                    evaluatedOn,
+                    pagination,
+                    summaryPlatformLimit,
+                    minimumRatings,
+                    annual,
                     false);
         }
 
@@ -112,8 +154,18 @@ public interface GameRankingReadPort {
             String publicationVersion,
             boolean platformsSupported,
             List<Item> items,
-            long totalItems) {
+            long totalItems,
+            List<Integer> availableYears) {
+        public Result(
+                String publicationVersion,
+                boolean platformsSupported,
+                List<Item> items,
+                long totalItems) {
+            this(publicationVersion, platformsSupported, items, totalItems, List.of());
+        }
+
         public Result {
+            availableYears = List.copyOf(availableYears);
             items = List.copyOf(items);
         }
 

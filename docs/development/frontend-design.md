@@ -906,8 +906,8 @@ with **Jugadores IGDB**. **Ver TOPómetro** opens the active source. Each uses i
 **Explora por plataforma.** A compact preview, not a second index (owner request, 2026-10-28): the
 four featured platforms in the owner's order, each by its own logo on a quiet cool stage, its name
 and one way in, **Explorar catálogo**, whose target covers the card; four in a row from 1024px and
-two by two below, one per row under 360px. Each platform's TOPómetro and Próximos destacados, and
-every other platform, stay on the platform pages and **Ver todas las plataformas**. A featured
+two by two below, one per row under 360px. Visitors reach **Próximos destacados** and the other
+platforms through **Ver todas las plataformas**. A featured
 platform without games adds **Aún sin juegos en Gameómetro** from the public directory, whose
 failure only leaves that line out. The section never varies on the session or `Mis plataformas`.
 
@@ -1138,31 +1138,45 @@ named `TOPómetro` for assistive technology: `TOP` in the mark's ice with an O r
 top, the ring opening where the fire needle leaves, as it leaves the G, then `ómetro` from the
 Gameómetro wordmark with its needle accent. It is outlined from the bundled Mona Sans at the
 wordmark's width and weight; it is never restated in CSS. No claim, ranked-games count or method
-disclosure accompanies it (owner decision, 2026-10-26). The source selector stands
-opposite on wide screens and beneath on phones: one night control parted in two native links,
-**Jugadores IGDB** (the default) and **Comunidad Gameómetro**, each with its own untinted mark,
-the chosen one lit in ice and announced as current. Only the URL's `source=gameometro` names the
-community; any other value reads as the default. Beneath it, one quiet line states which games
-enter (owner decision #538, 2026-11-17, as short as possible): `Juegos ya lanzados con al menos
-50 valoraciones de jugadores en IGDB.` or `… 1 puntuación de la comunidad.`, adding `en
-<plataforma>` on a platform's TOPómetro. The minimum, in bold, is the one the page was read with,
-never a remembered default, and the line is absent until a page arrives, so a source or platform
-change never leaves a stale rule. The stage is lit by the podium's covers.
+disclosure accompanies it (owner decision, 2026-10-26). Desktop uses two aligned rows. The
+first holds the lockup, the source switch and **Puntuar varios** when games can be rated.
+The second holds the filters and one entry rule with the actual minimum from the server
+(#538). A fine line leads to the podium, lit by the covers. **Jugadores IGDB** (the default)
+and **Comunidad Gameómetro** are links with their own marks. The active source is lit in ice
+and announced as current.
+
+**Filters (#625, implemented for owner review).** The platform disclosure and the shared
+`AppSelect` comboboxes for year and genre form one group. Every current genre has a distinct
+ice and fire pictogram beside its localized name. The genre list uses two columns on desktop.
+The year grid offers **Histórico** and up to ten Madrid years including the current year.
+The selected platforms restrict the grid to years with dated releases. The featured consoles
+also exclude dates preceding their hardware launch, since an edition can carry the original
+game's date. An unavailable year returns to **Histórico** with source, genre and platform
+intact. On phones the platform switch and a collapsed year and genre summary sit above
+the source, keeping the podium in view. The URL preserves the active filters.
 
 **Podium.** Places 1–3 are an ordered list in reading order 1, 2, 3; from the phone up the
 winner stands between second and third. Each place stands its cover on a step of night with an
 ice lip over one shared floor, its number engraved in the step's face: the winner's step is the
 tallest with the brightest lip and a numeral in the lockup's moonlit silver, the others outlined
 in ice. Places differ by scale, height and light only, never by a gold, silver, bronze or any
-colour that could read as a score, and no crown, medal or needle marks a place. Beneath the cover
-come the title (the game link, its pointer target stretched over the place), the known years and
-the platform marks, then the reading. Fewer ranked games show fewer places; nothing is filled.
+colour that could read as a score, and no crown, medal or needle marks a place. Fewer ranked
+games show fewer places. The cover and title both open the game. The height of the title or
+platform list never changes a cover's position.
+
+From 620px the title, dates, platform marks and reading sit between the cover and step in
+each column. Below 620px the stage holds only the covers, scores and numbered steps. Full-width
+rows below it repeat each place number in reading order and show the full title, date, source,
+exact count, wishlist heart and personal stamp. A platform count opens the names in place.
+When the ranking only supplies a sample, opening the count reads that game's public details
+on demand. A single-platform ranking keeps its own release date and omits the redundant count.
 
 **Readings.** The reading that placed a game is the page's protagonist: the value with `/10`, the
 source and the exact count, never abbreviated, in the source's own word (`1 puntuación`,
 `5.494 valoraciones`). A Gameómetro reading keeps the G-meter, its temperature in words and its
 value in the band's own thermal colour; an IGDB reading keeps neutral ink and its white mark as
-the attribution link. Phone podium columns stack the mark over the numbers so nothing is cut.
+the attribution link. On phones the source mark sits beside the count in each podium row.
+The score is announced once with the game.
 
 **Ledger.** Places from the fourth on follow the podium without a visible heading (`Clasificación`
 for assistive technology): an ordered list of lines between
@@ -1196,9 +1210,9 @@ podium and in the ledger, carries the player's own **stamp**, so the list can be
 opening a game. The stamp is a 44px dial with a caption beneath it. Before a score it is an open
 dashed ice ring with a plus, captioned `Puntuar`. With a score it is a closed ring holding the
 player's score, both in that score's temperature, captioned `Tu puntuación` on two short lines, so a glance down the
-ledger shows what is still to rate. It closes the ledger line at the right edge, under the thumb
-on phones, and sits under the reading on the podium. It is the place's second keyboard stop,
-above the stretched title link, and its accessible name states the game and the score
+ledger shows what is still to rate. It sits at the right edge of each ledger line and mobile
+podium row, and under the reading on wider podiums. It has its own keyboard stop above the
+stretched title link, and its accessible name states the game and the score
 (`Puntuar Hades`, `Tu puntuación de Hades: Caliente 8/10. Cambiar`). While the player's ratings
 are read, it rests as a quiet solid ring. The stamp never reads like the source's reading beside
 it: that one ranks the game, this one is the player's.
@@ -1243,33 +1257,22 @@ once, when a dialog closes after a change, so places never shift under the playe
 from the floor, each G-meter sweeping to its reading; newly read lines fade in. Reduced motion
 shows the settled page; forced colours keep the steps, numerals and edges in system colours.
 
-**Per platform.** Post-MVP (#387, implemented; awaiting owner review), every platform of
-[Plataformas](#plataformas) has the same TOPómetro at `/plataformas/<plataforma>/topometro`,
-ranking only the games released there by their global score (`RNK-005`). The path names a
-featured family by its key or another platform by its own ID, as
-[Explorar catálogo](#explorar-catálogo) does, and a key not on offer reads **Esa plataforma no
-tiene juegos en Gameómetro ahora mismo** with **Ver todas las plataformas**. Everything above
-holds unchanged; only the opening and the dates differ. The
-[shared platform navigation](#shared-platform-navigation) leads; the `h1` reads
-`TOPómetro de <plataforma>` to assistive technology and shows the TOPómetro lockup without
-repeating the platform mark. The source selector keeps its place and keeps the platform. Because the platform
-is the page's context, no place repeats its platform marks; a family of several platforms marks
-the platform each game came out on. Each place reads its platform release's compact date at its
-own precision instead of the known years (`Lanzado en PlayStation 5: 11 de junio de 2021` for
-assistive technology). An empty source says no game released on the platform has a score from
-it yet and offers the other source on the same platform and the global TOPómetro. **Volver al
-TOPómetro** returns to the same platform, source and places. The shared navigation keeps the platform visible above the podium.
+**Per platform.** Selecting a platform within TOPómetro opens `/topometro?plataforma=<key>`.
+Legacy `/plataformas/<key>/topometro` links resolve to the equivalent selection, preserving
+source and genre. The picker shows the platform name and mark. The accessible heading
+identifies the selection. Each game keeps its global score and shows the date of the
+selected platform's release at its own precision (`RNK-005`). **Volver al TOPómetro**
+restores the filtered ranking.
 
 ### Annual TOPómetro
 
 Post-MVP (#612, implemented; awaiting owner review), **Mejores juegos de [año]** is available
 from **Lo mejor** on every width and from the global TOPómetro. Its stable path is
-`/topometro/mejores-del-ano`. The current year in Madrid names the heading, below the TOPómetro
-lockup. The screen reuses the TOPómetro podium, rows, ratings and game links for a single list
+`/topometro/mejores-del-ano`. The selected year appears in the filter, accessible heading and document title. The screen reuses the TOPómetro podium, rows, ratings and game links for a single list
 of up to ten places. **Mejores indies de [año]** is a separate link under **Lo mejor**.
 It uses the same annual ranking with `indie=true`. Only the matching annual destination is
 marked current. The game page's return link restores the same source, platform and genre
-scope.
+scope. Explicit years use `year` and a single genre uses `genreId`. The existing current-year Indie link stays valid.
 
 The source selector starts on **Jugadores IGDB**. The **Plataforma** selector uses the home
 disclosure and starts on **Todas**, including for a signed-in visitor. The visitor can expressly
@@ -1304,7 +1307,7 @@ stay aligned. One row of four from 1024px, two by two from 560px and one per row
 the stage keeps the logo large.
 
 **Destinations.** Every platform offers **Explorar catálogo** first as a full-width ice entry,
-then **TOPómetro** and **Próximos destacados** as secondary links. The logo and the name also
+then **Próximos destacados** as a full-width secondary link. The logo and the name also
 link directly to the catalogue, with separate semantic targets and no nested anchors.
 [`platform-destinations.ts`](../../frontend/src/features/platforms/platform-destinations.ts)
 owns the existing destination paths. Every link keeps a comfortable touch target and visible
@@ -1317,7 +1320,7 @@ Switch and Xbox One; PlayStation VR2 is not offered in the section, so it has no
 mapping recognizes them by their catalogue name, as it does their marks; two platforms sharing a
 name stay two, and the catalogue's own name is shown. Each compact item has a logo/name link
 straight to its catalogue and a separate **Más destinos de <plataforma>** disclosure. The disclosure
-opens the same primary catalogue and two secondary links inside that item. The selected item
+opens the same two full-width links inside that item. The selected item
 stays shareable through `?plataforma=<platformId>`, and Back restores it. Focus stays on the
 button and the links follow it. The grid reflows from one column on phones, keeping every name
 and target visible. A featured family named in the URL is already on the page; a platform not
@@ -1334,15 +1337,15 @@ settled page and forced colours keep every edge and name in system colours.
 
 ## Shared platform navigation
 
-Implemented for owner review: catalogue, platform TOPómetro and Próximos destacados share
+Implemented for owner review, the catalogue and Próximos destacados share
 [`PlatformNavigation`](../../frontend/src/features/platforms/platform-navigation.tsx). A compact
 row identifies the platform with its existing mark and full catalogue name, with **Cambiar
-plataforma** alongside. Beneath it, native links **Catálogo | TOPómetro | Próximos destacados**
+plataforma** alongside. Beneath it, native links **Catálogo | Próximos destacados**
 use the existing destinations and identify the current page with `aria-current="page"` and an
-ice underline. The row wraps names when necessary; on phones the three links fit on one line
+ice underline. The row wraps names when necessary; on phones both links fit on one line
 without page overflow and retain comfortable targets. There are no visible platform breadcrumbs
 or duplicate platform plates. Each screen keeps one accessible `h1` and its document title.
-The platform switch retains the current experience (and TOPómetro source or catalogue filters).
+The platform switch retains the current experience and its catalogue filters.
 Browser history, direct refresh and game-return state continue to use the existing URLs.
 The upcoming ranking omits the former long Hype explanation; ranking and game-page source
 attribution retain their existing owners.
@@ -1962,9 +1965,14 @@ focus.
 Reuse the ordinary controls for copying, uploading, matching and replacing a list. A preview
 for the wrong section explains where the file belongs and disables saving.
 
+**TOPómetro** (#625, implemented for owner review) under **Configuración** groups the base
+source minimums by historical, annual and annual Indie list. A second form selects a
+platform or genre and saves independent source exceptions. An empty field restores inheritance.
+The lead illustrates the lowest applicable minimum with a platform and genre example.
+
 Post-MVP (#450, implemented; awaiting owner review), **Ajustes** sits under **Configuración** (`UC-024`). It
 holds one form: a section per group (**Destacados**, **Próximos destacados**, **Fórmula de
-interés**, **TOPómetros**, **Calendario**, **Sincronización programada**), each with a lead saying
+interés**, **Calendario**, **Sincronización programada**), each with a lead saying
 what its values change, then one labelled text field per setting, two columns from 620px and one
 on phones. Beside a field sits its unit in words and, for a value an operator set, **Restaurar por
 defecto**; beneath, its origin, default and range in words, and its last change. A value outside

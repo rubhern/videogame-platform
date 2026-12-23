@@ -4,6 +4,7 @@ import com.videogameplatform.catalogue.application.CatalogueNotReadyException;
 import com.videogameplatform.catalogue.application.cover.internal.CatalogueCoverPolicy;
 import com.videogameplatform.catalogue.application.internal.CatalogueReadMapping;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
+import com.videogameplatform.catalogue.application.rankings.InvalidRankingFilter;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
 import com.videogameplatform.catalogue.application.rankings.port.GameRankingReadPort;
 import com.videogameplatform.catalogue.application.releases.ReleaseQueryValidationException;
@@ -44,7 +45,7 @@ public final class GameRankingService implements RankGamesUseCase {
     }
 
     private static int minimumRatings(ProductSettings settings, Query query) {
-        if (query.indieOnly()) {
+        if (query.annual() && "indie".equals(query.genreId())) {
             return settings.integer(
                     switch (query.source()) {
                         case IGDB_PLAYERS ->
@@ -56,11 +57,11 @@ public final class GameRankingService implements RankGamesUseCase {
         return settings.integer(
                 switch (query.source()) {
                     case IGDB_PLAYERS ->
-                            query.currentYear()
+                            query.annual()
                                     ? ProductSetting.RANKINGS_ANNUAL_IGDB_MINIMUM_RATINGS
                                     : ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS;
                     case GAMEOMETRO_COMMUNITY ->
-                            query.currentYear()
+                            query.annual()
                                     ? ProductSetting.RANKINGS_ANNUAL_COMMUNITY_MINIMUM_RATINGS
                                     : ProductSetting.RANKINGS_COMMUNITY_MINIMUM_RATINGS;
                 });
@@ -68,23 +69,42 @@ public final class GameRankingService implements RankGamesUseCase {
 
     @Override
     public GameRanking rank(Query query) {
-        LocalDate evaluatedOn = LocalDate.ofInstant(clock.instant(), clock.getZone());
-        int pageNumber = query.currentYear() ? 1 : query.pageNumber();
-        int pageSize = query.currentYear() ? ANNUAL_SIZE : query.pageSize();
+        LocalDate today = LocalDate.ofInstant(clock.instant(), clock.getZone());
+        if (query.year() != null
+                && (query.year() > today.getYear() || query.year() < today.getYear() - 9)) {
+            throw new InvalidRankingFilter("year");
+        }
+        LocalDate evaluatedOn =
+                query.year() != null && query.year() < today.getYear()
+                        ? LocalDate.of(query.year(), 12, 31)
+                        : today;
+        int pageNumber = query.annual() ? 1 : query.pageNumber();
+        int pageSize = query.annual() ? ANNUAL_SIZE : query.pageSize();
         long offset = Math.multiplyExact((long) pageNumber - 1, pageSize);
-        int minimumRatings = minimumRatings(settings.current(), query);
+        List<String> platforms = normalize(query.platformIds());
+        var scopes = new ArrayList<String>();
+        for (String platform : platforms) scopes.add("platform-" + platform);
+        if (query.genreId() != null) scopes.add("genre-" + query.genreId());
+        var snapshot = settings.forRanking(scopes);
+        int minimumRatings = minimumRatings(snapshot, query);
+        for (String scope : scopes) {
+            Integer override =
+                    snapshot.rankingMinimum(scope, query.source() == Source.IGDB_PLAYERS);
+            if (override != null) minimumRatings = Math.min(minimumRatings, override);
+        }
         GameRankingReadPort.Result result =
                 readPort.findRankedGames(
                                 new GameRankingReadPort.Criteria(
                                         query.source(),
-                                        normalize(query.platformIds()),
+                                        platforms,
                                         evaluatedOn,
                                         new GameRankingReadPort.Pagination(
                                                 pageNumber, pageSize, offset),
                                         SUMMARY_PLATFORM_LIMIT,
                                         minimumRatings,
-                                        query.currentYear(),
-                                        query.indieOnly()))
+                                        query.annual(),
+                                        query.genreId(),
+                                        today))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(
@@ -114,7 +134,8 @@ public final class GameRankingService implements RankGamesUseCase {
                 minimumRatings,
                 items,
                 new GameRanking.PageMetadata(pageNumber, pageSize, result.totalItems(), totalPages),
-                query.currentYear() ? evaluatedOn.getYear() : null);
+                query.annual() ? evaluatedOn.getYear() : null,
+                !platforms.isEmpty() && pageNumber == 1 ? result.availableYears() : null);
     }
 
     /** The same deterministic normalization as release discovery: trimmed, distinct, sorted. */

@@ -1,12 +1,6 @@
 import { PLATFORM_PARAM, PLATFORMS_PATH } from "../platforms/platform-context";
 
-/**
- * TOPómetro's URL state (#386): only the ranking source, so a shared link always opens on the
- * podium of the same ranking. A platform's TOPómetro (#387) names its platform in the path, as
- * Explorar catálogo does, and keeps the same source parameter. Loaded continuation stays in the
- * query cache of the document, where Back and the game page's way back find it again; a reload
- * starts at the podium.
- */
+/** One ranking surface. Legacy platform bookmarks resolve to the equivalent filter. */
 export const TOPOMETRO_PATH = "/topometro";
 export const ANNUAL_RANKING_PATH = `${TOPOMETRO_PATH}/mejores-del-ano`;
 export const ANNUAL_PREFERRED_PLATFORM = "mis-plataformas";
@@ -61,10 +55,10 @@ export function readRankingSource(params: URLSearchParams): RankingSource {
  * carries no parameter.
  */
 export function rankingPath(source: RankingSource, platformKey?: string): string {
-  const path = platformKey === undefined
-    ? TOPOMETRO_PATH
-    : `${PLATFORMS_PATH}/${encodeURIComponent(platformKey)}/${TOPOMETRO_SEGMENT}`;
-  return source === DEFAULT_RANKING_SOURCE ? path : `${path}?${SOURCE_PARAMETER}=${source}`;
+  const params = new URLSearchParams();
+  if (source !== DEFAULT_RANKING_SOURCE) params.set(SOURCE_PARAMETER, source);
+  if (platformKey) params.set(PLATFORM_PARAM, platformKey);
+  return params.size ? `${TOPOMETRO_PATH}?${params}` : TOPOMETRO_PATH;
 }
 
 /** The platform key a pathname names as a platform TOPómetro, or null for any other path. */
@@ -76,4 +70,39 @@ export function readPlatformRankingKey(pathname: string): string | null {
   } catch {
     return null;
   }
+}
+
+export type RankingFilters = { genre?: string | undefined; year?: number | undefined };
+
+export function readRankingFilters(params: URLSearchParams, annual: boolean): RankingFilters {
+  const value = params.get("year");
+  const year = annual && value && /^\d{4}$/.test(value) ? Number(value) : undefined;
+  const genre = annual && params.get("indie") === "true" ? "indie" : params.get("genreId") || undefined;
+  return { genre, year };
+}
+
+/** Current annual Indie retains its existing shared link. Every platform is a filter. */
+export function rankingDestination(source: RankingSource, platform: string | undefined, annual: boolean, filters: RankingFilters) {
+  const { genre, year } = filters;
+  const indie = annual && year === undefined && genre === "indie";
+  const base = annual ? annualRankingPath(source, platform, indie) : rankingPath(source, platform);
+  const [path, search] = base.split("?");
+  const params = new URLSearchParams(search);
+  if (annual && year !== undefined) params.set("year", String(year));
+  if (genre && !indie) params.set("genreId", genre);
+  return params.size ? `${path}?${params}` : base;
+}
+
+// A few imported editions carry their original game's date before the hardware shipped.
+const hardwareLaunch: Readonly<Record<string, number>> = {
+  "10000000-0000-4000-8000-000000000001": 2020,
+  "10000000-0000-4000-8000-000000000002": 2025,
+  "10000000-0000-4000-8000-000000000004": 2020,
+};
+
+export function rankingYears(platformIds: readonly string[], available?: readonly number[]) {
+  const current = Number(annualRankingYear());
+  const first = Math.min(...platformIds.map((id) => hardwareLaunch[id] ?? 0));
+  return Array.from({ length: 10 }, (_, index) => current - index)
+    .filter((year) => !platformIds.length || (year >= first && (!available || available.includes(year))));
 }

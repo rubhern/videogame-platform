@@ -312,3 +312,14 @@ test("reduced motion keeps the page still and forced colours keep the choices", 
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await expect(page.getByRole("link", { name: "Próximos", exact: true })).toHaveCSS("outline-style", "solid");
 });
+
+test("the current catalogue keeps its filters and links only to upcoming highlights", async ({ page }) => {
+  await stubCatalogue(page);
+  const path = "/plataformas/nintendo-switch-2/catalogo?genreIds=carreras";
+  await page.goto(path);
+  const navigation = page.getByRole("navigation", { name: "Navegación de Nintendo Switch 2" });
+  await expect(navigation.getByRole("link")).toHaveText(["Catálogo", "Próximos destacados"]);
+  await expect(navigation.getByRole("link", { name: "Catálogo" })).toHaveAttribute("href", path);
+  await expect(navigation.getByRole("link", { name: "Próximos destacados" }))
+    .toHaveAttribute("href", "/plataformas/nintendo-switch-2/proximos");
+});

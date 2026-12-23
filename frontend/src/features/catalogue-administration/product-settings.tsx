@@ -13,6 +13,10 @@ import {
 } from "./administration-api";
 import { changesOf, draftError, withDraft, type Drafts } from "./product-settings-drafts";
 
+import { platformListQueryOptions } from "../platform-preferences/use-platform-preferences";
+import { featuredPlatforms } from "../platforms/platform-context";
+import { RankingMinimums } from "./ranking-minimums";
+
 type Group = ProductSettingValue["group"];
 
 const GROUPS: { id: Group; title: string; lead: string }[] = [
@@ -33,7 +37,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   },
   {
     id: "rankings",
-    title: "TOPómetros",
+    title: "Mínimos del TOPómetro",
     lead: "Define cuántas valoraciones necesita un juego para entrar en cada lista. Los mínimos de IGDB y Gameómetro se aplican por separado.",
   },
   {
@@ -89,10 +93,6 @@ const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 4 });
 const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone: "UTC" });
 const dateTime = new Intl.DateTimeFormat("es-ES", { dateStyle: "short", timeStyle: "short" });
 const monthName = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
-
-function label(key: string): string {
-  return key in SETTINGS ? SETTINGS[key as ProductSettingKey].label : key;
-}
 
 function failureMessage(error: unknown): { tone: "warning" | "danger"; text: string } {
   if (!(error instanceof AdministrationError)) return { tone: "danger", text: "No se pudo guardar." };
@@ -180,7 +180,7 @@ function SettingField({ setting, draft, onDraft }: {
   </div>;
 }
 
-function SettingsForm({ overview, csrfToken }: { overview: ProductSettingsOverview; csrfToken: string }) {
+function SettingsForm({ overview, csrfToken, rankings }: { rankings: boolean; overview: ProductSettingsOverview; csrfToken: string }) {
   const queryClient = useQueryClient();
   const feedback = useRef<HTMLDivElement>(null);
   const [drafts, setDrafts] = useState<Drafts>({});
@@ -223,7 +223,7 @@ function SettingsForm({ overview, csrfToken }: { overview: ProductSettingsOvervi
 
   const message = save.isError ? failureMessage(save.error) : null;
   return <form onSubmit={submit} noValidate>
-    {GROUPS.map((group) => <section key={group.id} className="admin-section" aria-labelledby={`settings-${group.id}`}>
+    {GROUPS.filter((group) => (group.id === "rankings") === rankings).map((group) => <section key={group.id} className="admin-section" aria-labelledby={`settings-${group.id}`}>
       <h2 id={`settings-${group.id}`}>{group.title}</h2>
       <p className="admin-lead">{group.lead}</p>
       {group.id === "synchronization" ? <CoverageNotice coverage={overview.coverage} /> : null}
@@ -254,12 +254,25 @@ function SettingsForm({ overview, csrfToken }: { overview: ProductSettingsOvervi
   </form>;
 }
 
-function RecentChanges({ overview }: { overview: ProductSettingsOverview }) {
+function RecentChanges({ overview, rankings }: { overview: ProductSettingsOverview; rankings: boolean }) {
+  const { data } = useQuery({ ...platformListQueryOptions(), enabled: rankings });
+  const changes = overview.recentChanges.filter((change) => change.key.startsWith("rankings.") === rankings);
+  function label(key: string) {
+    if (key in SETTINGS) return SETTINGS[key as ProductSettingKey].label;
+    const match = /^rankings\.(igdb|community)\.(platform|genre)-(.+)$/.exec(key);
+    if (!match) return key;
+    const id = match[3] ?? "";
+    const name = match[2] === "genre"
+      ? data?.genres?.find((genre) => genre.genreId === id)?.name
+      : featuredPlatforms.find((platform) => platform.platformIds.includes(id))?.name
+        ?? data?.items.find((platform) => platform.platformId === id)?.name;
+    return `${name ?? id} · Mínimo de ${match[1] === "igdb" ? "IGDB" : "Gameómetro"}`;
+  }
   return <section className="admin-section" aria-labelledby="settings-history">
     <h2 id="settings-history">Cambios recientes</h2>
-    {overview.recentChanges.length === 0 ? <p className="admin-quiet">Todavía no se ha cambiado ningún ajuste.</p>
+    {changes.length === 0 ? <p className="admin-quiet">No hay cambios recientes en esta sección.</p>
       : <ul className="admin-runs">
-        {overview.recentChanges.map((change) => <li key={`${change.revision}-${change.key}`} className="admin-run">
+        {changes.map((change) => <li key={`${change.revision}-${change.key}`} className="admin-run">
           <div className="admin-run-head">
             <h3>{label(change.key)}</h3>
             <p className="admin-run-time">{dateTime.format(new Date(change.changedAt))}</p>
@@ -278,7 +291,7 @@ function RecentChanges({ overview }: { overview: ProductSettingsOverview }) {
  * audits every change; this tab presents them, prepares changes and states how far presentation
  * reaches beyond the configured acquisition.
  */
-export function ProductSettings({ csrfToken }: { csrfToken: string }) {
+export function ProductSettings({ csrfToken, rankings = false }: { csrfToken: string; rankings?: boolean }) {
   const overview = useQuery({
     queryKey: PRODUCT_SETTINGS_KEY,
     queryFn: ({ signal }) => getProductSettings(signal),
@@ -290,7 +303,8 @@ export function ProductSettings({ csrfToken }: { csrfToken: string }) {
     <button className="button button-danger" type="button" onClick={() => { void overview.refetch(); }}>Reintentar</button>
   </div>;
   return <>
-    <SettingsForm overview={overview.data} csrfToken={csrfToken} />
-    <RecentChanges overview={overview.data} />
+    <SettingsForm overview={overview.data} csrfToken={csrfToken} rankings={rankings} />
+    {rankings && <RankingMinimums csrfToken={csrfToken} />}
+    <RecentChanges overview={overview.data} rankings={rankings} />
   </>;
 }
