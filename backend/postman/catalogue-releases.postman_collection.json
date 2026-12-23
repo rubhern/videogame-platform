@@ -491,7 +491,11 @@
               "        });",
               "    });",
               "});",
-              "pm.test(\"Compact localized genres only\", () => { if (pm.response.code !== 200) return; const payload = pm.response.json(); payload.items.forEach(item => { const game = item.game || item; pm.expect(game.genres).to.be.an(\"array\"); pm.expect(game.genres.length).to.be.at.most(2); game.genres.forEach(term => { pm.expect(term.genreId).to.be.a(\"string\"); pm.expect(term.name).to.be.a(\"string\"); }); [\"summary\", \"developers\", \"publishers\", \"gameModes\"].forEach(field => pm.expect(game).not.to.have.property(field)); }); });"
+              "pm.test(\"Compact localized genres only\", () => { if (pm.response.code !== 200) return; const payload = pm.response.json(); payload.items.forEach(item => { const game = item.game || item; pm.expect(game.genres).to.be.an(\"array\"); pm.expect(game.genres.length).to.be.at.most(2); game.genres.forEach(term => { pm.expect(term.genreId).to.be.a(\"string\"); pm.expect(term.name).to.be.a(\"string\"); }); [\"summary\", \"developers\", \"publishers\", \"gameModes\"].forEach(field => pm.expect(game).not.to.have.property(field)); }); });",
+              "",
+              "pm.test(\"Featured media is absent unless requested\", function () {",
+              "    pm.response.json().items.forEach(function (item) { pm.expect(item).to.not.have.any.keys(\"featuredImage\", \"logo\"); });",
+              "});"
             ],
             "type": "text/javascript",
             "packages": {}
@@ -537,6 +541,100 @@
           ]
         },
         "description": "Highest locally stored IGDB Hypes first; games without Hypes follow in release-date order. The Hypes value is never exposed."
+      },
+      "response": []
+    },
+    {
+      "name": "Range with featured media",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"The evaluated range is the requested one\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.window).to.eql({ from: \"2026-10-01\", to: \"2026-12-31\" });",
+              "});",
+              "",
+              "pm.test(\"Response follows the reviewed release-page contract\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.all.keys(\"evaluatedOn\", \"window\", \"activeFilters\", \"availableFilters\", \"items\", \"page\");",
+              "    pm.expect(body.page.totalItems).to.be.a(\"number\").and.at.least(0);",
+              "    pm.expect(body.page.totalPages).to.be.a(\"number\").and.at.least(0);",
+              "    body.items.forEach(function (item) {",
+              "        pm.expect(item).to.include.all.keys(\"gameId\", \"slug\", \"canonicalTitle\", \"primaryCover\", \"releases\");",
+              "        pm.expect(item.releases).to.be.an(\"array\").and.not.empty;",
+              "        const platforms = item.releases.map(function (release) { return release.platform.platformId; });",
+              "        pm.expect(new Set(platforms).size, \"one presented release per platform\").to.eql(platforms.length);",
+              "        item.releases.forEach(function (release) {",
+              "            pm.expect(release).to.include.all.keys(\"releaseId\", \"gameId\", \"releaseDate\", \"provenance\", \"verificationLevel\", \"reviewStatus\");",
+              "            pm.expect(release).to.not.have.any.keys(\"lastSyncedAt\", \"freshnessStatus\");",
+              "            pm.expect(release.gameId).to.eql(item.gameId);",
+              "            pm.expect([\"day\", \"month\", \"quarter\", \"year\"], \"a TBA date never belongs to a range\").to.include(release.releaseDate.precision);",
+              "        });",
+              "    });",
+              "});",
+              "pm.test(\"Compact localized genres only\", () => { if (pm.response.code !== 200) return; const payload = pm.response.json(); payload.items.forEach(item => { const game = item.game || item; pm.expect(game.genres).to.be.an(\"array\"); pm.expect(game.genres.length).to.be.at.most(2); game.genres.forEach(term => { pm.expect(term.genreId).to.be.a(\"string\"); pm.expect(term.name).to.be.a(\"string\"); }); [\"summary\", \"developers\", \"publishers\", \"gameModes\"].forEach(field => pm.expect(game).not.to.have.property(field)); }); });",
+              "",
+              "pm.test(\"Every game says which featured image to show\", function () {",
+              "    pm.response.json().items.forEach(function (item) {",
+              "        pm.expect(item.featuredImage.kind).to.be.a(\"string\");",
+              "        if (item.logo) { pm.expect(item.logo).to.include.all.keys(\"url\", \"alternativeText\"); }",
+              "    });",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/releases?from=2026-10-01&to=2026-12-31&includeApproximateDates=true&sort=hype&includeFeaturedMedia=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "releases"
+          ],
+          "query": [
+            {
+              "key": "from",
+              "value": "2026-10-01"
+            },
+            {
+              "key": "to",
+              "value": "2026-12-31"
+            },
+            {
+              "key": "includeApproximateDates",
+              "value": "true"
+            },
+            {
+              "key": "sort",
+              "value": "hype"
+            },
+            {
+              "key": "includeFeaturedMedia",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Adds the image and optional logo Destacados would show for each game: the first item takes the hero image, the others the card image. Omitted by default."
       },
       "response": []
     },

@@ -174,6 +174,7 @@ class StrictQueryParameterInterceptorTest {
                             LocalDate.class,
                             ReleaseSort.class,
                             Boolean.class,
+                            Boolean.class,
                             Set.class,
                             Set.class,
                             Integer.class,

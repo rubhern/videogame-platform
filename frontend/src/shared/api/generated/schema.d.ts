@@ -322,6 +322,10 @@ export interface paths {
          *     now unknown parameters, and the response no longer carries `view`. Migration: a former
          *     recent window is `to` = today with `from` 7 × weeks − 1 days earlier, a former upcoming
          *     window runs from today; the order is now one ascending date order whatever the range.
+         *
+         *     Since 6.2.0, `includeFeaturedMedia=true` adds each game's `featuredImage` and `logo`, so a
+         *     range can be presented with the media Destacados uses. It never changes which games are
+         *     returned or their order.
          */
         get: operations["listReleases"];
         put?: never;
@@ -2193,6 +2197,10 @@ export interface components {
             canonicalTitle: string;
             primaryCover: components["schemas"]["Cover"];
             scores?: components["schemas"]["DiscoveryScores"];
+            /** @description Present only when the request sets `includeFeaturedMedia`. */
+            featuredImage?: components["schemas"]["FeaturedImage"];
+            /** @description Present only when the request sets `includeFeaturedMedia` and the game has a stored logo. */
+            logo?: components["schemas"]["FeaturedLogo"];
             /** @description Up to two existing localized product genres, ordered by case-insensitive name then genreId. */
             genres?: components["schemas"]["Genre"][];
             releases: components["schemas"]["Release"][];
@@ -4384,6 +4392,14 @@ export interface components {
         /** @example hype */
         ReleaseSort: components["schemas"]["ReleaseSort"];
         /**
+         * @description Opt-in for the landscape media of the returned games. `true` adds `featuredImage` to every
+         *     item, and `logo` to those with a stored one. The first item of the response takes the hero
+         *     policy of `FeaturedImage` and the others the card policy, as in `/featured-releases`.
+         *     Omitted or `false`, items carry neither property.
+         * @example true
+         */
+        ReleaseIncludeFeaturedMedia: boolean;
+        /**
          * @description Opt-in for the part of the range from the evaluation date on. Omitted or `false`, a
          *     release there appears only with an exact day. `true` also admits a month, quarter or year
          *     period that has not ended and overlaps that part; each keeps its real precision. Unknown
@@ -5205,6 +5221,14 @@ export interface operations {
                  * @example true
                  */
                 includeApproximateDates?: components["parameters"]["ReleaseIncludeApproximateDates"];
+                /**
+                 * @description Opt-in for the landscape media of the returned games. `true` adds `featuredImage` to every
+                 *     item, and `logo` to those with a stored one. The first item of the response takes the hero
+                 *     policy of `FeaturedImage` and the others the card policy, as in `/featured-releases`.
+                 *     Omitted or `false`, items carry neither property.
+                 * @example true
+                 */
+                includeFeaturedMedia?: components["parameters"]["ReleaseIncludeFeaturedMedia"];
                 /**
                  * @description Repeatable multi-select platform filter (`platformIds=a&platformIds=b`). Values in this
                  *     dimension combine with OR; the platform and region dimensions combine with AND. Omit it for

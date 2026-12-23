@@ -170,7 +170,7 @@ for (const width of [360, 1280]) {
         })),
       })),
     }));
-    await page.goto("/lanzamientos/destacados?granularity=month");
+    await page.goto("/lanzamientos/destacados");
 
     const hero = page.getByRole("article").first();
     await expect(hero.getByText("Acceso previo")).toBeVisible();
@@ -203,7 +203,7 @@ for (const width of [320, 390, 834, 1320]) {
       json: { ...gameDetailsFixture(), ...lead },
     }));
 
-    await page.goto("/lanzamientos/destacados");
+    await page.goto("/lanzamientos/destacados?granularity=week");
     const indie = page.getByRole("region", { name: "Destacados indie" });
     await expect(page.getByRole("heading", { level: 1, name: "Destacados de la semana" })).toBeVisible();
     await expect(indie.getByRole("heading", { level: 3 })).toHaveText([title, "Otro juego indie", "Indie 52", "Indie 53"]);
@@ -251,7 +251,7 @@ for (const { width, monthly } of [{ width: 320, monthly: false }, { width: 1320,
       return route.fulfill({ json: monthly ? featuredReleases({ items }) : featuredWeekReleases({ items }) });
     });
 
-    await page.goto(monthly ? "/lanzamientos/destacados?granularity=month" : "/lanzamientos/destacados");
+    await page.goto(monthly ? "/lanzamientos/destacados" : "/lanzamientos/destacados?granularity=week");
     const indie = page.getByRole("region", { name: "Destacados indie" });
     await expect(indie.getByText(`Juego compartido también es el indie ${monthly ? "del mes" : "de la semana"}.`))
       .toBeVisible();
@@ -450,7 +450,7 @@ for (const width of [320, 390, 834, 1320]) {
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`${destination}$`));
       const wayBack = page.getByRole("link", { name: "Volver a Destacados" });
-      await expect(wayBack).toHaveAttribute("href", "/lanzamientos/destacados?granularity=month");
+      await expect(wayBack).toHaveAttribute("href", "/lanzamientos/destacados");
       await wayBack.click();
       await expect(action).toBeVisible();
       // Clicking the image side, away from all text, navigates through the same link.
@@ -500,13 +500,13 @@ function middle(box: { y: number; height: number } | null): number {
   return box.y + box.height / 2;
 }
 
-// The landing week: the heading keeps the title, the Semana/Mes switch and the steps balanced,
+// The week: the heading keeps the title, the Semana/Mes switch and the steps balanced,
 // and the same G reads seven divisions.
 for (const width of [320, 390, 834, 1320]) {
   test(`week opening, period switch and seven-day G at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await scriptFeatured(page);
-    await page.goto("/lanzamientos/destacados");
+    await page.goto("/lanzamientos/destacados?granularity=week");
 
     const hero = page.getByRole("article", { name: LEAD });
     await expect(hero).toBeVisible();
@@ -588,7 +588,7 @@ for (const width of [320, 390, 834, 1320]) {
 test("weeks step through the URL across months, back to the current week and through history", async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 900 });
   await scriptFeatured(page);
-  await page.goto("/lanzamientos/destacados");
+  await page.goto("/lanzamientos/destacados?granularity=week");
   const weeks = page.getByRole("navigation", { name: "Semana de la selección" });
   const dial = page.locator(".featured-dial-g");
   await expect(page.getByRole("article", { name: LEAD })).toBeVisible();
@@ -617,19 +617,19 @@ test("weeks step through the URL across months, back to the current week and thr
   await expect(dial).toHaveClass(/month-dial-past/);
   await expect(dial.locator(".month-dial-progress")).toHaveCount(1);
   await page.getByRole("link", { name: "Semana actual" }).click();
-  await expect(page).toHaveURL(/\/lanzamientos\/destacados$/);
+  await expect(page).toHaveURL(/\/lanzamientos\/destacados\?granularity=week$/);
   await expect(weeks.getByText("10–16 ago 2026")).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/lanzamientos\/destacados\?week=2026-W30$/);
   await expect(weeks.getByText("20–26 jul 2026")).toBeVisible();
   await page.goForward();
-  await expect(page).toHaveURL(/\/lanzamientos\/destacados$/);
+  await expect(page).toHaveURL(/\/lanzamientos\/destacados\?granularity=week$/);
 
   // Switching granularity opens the other one's current period.
   const switcher = page.getByRole("navigation", { name: "Periodo de Destacados" });
   await switcher.getByRole("link", { name: "Mes" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/lanzamientos\/destacados\?granularity=month$/);
+  await expect(page).toHaveURL(/\/lanzamientos\/destacados$/);
   await expect(page.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Mes de la selección" }).getByText("Agosto 2026")).toBeVisible();
   await expect(page.getByRole("link", { name: "Mes actual" })).toHaveCount(0);
@@ -705,7 +705,7 @@ test("the temporal G lights the month by the API's evaluated date and marks the 
   for (const [path, readout] of [
     ["/?granularity=month", "20ago 2026"],
     ["/?month=2026-07", "jul2026"],
-    ["/lanzamientos/destacados", "14ago 2026"],
+    ["/lanzamientos/destacados?granularity=week", "14ago 2026"],
   ] as const) {
     await page.goto(path);
     const seal = page.locator(".featured-dial-emblem");
@@ -779,9 +779,9 @@ test("period steps stop at the API's navigation bounds", async ({ page }) => {
 
   // A period outside the bounds typed into the URL returns to the current one, never its content.
   for (const [path, expected, label] of [
-    ["/?month=2019-03", /\/lanzamientos\/destacados\?granularity=month$/, "Agosto 2026"],
-    ["/?month=2027-02", /\/lanzamientos\/destacados\?granularity=month$/, "Agosto 2026"],
-    ["/?week=2027-W30", /\/lanzamientos\/destacados$/, "10–16 ago 2026"],
+    ["/?month=2019-03", /\/lanzamientos\/destacados$/, "Agosto 2026"],
+    ["/?month=2027-02", /\/lanzamientos\/destacados$/, "Agosto 2026"],
+    ["/?week=2027-W30", /\/lanzamientos\/destacados\?granularity=week$/, "10–16 ago 2026"],
   ] as const) {
     await page.goto(path);
     await expect(page).toHaveURL(expected);
@@ -834,7 +834,7 @@ for (const state of ["loading", "unranked", "empty", "error"] as const) {
         },
       });
     });
-    await page.goto("/lanzamientos/destacados");
+    await page.goto("/lanzamientos/destacados?granularity=week");
 
     if (state === "loading") {
       await expect(page.getByRole("status")).toHaveText("Cargando Destacados…");
@@ -875,7 +875,7 @@ for (const forcedColors of ["none", "active"] as const) {
     await scriptFeatured(page, new Set(), (month) => ({ ...month, items: month.items.map((item, index) => index === 0 ? {
       ...item, summary: { kind: "editorial", text: SUMMARY, language: "es" },
     } : item) }));
-    await page.goto("/lanzamientos/destacados");
+    await page.goto("/lanzamientos/destacados?granularity=week");
     const link = page.getByRole("article", { name: LEAD }).getByRole("link", { name: LEAD, exact: true });
     await expect(link).toBeVisible();
     // As in the packaged journeys, measure normal-palette contrast before testing forced colours.

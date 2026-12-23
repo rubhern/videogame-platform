@@ -49,14 +49,14 @@ describe("legacy landing migration before hydration", () => {
 });
 
 describe("home readiness (#382)", () => {
-  it("reads the featured week, TOPómetro and the platforms side by side for an anonymous visitor", async () => {
+  it("reads the featured month, TOPómetro and the platforms side by side for an anonymous visitor", async () => {
     const fetchMock = stub({ authenticated: false }, { configured: false, platforms: [] });
     const loader = routeReadiness(new QueryClient({ defaultOptions: { queries: { retry: false } } }), createInterestsSwitch());
 
     // A failed preview read never blocks the home: each preview offers its own retry.
     await expect(load(loader, "/")).resolves.toBeNull();
     expect(paths(fetchMock)).toEqual(expect.arrayContaining([
-      "/api/v1/featured-releases?granularity=week",
+      "/api/v1/featured-releases?granularity=month",
       "/api/v1/game-rankings?source=igdb_players&page=1&pageSize=20",
       "/api/v1/platforms",
     ]));
@@ -82,7 +82,7 @@ describe("home readiness (#382)", () => {
 
     await load(loader, "/");
     expect(paths(fetchMock)).toEqual(expect.arrayContaining([
-      "/api/v1/featured-releases?granularity=week&platformIds=ps5",
+      "/api/v1/featured-releases?granularity=month&platformIds=ps5",
       // TOPómetro is public and never follows preferences.
       "/api/v1/game-rankings?source=igdb_players&page=1&pageSize=20",
     ]));

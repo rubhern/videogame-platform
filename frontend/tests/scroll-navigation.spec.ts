@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { cdn, featuredWeekReleases, openReleaseControls, pragmata, releasePage } from "./fixtures/releases";
+import { cdn, featuredReleases, openReleaseControls, pragmata, releasePage } from "./fixtures/releases";
 import { gameDetailsFixture } from "../src/test/game-details-fixture";
 
 function scrollCover(index: number) {
@@ -19,7 +19,7 @@ async function fixtures(page: Page) {
     contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><defs><linearGradient id="art"><stop stop-color="#274c76"/><stop offset="1" stop-color="#a74518"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#art)"/><circle cx="1400" cy="480" r="350" fill="#f4b261"/></svg>',
   }));
-  await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredWeekReleases() }));
+  await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredReleases() }));
   await page.route("**/api/v1/releases?*", route => {
     const number = Number(new URL(route.request().url()).searchParams.get("page") ?? 1);
     return route.fulfill({ json: releasePage({
@@ -255,9 +255,9 @@ for (const width of [390, 412, 1320]) {
       await page.goto("/lanzamientos/destacados");
       const selector = page.getByRole("navigation", { name: "Periodo de Destacados" });
       await expect(selector).toBeVisible();
-      const title = page.getByRole("heading", { name: "Destacados de la semana", exact: true });
+      const title = page.getByRole("heading", { name: "Destacados del mes", exact: true });
       await expect(title).toBeVisible();
-      // The heading of the loaded week can mount after the selector and starts its own fade-in,
+      // The heading of the loaded month can mount after the selector and starts its own fade-in,
       // so collect animations only once both are present.
       await settleAnimations(page);
       // Capture the viewport directly: Locator.screenshot can scroll the element and

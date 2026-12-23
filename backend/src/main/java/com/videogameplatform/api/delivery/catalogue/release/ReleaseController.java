@@ -48,6 +48,7 @@ public class ReleaseController implements ReleasesApi {
             LocalDate to,
             ReleaseSort sort,
             Boolean includeApproximateDates,
+            Boolean includeFeaturedMedia,
             Set<String> platformIds,
             Set<String> regionIds,
             Integer page,
@@ -64,7 +65,9 @@ public class ReleaseController implements ReleasesApi {
                                 toList(platformIds),
                                 toList(regionIds),
                                 page,
-                                pageSize));
+                                pageSize,
+                                null,
+                                Boolean.TRUE.equals(includeFeaturedMedia)));
         ReleasePage body = mapper.toScoredResponse(result, scores);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

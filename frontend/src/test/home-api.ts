@@ -75,6 +75,17 @@ export const homeFeatured: FeaturedReleases = {
   ],
 };
 
+/** The same games as the current month, the period the home opens on. */
+export const homeFeaturedMonth: FeaturedReleases = {
+  granularity: "month",
+  month: "2026-10",
+  evaluatedOn: homeFeatured.evaluatedOn,
+  window: { from: "2026-10-01", to: "2026-10-31" },
+  navigation: { previous: "2026-09", next: "2026-11" },
+  selection: homeFeatured.selection,
+  items: homeFeatured.items,
+};
+
 /** October from the 28th: three days with highlighted games, so November is read as well. */
 export const homeCalendar: ReleaseCalendar = {
   month: "2026-10",
@@ -213,7 +224,7 @@ export type HomeApi = Partial<
 const defaults: Required<HomeApi> = {
   session: () => Response.json({ authenticated: false }),
   preferences: () => Response.json({ configured: true, platforms: [] }),
-  featured: () => Response.json(homeFeatured),
+  featured: (url) => Response.json(url.searchParams.get("granularity") === "month" ? homeFeaturedMonth : homeFeatured),
   annual: () => Response.json({
     window: { from: "2027-01-01", to: "2027-12-31" },
     selection: { status: "no_qualifying_releases" },

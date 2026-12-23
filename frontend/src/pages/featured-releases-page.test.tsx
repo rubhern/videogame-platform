@@ -116,8 +116,10 @@ function featuredWeek(overrides: Partial<FeaturedReleases> = {}): FeaturedReleas
   };
 }
 
-/** The current month's route while the week is the landing granularity. */
-const MONTH = "/lanzamientos/destacados?granularity=month";
+/** The landing granularity's route: the current month. */
+const MONTH = "/lanzamientos/destacados";
+/** The current week, the other granularity. */
+const WEEK = "/lanzamientos/destacados?granularity=week";
 
 function problem(status: number, code: Problem["code"]): Response {
   return Response.json(
@@ -186,9 +188,21 @@ afterEach(() => {
 });
 
 describe("featured releases page", () => {
-  it("opens on the current week's featured release, Monday to Sunday", async () => {
+  it("opens on the current month (owner decision, 2026-12-23)", async () => {
+    const fetchMock = stubFeatured(featured());
+    const { router } = renderApp("/lanzamientos/destacados");
+
+    await screen.findByRole("article", { name: "Juego destacado" });
+    expect(requestedUrl(fetchMock).search).toBe("?granularity=month");
+    expect(router.state.location.search).toBe("");
+    const switcher = screen.getByRole("navigation", { name: "Periodo de Destacados" });
+    expect(within(switcher).getByRole("link", { name: "Mes" })).toHaveAttribute("aria-current", "true");
+    expect(within(switcher).getByRole("link", { name: "Semana" })).toHaveAttribute("href", WEEK);
+  });
+
+  it("presents the current week's featured release, Monday to Sunday", async () => {
     const fetchMock = stubFeatured(featuredWeek());
-    renderApp("/lanzamientos/destacados");
+    renderApp(WEEK);
 
     const hero = await screen.findByRole("article", { name: "Juego destacado" });
     // The browser names only the granularity; the API derives the current week in Madrid.
@@ -202,7 +216,7 @@ describe("featured releases page", () => {
     );
     expect(within(switcher).getByRole("link", { name: "Mes" })).toHaveAttribute(
       "href",
-      "/lanzamientos/destacados?granularity=month",
+      MONTH,
     );
     expect(within(switcher).getByRole("link", { name: "Mes" })).not.toHaveAttribute("aria-current");
     const weeks = screen.getByRole("navigation", { name: "Semana de la selección" });
@@ -278,7 +292,7 @@ describe("featured releases page", () => {
   });
 
   it.each([
-    { path: "/lanzamientos/destacados", response: featuredWeek, day: "2026-10-04", period: "de la semana" },
+    { path: WEEK, response: featuredWeek, day: "2026-10-04", period: "de la semana" },
     { path: MONTH, response: featured, day: "2026-10-12", period: "del mes" },
   ])("mentions a shared lead without duplicating its hero at $path", async ({ path, response, day, period }) => {
     const lead = item("same-lead", "Juego compartido", day);
@@ -590,7 +604,7 @@ describe("featured releases page", () => {
     );
     expect(screen.getByRole("link", { name: "Mes actual" })).toHaveAttribute(
       "href",
-      "/lanzamientos/destacados?granularity=month",
+      MONTH,
     );
     const next = within(months).getByRole("link", { name: "Mes siguiente: octubre de 2026" });
     expect(next).toHaveAttribute("href", "/lanzamientos/destacados?month=2026-10");
@@ -638,7 +652,7 @@ describe("featured releases page", () => {
       ),
     ).toBeInTheDocument();
     const current = screen.getByRole("link", { name: "Semana actual" });
-    expect(current).toHaveAttribute("href", "/lanzamientos/destacados");
+    expect(current).toHaveAttribute("href", WEEK);
 
     await user.click(within(weeks).getByRole("link", { name: /^Semana siguiente/ }));
     expect(router.state.location.search).toBe("?week=2026-W45");
@@ -649,7 +663,7 @@ describe("featured releases page", () => {
     ).toBeVisible();
 
     await user.click(screen.getByRole("link", { name: "Semana actual" }));
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?granularity=week");
     expect(
       await within(screen.getByRole("navigation", { name: "Semana de la selección" })).findByText(
         "28 sep – 4 oct 2026",
@@ -689,7 +703,7 @@ describe("featured releases page", () => {
     expect(within(switcher).getByRole("link", { name: "Mes" })).toHaveFocus();
     await user.keyboard("{Enter}");
 
-    expect(router.state.location.search).toBe("?granularity=month");
+    expect(router.state.location.search).toBe("");
     expect(await screen.findByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
     expect(
       await within(screen.getByRole("navigation", { name: "Mes de la selección" })).findByText(
@@ -704,17 +718,17 @@ describe("featured releases page", () => {
         { name: "Semana" },
       ),
     );
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?granularity=week");
     expect(await screen.findByRole("heading", { level: 1, name: "Destacados de la semana" })).toBeVisible();
     expect(requestedUrl(fetchMock, 2).search).toBe("?granularity=week");
   });
 
   it("takes the canonical form of a malformed or contradictory URL", async () => {
-    const fetchMock = stubFeatured(featuredWeek());
+    const fetchMock = stubFeatured(featured());
     const { router, unmount } = renderApp("/lanzamientos/destacados?month=2026-13");
 
     await screen.findByRole("article", { name: "Juego destacado" });
-    expect(requestedUrl(fetchMock).search).toBe("?granularity=week");
+    expect(requestedUrl(fetchMock).search).toBe("?granularity=month");
     expect(router.state.location.search).toBe("");
     unmount();
 
@@ -791,7 +805,7 @@ describe("featured releases page", () => {
     await screen.findByRole("article", { name: "Juego destacado" });
     expect(requestedUrl(fetchMock).searchParams.get("month")).toBe("2024-01");
     expect(requestedUrl(fetchMock, 1).search).toBe("?granularity=month");
-    expect(router.state.location.search).toBe("?granularity=month");
+    expect(router.state.location.search).toBe("");
     // A period outside the bounds is never presented, nor a new error state.
     expect(screen.queryByText(/2024/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -809,7 +823,7 @@ describe("featured releases page", () => {
     await screen.findByRole("article", { name: "Juego destacado" });
     expect(requestedUrl(fetchMock).searchParams.get("week")).toBe("2027-W30");
     expect(requestedUrl(fetchMock, 1).search).toBe("?granularity=week");
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?granularity=week");
   });
 
   it("keeps a stale ranking usable without a selection note", async () => {
@@ -831,7 +845,7 @@ describe("featured releases page", () => {
 
   it("uses the approved weekly Hype explanation without exposing the signal value", async () => {
     stubFeatured(featuredWeek({ selection: { status: "popularity_unavailable" }, items: [] }));
-    renderApp("/lanzamientos/destacados");
+    renderApp(WEEK);
 
     expect(await screen.findByText("De momento, Gameómetro no tiene datos de interés para lanzamientos de esta semana")).toBeVisible();
     expect(screen.getByText("Sin datos de interés")).toBeVisible();

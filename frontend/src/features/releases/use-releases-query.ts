@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { WISHLIST_KEY } from "../wishlist/wishlist-api";
+import { toReleaseHighlights, type ReleaseHighlight } from "./featured-releases-view-model";
 import { getReleases, type ReleasePage, type ReleasesApiError } from "./releases-api";
 import { toReleasesQuery, type ReleasesSearch } from "./releases-search";
 import { toReleasesViewModel, type ReleasesViewModel } from "./releases-view-model";
@@ -28,5 +29,15 @@ export function useReleasesQuery(search: ReleasesSearch, enabled = true, scope?:
     placeholderData: (previous, query) =>
       (search.wishedOnly ? scope !== undefined && query?.queryKey[3] === scope : query?.queryKey[0] === "releases")
         ? keepPreviousData(previous) : undefined,
+  });
+}
+
+/** A range's games with the media Destacados gives them, for the home's chosen week or day. */
+export function useReleaseHighlightsQuery(search: ReleasesSearch, enabled: boolean) {
+  return useQuery<ReleasePage, ReleasesApiError, { items: ReleaseHighlight[]; totalItems: number }>({
+    ...releasesQueryOptions({ ...search, includeFeaturedMedia: true }),
+    enabled,
+    refetchOnMount: false,
+    select: toReleaseHighlights,
   });
 }

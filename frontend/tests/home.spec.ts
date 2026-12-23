@@ -74,6 +74,16 @@ const featured = {
   ],
 };
 
+/** The month the home opens on; the same games as its last week. */
+const featuredMonth = {
+  ...featured,
+  granularity: "month",
+  week: undefined,
+  month: "2026-10",
+  window: { from: "2026-10-01", to: "2026-10-31" },
+  navigation: { previous: "2026-09", next: "2026-11" },
+};
+
 function dayReleases(day: string, size: number) {
   const titles = ["Phantom Blade Zero", "The Wolf Among Us Remastered", "Atmosfar", "Terrible Lizards"];
   return {
@@ -144,6 +154,11 @@ const ratings = { items: [], page: { number: 1, size: 1, totalItems: 312, totalP
 /** Exact paths, so the wishlist read never answers the hearts' status read beside it. */
 const apiPath = (path: string) => (url: URL) => url.pathname === path;
 
+const isWeek = (url: string) => {
+  const params = new URL(url).searchParams;
+  return params.has("week") || params.get("granularity") === "week";
+};
+
 /** Every read the home composes, from fixtures; one can be replaced to fail. */
 async function stubHome(page: Page, options: { session?: object; failFeatured?: boolean } = {}) {
   const requests: string[] = [];
@@ -163,7 +178,7 @@ async function stubHome(page: Page, options: { session?: object; failFeatured?: 
   await page.route("**/api/v1/featured-releases*", (route) =>
     options.failFeatured
       ? route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR", correlationId: "home-featured" } })
-      : route.fulfill({ json: featured }));
+      : route.fulfill({ json: isWeek(route.request().url()) ? featured : featuredMonth }));
   await page.route("**/api/v1/release-calendar?*", (route) => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
   await page.route("**/api/v1/releases?*", (route) => {
     const params = new URL(route.request().url()).searchParams;
@@ -190,7 +205,7 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
     else saved.delete(id);
     await route.fulfill({ status: 204 });
   });
-  await page.goto("/");
+  await page.goto("/?inicio=semana");
   const releases = page.getByRole("region", { name: "Lanzamientos" });
   const lead = releases.getByRole("button", { name: `La quiero: ${LEAD}` });
   await expect(lead).toHaveAttribute("aria-pressed", "false");
@@ -210,7 +225,7 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
   await expect(fromDay).toHaveAttribute("aria-pressed", "false");
   await fromDay.click();
   await expect(fromDay).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/\?fecha=2026-10-29$/);
+  await expect(page).toHaveURL(/\?inicio=semana&fecha=2026-10-29$/);
 
   await releases.getByRole("link", { name: "Abrir Destacados" }).click();
   const featuredLead = page.getByRole("button", { name: `La quiero: ${LEAD}` });
@@ -271,7 +286,7 @@ for (const width of [320, 390, 834, 1320]) {
       const hero = await lead.boundingBox();
       expect(hero?.y ?? Infinity).toBeLessThan(285);
       expect(hero?.height ?? 0).toBeGreaterThanOrEqual(500);
-      await expect(page.getByRole("list", { name: "Días de la semana" }).getByRole("button").last())
+      await expect(page.getByRole("list", { name: "Semanas del mes" }).getByRole("button").last())
         .toBeInViewport({ ratio: 1 });
       await expect(page.getByRole("list", { name: "Más destacados" }).locator(".home-more-media").first())
         .toBeInViewport({ ratio: 0.25 });
@@ -420,7 +435,7 @@ test("keyboard reaches the featured release, chooses a calendar day and reaches 
   await page.setViewportSize({ width: 1320, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests = await stubHome(page);
-  await page.goto("/");
+  await page.goto("/?inicio=semana");
 
   const primary = page.getByRole("link", { name: LEAD, exact: true });
   await primary.focus();
@@ -439,7 +454,7 @@ test("keyboard reaches the featured release, chooses a calendar day and reaches 
   await page.keyboard.press("Enter");
   await expect(day).toHaveAttribute("aria-pressed", "true");
   await expect(releases.getByRole("heading", { name: "Phantom Blade Zero" })).toBeVisible();
-  expect(requests).toContain("/api/v1/releases?from=2026-10-29&to=2026-10-29&sort=hype&page=1&pageSize=5");
+  expect(requests).toContain("/api/v1/releases?from=2026-10-29&to=2026-10-29&sort=hype&includeFeaturedMedia=true&page=1&pageSize=5");
 
   const topometro = page.getByRole("region", { name: "TOPómetro" });
   await topometro.getByRole("link", { name: "Ver TOPómetro de Comunidad Gameómetro" }).focus();
@@ -470,7 +485,7 @@ test("phone keeps the controls, month rail and summary compact and switches podi
     days: [{ date: "2026-11-30", gameCount: 16, totalHype: 0 }],
     presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 },
   } }));
-  await page.goto("/?inicio=mes");
+  await page.goto("/");
   const rail = page.getByRole("list", { name: "Semanas del mes" });
   await expect(rail.getByRole("button")).toHaveCount(6);
   const rowCount = await rail.getByRole("button").evaluateAll((buttons) =>

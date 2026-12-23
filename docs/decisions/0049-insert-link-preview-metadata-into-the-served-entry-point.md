@@ -147,7 +147,7 @@ the data read have finished.
 - **Route set.**
   - A game page preloads its cover in the rendition the page shows (WebP), from the read it
     already makes.
-  - The home preloads its lead: the first featured release of the current week, when the hero
+  - The home preloads its lead: the first featured release of the current month, when the hero
     shows its landscape media. The tag repeats the hero's `srcset` and `sizes`.
   - TOPómetro preloads the three podium covers of the default source.
   - Lanzamientos preloads the first two covers of the default most-anticipated order.

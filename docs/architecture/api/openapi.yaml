@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.1.0
+  version: 6.2.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -560,12 +560,17 @@ paths:
         now unknown parameters, and the response no longer carries `view`. Migration: a former
         recent window is `to` = today with `from` 7 × weeks − 1 days earlier, a former upcoming
         window runs from today; the order is now one ascending date order whatever the range.
+
+        Since 6.2.0, `includeFeaturedMedia=true` adds each game's `featuredImage` and `logo`, so a
+        range can be presented with the media Destacados uses. It never changes which games are
+        returned or their order.
       security: []
       parameters:
         - $ref: '#/components/parameters/ReleaseFrom'
         - $ref: '#/components/parameters/ReleaseTo'
         - $ref: '#/components/parameters/ReleaseSort'
         - $ref: '#/components/parameters/ReleaseIncludeApproximateDates'
+        - $ref: '#/components/parameters/ReleaseIncludeFeaturedMedia'
         - $ref: '#/components/parameters/PlatformIdsQuery'
         - $ref: '#/components/parameters/RegionIdsQuery'
         - $ref: '#/components/parameters/Page'
@@ -4108,6 +4113,17 @@ components:
       required: false
       schema: { $ref: '#/components/schemas/ReleaseSort' }
       example: hype
+    ReleaseIncludeFeaturedMedia:
+      name: includeFeaturedMedia
+      in: query
+      required: false
+      description: |
+        Opt-in for the landscape media of the returned games. `true` adds `featuredImage` to every
+        item, and `logo` to those with a stored one. The first item of the response takes the hero
+        policy of `FeaturedImage` and the others the card policy, as in `/featured-releases`.
+        Omitted or `false`, items carry neither property.
+      schema: { type: boolean, default: false }
+      example: true
     ReleaseIncludeApproximateDates:
       name: includeApproximateDates
       in: query
@@ -5102,6 +5118,12 @@ components:
         canonicalTitle: { type: string, minLength: 1 }
         primaryCover: { $ref: '#/components/schemas/Cover' }
         scores: { $ref: '#/components/schemas/DiscoveryScores' }
+        featuredImage:
+          $ref: '#/components/schemas/FeaturedImage'
+          description: Present only when the request sets `includeFeaturedMedia`.
+        logo:
+          $ref: '#/components/schemas/FeaturedLogo'
+          description: Present only when the request sets `includeFeaturedMedia` and the game has a stored logo.
         genres:
           type: array
           maxItems: 2

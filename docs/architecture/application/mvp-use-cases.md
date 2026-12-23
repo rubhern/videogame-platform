@@ -51,7 +51,10 @@ Catalogue never reads Ratings tables and PostgreSQL orders before it pages. Coun
 and pagination are over games, so `totalItems` counts games. The releases grouped under
 one game are explicitly bounded, so request memory is `O(pageSize x releaseGroupLimit)`
 plus bounded taxonomy; persistent filtering/counting/ordering/pagination/grouping never
-occurs over a complete Java snapshot.
+occurs over a complete Java snapshot. A request may also ask for each listed game's featured
+image and optional title logo, chosen as `UC-010` chooses them (`FEAT-003`, `FEAT-004`) with the
+page's first game as the lead; they come from one keyed read of the page's games and never change
+its selection or order.
 
 Post-MVP (#255 phase 2, implemented; awaiting owner review): discovery enriches only
 its already selected Game IDs (at most one page, or six featured Games) with two
@@ -144,8 +147,7 @@ the featured view of release discovery, **Destacados** (#385), alongside **Explo
 and **Calendario** (#250) in the **Lanzamientos** navigation disclosure. It
 represents one calendar period, an ISO week from Monday to Sunday or a calendar month, both
 evaluated in `Europe/Madrid`; the URL carries the selection. The frontend opens on the
-current week (owner decision, #329), while a request naming no period still reads the
-current month. Navigation is bounded by the application, never by the client, with the
+current month (owner decision, 2026-12-23), as does a request naming no period. Navigation is bounded by the application, never by the client, with the
 operator's settings (`UC-024`): by default weeks reach 16 weeks before and after the current
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
 are no longer clipped to the acquisition horizon (ADR-0042); the administration panel warns

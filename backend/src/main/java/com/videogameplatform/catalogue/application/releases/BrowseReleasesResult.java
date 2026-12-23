@@ -8,6 +8,8 @@ import com.videogameplatform.catalogue.application.details.GameDetailsResult;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /** Provider-independent result of browsing the current local release snapshot. */
 public record BrowseReleasesResult(
@@ -39,7 +41,29 @@ public record BrowseReleasesResult(
             String canonicalTitle,
             CatalogueCover primaryCover,
             List<Release> releases,
-            List<GameDetailsResult.Term> genres) {}
+            List<GameDetailsResult.Term> genres,
+            Optional<FeaturedMedia> featuredMedia) {
+
+        public Item {
+            featuredMedia = Objects.requireNonNull(featuredMedia, "featuredMedia");
+        }
+
+        /** A game whose featured media was not requested. */
+        public Item(
+                String gameId,
+                String slug,
+                String canonicalTitle,
+                CatalogueCover primaryCover,
+                List<Release> releases,
+                List<GameDetailsResult.Term> genres) {
+            this(gameId, slug, canonicalTitle, primaryCover, releases, genres, Optional.empty());
+        }
+    }
+
+    /** The landscape image and optional title logo of a requested game (FEAT-003, FEAT-004). */
+    public record FeaturedMedia(
+            FeaturedReleasesResult.FeaturedImage image,
+            Optional<FeaturedReleasesResult.FeaturedLogo> logo) {}
 
     public record Release(
             String releaseId,

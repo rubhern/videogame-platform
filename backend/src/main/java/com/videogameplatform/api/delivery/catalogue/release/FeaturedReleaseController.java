@@ -268,7 +268,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         };
     }
 
-    private static FeaturedLogo toLogo(FeaturedReleasesResult.FeaturedLogo source) {
+    static FeaturedLogo toLogo(FeaturedReleasesResult.FeaturedLogo source) {
         return new FeaturedLogo(
                 source.url(), source.alternativeText(), toAttribution(source.attribution()));
     }

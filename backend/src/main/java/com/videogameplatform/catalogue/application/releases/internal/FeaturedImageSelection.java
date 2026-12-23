@@ -12,9 +12,9 @@ import java.util.Optional;
 
 /**
  * The landscape image a ranked game presents under FEAT-003, shared by the featured releases of a
- * period (UC-010) and a platform's upcoming highlights (UC-020): the lead uses its stored hero
- * selection, every other game its stored card selection, each after ADR-0001 resolves the
- * approved rendition.
+ * period (UC-010), a platform's upcoming highlights (UC-020) and a release page that asks for
+ * featured media (UC-001): the lead uses its stored hero selection, every other game its stored
+ * card selection, each after ADR-0001 resolves the approved rendition.
  */
 final class FeaturedImageSelection {
 

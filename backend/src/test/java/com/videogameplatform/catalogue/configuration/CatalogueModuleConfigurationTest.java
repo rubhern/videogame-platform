@@ -20,6 +20,7 @@ import com.videogameplatform.catalogue.application.releases.internal.FeaturedRel
 import com.videogameplatform.catalogue.application.releases.internal.ReleaseBrowsePolicy;
 import com.videogameplatform.catalogue.application.releases.internal.ReleaseCatalogueService;
 import com.videogameplatform.catalogue.application.releases.port.ExternalPlayerScoresReadPort;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedMediaReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.search.SearchCatalogueUseCase;
@@ -281,6 +282,11 @@ class CatalogueModuleConfigurationTest {
         @Bean
         ReleaseBrowseReadPort releaseBrowseReadPort() {
             return criteria -> Optional.empty();
+        }
+
+        @Bean
+        FeaturedMediaReadPort featuredMediaReadPort() {
+            return gameIds -> java.util.Map.of();
         }
 
         @Bean

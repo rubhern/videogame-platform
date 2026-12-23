@@ -55,6 +55,8 @@ class ReleaseApiIntegrationTest {
 
     @Autowired private MeterRegistry meterRegistry;
 
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @DynamicPropertySource
     static void configurePostgreSql(DynamicPropertyRegistry registry) {
         PostgreSqlTestDatabase.configureSpringDatabase(registry, DATABASE_NAME, true);
@@ -126,6 +128,52 @@ class ReleaseApiIntegrationTest {
                 get("/api/v1/releases", "If-None-Match", "\"unterminated, W/" + entityTag);
         assertThat(malformedConditional.statusCode()).isEqualTo(200);
         assertThat(malformedConditional.headers().firstValue("ETag")).contains(entityTag);
+    }
+
+    @Test
+    void addsTheFeaturedReleasesMediaOnlyWhenRequested() throws Exception {
+        String range = "/api/v1/releases?from=2026-02-13&to=2026-05-15";
+        JsonNode plain = json(get(range));
+        String lead = plain.path("items").get(0).path("gameId").stringValue();
+        String second = plain.path("items").get(1).path("gameId").stringValue();
+        String insert =
+                "INSERT INTO catalogue.game_featured_media (game_id, media_role, media_kind,"
+                        + " image_reference, width, height, transparent, source_name, source_url,"
+                        + " observed_at) VALUES (CAST(? AS uuid), ?, ?, ?, ?, ?, ?, 'IGDB',"
+                        + " 'https://www.igdb.com/games/example', now())";
+        try {
+            for (String game : List.of(lead, second)) {
+                jdbc.update(insert, game, "image", "artwork", "arhero", 2560, 1440, false);
+                jdbc.update(insert, game, "card_image", "screenshot", "sccard", 1920, 1080, false);
+                jdbc.update(insert, game, "logo", "logo", "lotitle", 900, 320, true);
+            }
+
+            HttpResponse<String> response = get(range + "&includeFeaturedMedia=true");
+            OPENAPI.assertJsonResponse(response, 200, "ReleasePage");
+            JsonNode items = json(response).path("items");
+
+            // The option adds media; it never changes which games are listed or their order.
+            assertThat(titles(json(response))).isEqualTo(titles(plain));
+            assertThat(items.get(0).path("featuredImage").path("url").stringValue())
+                    .isEqualTo("https://images.igdb.com/igdb/image/upload/t_1080p/arhero.webp");
+            assertThat(items.get(1).path("featuredImage").path("url").stringValue())
+                    .isEqualTo("https://images.igdb.com/igdb/image/upload/t_1080p/sccard.webp");
+            assertThat(items.get(1).path("logo").path("url").stringValue())
+                    .isEqualTo("https://images.igdb.com/igdb/image/upload/t_720p/lotitle.png");
+            // A game without stored media still says what to show, and claims no logo.
+            assertThat(items.get(2).has("featuredImage")).isTrue();
+            assertThat(items.get(2).has("logo")).isFalse();
+
+            JsonNode omitted = json(get(range)).path("items").get(0);
+            assertThat(omitted.has("featuredImage")).isFalse();
+            assertThat(omitted.has("logo")).isFalse();
+        } finally {
+            jdbc.update(
+                    "DELETE FROM catalogue.game_featured_media WHERE game_id IN (CAST(? AS uuid),"
+                            + " CAST(? AS uuid))",
+                    lead,
+                    second);
+        }
     }
 
     @Test

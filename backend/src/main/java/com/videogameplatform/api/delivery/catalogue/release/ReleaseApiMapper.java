@@ -103,6 +103,15 @@ public final class ReleaseApiMapper {
                         .collect(
                                 java.util.stream.Collectors.toCollection(
                                         java.util.LinkedHashSet::new)));
+        item.featuredMedia()
+                .ifPresent(
+                        media -> {
+                            result.setFeaturedImage(
+                                    FeaturedReleaseController.toImage(media.image()));
+                            media.logo()
+                                    .map(FeaturedReleaseController::toLogo)
+                                    .ifPresent(result::setLogo);
+                        });
         return result;
     }
 

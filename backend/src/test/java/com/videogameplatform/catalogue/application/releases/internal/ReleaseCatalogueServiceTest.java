@@ -8,11 +8,16 @@ import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.cover.internal.CatalogueCoverPolicy;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
 import com.videogameplatform.catalogue.application.cover.port.ProviderCoverReferenceResolver;
+import com.videogameplatform.catalogue.application.cover.port.ProviderImageReferenceResolver;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
+import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.FeaturedImage;
 import com.videogameplatform.catalogue.application.releases.ReleaseQueryValidationException;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedMediaReadPort;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.settings.TestProductSettings;
+import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
 import com.videogameplatform.catalogue.domain.ReleaseStatus;
 import com.videogameplatform.catalogue.domain.ReviewStatus;
@@ -24,7 +29,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -253,6 +260,74 @@ class ReleaseCatalogueServiceTest {
     }
 
     @Test
+    void addsRequestedFeaturedMediaWithOneReadUnderTheFeaturedImageRules() {
+        CatalogueCoverReference cover =
+                new CatalogueCoverReference.Provider(
+                        "IGDB", "co1", "Cover", "https://www.igdb.com/games/example");
+        List<List<String>> reads = new ArrayList<>();
+        FeaturedMediaReadPort media =
+                gameIds -> {
+                    reads.add(gameIds);
+                    FeaturedMediaReadPort.Media stored =
+                            new FeaturedMediaReadPort.Media(
+                                    Optional.of(media("hero")),
+                                    Optional.of(media("card")),
+                                    Optional.empty());
+                    return Map.of("lead", stored, "second", stored);
+                };
+        ReleaseBrowseReadPort port =
+                criteria ->
+                        Optional.of(
+                                result(
+                                        List.of(
+                                                release("lead", "release-1", cover),
+                                                release("second", "release-2", cover),
+                                                release("without-media", "release-3", cover)),
+                                        3));
+
+        var page =
+                service(port, media, Clock.fixed(NOW, MADRID))
+                        .browse(
+                                new BrowseReleasesUseCase.Query(
+                                        null,
+                                        null,
+                                        BrowseReleasesUseCase.Sort.HYPE,
+                                        false,
+                                        null,
+                                        null,
+                                        1,
+                                        5,
+                                        null,
+                                        true));
+
+        assertThat(reads).containsExactly(List.of("lead", "second", "without-media"));
+        assertThat(page.items())
+                .extracting(item -> item.featuredMedia().orElseThrow().image())
+                .extracting(image -> ((FeaturedImage.Provider) image).url().getPath())
+                .containsExactly("/LANDSCAPE/hero", "/LANDSCAPE/card", "/covers/co1.webp");
+    }
+
+    @Test
+    void readsNoFeaturedMediaUnlessRequested() {
+        var page =
+                service(criteria -> Optional.of(result(List.of(release("release-1")), 1)))
+                        .browse(query(1, 20));
+
+        assertThat(page.items().getFirst().featuredMedia()).isEmpty();
+    }
+
+    private static FeaturedReleaseReadPort.MediaReference media(String reference) {
+        return new FeaturedReleaseReadPort.MediaReference(
+                FeaturedMediaPolicy.ImageKind.ARTWORK,
+                "IGDB",
+                reference,
+                1920,
+                1080,
+                false,
+                "https://www.igdb.com/games/example");
+    }
+
+    @Test
     void rejectsIdentifiersOutsideProductTaxonomies() {
         ReleaseBrowseReadPort.Result result =
                 new ReleaseBrowseReadPort.Result(
@@ -281,9 +356,25 @@ class ReleaseCatalogueServiceTest {
     }
 
     private static ReleaseCatalogueService service(ReleaseBrowseReadPort port, Clock clock) {
+        return service(
+                port,
+                gameIds -> {
+                    throw new AssertionError("Featured media was not requested");
+                },
+                clock);
+    }
+
+    private static ReleaseCatalogueService service(
+            ReleaseBrowseReadPort port, FeaturedMediaReadPort mediaPort, Clock clock) {
         return new ReleaseCatalogueService(
                 port,
+                mediaPort,
                 new CatalogueCoverPolicy(providerCoverReferenceResolver()),
+                (provider, reference, sourceUrl, rendition) ->
+                        new ProviderImageReferenceResolver.ResolvedProviderImage(
+                                URI.create("https://images.example/" + rendition + "/" + reference),
+                                provider,
+                                URI.create(sourceUrl)),
                 clock,
                 new ReleaseBrowsePolicy(25),
                 TestProductSettings.defaults());
@@ -347,15 +438,20 @@ class ReleaseCatalogueServiceTest {
 
     private static ReleaseBrowseReadPort.Item release(
             String releaseId, CatalogueCoverReference cover) {
+        return release("game-1", releaseId, cover);
+    }
+
+    private static ReleaseBrowseReadPort.Item release(
+            String gameId, String releaseId, CatalogueCoverReference cover) {
         return new ReleaseBrowseReadPort.Item(
-                "game-1",
-                "game-1",
+                gameId,
+                gameId,
                 "Game One",
                 cover,
                 List.of(
                         new ReleaseBrowseReadPort.ReleaseRow(
                                 releaseId,
-                                "game-1",
+                                gameId,
                                 PLATFORM,
                                 REGION,
                                 new ReleaseDate.YearOnly(Year.of(2027)),

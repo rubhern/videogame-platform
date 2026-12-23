@@ -17,34 +17,35 @@ function trackProviderRequests(page: Page): string[] {
   return providerRequests;
 }
 
-test("the packaged featured releases read local PostgreSQL week by week and month by month", async ({ page }) => {
+test("the packaged featured releases read local PostgreSQL month by month and week by week", async ({ page }) => {
   const providerRequests = trackProviderRequests(page);
 
   await page.goto("/lanzamientos/destacados");
 
   // The browser gate pins the clock to Thursday 13 August 2026, and the deterministic seed holds
-  // no qualifying release in its ISO week: Destacados says so instead of failing.
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Destacados de la semana" }),
-  ).toBeVisible();
+  // no qualifying release in that month nor in its ISO week: Destacados says so instead of failing.
+  await expect(page.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Lanzamientos" }),
   ).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("heading", { name: "No hay lanzamientos en agosto de 2026" })).toBeVisible();
+
+  const period = page.getByRole("navigation", { name: "Periodo de Destacados" });
+  await period.getByRole("link", { name: "Semana" }).click();
+  await expect(page).toHaveURL(/\/lanzamientos\/destacados\?granularity=week$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Destacados de la semana" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "No hay lanzamientos en la semana del 10 al 16 de agosto de 2026" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Semana siguiente: la semana del 17 al 23 de agosto de 2026" }).click();
   await expect(page).toHaveURL(/\/lanzamientos\/destacados\?week=2026-W34$/);
-  await expect(page.getByRole("link", { name: "Semana actual" })).toHaveAttribute("href", "/lanzamientos/destacados");
+  await expect(page.getByRole("link", { name: "Semana actual" }))
+    .toHaveAttribute("href", "/lanzamientos/destacados?granularity=week");
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
 
-  await page
-    .getByRole("navigation", { name: "Periodo de Destacados" })
-    .getByRole("link", { name: "Mes" })
-    .click();
-  await expect(page).toHaveURL(/\/lanzamientos\/destacados\?granularity=month$/);
+  await period.getByRole("link", { name: "Mes" }).click();
+  await expect(page).toHaveURL(/\/lanzamientos\/destacados$/);
   await expect(page.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No hay lanzamientos en agosto de 2026" })).toBeVisible();
 
   await page.getByRole("link", { name: "Mes siguiente: septiembre de 2026" }).click();
   await expect(page).toHaveURL(/\/lanzamientos\/destacados\?month=2026-09$/);

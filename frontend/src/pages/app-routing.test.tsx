@@ -99,7 +99,7 @@ describe("application routing", () => {
   it("opens the existing explorer through Lanzamientos and returns to Destacados", async () => {
     const user = userEvent.setup();
     const { router } = renderApp("/lanzamientos/destacados");
-    await screen.findByRole("heading", { name: "Destacados de la semana" });
+    await screen.findByRole("heading", { name: "Destacados del mes" });
     const primary = () => screen.getByRole("navigation", { name: "Principal" });
     await user.click(within(primary()).getByRole("button", { name: "Lanzamientos" }));
     const annual = await within(primary()).findByRole("link", { name: "Más esperados 2027" });
@@ -114,12 +114,12 @@ describe("application routing", () => {
     await user.click(within(primary()).getByRole("button", { name: "Lanzamientos" }));
     expect(within(primary()).getByRole("link", { name: "Explorar" })).toHaveAttribute("aria-current", "page");
     await user.click(within(primary()).getByRole("link", { name: "Destacados" }));
-    await screen.findByRole("heading", { level: 1, name: "Destacados de la semana" });
+    await screen.findByRole("heading", { level: 1, name: "Destacados del mes" });
     expect(router.state.location.pathname).toBe("/lanzamientos/destacados");
     expect(router.state.location.search).toBe("");
   });
 
-  it.each(["?week=2026-W33", "?granularity=month", "?month=2026-08"])(
+  it.each(["?week=2026-W33", "?granularity=week", "?month=2026-08"])(
     "replaces legacy featured URLs without losing their period: /%s", async query => {
       const { router } = renderApp(`/${query}`);
       await screen.findByRole("heading", { level: 2, name: "Pragmata" });

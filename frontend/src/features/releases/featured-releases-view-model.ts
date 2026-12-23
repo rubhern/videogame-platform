@@ -7,6 +7,7 @@ import {
 import { toWordmark, type TitleWordmark } from "../../shared/catalogue/title-wordmark";
 import { releaseStages, releaseStatuses } from "../../shared/catalogue/release-labels";
 import type { FeaturedReleasesResponse } from "./featured-releases-api";
+import type { ReleasePage } from "./releases-api";
 import type { FeaturedGranularity } from "./featured-search";
 import {
   toPeriodTimeline,
@@ -44,11 +45,15 @@ export type FeaturedTitleLogo = { url: string; alt: string };
  * first is the contract's featured image; if a provider image fails to load, the provider cover
  * shown whole is tried next, and the product-owned fallback always ends the list.
  */
-export type FeaturedItem = ReleaseListItem & {
-  art: FeaturedArt[];
-  logo: FeaturedTitleLogo | null;
+export type FeaturedItem = ReleaseHighlight & {
   /** Where the first presented release falls on the represented period's temporal scale. */
   mark: ReleaseMark;
+};
+
+/** A game shown with featured media, whether Destacados ranked it or a range of days holds it. */
+export type ReleaseHighlight = ReleaseListItem & {
+  art: FeaturedArt[];
+  logo: FeaturedTitleLogo | null;
   /** `Acceso previo`, `Acceso anticipado`…: the kind of launch its date stands for, if not a full one. */
   stage: string | null;
 };
@@ -342,6 +347,10 @@ export function featuredCardArt(item: FeaturedArtSource): FeaturedArt[] {
   return [first, ...coverStep, fallbackArt(item.canonicalTitle)];
 }
 
+function titleLogo(logo: FeaturedResponseItem["logo"]): FeaturedTitleLogo | null {
+  return logo === undefined ? null : { url: logo.url, alt: logo.alternativeText };
+}
+
 function toFeaturedItem(
   item: FeaturedResponseItem,
   timeline: PeriodTimeline | null,
@@ -350,8 +359,7 @@ function toFeaturedItem(
   return {
     ...toReleaseListItem(item),
     art: featuredCardArt(item),
-    logo:
-      item.logo === undefined ? null : { url: item.logo.url, alt: item.logo.alternativeText },
+    logo: titleLogo(item.logo),
     // The first presented release is the card's visible release row, so its date is the one the
     // scale marks.
     mark:
@@ -403,6 +411,32 @@ export function featuredLeadArt(item: FeaturedArtSource): { art: FeaturedArt[]; 
   return {
     art: [...landscape, fallbackArt(item.canonicalTitle), ...lastResort],
     light: landscape[0]?.compactUrl ?? lastResort[0]?.url ?? FEATURED_FALLBACK_URL,
+  };
+}
+
+/**
+ * A release page read with `includeFeaturedMedia`: its first game leads and the others are cards,
+ * under the same image rules as the featured releases of a period.
+ */
+export function toReleaseHighlights(
+  page: ReleasePage,
+): { items: ReleaseHighlight[]; totalItems: number } {
+  return {
+    items: page.items.map((item, index) => {
+      const { featuredImage } = item;
+      const art = (): FeaturedArt[] => {
+        if (featuredImage === undefined) return [fallbackArt(item.canonicalTitle)];
+        const source = { ...item, featuredImage };
+        return index === 0 ? featuredLeadArt(source).art : featuredCardArt(source);
+      };
+      return {
+        ...toReleaseListItem(item),
+        art: art(),
+        logo: titleLogo(item.logo),
+        stage: visibleStage(item.releases),
+      };
+    }),
+    totalItems: page.page.totalItems,
   };
 }
 
