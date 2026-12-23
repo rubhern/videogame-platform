@@ -173,7 +173,8 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         if (week != null && month != null) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
         }
-        boolean weekly = granularity == null ? week != null : granularity == FeaturedGranularity.week;
+        boolean weekly =
+                granularity == null ? week != null : granularity == FeaturedGranularity.week;
         if (weekly && month != null) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, MONTH_POINTER);
         }

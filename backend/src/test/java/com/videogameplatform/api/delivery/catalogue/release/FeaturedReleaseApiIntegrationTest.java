@@ -93,15 +93,25 @@ class FeaturedReleaseApiIntegrationTest {
         String etag = response.headers().firstValue("ETag").orElseThrow();
         contract.assertEmptyResponse(get(path, "If-None-Match", etag), 304);
         var platform =
-                body.path("items").get(0).path("releases").get(0)
-                        .path("platform").path("platformId").stringValue();
+                body.path("items")
+                        .get(0)
+                        .path("releases")
+                        .get(0)
+                        .path("platform")
+                        .path("platformId")
+                        .stringValue();
         var restricted = get(path + "?platformIds=" + platform + "&indieOnly=true");
         contract.assertJsonResponse(restricted, 200, "CurrentYearFeaturedReleases");
         var scoped = json(get(path + "?platformIds=" + platform)).path("items");
         assertThat(scoped).isNotEmpty();
         for (var item : scoped) {
             assertThat(item.path("releases")).hasSize(1);
-            assertThat(item.path("releases").get(0).path("platform").path("platformId").stringValue())
+            assertThat(
+                            item.path("releases")
+                                    .get(0)
+                                    .path("platform")
+                                    .path("platformId")
+                                    .stringValue())
                     .isEqualTo(platform);
         }
         assertThat(get(path + "?platformIds=missing").statusCode()).isEqualTo(422);

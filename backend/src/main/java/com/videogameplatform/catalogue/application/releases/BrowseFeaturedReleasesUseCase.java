@@ -50,7 +50,8 @@ public interface BrowseFeaturedReleasesUseCase {
                                     "A featured period must start in years 1 through 9999");
                         }
                         if (granularity == Granularity.YEAR) {
-                            throw new IllegalArgumentException("Only the current year is selectable");
+                            throw new IllegalArgumentException(
+                                    "Only the current year is selectable");
                         }
                         boolean aligned =
                                 Granularity.WEEK.equals(granularity)
