@@ -30,11 +30,12 @@ class SearchIndexingController {
     static final int GAMES_PER_SITEMAP = 10_000;
 
     /**
-     * The fixed public pages {@link PageMetadataResolver.PublicPage} describes, each at its
+     * The indexable fixed pages {@link PageMetadataResolver.PublicPage} describes, each at its
      * canonical, parameter-free path. A platform's own pages have their own sitemap.
      */
     static final List<String> PAGE_PATHS =
             Arrays.stream(PageMetadataResolver.PublicPage.values())
+                    .filter(PageMetadataResolver.PublicPage::indexable)
                     .map(PageMetadataResolver.PublicPage::path)
                     .toList();
 

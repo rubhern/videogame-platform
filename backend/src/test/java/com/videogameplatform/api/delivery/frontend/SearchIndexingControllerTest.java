@@ -55,8 +55,9 @@ class SearchIndexingControllerTest {
                 // The public catalogue API stays crawlable: a rendering crawler needs it for page
                 // content.
                 .doesNotContain("Disallow: /api/\n", "Disallow: /api/v1/\n")
-                // Personal pages stay fetchable so their noindex is read; a block would hide it.
-                .doesNotContain("/mis-puntuaciones", "/mi-perfil", "/administracion");
+                // Excluded pages stay fetchable so their noindex is read; a block would hide it.
+                .doesNotContain("/mis-puntuaciones", "/mi-perfil", "/administracion")
+                .doesNotContain("/privacidad", "/condiciones", "/aviso-legal", "/cookies");
     }
 
     @Test
@@ -171,7 +172,8 @@ class SearchIndexingControllerTest {
                         SearchIndexingController.PAGE_PATHS.stream().map(p -> ORIGIN + p).toList());
         assertThat(SearchIndexingController.PAGE_PATHS)
                 // FrontendRouteControllerTest proves each one is served with its own metadata.
-                .contains("/", "/lanzamientos", "/topometro", "/privacidad")
+                .contains("/", "/lanzamientos", "/topometro", "/lanzamientos/calendario")
+                .doesNotContain("/privacidad", "/condiciones", "/aviso-legal", "/cookies")
                 .noneMatch(path -> path.contains("?") || path.contains("{"))
                 .noneMatch(
                         path ->

@@ -37,6 +37,7 @@ export function LegalPage({ document }: { document: DocumentKey }) {
   useDocumentTitle(`${content.title} · Gameómetro`);
   return (
     <article className="page-container page-section legal-document">
+      <Link to="/">Volver a Gameómetro</Link>
       <h1 className="page-title">{content.title}</h1>
       {content.blocks.map((block, index) => {
         if (block.kind === "heading" && "text" in block) return <h2 key={index}>{block.text}</h2>;
@@ -56,7 +57,6 @@ export function LegalPage({ document }: { document: DocumentKey }) {
         }
         return "text" in block ? <p key={index}><Inline text={block.text} /></p> : null;
       })}
-      <Link to="/">Volver a Gameómetro</Link>
     </article>
   );
 }

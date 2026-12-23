@@ -19,6 +19,7 @@ describe("legal publication boundary", () => {
     if (section === undefined) throw new Error(`Missing approved section: ${title}`);
     const body = section.split("\n## ")[0] ?? "";
     const { container } = wrap(<LegalPage document={document} />);
+    expect(screen.getByRole("link", { name: "Volver a Gameómetro" })).toHaveAttribute("href", "/");
     const visible = (container.textContent ?? "").replace(/\s+/g, " ");
     for (const block of body.trim().split(/\n\s*\n/)) {
       if (block.startsWith("**Texto aprobado")) continue;
@@ -43,6 +44,9 @@ describe("legal publication boundary", () => {
     for (const link of within(legal).getAllByRole("link")) expect(routes).toContain(link.getAttribute("href"));
     const product = screen.getByRole("navigation", { name: "Gameómetro" });
     expect(within(product).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Calendario de lanzamientos", "/lanzamientos/calendario"],
+      ["Próximos destacados", "/lanzamientos/proximos"],
+      ["TOPómetro", "/topometro"],
       ["Sobre Gameómetro", "/sobre-gameometro"], ["Contacto y sugerencias", "/contacto"],
     ]);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
