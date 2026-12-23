@@ -7,6 +7,7 @@ import {
 } from "../features/catalogue-administration/administration-api";
 import { CatalogueTranslations } from "../features/catalogue-administration/catalogue-translations";
 import { EditorialAttention } from "../features/catalogue-administration/editorial-attention";
+import { GameOfTheYearEditions } from "../features/catalogue-administration/game-of-the-year-editions";
 import { HistoricalSynchronization } from "../features/catalogue-administration/historical-synchronization";
 import { ProductSettings } from "../features/catalogue-administration/product-settings";
 import { CoverageExplorer, MAX_YEAR, MIN_YEAR } from "../features/catalogue-administration/coverage-explorer";
@@ -31,6 +32,7 @@ const ADMIN_GROUPS = [
   { label: "Interés editorial", sections: [
     { id: "interes", label: "Destacados por periodo" },
     { id: "anual", label: "Lo mejor del año" },
+    { id: "goty", label: "GOTY" },
   ] },
   { label: "Configuración", sections: [
     { id: "ajustes", label: "Ajustes" },
@@ -197,6 +199,7 @@ export function CatalogueAdministrationPage() {
                       : (active.id === "interes" || active.id === "anual") && csrfToken
                       ? <EditorialAttention key={active.id} section={active.id} csrfToken={csrfToken} now={now} />
                       : (active.id === "ajustes" || active.id === "topometro") && csrfToken ? <ProductSettings key={active.id} rankings={active.id === "topometro"} csrfToken={csrfToken} />
+                      : active.id === "goty" && csrfToken ? <GameOfTheYearEditions csrfToken={csrfToken} now={now} />
                       : active.id === "redes" ? <SocialCarousel />
                       : active.id === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
                       <h2 id="admin-coverage-title">Cobertura histórica</h2>

@@ -6,7 +6,7 @@ import { HeaderSheet } from "./header-sheet";
 import { NextYearNavigationLabel } from "./next-year-navigation-label";
 import { RankingNavigationLabel } from "./ranking-navigation-label";
 import { PlatformShortcuts } from "./platform-shortcuts";
-import { usePrimaryDestinations } from "./primary-destinations";
+import { GOTY_PATH, usePrimaryDestinations } from "./primary-destinations";
 
 /** Orders the sheet's staggered entrance; the CSS reads it only when motion is allowed. */
 const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
@@ -14,7 +14,7 @@ const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
 /**
  * The compact header's navigation (#358): one **Menú** button, after the account's own, opening
  * the primary sections only. Each section is a small heading over uniform rows: **Lanzamientos**
- * with its release destinations, **Lo mejor** with both rankings, and **Plataformas** with its four
+ * with its release destinations, **Lo mejor** with the rankings and GOTY, and **Plataformas** with its four
  * catalogue shortcuts and the index.
  */
 export function NavigationMenu() {
@@ -51,6 +51,9 @@ export function NavigationMenu() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link className="header-sheet-row" to={GOTY_PATH} aria-current={current(GOTY_PATH)}>GOTY</Link>
+            </li>
           </ul>
         </div>
         <div className="header-sheet-group" style={step(2)}>

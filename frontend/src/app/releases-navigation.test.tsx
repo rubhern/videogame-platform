@@ -47,7 +47,9 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
   const topometro = within(nav).getByRole("link", { name: "TOPómetro" });
   const annual = within(nav).getByRole("link", { name: /^Mejores juegos de \d{4}$/ });
   const indie = within(nav).getByRole("link", { name: /^Mejores indies de \d{4}$/ });
-  expect(within(nav).getAllByRole("link")).toEqual([topometro, annual, indie]);
+  const goty = within(nav).getByRole("link", { name: "GOTY" });
+  expect(within(nav).getAllByRole("link")).toEqual([topometro, annual, indie, goty]);
+  expect(goty).toHaveAttribute("href", "/goty");
   expect(indie).toHaveAttribute("href", "/topometro/mejores-del-ano?indie=true");
   expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
   expect(topometro).toHaveAttribute("href", "/topometro");
@@ -58,6 +60,7 @@ it.each([
   ["/topometro?source=gameometro", "Lo mejor", "TOPómetro"],
   ["/topometro/mejores-del-ano", "Lo mejor", /^Mejores juegos de \d{4}$/],
   ["/topometro/mejores-del-ano?source=gameometro&indie=true", "Lo mejor", /^Mejores indies de \d{4}$/],
+  ["/goty", "Lo mejor", "GOTY"],
   ["/plataformas", "Plataformas", "Ver todas las plataformas"],
   ["/lanzamientos/destacados?month=2026-10#indies", "Lanzamientos", "Destacados"],
   ["/lanzamientos/destacados/mas-esperados", "Lanzamientos", /Más esperados.*2027/],

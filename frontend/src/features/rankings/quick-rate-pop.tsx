@@ -69,9 +69,12 @@ export function QuickRatePop({
   onPlatforms,
   onRun,
   context = "topometro",
+  kicker = `Puesto ${game.position}`,
 }: {
-  game: Pick<RankedGame, "gameId" | "slug" | "position" | "title">;
-  context?: "home" | "topometro";
+  game: Pick<RankedGame, "gameId" | "slug" | "title"> & Partial<Pick<RankedGame, "position">>;
+  context?: "home" | "topometro" | "goty";
+  /** What places the game in its list; its ranked position unless the list has none. */
+  kicker?: string;
   anchor: HTMLElement | null;
   state: ListPersonalRating;
   csrfToken: string | null;
@@ -213,7 +216,7 @@ export function QuickRatePop({
     >
       <div className="quick-pop-card" data-thermal={band ?? undefined}>
         <header className="quick-pop-header">
-          <p className="quick-rate-kicker">Puesto {game.position}</p>
+          <p className="quick-rate-kicker">{kicker}</p>
           <h2 id={titleId}>{game.title}</h2>
           <button aria-label="Cerrar" className="quick-rate-close" onClick={() => close(false)} type="button" />
         </header>

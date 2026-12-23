@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useId, useRef, useState, type ChangeEvent } from "react";
 
-import { searchGames } from "../search/game-search-api";
 import { nextYearHighlightsQueryOptions } from "../releases/featured-releases-api";
 import {
   AdministrationError,
@@ -17,10 +16,11 @@ import {
   type EditorialAttentionPreviewEntry,
   type EditorialAttentionWarning,
 } from "./administration-api";
+import { CopyPrompt } from "./copy-prompt";
+import { GamePicker } from "./game-picker";
 
 /** The longest range one list may cover, as the server enforces it. */
 const MAX_RANGE_DAYS = 92;
-const SEARCH_RESULTS = 5;
 type AnnualWindow = { from: string; to: string };
 
 const WARNINGS: Record<EditorialAttentionWarning, string> = {
@@ -95,28 +95,6 @@ function Failure({ error }: { error: unknown }) {
   return <p className={`notice notice-${message.tone}`} role="alert">{message.text}</p>;
 }
 
-function CopyPrompt({ prompt, disabled = false }: {
-  prompt: string; disabled?: boolean;
-}) {
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied("done");
-    } catch {
-      setCopied("failed");
-    }
-  }
-
-  return <div className="admin-control-actions">
-      <button className="button button-primary" type="button" disabled={disabled}
-        onClick={() => { void copy(); }}>Copiar prompt</button>
-      <p className="admin-quiet" role="status">
-        {copied === "done" ? "Prompt copiado." : copied === "failed" ? "No se pudo copiar: selecciona el texto y cópialo a mano." : ""}
-      </p>
-    </div>;
-}
-
 function PromptSection({ version, template, now, annual }: {
   version: string; template: string; now: Date; annual?: AnnualWindow;
 }) {
@@ -156,52 +134,6 @@ function PromptSection({ version, template, now, annual }: {
     </div>
     <CopyPrompt key={prompt} prompt={prompt} disabled={error !== null} />
   </section>;
-}
-
-function GamePicker({ rank, onPick, onCancel }: {
-  rank: number;
-  onPick: (game: { gameId: string; title: string }) => void;
-  onCancel: () => void;
-}) {
-  const searchId = useId();
-  const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState("");
-  const results = useQuery({
-    queryKey: ["catalogue-search", "editorial-picker", submitted],
-    queryFn: ({ signal }) => searchGames({ q: submitted, page: 1, pageSize: SEARCH_RESULTS }, undefined, signal),
-    enabled: submitted.length > 0,
-    staleTime: 60_000,
-  });
-
-  function search(event: FormEvent) {
-    event.preventDefault();
-    setSubmitted(query.trim());
-  }
-
-  return <div className="admin-confirm" role="group" aria-label={`Elegir juego para la entrada ${rank}`}>
-    <form className="admin-request-form" onSubmit={search}>
-      <div className="admin-field">
-        <label htmlFor={searchId}>Buscar en el catálogo</label>
-        <input id={searchId} type="search" value={query} autoFocus
-          onChange={(event) => setQuery(event.target.value)} />
-      </div>
-      <div className="admin-confirm-actions">
-        <button className="button" type="button" onClick={onCancel}>Cancelar</button>
-        <button className="button button-primary" type="submit" disabled={query.trim().length === 0}>Buscar</button>
-      </div>
-    </form>
-    {results.isFetching ? <p className="admin-quiet" role="status">Buscando…</p>
-      : results.isError ? <p className="notice notice-danger" role="alert">La búsqueda no está disponible.</p>
-        : results.data ? results.data.items.length === 0 ? <p className="admin-quiet" role="status">Sin resultados.</p>
-          : <ul className="admin-facts">
-            {results.data.items.map((game) => <li key={game.gameId}>
-              <button className="button" type="button"
-                onClick={() => onPick({ gameId: game.gameId, title: game.canonicalTitle })}>
-                {game.canonicalTitle}
-              </button>
-            </li>)}
-          </ul> : null}
-  </div>;
 }
 
 function PreviewTable({ preview, choices, onChoose, annual }: {
@@ -255,7 +187,7 @@ function PreviewTable({ preview, choices, onChoose, annual }: {
                     ? <button className="button" type="button" onClick={() => onChoose(entry.rank, { kind: "match" })}>Deshacer</button>
                     : <button className="button" type="button" onClick={() => onChoose(entry.rank, { kind: "exclude" })}>Excluir</button>}
                 </div>
-                {picking === entry.rank ? <GamePicker rank={entry.rank} onCancel={() => setPicking(null)}
+                {picking === entry.rank ? <GamePicker label={`Elegir juego para la entrada ${entry.rank}`} onCancel={() => setPicking(null)}
                   onPick={(game) => { onChoose(entry.rank, { kind: "game", ...game }); setPicking(null); }} /> : null}
               </td>
             </tr>;

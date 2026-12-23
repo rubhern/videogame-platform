@@ -240,7 +240,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         return response;
     }
 
-    static FeaturedImage toImage(FeaturedReleasesResult.FeaturedImage source) {
+    public static FeaturedImage toImage(FeaturedReleasesResult.FeaturedImage source) {
         return switch (source) {
             case FeaturedReleasesResult.FeaturedImage.Provider provider ->
                     new ProviderFeaturedImage(

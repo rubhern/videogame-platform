@@ -1,3 +1,4 @@
+import { readGotyYear } from "../game-of-the-year/game-of-the-year-path";
 import { ANNUAL_RANKING_PATH } from "../rankings/ranking-search";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../releases/featured-search";
 
@@ -18,7 +19,7 @@ export function safeReturnTo(candidate: string | null): string {
     : path === "/mis-deseados" ? ["page"]
     : path === "/mis-juegos" ? ["estado", "page"]
     : path === "/search" ? ["q", "page", "pageSize"]
-      : path === NEXT_YEAR_HIGHLIGHTS_PATH || path === "/mi-perfil" || path === "/mis-puntuaciones" || path === "/mis-plataformas" || path === "/mis-puntuaciones/estadisticas" ? []
+      : path === NEXT_YEAR_HIGHLIGHTS_PATH || readGotyYear(path) !== null || path === "/mi-perfil" || path === "/mis-puntuaciones" || path === "/mis-plataformas" || path === "/mis-puntuaciones/estadisticas" ? []
         : path === "/administracion/catalogo" ? ["tab", "year", "month"]
         : /^\/games\/[a-z0-9-]{1,100}(?:\/[a-z0-9-]{1,200})?$/.test(path ?? "") ? ["platformId", "regionId"]
           : null;

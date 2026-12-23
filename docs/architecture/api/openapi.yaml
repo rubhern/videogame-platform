@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.3.0
+  version: 6.4.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -11,7 +11,8 @@ info:
     session discovery, the authenticated user's ratings, rating statistics and preferred
     platforms, and the catalogue operator's synchronization status, coverage, bounded and
     historical synchronization requests, the stop or abandonment of one run, catalogue
-    translation coverage and execution controls, and editorial anticipation lists. It contains
+    translation coverage and execution controls, editorial anticipation lists and the Game of
+    the Year editions. It contains
     the approved method/path operations, including private profile, data export and deletion.
 
     Authentication navigation under `/auth` and the management-port synchronization, repair
@@ -55,6 +56,10 @@ tags:
     description: |
       Public player-rating rankings of the released games in the local catalogue (TOPómetro),
       one source at a time.
+  - name: Game of the Year
+    description: |
+      Public editions of The Game Awards' Game of the Year (GOTY): the winner and the nominees,
+      as the catalogue operator recorded them. An award is never a Gameómetro ranking.
   - name: Platform catalogue
     description: |
       Public browsing of the local catalogue across all or selected platforms.
@@ -83,6 +88,11 @@ tags:
       The catalogue operator's editorial anticipation lists (`UC-021`): the prompt a language
       model answers with an editorial file, its preview against the catalogue, and the loaded
       lists whose 1–100 scores rank release attention together with the provider signals.
+  - name: Game of the Year administration
+    description: |
+      The catalogue operator's Game of the Year editions (`UC-029`): the prompt a language model
+      answers with an editions file, its preview against the catalogue, and the loaded editions
+      the public section shows.
   - name: Product settings
     description: |
       The catalogue operator's product settings (`UC-024`): the closed, typed list of
@@ -1546,6 +1556,53 @@ paths:
               schema: { $ref: '#/components/schemas/NextYearHighlights' }
         '304': { $ref: '#/components/responses/PublicNotModified' }
         '400': { $ref: '#/components/responses/MalformedRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/FeaturedReleaseValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/CatalogueUnavailable' }
+
+  /game-of-the-year:
+    get:
+      tags: [Game of the Year]
+      operationId: getGameOfTheYear
+      summary: Read one edition of the Game of the Year award
+      description: |
+        `UC-029`. Returns one edition of The Game Awards' Game of the Year from local state: its
+        status, its official source and at most ten nominees, the winner first and the others in
+        the recorded order. `years` lists the ten latest loaded editions, newest first; `year`
+        selects one of them and defaults to the newest, so a new calendar year keeps showing the
+        last edition until the operator loads the next one. Any other year is not found. Without
+        loaded editions `years` is empty and `edition` is absent.
+
+        Every official nominee is listed. A nominee the current catalogue holds carries `game`,
+        with its internal identity, cover, landscape image, scores and rating eligibility; one it
+        does not hold carries only its title. The award never affects a score or a ranking, and
+        the scores never affect the award. Never varies on the session and never calls a provider.
+      security: []
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: The edition's calendar year; the newest loaded edition when omitted.
+          schema: { $ref: '#/components/schemas/GameOfTheYearYear' }
+          example: 2026
+        - $ref: '#/components/parameters/PublicIfNoneMatch'
+      responses:
+        '200':
+          description: The requested edition and the years a visitor may choose.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/DiscoveryCacheControl' }
+            ETag: { $ref: '#/components/headers/PublicEntityTag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameOfTheYear' }
+              example: { years: [] }
+        '304': { $ref: '#/components/responses/PublicNotModified' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '404': { $ref: '#/components/responses/GameOfTheYearEditionNotFound' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
         '422': { $ref: '#/components/responses/FeaturedReleaseValidationFailed' }
@@ -3994,6 +4051,165 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/game-of-the-year:
+    get:
+      tags: [Game of the Year administration]
+      operationId: getGameOfTheYearAdministration
+      summary: Read the Game of the Year prompt and the loaded editions
+      description: |
+        Requires an authenticated session holding the catalogue operator authority (`UC-029`).
+        Returns the versioned prompt that obtains and documents an editions file, and at most
+        thirty loaded editions, newest first. Nothing here reads the provider.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The prompt and the loaded editions.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameOfTheYearOverview' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/game-of-the-year/previews:
+    post:
+      tags: [Game of the Year administration]
+      operationId: previewGameOfTheYearFile
+      summary: Preview how a Game of the Year file would load
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. Validates the
+        file text, tolerating a surrounding Markdown code fence and members the schema does not
+        name, and matches every nominee to a catalogued game: by the IGDB page slug first, else
+        by a title exactly one catalogued game carries. Each edition states its status and
+        whether loading would replace a stored one. Nothing is stored.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GameOfTheYearUpload' }
+      responses:
+        '200':
+          description: The validated file and how each nominee would load.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameOfTheYearPreview' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/GameOfTheYearFileRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/game-of-the-year/editions:
+    post:
+      tags: [Game of the Year administration]
+      operationId: loadGameOfTheYearEditions
+      summary: Load a Game of the Year file, replacing the editions it holds
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. Validates and
+        matches the file as the preview does, then applies the operator's `assignments`: each
+        names a nominee by year and position and either a catalogued game, which replaces the
+        automatic match, or none, which stores the nominee without a game. A nominee without a
+        game keeps its title and stays an official nominee. All editions of the file are stored
+        in one transaction, each replacing the edition of its year; other years stay unchanged.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GameOfTheYearLoad' }
+      responses:
+        '201':
+          description: The stored editions, newest first.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameOfTheYearLoadResult' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/GameOfTheYearFileRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/game-of-the-year/editions/{year}:
+    parameters:
+      - $ref: '#/components/parameters/GameOfTheYearYearPath'
+    get:
+      tags: [Game of the Year administration]
+      operationId: getGameOfTheYearEdition
+      summary: Read one loaded Game of the Year edition with its nominees
+      description: Requires the catalogue operator authority.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The edition and its nominees in their recorded order.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameOfTheYearEditionDetail' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '404': { $ref: '#/components/responses/GameOfTheYearEditionNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    delete:
+      tags: [Game of the Year administration]
+      operationId: deleteGameOfTheYearEdition
+      summary: Delete one loaded Game of the Year edition
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. The public
+        section stops offering the year from its next read.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: The edition was deleted.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/GameOfTheYearEditionNotFound' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
   /admin/catalogue/product-settings:
     get:
       tags: [Product settings]
@@ -4440,6 +4656,13 @@ components:
       description: The list to act on, as the editorial attention overview names it.
       schema: { $ref: '#/components/schemas/EditorialAttentionListId' }
       example: 6f1d2c3b-4a5e-4f6a-8b7c-9d0e1f2a3b4c
+    GameOfTheYearYearPath:
+      name: year
+      in: path
+      required: true
+      description: The calendar year of the edition to act on.
+      schema: { $ref: '#/components/schemas/GameOfTheYearYear' }
+      example: 2026
     SynchronizationRunIdPath:
       name: runId
       in: path
@@ -5325,6 +5548,85 @@ components:
           type: array
           minItems: 1
           items: { $ref: '#/components/schemas/Release' }
+    GameOfTheYearYear:
+      type: integer
+      format: int32
+      minimum: 2003
+      maximum: 2099
+      description: The calendar year of an award edition.
+    GameOfTheYearStatus:
+      type: string
+      enum: [nominees_pending, winner_pending, awarded]
+      description: |
+        `nominees_pending`: the edition is announced without nominees. `winner_pending`: the
+        nominees are known and the award has not been given. `awarded`: one nominee is the winner.
+    GameOfTheYearImagePosition:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 100
+      description: |
+        The horizontal position, in per cent, of the landscape image inside a narrower frame:
+        0 keeps its left edge, 50 its centre and 100 its right edge.
+    GameOfTheYear:
+      type: object
+      required: [years]
+      properties:
+        years:
+          type: array
+          maxItems: 10
+          description: The years a visitor may choose, newest first.
+          items: { $ref: '#/components/schemas/GameOfTheYearYear' }
+        edition:
+          $ref: '#/components/schemas/GameOfTheYearEdition'
+          description: The requested edition; absent only when no edition is loaded.
+      additionalProperties: false
+    GameOfTheYearEdition:
+      type: object
+      required: [year, status, sourceUrl, nominees]
+      properties:
+        year: { $ref: '#/components/schemas/GameOfTheYearYear' }
+        status: { $ref: '#/components/schemas/GameOfTheYearStatus' }
+        sourceUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          description: The official page of thegameawards.com the edition was recorded from.
+        nominees:
+          type: array
+          maxItems: 10
+          description: The winner first, when there is one, then the others in the recorded order.
+          items: { $ref: '#/components/schemas/GameOfTheYearNominee' }
+      additionalProperties: false
+    GameOfTheYearNominee:
+      type: object
+      required: [winner, title]
+      properties:
+        winner: { type: boolean }
+        title:
+          type: string
+          minLength: 1
+          description: The title the edition records, which may differ from the catalogue's.
+        game:
+          $ref: '#/components/schemas/GameOfTheYearGame'
+          description: Absent when the current catalogue does not hold the nominee.
+      additionalProperties: false
+    GameOfTheYearGame:
+      type: object
+      required: [gameId, slug, primaryCover, image, imagePosition, scores, ratingEligibility]
+      properties:
+        gameId: { $ref: '#/components/schemas/GameId' }
+        slug: { type: string, minLength: 1 }
+        primaryCover: { $ref: '#/components/schemas/Cover' }
+        image:
+          $ref: '#/components/schemas/FeaturedImage'
+          description: |
+            The stored landscape image the operator prefers for the edition, else the other
+            stored landscape image, else the provider cover shown whole, else the product fallback.
+        imagePosition: { $ref: '#/components/schemas/GameOfTheYearImagePosition' }
+        scores: { $ref: '#/components/schemas/DiscoveryScores' }
+        ratingEligibility: { $ref: '#/components/schemas/RatingEligibility' }
+      additionalProperties: false
     DiscoveryScores:
       type: object
       required: [community]
@@ -6768,6 +7070,193 @@ components:
           maxItems: 50
           items: { $ref: '#/components/schemas/EditorialAttentionListEntry' }
       additionalProperties: false
+    GameOfTheYearPosition:
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 10
+      description: The nominee's one-based place in the file's `games` of its edition.
+    GameOfTheYearPrompt:
+      type: object
+      required: [version, template]
+      properties:
+        version: { type: string, minLength: 1, maxLength: 64 }
+        template:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: The prompt text; `{{YEARS}}` stands for the years it asks for.
+      additionalProperties: false
+    GameOfTheYearEditionSummary:
+      type: object
+      required: [year, status, sourceUrl, nomineeCount, unmatchedCount, loadedAt]
+      properties:
+        year: { $ref: '#/components/schemas/GameOfTheYearYear' }
+        status: { $ref: '#/components/schemas/GameOfTheYearStatus' }
+        sourceUrl: { type: string, format: uri }
+        winnerTitle:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The recorded title of the winner; present exactly when `status` is `awarded`.
+        nomineeCount: { type: integer, minimum: 0, maximum: 10 }
+        unmatchedCount:
+          type: integer
+          minimum: 0
+          maximum: 10
+          description: Nominees stored without a catalogued game.
+        loadedAt: { type: string, format: date-time }
+      additionalProperties: false
+    GameOfTheYearOverview:
+      type: object
+      required: [prompt, editions]
+      properties:
+        prompt: { $ref: '#/components/schemas/GameOfTheYearPrompt' }
+        editions:
+          type: array
+          maxItems: 30
+          description: The loaded editions, newest first.
+          items: { $ref: '#/components/schemas/GameOfTheYearEditionSummary' }
+      additionalProperties: false
+    GameOfTheYearUpload:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          description: |
+            The file text. Version 1 of the file is a JSON object with `schemaVersion` 1 and 1 to
+            20 `editions`, each with a unique `year`, an https `source` page of
+            thegameawards.com and 0 to 10 `games`. Each
+            game has a `title` and optionally `igdbSlug`, `winner` (true for at most one game of
+            the edition), `image` (`hero`, the default, or `card`: which stored landscape image
+            to prefer) and `imagePosition` (0–100, 50 by default). The prompt template states it
+            in full.
+      additionalProperties: false
+    GameOfTheYearAssignment:
+      type: object
+      required: [year, position]
+      description: |
+        The operator's game for one nominee; without `gameId` the nominee is stored without a game.
+      properties:
+        year: { $ref: '#/components/schemas/GameOfTheYearYear' }
+        position: { $ref: '#/components/schemas/GameOfTheYearPosition' }
+        gameId: { type: string, format: uuid }
+      additionalProperties: false
+    GameOfTheYearLoad:
+      type: object
+      required: [content, assignments]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 200000
+          description: The file text, as `GameOfTheYearUpload.content`.
+        assignments:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/GameOfTheYearAssignment' }
+      additionalProperties: false
+    GameOfTheYearGameMatch:
+      type: object
+      required: [gameId, title, slug, matchedBy]
+      properties:
+        gameId: { type: string, format: uuid }
+        title: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        matchedBy:
+          type: string
+          enum: [igdb_slug, title]
+      additionalProperties: false
+    GameOfTheYearWarning:
+      type: string
+      enum: [unmatched, ambiguous_title, duplicate_game]
+      description: |
+        `unmatched`: no catalogued game carries the slug or exactly the title.
+        `ambiguous_title`: several catalogued games carry exactly the title.
+        `duplicate_game`: an earlier nominee of the edition already names the same game; this one
+        has no `match` and is stored without a game unless the operator assigns another.
+    GameOfTheYearPreviewNominee:
+      type: object
+      required: [position, title, winner, warnings]
+      properties:
+        position: { $ref: '#/components/schemas/GameOfTheYearPosition' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        igdbSlug: { type: string, minLength: 1, maxLength: 200 }
+        winner: { type: boolean }
+        match: { $ref: '#/components/schemas/GameOfTheYearGameMatch' }
+        warnings:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/GameOfTheYearWarning' }
+      additionalProperties: false
+    GameOfTheYearPreviewEdition:
+      type: object
+      required: [year, status, sourceUrl, replaces, nominees]
+      properties:
+        year: { $ref: '#/components/schemas/GameOfTheYearYear' }
+        status: { $ref: '#/components/schemas/GameOfTheYearStatus' }
+        sourceUrl: { type: string, format: uri }
+        replaces:
+          type: boolean
+          description: Whether loading would replace a stored edition of the year.
+        nominees:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/GameOfTheYearPreviewNominee' }
+      additionalProperties: false
+    GameOfTheYearPreview:
+      type: object
+      required: [editions]
+      properties:
+        editions:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: The file's editions, newest first.
+          items: { $ref: '#/components/schemas/GameOfTheYearPreviewEdition' }
+      additionalProperties: false
+    GameOfTheYearLoadResult:
+      type: object
+      required: [editions]
+      properties:
+        editions:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: '#/components/schemas/GameOfTheYearEditionSummary' }
+      additionalProperties: false
+    GameOfTheYearStoredNominee:
+      type: object
+      required: [position, title, winner, image, imagePosition]
+      properties:
+        position: { $ref: '#/components/schemas/GameOfTheYearPosition' }
+        title: { type: string, minLength: 1, maxLength: 200, description: The title the file gave. }
+        winner: { type: boolean }
+        image: { type: string, enum: [hero, card] }
+        imagePosition: { $ref: '#/components/schemas/GameOfTheYearImagePosition' }
+        game:
+          type: object
+          required: [gameId, title, slug]
+          description: The catalogued game, when the current catalogue holds one.
+          properties:
+            gameId: { type: string, format: uuid }
+            title: { type: string, minLength: 1 }
+            slug: { type: string, minLength: 1 }
+          additionalProperties: false
+      additionalProperties: false
+    GameOfTheYearEditionDetail:
+      type: object
+      required: [edition, nominees]
+      properties:
+        edition: { $ref: '#/components/schemas/GameOfTheYearEditionSummary' }
+        nominees:
+          type: array
+          maxItems: 10
+          items: { $ref: '#/components/schemas/GameOfTheYearStoredNominee' }
+      additionalProperties: false
     CatalogueSynchronizationWindow:
       type: object
       required: [from, to]
@@ -7060,6 +7549,8 @@ components:
         - EDITORIAL_ATTENTION_FILE_INVALID
         - EDITORIAL_ATTENTION_RANGE_CONFLICT
         - EDITORIAL_ATTENTION_LIST_NOT_FOUND
+        - GAME_OF_THE_YEAR_FILE_INVALID
+        - GAME_OF_THE_YEAR_EDITION_NOT_FOUND
         - PRODUCT_SETTING_INVALID
         - PRODUCT_SETTINGS_REVISION_CONFLICT
     ErrorCategory:
@@ -7336,6 +7827,30 @@ components:
           examples:
             editorialAttentionFileInvalid: { $ref: '#/components/examples/EditorialAttentionFileInvalid' }
             requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
+    GameOfTheYearFileRejected:
+      description: |
+        The file is not valid JSON of the supported schema, a value is not accepted, or an
+        assignment names an unknown nominee or game. `pointer` names the member, into the file
+        under `/content` or into the request. Nothing was stored.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            gameOfTheYearFileInvalid: { $ref: '#/components/examples/GameOfTheYearFileInvalid' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
+    GameOfTheYearEditionNotFound:
+      description: No available edition has this year.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            gameOfTheYearEditionNotFound: { $ref: '#/components/examples/GameOfTheYearEditionNotFound' }
     ProductSettingRejected:
       description: |
         A change names an unknown setting or one already named, a value is outside its
@@ -7966,6 +8481,30 @@ components:
           - pointer: /content/entries/3/score
             code: EDITORIAL_ATTENTION_FILE_INVALID
             message: Use an integer from 1 to 100.
+    GameOfTheYearFileInvalid:
+      value:
+        type: urn:videogame-platform:problem:game-of-the-year-file-invalid
+        title: Game of the Year file rejected
+        status: 422
+        detail: Correct the indicated member of the file, then preview it again.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: GAME_OF_THE_YEAR_FILE_INVALID
+        category: validation
+        correlationId: correlation-opaque
+        violations:
+          - pointer: /content/editions/0/games/3/title
+            code: GAME_OF_THE_YEAR_FILE_INVALID
+            message: Every game needs a title.
+    GameOfTheYearEditionNotFound:
+      value:
+        type: urn:videogame-platform:problem:game-of-the-year-edition-not-found
+        title: Game of the Year edition was not found
+        status: 404
+        detail: No available edition has this year.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: GAME_OF_THE_YEAR_EDITION_NOT_FOUND
+        category: not_found
+        correlationId: correlation-opaque
     ProductSettingInvalid:
       value:
         type: urn:videogame-platform:problem:product-setting-invalid

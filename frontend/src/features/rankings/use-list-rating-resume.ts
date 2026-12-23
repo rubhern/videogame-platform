@@ -44,7 +44,7 @@ export function useListRatingResume({
   csrfToken: string | null;
   sessionPending: boolean;
   titleOf: (gameId: string) => string | null;
-  context?: "home" | "topometro";
+  context?: "home" | "topometro" | "goty";
   onSaved?: () => void;
 }) {
   const queryClient = useQueryClient();

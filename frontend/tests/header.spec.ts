@@ -91,7 +91,7 @@ for (const width of [320, 360, 390]) {
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const nav = page.getByRole("navigation", { name: "Principal" });
     await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas"]);
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "GOTY", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toHaveAttribute("aria-current", "page");
     // Menú holds the navigation only; the account keeps its own sheet.
     await expect(page.getByRole("group", { name: "Mi cuenta" })).toHaveCount(0);

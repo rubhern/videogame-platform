@@ -609,6 +609,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/game-of-the-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one edition of the Game of the Year award
+         * @description `UC-029`. Returns one edition of The Game Awards' Game of the Year from local state: its
+         *     status, its official source and at most ten nominees, the winner first and the others in
+         *     the recorded order. `years` lists the ten latest loaded editions, newest first; `year`
+         *     selects one of them and defaults to the newest, so a new calendar year keeps showing the
+         *     last edition until the operator loads the next one. Any other year is not found. Without
+         *     loaded editions `years` is empty and `edition` is absent.
+         *
+         *     Every official nominee is listed. A nominee the current catalogue holds carries `game`,
+         *     with its internal identity, cover, landscape image, scores and rating eligibility; one it
+         *     does not hold carries only its title. The award never affects a score or a ranking, and
+         *     the scores never affect the award. Never varies on the session and never calls a provider.
+         */
+        get: operations["getGameOfTheYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform-upcoming-highlights": {
         parameters: {
             query?: never;
@@ -1739,6 +1769,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/catalogue/game-of-the-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the Game of the Year prompt and the loaded editions
+         * @description Requires an authenticated session holding the catalogue operator authority (`UC-029`).
+         *     Returns the versioned prompt that obtains and documents an editions file, and at most
+         *     thirty loaded editions, newest first. Nothing here reads the provider.
+         */
+        get: operations["getGameOfTheYearAdministration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/game-of-the-year/previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview how a Game of the Year file would load
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. Validates the
+         *     file text, tolerating a surrounding Markdown code fence and members the schema does not
+         *     name, and matches every nominee to a catalogued game: by the IGDB page slug first, else
+         *     by a title exactly one catalogued game carries. Each edition states its status and
+         *     whether loading would replace a stored one. Nothing is stored.
+         */
+        post: operations["previewGameOfTheYearFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/game-of-the-year/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load a Game of the Year file, replacing the editions it holds
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. Validates and
+         *     matches the file as the preview does, then applies the operator's `assignments`: each
+         *     names a nominee by year and position and either a catalogued game, which replaces the
+         *     automatic match, or none, which stores the nominee without a game. A nominee without a
+         *     game keeps its title and stays an official nominee. All editions of the file are stored
+         *     in one transaction, each replacing the edition of its year; other years stay unchanged.
+         */
+        post: operations["loadGameOfTheYearEditions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/game-of-the-year/editions/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The calendar year of the edition to act on.
+                 * @example 2026
+                 */
+                year: components["parameters"]["GameOfTheYearYearPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one loaded Game of the Year edition with its nominees
+         * @description Requires the catalogue operator authority.
+         */
+        get: operations["getGameOfTheYearEdition"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete one loaded Game of the Year edition
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. The public
+         *     section stops offering the year from its next read.
+         */
+        delete: operations["deleteGameOfTheYearEdition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/catalogue/product-settings": {
         parameters: {
             query?: never;
@@ -2347,6 +2479,60 @@ export interface components {
              */
             summary?: components["schemas"]["GameSummaryText"];
             releases: components["schemas"]["Release"][];
+        };
+        /**
+         * Format: int32
+         * @description The calendar year of an award edition.
+         */
+        GameOfTheYearYear: number;
+        /**
+         * @description `nominees_pending`: the edition is announced without nominees. `winner_pending`: the
+         *     nominees are known and the award has not been given. `awarded`: one nominee is the winner.
+         * @enum {string}
+         */
+        GameOfTheYearStatus: "nominees_pending" | "winner_pending" | "awarded";
+        /**
+         * Format: int32
+         * @description The horizontal position, in per cent, of the landscape image inside a narrower frame:
+         *     0 keeps its left edge, 50 its centre and 100 its right edge.
+         */
+        GameOfTheYearImagePosition: number;
+        GameOfTheYear: {
+            /** @description The years a visitor may choose, newest first. */
+            years: components["schemas"]["GameOfTheYearYear"][];
+            /** @description The requested edition; absent only when no edition is loaded. */
+            edition?: components["schemas"]["GameOfTheYearEdition"];
+        };
+        GameOfTheYearEdition: {
+            year: components["schemas"]["GameOfTheYearYear"];
+            status: components["schemas"]["GameOfTheYearStatus"];
+            /**
+             * Format: uri
+             * @description The official page of thegameawards.com the edition was recorded from.
+             */
+            sourceUrl: string;
+            /** @description The winner first, when there is one, then the others in the recorded order. */
+            nominees: components["schemas"]["GameOfTheYearNominee"][];
+        };
+        GameOfTheYearNominee: {
+            winner: boolean;
+            /** @description The title the edition records, which may differ from the catalogue's. */
+            title: string;
+            /** @description Absent when the current catalogue does not hold the nominee. */
+            game?: components["schemas"]["GameOfTheYearGame"];
+        };
+        GameOfTheYearGame: {
+            gameId: components["schemas"]["GameId"];
+            slug: string;
+            primaryCover: components["schemas"]["Cover"];
+            /**
+             * @description The stored landscape image the operator prefers for the edition, else the other
+             *     stored landscape image, else the provider cover shown whole, else the product fallback.
+             */
+            image: components["schemas"]["FeaturedImage"];
+            imagePosition: components["schemas"]["GameOfTheYearImagePosition"];
+            scores: components["schemas"]["DiscoveryScores"];
+            ratingEligibility: components["schemas"]["RatingEligibility"];
         };
         /**
          * @description Work-level sentiment composed from local PostgreSQL state for only the selected or
@@ -3416,6 +3602,118 @@ export interface components {
             entries: components["schemas"]["EditorialAttentionListEntry"][];
         };
         /**
+         * Format: int32
+         * @description The nominee's one-based place in the file's `games` of its edition.
+         */
+        GameOfTheYearPosition: number;
+        GameOfTheYearPrompt: {
+            version: string;
+            /** @description The prompt text; `{{YEARS}}` stands for the years it asks for. */
+            template: string;
+        };
+        GameOfTheYearEditionSummary: {
+            year: components["schemas"]["GameOfTheYearYear"];
+            status: components["schemas"]["GameOfTheYearStatus"];
+            /** Format: uri */
+            sourceUrl: string;
+            /** @description The recorded title of the winner; present exactly when `status` is `awarded`. */
+            winnerTitle?: string;
+            nomineeCount: number;
+            /** @description Nominees stored without a catalogued game. */
+            unmatchedCount: number;
+            /** Format: date-time */
+            loadedAt: string;
+        };
+        GameOfTheYearOverview: {
+            prompt: components["schemas"]["GameOfTheYearPrompt"];
+            /** @description The loaded editions, newest first. */
+            editions: components["schemas"]["GameOfTheYearEditionSummary"][];
+        };
+        GameOfTheYearUpload: {
+            /**
+             * @description The file text. Version 1 of the file is a JSON object with `schemaVersion` 1 and 1 to
+             *     20 `editions`, each with a unique `year`, an https `source` page of
+             *     thegameawards.com and 0 to 10 `games`. Each
+             *     game has a `title` and optionally `igdbSlug`, `winner` (true for at most one game of
+             *     the edition), `image` (`hero`, the default, or `card`: which stored landscape image
+             *     to prefer) and `imagePosition` (0–100, 50 by default). The prompt template states it
+             *     in full.
+             */
+            content: string;
+        };
+        /** @description The operator's game for one nominee; without `gameId` the nominee is stored without a game. */
+        GameOfTheYearAssignment: {
+            year: components["schemas"]["GameOfTheYearYear"];
+            position: components["schemas"]["GameOfTheYearPosition"];
+            /** Format: uuid */
+            gameId?: string;
+        };
+        GameOfTheYearLoad: {
+            /** @description The file text, as `GameOfTheYearUpload.content`. */
+            content: string;
+            assignments: components["schemas"]["GameOfTheYearAssignment"][];
+        };
+        GameOfTheYearGameMatch: {
+            /** Format: uuid */
+            gameId: string;
+            title: string;
+            slug: string;
+            /** @enum {string} */
+            matchedBy: "igdb_slug" | "title";
+        };
+        /**
+         * @description `unmatched`: no catalogued game carries the slug or exactly the title.
+         *     `ambiguous_title`: several catalogued games carry exactly the title.
+         *     `duplicate_game`: an earlier nominee of the edition already names the same game; this one
+         *     has no `match` and is stored without a game unless the operator assigns another.
+         * @enum {string}
+         */
+        GameOfTheYearWarning: "unmatched" | "ambiguous_title" | "duplicate_game";
+        GameOfTheYearPreviewNominee: {
+            position: components["schemas"]["GameOfTheYearPosition"];
+            title: string;
+            igdbSlug?: string;
+            winner: boolean;
+            match?: components["schemas"]["GameOfTheYearGameMatch"];
+            warnings: components["schemas"]["GameOfTheYearWarning"][];
+        };
+        GameOfTheYearPreviewEdition: {
+            year: components["schemas"]["GameOfTheYearYear"];
+            status: components["schemas"]["GameOfTheYearStatus"];
+            /** Format: uri */
+            sourceUrl: string;
+            /** @description Whether loading would replace a stored edition of the year. */
+            replaces: boolean;
+            nominees: components["schemas"]["GameOfTheYearPreviewNominee"][];
+        };
+        GameOfTheYearPreview: {
+            /** @description The file's editions, newest first. */
+            editions: components["schemas"]["GameOfTheYearPreviewEdition"][];
+        };
+        GameOfTheYearLoadResult: {
+            editions: components["schemas"]["GameOfTheYearEditionSummary"][];
+        };
+        GameOfTheYearStoredNominee: {
+            position: components["schemas"]["GameOfTheYearPosition"];
+            /** @description The title the file gave. */
+            title: string;
+            winner: boolean;
+            /** @enum {string} */
+            image: "hero" | "card";
+            imagePosition: components["schemas"]["GameOfTheYearImagePosition"];
+            /** @description The catalogued game, when the current catalogue holds one. */
+            game?: {
+                /** Format: uuid */
+                gameId: string;
+                title: string;
+                slug: string;
+            };
+        };
+        GameOfTheYearEditionDetail: {
+            edition: components["schemas"]["GameOfTheYearEditionSummary"];
+            nominees: components["schemas"]["GameOfTheYearStoredNominee"][];
+        };
+        /**
          * @description An inclusive release-date interval of at most 184 days between 1950-01-01 and
          *     2099-12-31, with `from` not after `to`.
          */
@@ -3579,7 +3877,7 @@ export interface components {
             value?: number;
         };
         /** @enum {string} */
-        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT";
+        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "GAME_OF_THE_YEAR_FILE_INVALID" | "GAME_OF_THE_YEAR_EDITION_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT";
         /** @enum {string} */
         ErrorCategory: "validation" | "authentication" | "authorization" | "not_found" | "business_rule" | "conflict" | "dependency" | "technical";
         Violation: {
@@ -3878,6 +4176,32 @@ export interface components {
          *     names the member, into the file under `/content` or into the request. Nothing was stored.
          */
         EditorialAttentionFileRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description The file is not valid JSON of the supported schema, a value is not accepted, or an
+         *     assignment names an unknown nominee or game. `pointer` names the member, into the file
+         *     under `/content` or into the request. Nothing was stored.
+         */
+        GameOfTheYearFileRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No available edition has this year. */
+        GameOfTheYearEditionNotFound: {
             headers: {
                 "X-Correlation-ID": components["headers"]["XCorrelationId"];
                 "Cache-Control": components["headers"]["NoStoreCacheControl"];
@@ -4591,6 +4915,11 @@ export interface components {
          * @example 6f1d2c3b-4a5e-4f6a-8b7c-9d0e1f2a3b4c
          */
         EditorialAttentionListIdPath: components["schemas"]["EditorialAttentionListId"];
+        /**
+         * @description The calendar year of the edition to act on.
+         * @example 2026
+         */
+        GameOfTheYearYearPath: components["schemas"]["GameOfTheYearYear"];
         /**
          * @description The run to act on, as the synchronization status or an accepted request names it.
          * @example 0f7a2c1e-5b8d-4c1a-9e3f-2a6b7c8d9e01
@@ -5627,6 +5956,55 @@ export interface operations {
             };
             304: components["responses"]["PublicNotModified"];
             400: components["responses"]["MalformedRequest"];
+            405: components["responses"]["MethodNotAllowed"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["FeaturedReleaseValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["CatalogueUnavailable"];
+        };
+    };
+    getGameOfTheYear: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The edition's calendar year; the newest loaded edition when omitted.
+                 * @example 2026
+                 */
+                year?: components["schemas"]["GameOfTheYearYear"];
+            };
+            header?: {
+                /**
+                 * @description Opaque public representation tag for a conditional read.
+                 * @example "catalogue-version-opaque"
+                 */
+                "If-None-Match"?: components["parameters"]["PublicIfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requested edition and the years a visitor may choose. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["DiscoveryCacheControl"];
+                    ETag: components["headers"]["PublicEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "years": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["GameOfTheYear"];
+                };
+            };
+            304: components["responses"]["PublicNotModified"];
+            400: components["responses"]["MalformedRequest"];
+            404: components["responses"]["GameOfTheYearEditionNotFound"];
             405: components["responses"]["MethodNotAllowed"];
             406: components["responses"]["NotAcceptable"];
             422: components["responses"]["FeaturedReleaseValidationFailed"];
@@ -7587,6 +7965,196 @@ export interface operations {
             401: components["responses"]["AuthenticationRequired"];
             403: components["responses"]["AdministrationCommandForbidden"];
             404: components["responses"]["EditorialAttentionListNotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getGameOfTheYearAdministration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The prompt and the loaded editions. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOfTheYearOverview"];
+                };
+            };
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    previewGameOfTheYearFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameOfTheYearUpload"];
+            };
+        };
+        responses: {
+            /** @description The validated file and how each nominee would load. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOfTheYearPreview"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            406: components["responses"]["NotAcceptable"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["GameOfTheYearFileRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    loadGameOfTheYearEditions: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameOfTheYearLoad"];
+            };
+        };
+        responses: {
+            /** @description The stored editions, newest first. */
+            201: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOfTheYearLoadResult"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            406: components["responses"]["NotAcceptable"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["GameOfTheYearFileRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getGameOfTheYearEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The calendar year of the edition to act on.
+                 * @example 2026
+                 */
+                year: components["parameters"]["GameOfTheYearYearPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The edition and its nominees in their recorded order. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOfTheYearEditionDetail"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["GameOfTheYearEditionNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    deleteGameOfTheYearEdition: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description The calendar year of the edition to act on.
+                 * @example 2026
+                 */
+                year: components["parameters"]["GameOfTheYearYearPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The edition was deleted. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["GameOfTheYearEditionNotFound"];
+            422: components["responses"]["AdministrationValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceOverloaded"];

@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 
 import { GLOBAL_CATALOGUE_PATH, PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
 import { ANNUAL_RANKING_PATH, PLATFORM_TOPOMETRO_ROUTE } from "../features/rankings/ranking-search";
+import { GOTY_ROUTE } from "../features/game-of-the-year/game-of-the-year-path";
 import { GLOBAL_UPCOMING_PATH, PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { legalRoutes } from "../shared/legal/legal-routes";
@@ -27,6 +28,7 @@ export const appRoutes: RouteObject[] = [
       { path: "lanzamientos/calendario", lazy: async () => ({ Component: (await import("../pages/release-calendar-page")).ReleaseCalendarPage }) },
       { path: "topometro", lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
       { path: ANNUAL_RANKING_PATH.slice(1), lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
+      { path: GOTY_ROUTE, lazy: async () => ({ Component: (await import("../pages/game-of-the-year-page")).GameOfTheYearPage }) },
       { path: "plataformas", lazy: async () => ({ Component: (await import("../pages/platforms-page")).PlatformsPage }) },
       { path: GLOBAL_CATALOGUE_PATH, lazy: async () => ({ Component: (await import("../pages/platform-catalogue-page")).PlatformCataloguePage }) },
       { path: PLATFORM_CATALOGUE_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-catalogue-page")).PlatformCataloguePage }) },

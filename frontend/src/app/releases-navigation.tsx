@@ -5,12 +5,12 @@ import { NavigationDisclosure } from "./navigation-disclosure";
 import { NextYearNavigationLabel } from "./next-year-navigation-label";
 import { RankingNavigationLabel } from "./ranking-navigation-label";
 import { PlatformShortcuts } from "./platform-shortcuts";
-import { PLATFORMS_PATH, usePrimaryDestinations } from "./primary-destinations";
+import { GOTY_PATH, PLATFORMS_PATH, usePrimaryDestinations } from "./primary-destinations";
 
 /**
  * The visible primary navigation from tablet width: three disclosures in the same interaction and
  * surface language. **Lanzamientos** holds Destacados, Más esperados, Explorar and Calendario; **Lo mejor**
- * holds TOPómetro (#386) and the general and Indie annual rankings; **Plataformas** holds the four catalogue shortcuts and the index.
+ * holds TOPómetro (#386), the general and Indie annual rankings and GOTY; **Plataformas** holds the four catalogue shortcuts and the index.
  * Narrower screens carry the same sections in the compact `NavigationMenu` (#358).
  */
 export function ReleasesNavigation() {
@@ -35,6 +35,7 @@ export function ReleasesNavigation() {
             <RankingNavigationLabel year={year} indieOnly={indieOnly} />
           </Link>
         ))}
+        <Link className="account-option" to={GOTY_PATH} aria-current={current(GOTY_PATH)}>GOTY</Link>
       </NavigationDisclosure>
       <NavigationDisclosure label="Plataformas" current={current(PLATFORMS_PATH)} panelClassName="platforms-panel">
         <PlatformShortcuts />

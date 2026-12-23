@@ -24,6 +24,7 @@
 | `UC-025` | Read weekly home rankings and record opted-in detail visits | Visitor | Post-MVP (#584): read up to ten games per ranking in a rolling 168-hour window, ordered by activity and game ID. Ratings counts active player–game ratings by creation, unaffected by edits. Gameómetro counts successful game-detail arrivals after separate consent, deduplicates event retries and purges visit records after eight days. Public reads do not use session state or providers. |
 | `UC-024` | Manage product settings | Catalogue operator | Post-MVP (#450): read every registered product setting with its effective value, default, range and origin, how the presentation windows compare with the configured acquisition horizon and the recent audited changes; apply a set of changes prepared from the current settings revision all or nothing, refusing unknown keys, values outside their range or kind, broken cross-setting rules and a superseded revision; effective from the next public read, never a provider call; only a session holding the operator authority |
 | `UC-026` | Record a game's personal state (Mis juegos) | Signed-in player | Post-MVP (#591): set, change or clear one exclusive state per owned game (Deseado, Pendiente, Jugando, Completado, Abandonado); read the states of a bounded set of games and a page of the library, optionally one state, most recently changed first by game ID, with counts per state computed in PostgreSQL; see [the rules](#personal-game-states-uc-026-post-mvp-591) |
+| `UC-029` | Read the Game of the Year and load its editions | Visitor; catalogue operator | Post-MVP (#615): read one edition of The Game Awards' Game of the Year, the newest by default, among the ten latest loaded, with its winner first and each catalogued nominee's scores and rating eligibility; the operator previews a file of up to 20 yearly editions against the catalogue, corrects matches and loads it, replacing only the years it names; see [the rules](#game-of-the-year-uc-029-post-mvp-615) |
 | `UC-022` | Send feedback | Visitor | Post-MVP (#383): send one categorized message and optional reply address to the configured receiving channel |
 | `UC-017` | Orchestrate historical catalogue synchronization | Catalogue operator | Post-MVP (#246): explicitly start, stop, resume and inspect one durable target through sequential calendar-month UC-009 runs; preserve completed months, separate data-quality completion from operational failures and yield to scheduled updates; see [historical guarantees](#historical-catalogue-synchronization-uc-017-post-mvp-246) |
 
@@ -938,6 +939,30 @@ that are missing, have already launched or lack a qualifying release. A file wit
 games is rejected and the loaded list remains active.
 [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)
 records the decision.
+
+### Game of the Year (UC-029, post-MVP #615)
+
+Post-MVP (#615, implemented; awaiting owner review), **GOTY** shows the winner and nominees of The
+Game Awards' Game of the Year, one edition at a time. The invariants are `GOTY-001`–`GOTY-005` in
+the [domain model](../domain/mvp-domain-model.md).
+
+A public read returns the ten latest loaded years, newest first, and one edition: the requested
+year or, without one, the newest. A year outside those ten is not found. With no editions loaded
+the years are empty and no edition is returned, which is a valid state. The edition states whether
+its nominees are pending, its winner is pending or it is awarded. The winner comes first and the
+nominees follow in the order of the loaded file. A catalogued nominee carries its internal `GameId`, landscape image, both
+separate player scores and its rating eligibility. A nominee without a catalogued game keeps its
+recorded title. The read is bounded to one edition of at most ten games, never varies on the session
+and never calls The Game Awards or another provider.
+
+The operator prepares a file with the versioned prompt (`game-of-the-year@1`) or by hand. One file
+holds one or more years. Each year names its official page on thegameawards.com and up to ten
+games. A year without games awaits its nominees and a year without a winner awaits the ceremony.
+The preview matches each game by its IGDB page slug, else by an exact title that only one catalogued
+game carries, states its warnings and stores nothing. The operator may choose another game or leave
+a nominee without one. Loading repeats the validation, applies those choices and replaces each
+named year whole, in one transaction. Other years are untouched. Deleting an edition removes it
+from the section. No award is inferred from scores, attention or dates.
 
 ### Product settings (UC-024, post-MVP #450)
 

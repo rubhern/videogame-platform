@@ -17,6 +17,8 @@ describe("game page return context", () => {
     ["/search?q=zelda&page=3", "Volver a resultados"],
     ["/mis-puntuaciones", "Volver a mis puntuaciones"],
     ["/mis-puntuaciones/estadisticas", "Volver a tus estadísticas"],
+    ["/goty", "Volver al GOTY"],
+    ["/goty/2024", "Volver al GOTY"],
     ["/topometro", "Volver al TOPómetro"],
     ["/topometro/mejores-del-ano?source=gameometro&plataforma=windows-pc", "Volver a Mejores juegos del año"],
     ["/topometro?source=gameometro", "Volver al TOPómetro"],

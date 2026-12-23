@@ -102,7 +102,7 @@ final class EditorialAttentionFileReader {
     }
 
     /** The document without a surrounding Markdown code fence. */
-    private static String unfenced(String content) {
+    static String unfenced(String content) {
         String stripped = content.strip();
         if (stripped.startsWith("```")) {
             int firstLine = stripped.indexOf('\n');

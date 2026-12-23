@@ -311,6 +311,26 @@ public class ApiExceptionHandler {
                             ErrorCategory.CONFLICT,
                             exception.pointer(),
                             "Editorial list ranges never overlap.");
+            case GAME_OF_THE_YEAR_FILE_INVALID ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            exception.code(),
+                            "Game of the Year file rejected",
+                            "Correct the indicated member of the file, then preview it again.",
+                            ErrorCategory.VALIDATION,
+                            exception.pointer(),
+                            "Use a value the Game of the Year file schema accepts.");
+            case GAME_OF_THE_YEAR_EDITION_NOT_FOUND ->
+                    problem(
+                            response,
+                            HttpStatus.NOT_FOUND,
+                            exception.code(),
+                            "Game of the Year edition was not found",
+                            "No available edition has this year.",
+                            ErrorCategory.NOT_FOUND,
+                            exception.pointer(),
+                            "Use the year of an available edition.");
             case PRODUCT_SETTING_INVALID ->
                     problem(
                             response,
@@ -457,6 +477,35 @@ public class ApiExceptionHandler {
                         : "/content" + exception.pointer();
         return requestInvalid(
                 new ApiRequestException(ProblemCode.EDITORIAL_ATTENTION_FILE_INVALID, pointer),
+                response);
+    }
+
+    /** A Game of the Year file or an assignment the operator can correct (UC-029). */
+    @ExceptionHandler(
+            com.videogameplatform.catalogue.application.administration
+                    .GameOfTheYearFileInvalidException.class)
+    ResponseEntity<Problem> gameOfTheYearFileInvalid(
+            com.videogameplatform.catalogue.application.administration
+                            .GameOfTheYearFileInvalidException
+                    exception,
+            HttpServletResponse response) {
+        // An assignment pointer names the request; any other names the file under /content.
+        String pointer =
+                exception.pointer().startsWith("/assignments")
+                        ? exception.pointer()
+                        : "/content" + exception.pointer();
+        return requestInvalid(
+                new ApiRequestException(ProblemCode.GAME_OF_THE_YEAR_FILE_INVALID, pointer),
+                response);
+    }
+
+    @ExceptionHandler(
+            com.videogameplatform.catalogue.application.awards.GameOfTheYearEditionNotFoundException
+                    .class)
+    ResponseEntity<Problem> gameOfTheYearEditionNotFound(HttpServletResponse response) {
+        return requestInvalid(
+                new ApiRequestException(
+                        ProblemCode.GAME_OF_THE_YEAR_EDITION_NOT_FOUND, "/query/year"),
                 response);
     }
 
@@ -938,6 +987,11 @@ public class ApiExceptionHandler {
                     || com.videogameplatform.api.generated.model.EditorialAttentionLoad.class
                             .equals(type)) {
                 return Optional.of(ProblemCode.EDITORIAL_ATTENTION_FILE_INVALID);
+            }
+            if (com.videogameplatform.api.generated.model.GameOfTheYearUpload.class.equals(type)
+                    || com.videogameplatform.api.generated.model.GameOfTheYearLoad.class.equals(
+                            type)) {
+                return Optional.of(ProblemCode.GAME_OF_THE_YEAR_FILE_INVALID);
             }
             if (com.videogameplatform.api.generated.model.ProductSettingsUpdate.class.equals(
                     type)) {

@@ -1357,6 +1357,280 @@
       ]
     },
     {
+      "name": "Game of the Year",
+      "item": [
+        {
+          "name": "Game of the Year prompt and loaded editions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year",
+            "description": "The versioned prompt for a language model with web access and the loaded editions, newest first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"The prompt names its version and the years placeholder\", () => {",
+                  "    pm.expect(body.prompt.version).to.eql(\"game-of-the-year@1\");",
+                  "    pm.expect(body.prompt.template).to.include(\"{{YEARS}}\");",
+                  "});",
+                  "pm.test(\"One edition per year, newest first\", () => {",
+                  "    for (let i = 1; i < body.editions.length; i++) pm.expect(body.editions[i].year).to.be.below(body.editions[i - 1].year);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a Game of the Year preview without CSRF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/previews",
+            "description": "Every command needs the session-bound CSRF token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\": \"{\\\"schemaVersion\\\": 1, \\\"editions\\\": [{\\\"year\\\": 2003, \\\"source\\\": \\\"https://thegameawards.com/\\\", \\\"games\\\": [{\\\"title\\\": \\\"Postman fictitious nominee\\\", \\\"winner\\\": true}]}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code CSRF_VALIDATION_FAILED\", () => pm.expect(pm.response.json().code).to.eql(\"CSRF_VALIDATION_FAILED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview a Game of the Year file without storing it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/previews",
+            "description": "Matches the file against the catalogue. Nothing is stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\": \"{\\\"schemaVersion\\\": 1, \\\"editions\\\": [{\\\"year\\\": 2003, \\\"source\\\": \\\"https://thegameawards.com/\\\", \\\"games\\\": [{\\\"title\\\": \\\"Postman fictitious nominee\\\", \\\"winner\\\": true}]}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const [edition] = pm.response.json().editions;",
+                  "pm.test(\"The fictitious winner is unmatched and its year is awarded\", () => {",
+                  "    pm.expect(edition.year).to.eql(2003);",
+                  "    pm.expect(edition.status).to.eql(\"awarded\");",
+                  "    pm.expect(edition.nominees[0].winner).to.be.true;",
+                  "    pm.expect(edition.nominees[0].warnings).to.include(\"unmatched\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a Game of the Year file with an unofficial source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/previews",
+            "description": "The source is an https page of thegameawards.com.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\": \"{\\\"schemaVersion\\\": 1, \\\"editions\\\": [{\\\"year\\\": 2003, \\\"source\\\": \\\"https://example.test/goty\\\", \\\"games\\\": [{\\\"title\\\": \\\"Postman fictitious nominee\\\", \\\"winner\\\": true}]}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code GAME_OF_THE_YEAR_FILE_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_OF_THE_YEAR_FILE_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a load whose assignment names an unknown position",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/editions",
+            "description": "The whole load is refused, so no edition is stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\": \"{\\\"schemaVersion\\\": 1, \\\"editions\\\": [{\\\"year\\\": 2003, \\\"source\\\": \\\"https://thegameawards.com/\\\", \\\"games\\\": [{\\\"title\\\": \\\"Postman fictitious nominee\\\", \\\"winner\\\": true}]}]}\", \"assignments\": [{\"year\": 2003, \"position\": 9}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code GAME_OF_THE_YEAR_FILE_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_OF_THE_YEAR_FILE_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read a Game of the Year edition that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/editions/2099",
+            "description": "A year without a loaded edition."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code GAME_OF_THE_YEAR_EDITION_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_OF_THE_YEAR_EDITION_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a Game of the Year edition that does not exist",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/game-of-the-year/editions/2099",
+            "description": "Names a year no edition holds, so nothing is removed."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code GAME_OF_THE_YEAR_EDITION_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_OF_THE_YEAR_EDITION_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Product settings",
       "item": [
         {

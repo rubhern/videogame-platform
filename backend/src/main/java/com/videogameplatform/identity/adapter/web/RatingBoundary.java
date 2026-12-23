@@ -47,6 +47,8 @@ public final class RatingBoundary {
             Pattern.compile(
                     "/topometro/mejores-del-ano(?:\\?source=(?:igdb|gameometro)"
                             + "(?:&plataforma=[a-z0-9-]{1,100})?|\\?plataforma=[a-z0-9-]{1,100})?");
+    // The Game of the Year section, on its newest edition or on one year.
+    private static final Pattern AWARD_LIST_PATH = Pattern.compile("/goty(?:/20[0-9]{2})?");
     private static final String HOME = "/";
     private static final String INTENT_QUERY = "rating-intent";
 
@@ -120,7 +122,8 @@ public final class RatingBoundary {
         return path != null
                         && path.length() <= 160
                         && (LIST_PATH.matcher(path).matches()
-                                || ANNUAL_LIST_PATH.matcher(path).matches())
+                                || ANNUAL_LIST_PATH.matcher(path).matches()
+                                || AWARD_LIST_PATH.matcher(path).matches())
                 ? Optional.of(path)
                 : Optional.empty();
     }

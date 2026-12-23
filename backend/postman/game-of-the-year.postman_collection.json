@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "VideoGame Platform Backend - Game of the Year",
+    "description": "Executable examples for the OpenAPI GET /api/v1/game-of-the-year contract (UC-029, GOTY). Runs against the local database, with or without loaded editions; no provider is called.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Newest edition by default",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"At most ten years, newest first\", () => {",
+              "    pm.expect(body.years.length).to.be.at.most(10);",
+              "    for (let i = 1; i < body.years.length; i++) pm.expect(body.years[i]).to.be.below(body.years[i - 1]);",
+              "});",
+              "pm.test(\"The newest edition leads with its winner\", () => {",
+              "    if (body.years.length === 0) return pm.expect(body).not.to.have.property(\"edition\");",
+              "    pm.expect(body.edition.year).to.eql(body.years[0]);",
+              "    pm.expect(body.edition.sourceUrl).to.match(/^https:\\/\\/([a-z0-9-]+\\.)*thegameawards\\.com(\\/|$)/);",
+              "    pm.expect(body.edition.nominees.length).to.be.at.most(10);",
+              "    const winners = body.edition.nominees.filter(nominee => nominee.winner);",
+              "    pm.expect(winners.length).to.eql(body.edition.status === \"awarded\" ? 1 : 0);",
+              "    if (winners.length === 1) pm.expect(body.edition.nominees[0].winner).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-of-the-year",
+        "description": "The newest loaded edition, or no edition when none is loaded."
+      },
+      "response": []
+    },
+    {
+      "name": "Reject a year without an edition",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Stable code GAME_OF_THE_YEAR_EDITION_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_OF_THE_YEAR_EDITION_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-of-the-year?year=2099",
+        "description": "A year outside the available editions is not found."
+      },
+      "response": []
+    },
+    {
+      "name": "Reject an unknown parameter",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Problem Details are correlated\", () => pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-of-the-year?category=best-indie",
+        "description": "Only the year is a supported parameter."
+      },
+      "response": []
+    }
+  ]
+}

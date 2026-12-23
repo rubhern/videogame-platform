@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 
+import { GOTY_PATH, readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
 import { GLOBAL_UPCOMING_PATH } from "../features/upcoming-highlights/upcoming-highlights-path";
 import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
@@ -9,14 +10,14 @@ import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
 import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
-export { PLATFORMS_PATH };
+export { GOTY_PATH, PLATFORMS_PATH };
 
 export type ReleaseDestination = { label: string; path: string; to: string };
 
 /**
  * The primary sections, shared by the header's visible navigation and the compact menu so both
  * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
- * Calendario), **Lo mejor** (general and annual rankings) and **Plataformas**.
+ * Calendario), **Lo mejor** (general and annual rankings, and GOTY) and **Plataformas**.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
@@ -45,10 +46,13 @@ export function usePrimaryDestinations() {
   const selected = readRankingFilters(new URLSearchParams(location.search), onAnnualRanking);
   const onThisYear = onAnnualRanking && (selected.year === undefined || String(selected.year) === year);
   const onIndieRanking = onThisYear && selected.genre === "indie";
+  const onAward = readGotyYear(location.pathname) !== null;
   const current = (path: string) => {
     if (path === indieRanking) return onIndieRanking ? "page" as const : undefined;
     if (path === ANNUAL_RANKING_PATH) return onThisYear && !onIndieRanking ? "page" as const : undefined;
     if (location.pathname === path) return "page" as const;
+    // A past edition is still inside the section its entry opens on the newest one.
+    if (path === GOTY_PATH && onAward) return "true" as const;
     return path === PLATFORMS_PATH && location.pathname.startsWith(`${path}/`)
       ? ("true" as const)
       : undefined;
@@ -57,7 +61,7 @@ export function usePrimaryDestinations() {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
     rankings,
-    bestActive: onAnnualRanking || location.pathname === TOPOMETRO_PATH,
+    bestActive: onAnnualRanking || onAward || location.pathname === TOPOMETRO_PATH,
     current,
   };
 }

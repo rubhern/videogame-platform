@@ -2,6 +2,7 @@ package com.videogameplatform.api.delivery.frontend;
 
 import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PlatformPage;
 import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PublicPage;
+import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
@@ -16,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnResource;
 import org.springframework.core.io.ClassPathResource;
@@ -48,11 +50,15 @@ class FrontendRouteController {
             PlayerProfiles profiles,
             BrowseFeaturedReleasesUseCase featured,
             RankGamesUseCase rankings,
-            BrowseReleasesUseCase releases) {
+            BrowseReleasesUseCase releases,
+            GetGameOfTheYearUseCase gameOfTheYear) {
         this(
                 packagedDocument(),
                 new PageMetadataResolver(
-                        previews, profiles, new FirstPaintImages(featured, rankings, releases)));
+                        previews,
+                        profiles,
+                        new FirstPaintImages(featured, rankings, releases),
+                        gameOfTheYear));
     }
 
     FrontendRouteController(FrontendDocument document, PageMetadataResolver pages) {
@@ -73,6 +79,18 @@ class FrontendRouteController {
     @GetMapping("/topometro/mejores-del-ano")
     ResponseEntity<String> annualRanking(HttpServletRequest request) {
         return serve(pages.publicPage(PublicPage.ANNUAL_RANKING), request);
+    }
+
+    /** The Game of the Year section on its newest edition (#615). */
+    @GetMapping("/goty")
+    ResponseEntity<String> gameOfTheYear(HttpServletRequest request) {
+        return serve(pages.gameOfTheYear(Optional.empty()), request);
+    }
+
+    @GetMapping("/goty/{year:20[0-9]{2}}")
+    ResponseEntity<String> gameOfTheYearEdition(
+            @PathVariable int year, HttpServletRequest request) {
+        return serve(pages.gameOfTheYear(Optional.of(year)), request);
     }
 
     @GetMapping("/lanzamientos")

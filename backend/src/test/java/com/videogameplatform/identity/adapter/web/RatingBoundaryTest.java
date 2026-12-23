@@ -47,6 +47,14 @@ class RatingBoundaryTest {
     }
 
     @Test
+    void preservesTheGameOfTheYearEditionOnRatingReturn() {
+        assertThat(RatingBoundary.validListPath("/goty")).contains("/goty");
+        assertThat(RatingBoundary.validListPath("/goty/2025")).contains("/goty/2025");
+        assertThat(RatingBoundary.validListPath("/goty/2025?next=https://example.com")).isEmpty();
+        assertThat(RatingBoundary.validListPath("/goty/abcd")).isEmpty();
+    }
+
+    @Test
     void buildsOnlyLocalGamePathsAndNeverAnOpenRedirect() {
         assertThat(RatingBoundary.gamePath(GAME_ID, SLUG))
                 .isEqualTo("/games/" + GAME_ID + "/" + SLUG);

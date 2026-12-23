@@ -2,6 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import { redirect, replace, type LoaderFunctionArgs } from "react-router-dom";
 
 import { gameDetailsQueryOptions } from "../features/game-details/game-details-api";
+import { gameOfTheYearQueryOptions } from "../features/game-of-the-year/game-of-the-year-api";
+import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
 import { HOME_PATH, legacyHomeRedirect, readHomeSearch } from "../features/home/home-path";
 import { getRatingInsights } from "../features/ratings/rating-insights-api";
 import { initialMyRatingsQuery, listMyRatings } from "../features/ratings/my-ratings-api";
@@ -190,6 +192,8 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       if (context !== null) {
         await queryClient.prefetchQuery(upcomingHighlightsQueryOptions(context, url.searchParams.get("genreId") ?? "")).catch(() => undefined);
       }
+    } else if (readGotyYear(url.pathname) !== null) {
+      await queryClient.prefetchQuery(gameOfTheYearQueryOptions(readGotyYear(url.pathname) ?? undefined));
     } else if (url.pathname === PLATFORMS_PATH) {
       // The public directory (#287): Otras and its chosen card restore their height on Back.
       await queryClient.prefetchQuery(platformListQueryOptions());

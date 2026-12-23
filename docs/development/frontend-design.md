@@ -275,8 +275,8 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
    shows and never mixes sources. Only the general ranking uses the **TOPómetro** lockup at
    cap height (#386). The next links are [**Mejores juegos de [año]** and
    **Mejores indies de [año]**](#annual-topómetro). Both show the current Madrid year
-   in the trailing readout style of **Más esperados**. Lo mejor is current while any
-   of its three rankings is shown.
+   in the trailing readout style of **Más esperados**. The last link is [**GOTY**](#game-of-the-year). Lo mejor is
+   current while any of its four destinations is shown, past GOTY editions included.
 3. **Plataformas**, a disclosure in the same interaction and surface language as Lanzamientos.
    **Descubre juegos para tu plataforma** introduces four logo/name tiles in two columns, in the
    featured order, directly to their catalogues, followed by **Ver todas las plataformas** to the
@@ -402,7 +402,7 @@ owns consent, delivery and withdrawal semantics.
   readouts. Scores speak the thermal language of
   [product identity](#product-identity-and-thermal-language) instead. Otherwise warm light
   belongs to the art and to fire's events alone; `warning` stays reserved for review and
-  lifecycle states.
+  lifecycle states. Gold, a laurel and a cup belong to [GOTY](#game-of-the-year) alone.
 - Typography: Mona Sans is the only interface and display family. Its wide, heavy cut sets page
   titles as one phrase at Destacados's compact size and a game's canonical title as Gameómetro's
   wordmark; its condensed cut sets the instrument's readouts — context lines, periods, dates,
@@ -752,7 +752,7 @@ remain on interactive controls.
 
 Post-MVP (#285, implemented; awaiting owner review), a game page's way back names the screen it
 was opened from — **Volver al inicio** (#382), **Volver a Destacados**, **Volver a lanzamientos**, **Volver al calendario**
-(#250), **Volver al TOPómetro** (#386), **Volver al catálogo** (#389), **Volver a Próximos destacados** (#388), **Volver a resultados**, **Volver a mis puntuaciones** or **Volver a tus estadísticas** —
+(#250), **Volver al TOPómetro** (#386), **Volver al GOTY** (#615), **Volver al catálogo** (#389), **Volver a Próximos destacados** (#388), **Volver a resultados**, **Volver a mis puntuaciones** or **Volver a tus estadísticas** —
 and returns to it with the same period, range, order, filters,
 search and page, restoring that screen's reading position while the document keeps it. Every
 link into a game page from those screens, including a header suggestion opened on them, carries
@@ -1281,6 +1281,44 @@ choose **Mis plataformas**, when available, or one featured or other platform. T
 through source changes and the URL. The entry line uses the server's own annual voting minimum.
 An empty result names the eligibility threshold through the entry line and offers the other source
 with the same platform. A short list shows only the existing places.
+
+## Game of the Year
+
+Post-MVP (#615, owner-approved mockup; implemented, awaiting owner review), **GOTY** shows one
+edition of The Game Awards' Game of the Year (`UC-029`) at `/goty`, with an earlier edition at
+`/goty/<year>`. The newest edition keeps the undated address.
+
+**Opening.** One line holds The Game Awards' winged emblem, its name in condensed capitals and a
+year selector on a raised surface with an ice edge. The selector lists the available editions,
+newest first, and changes the edition in place. The accessible heading and the document title name
+the year.
+
+**Winner.** The winner takes a full-width stage. Its landscape art runs behind the header and
+fades into night. Over it, **Ganador del GOTY** sits beside a laurel and cup, with a fading rule,
+then the title in the wide, heavy cut and its own case, with a subtitle on its own line. The two
+readings and **Puntuar** close the stage. A winner with no landscape art shows its cover whole
+over its own blurred light, never cropped to fill.
+
+**Nominees.** An ice line separates the winner from **Nominados**, slanted slices of each game's
+own art side by side. Up to 1180px they stack as bands with the same cut. Each one holds the
+title, both readings and its rating. The slice opens the game, while its IGDB link and its rating
+keep their own targets. On phones a nominee's counts stay available to assistive technology.
+
+**Scores and rating.** Gameómetro always comes first, in its temperature, and Jugadores IGDB
+follows in neutral ink with its attribution link. A missing score says **Sin nota todavía** or
+**Sin nota** and keeps its place. **Puntuar** opens the TOPómetro's [quick rating](#topómetro),
+which names the award instead of a place. Once rated, the control shows the player's own score in
+its band. Signing in to rate returns to the same edition.
+
+**Gold.** The owner approved gold, the laurel and the cup for this section only. They mark the
+winner and never a score, a state or an action.
+
+**States.** Pending nominees and a section without editions use the empty notice. With the winner
+pending, the nominees appear below a line saying the ceremony will announce it, with no empty
+winner's stage. A nominee outside the catalogue keeps its title and says so, without scores or
+rating. A game that cannot be rated yet gives the reason. An unknown year offers the latest
+edition. The foot names The Game Awards as the source, links the edition's official page and says
+that the scores do not affect the award.
 
 ## Plataformas
 
@@ -1858,7 +1896,7 @@ announcements. Both rows wrap on narrow screens.
 | Group | Sections in order |
 |---|---|
 | Sincronización y cobertura | Ejecuciones, Cobertura, Sincronización histórica, Traducciones |
-| Interés editorial | Destacados por periodo, Lo mejor del año |
+| Interés editorial | Destacados por periodo, Lo mejor del año, GOTY |
 | Configuración | Ajustes, Redes sociales |
 
 The console opens on **Ejecuciones**. A different group opens on its first section.
@@ -1967,6 +2005,14 @@ focus.
 **Listas cargadas**. The server supplies the year. The prompt needs no period fields.
 Reuse the ordinary controls for copying, uploading, matching and replacing a list. A preview
 for the wrong section explains where the file belongs and disables saving.
+
+**GOTY** (#615, implemented; awaiting owner review) under **Interés editorial** manages the
+[Game of the Year](#game-of-the-year) editions with the same controls. **Prompt para el modelo**
+takes a first and a last year. **Cargar ediciones** takes a file or pasted content with one or more
+years and previews one table per year with its status, its official source, whether it replaces a
+loaded edition, and each game's match and warnings. Each row offers **Elegir juego**, and **Quitar
+enlace** or **Deshacer**. **Ediciones cargadas** lists the years, newest first, says how many games
+show only their title, and offers **Ver nominados** and **Eliminar** with an inline confirmation.
 
 **TOPómetro** (#625, implemented for owner review) under **Configuración** groups the base
 source minimums by historical, annual and annual Indie list. A second form selects a

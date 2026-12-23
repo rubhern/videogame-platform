@@ -32,6 +32,12 @@ describe("reportedRoute", () => {
     expect(reportedRoute("/plataformas/playstation-5/otra")).toEqual({ name: "not_found", path: "/404" });
   });
 
+  it("keeps a Game of the Year edition's public year and nothing else under it", () => {
+    expect(reportedRoute("/goty")).toEqual({ name: "goty", path: "/goty" });
+    expect(reportedRoute("/goty/2024")).toEqual({ name: "goty", path: "/goty/2024" });
+    expect(reportedRoute("/goty/alice")).toEqual({ name: "not_found", path: "/404" });
+  });
+
   it("never reports administration and folds unknown paths into one not-found page", () => {
     expect(reportedRoute("/administracion/catalogo")).toBeNull();
     expect(reportedRoute("/administracion")).toBeNull();
