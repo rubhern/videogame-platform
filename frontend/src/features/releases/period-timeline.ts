@@ -1,15 +1,15 @@
 import { shortMonthName } from "../../shared/catalogue/release-date";
 
 /**
- * The calendar behind Gameómetro's temporal G: one featured period, an ISO week or a calendar
- * month exactly as the API's window states it, how much of it has passed by the API's trusted
+ * The calendar behind Gameómetro's temporal G: one featured period, an ISO week, month or calendar
+ * year exactly as the API's window states it, how much of it has passed by the API's trusted
  * evaluation date (computed in `Europe/Madrid`), and where a presented release falls on it. This
  * is pure calendar arithmetic over contract strings: the browser's clock and time zone never
  * decide what "today" is or where a period starts, and a release is never placed on a day the
  * contract does not state.
  */
 
-export type PeriodGranularity = "week" | "month";
+export type PeriodGranularity = "week" | "month" | "year";
 
 export type PeriodPhase = "past" | "current" | "future";
 
@@ -21,7 +21,7 @@ export type PeriodDay = {
   day: number;
   /** Lower-case Spanish weekday name. */
   weekday: string;
-  /** Short Spanish month name where a week's later day starts a new month; null elsewhere. */
+  /** Short Spanish month name for annual dates or the start of a new month within a week. */
   month: string | null;
 };
 
@@ -30,7 +30,7 @@ export type PeriodTimeline = {
   /** The API window's first and last day, inclusive. */
   from: string;
   to: string;
-  /** Seven for a week; the real length of a month, 28 to 31 days, otherwise. */
+  /** Actual length of the period in days, including leap days. */
   days: number;
   divisions: PeriodDay[];
   phase: PeriodPhase;
@@ -43,10 +43,10 @@ export type ReleaseMark =
   /** Its division, from 1. */
   | { kind: "day"; day: number }
   /**
-   * Known only to a month, quarter or year that overlaps this period: the whole scale, never a
-   * day. `open` when that interval reaches beyond the period.
+   * Known only to a month, quarter or year that overlaps this period. A partial span names
+   * its first and last divisions. `open` when that interval reaches beyond the period.
    */
-  | { kind: "span"; open: boolean }
+  | { kind: "span"; open: boolean; first?: number; last?: number }
   | { kind: "before" }
   | { kind: "after" }
   | { kind: "unknown" };
@@ -56,8 +56,7 @@ const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const QUARTER = /^(\d{4})-Q([1-4])$/;
 const YEAR = /^(\d{4})$/;
 const DAY_MS = 86_400_000;
-/** The longest featured period, a 31-day month; anything longer is not a featured window. */
-const MAX_DAYS = 31;
+const MAX_MONTH_DAYS = 31;
 
 const weekdays = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
 
@@ -104,7 +103,9 @@ export function toPeriodTimeline(
   const today = toUtc(evaluatedOn);
   if (start === null || end === null || today === null || end < start) return null;
   const days = Math.round((end - start) / DAY_MS) + 1;
-  if (days > MAX_DAYS || (granularity === "week" && days !== 7)) return null;
+  if (granularity === "year") {
+    if (!window.from.endsWith("-01-01") || window.to !== `${window.from.slice(0, 4)}-12-31`) return null;
+  } else if (days > MAX_MONTH_DAYS || (granularity === "week" && days !== 7)) return null;
 
   const divisions = Array.from({ length: days }, (_, index): PeriodDay => {
     const date = new Date(start + index * DAY_MS);
@@ -114,7 +115,7 @@ export function toPeriodTimeline(
       day,
       weekday: weekdays[date.getUTCDay()] ?? "",
       month:
-        granularity === "week" && index > 0 && day === 1
+        granularity === "year" || (granularity === "week" && index > 0 && day === 1)
           ? shortMonthName(String(date.getUTCMonth() + 1))
           : null,
     };
@@ -182,16 +183,21 @@ export function toReleaseMark(
   if (period === null) return { kind: "unknown" };
   if (period.to < timeline.from) return { kind: "before" };
   if (period.from > timeline.to) return { kind: "after" };
+  if (timeline.granularity === "year") {
+    const first = timeline.divisions.findIndex(({ date }) => date === period.from) + 1;
+    const last = timeline.divisions.findIndex(({ date }) => date === period.to) + 1;
+    return first && last ? { kind: "span", open: false, first, last } : { kind: "unknown" };
+  }
   return { kind: "span", open: period.from !== timeline.from || period.to !== timeline.to };
 }
 
 function describeProgress(timeline: PeriodTimeline): string {
   const week = timeline.granularity === "week";
   if (timeline.phase === "past") {
-    return `${week ? "semana completa" : "mes completo"}, ${timeline.days} de ${timeline.days} días transcurridos`;
+    return `${week ? "semana completa" : timeline.granularity === "year" ? "año completo" : "mes completo"}, ${timeline.days} de ${timeline.days} días transcurridos`;
   }
   if (timeline.phase === "future" || timeline.today === null) {
-    return week ? "la semana aún no ha empezado" : "el mes aún no ha empezado";
+    return week ? "la semana aún no ha empezado" : timeline.granularity === "year" ? "el año aún no ha empezado" : "el mes aún no ha empezado";
   }
   if (week) {
     const today = timeline.divisions[timeline.today - 1];
@@ -202,10 +208,13 @@ function describeProgress(timeline: PeriodTimeline): string {
 
 function describeMark(timeline: PeriodTimeline, mark: ReleaseMark): string {
   const week = timeline.granularity === "week";
+  if (timeline.granularity === "year" && mark.kind === "before") return "lanzamiento antes de este año";
+  if (timeline.granularity === "year" && mark.kind === "after") return "lanzamiento después de este año";
   switch (mark.kind) {
     case "day": {
-      if (!week) return `lanzamiento el día ${mark.day}`;
       const division = timeline.divisions[mark.day - 1];
+      if (timeline.granularity === "year") return `lanzamiento el ${division?.day} ${division?.month}`;
+      if (!week) return `lanzamiento el día ${mark.day}`;
       return `lanzamiento el ${division?.weekday ?? ""} ${division?.day ?? ""}`;
     }
     case "span":

@@ -29,7 +29,24 @@ export async function getFeaturedReleases(
   );
 }
 
-export type FeaturedReleasesResponse = Awaited<ReturnType<typeof getFeaturedReleases>>;
+export async function getCurrentYearFeaturedReleases(
+  query: NonNullable<operations["getCurrentYearFeaturedReleases"]["parameters"]["query"]>,
+  client: ProductApiClient = productApiClient,
+) {
+  const { data, error, response } = await client.GET("/featured-releases/current-year", {
+    params: { query },
+  });
+  if (data !== undefined) return { ...data, granularity: "year" as const };
+  throw new ReleasesApiError(
+    response.status,
+    error?.code ?? "RELEASES_REQUEST_FAILED",
+    error?.correlationId ?? response.headers.get("X-Correlation-ID"),
+  );
+}
+
+export type FeaturedReleasesResponse = Awaited<
+  ReturnType<typeof getFeaturedReleases | typeof getCurrentYearFeaturedReleases>
+>;
 
 export async function getNextYearHighlights(client: ProductApiClient = productApiClient) {
   const { data, error, response } = await client.GET("/next-year-highlights");

@@ -80,6 +80,35 @@ class FeaturedReleaseApiIntegrationTest {
     }
 
     @Test
+    void servesTheWholeCurrentMadridYearWithThePeriodFiltersAndValidator() throws Exception {
+        String path = "/api/v1/featured-releases/current-year";
+        var contract = OpenApiResponseContract.load("/featured-releases/current-year");
+        var response = get(path);
+        contract.assertJsonResponse(response, 200, "CurrentYearFeaturedReleases");
+        var body = json(response);
+        assertThat(body.path("window").path("from").stringValue()).isEqualTo("2026-01-01");
+        assertThat(body.path("window").path("to").stringValue()).isEqualTo("2026-12-31");
+        assertThat(ids(body.path("items"), "gameId")).hasSizeBetween(1, 6).doesNotHaveDuplicates();
+        assertThat(response.headers().firstValue("Cache-Control")).contains("public, no-cache");
+        String etag = response.headers().firstValue("ETag").orElseThrow();
+        contract.assertEmptyResponse(get(path, "If-None-Match", etag), 304);
+        var platform =
+                body.path("items").get(0).path("releases").get(0)
+                        .path("platform").path("platformId").stringValue();
+        var restricted = get(path + "?platformIds=" + platform + "&indieOnly=true");
+        contract.assertJsonResponse(restricted, 200, "CurrentYearFeaturedReleases");
+        var scoped = json(get(path + "?platformIds=" + platform)).path("items");
+        assertThat(scoped).isNotEmpty();
+        for (var item : scoped) {
+            assertThat(item.path("releases")).hasSize(1);
+            assertThat(item.path("releases").get(0).path("platform").path("platformId").stringValue())
+                    .isEqualTo(platform);
+        }
+        assertThat(get(path + "?platformIds=missing").statusCode()).isEqualTo(422);
+        assertThat(get(path + "?year=2027").statusCode()).isEqualTo(422);
+    }
+
+    @Test
     void servesTheNextMadridYearPubliclyWithItsOwnContractAndValidator() throws Exception {
         var contract = OpenApiResponseContract.load("/next-year-highlights");
         var response = get("/api/v1/next-year-highlights");

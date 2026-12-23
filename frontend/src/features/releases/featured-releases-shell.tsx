@@ -13,10 +13,11 @@ import { FeaturedCard } from "./featured-card";
 import { FeaturedHero } from "./featured-hero";
 import { FeaturedPeriodSelector } from "./featured-period-selector";
 import {
+  featuredTitle,
   formatRequestedPeriodPhrase,
   type FeaturedReleasesViewModel,
 } from "./featured-releases-view-model";
-import type { FeaturedGranularity, FeaturedSearch } from "./featured-search";
+import type { FeaturedSearch } from "./featured-search";
 import { DialSilhouette } from "./month-dial";
 import { DIAL_HEIGHT, DIAL_WIDTH } from "./month-dial-geometry";
 import { releasesRangePath } from "./releases-search";
@@ -44,15 +45,6 @@ type FeaturedReleasesShellProps = {
 
 /** The period's featured release and up to five more; the row never fills artificial slots. */
 const OTHER_PLACEHOLDERS = 5;
-
-/**
- * The page title names Destacados and the granularity the URL requests, before any response
- * arrives. The name never states the ranking criterion (#341).
- */
-const titles: Record<FeaturedGranularity, string> = {
-  week: "Destacados de la semana",
-  month: "Destacados del mes",
-};
 
 function liveStatus(state: FeaturedShellState, search: FeaturedSearch): string {
   if (state.status === "loading" || (state.status === "ready" && state.isPlaceholderData)) {
@@ -130,7 +122,7 @@ function UnrankedNotice({
   const interestsSwitch = useInterestsSwitch();
   const unranked = model.selection.status === "popularity-unavailable";
   const week = model.granularity === "week";
-  const period = week ? "esta semana" : "este mes";
+  const period = week ? "esta semana" : model.granularity === "year" ? "este año" : "este mes";
   return (
     <div className={`notice ${unranked ? "notice-info" : "notice-empty"}`}>
       <p className="notice-kicker">{unranked ? "Sin datos de interés" : "Sin lanzamientos"}</p>
@@ -148,7 +140,7 @@ function UnrankedNotice({
             ? `Gameómetro no tiene lanzamientos para tus plataformas en ${period}. Prueba con todas las plataformas.`
             : week
               ? "Gameómetro no tiene lanzamientos con día confirmado dentro de esta semana."
-              : "Gameómetro no tiene lanzamientos con fecha confirmada dentro de este mes."}
+              : `Gameómetro no tiene lanzamientos con fecha confirmada dentro de ${period}.`}
       </p>
       <div className="notice-actions">
         {interestsOn ? (
@@ -191,8 +183,8 @@ export function FeaturedReleasesShell({
     <section aria-labelledby="featured-title" className="hero-page featured-page">
       <div className="page-container featured-section">
         <div className="featured-heading">
-          <HeroTitle id="featured-title" title={titles[search.granularity]} />
-          <FeaturedPeriodSelector model={showsModel ? model : null} search={search} />
+          <HeroTitle id="featured-title" title={featuredTitle(search.granularity, showsModel ? model : null)} />
+          <FeaturedPeriodSelector includeYear model={showsModel ? model : null} search={search} />
           {platform === undefined ? null : <Link className="view-action" to={featuredSearchPath({ granularity: search.granularity, period: search.period })}>{platform.name} · Quitar filtro</Link>}
         </div>
         <p className="sr-only" role="status">
@@ -251,7 +243,7 @@ export function FeaturedReleasesShell({
                   <h2 className="featured-others-title" id="featured-others-title">
                     Más lanzamientos destacados
                   </h2>
-                  {/* The explorer opens on exactly the represented week or month (#285). */}
+                  {/* The explorer opens on exactly the represented period (#285). */}
                   <Link
                     className="featured-all-link view-action"
                     to={releasesRangePath(model.window.from, model.window.to, platform?.platformIds)}

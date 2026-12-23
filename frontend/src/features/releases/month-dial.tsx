@@ -31,9 +31,10 @@ const round = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * Divisions that carry a major mark and, on the hero's G, a numeral: every day of a week, and of
- * a month the first, every fifth and the last.
+ * a month the first, every fifth and the last. A year labels each month at its first day.
  */
 function isMajor(timeline: PeriodTimeline, day: number): boolean {
+  if (timeline.granularity === "year") return timeline.divisions[day - 1]?.day === 1;
   return timeline.granularity === "week" || day === 1 || day === timeline.days || day % 5 === 0;
 }
 
@@ -61,7 +62,7 @@ function segment(from: { x: number; y: number }, to: { x: number; y: number }): 
 }
 
 /**
- * Gameómetro's temporal G: the represented week or month as the brand mark's stroke. The crossbar
+ * Gameómetro's temporal G: the represented calendar period as the brand mark's stroke. The crossbar
  * opens the period, the bowl runs clockwise from its first day to its last (Monday to Sunday, or
  * the month's 28 to 31 days), cold light fills the days already gone by the API's evaluated date,
  * and the fire needle marks the featured release's day. The silhouette never changes with the
@@ -94,7 +95,7 @@ export function MonthDial({
   const launchDay = mark.kind === "day" ? mark.day : null;
   // Numerals stand outside the band, where the markers' own labels go; they give way to them. A
   // week's divisions stand far enough apart that only the marked day itself gives way.
-  const reach = timeline.granularity === "week" ? 0 : 2;
+  const reach = timeline.granularity === "week" ? 0 : timeline.granularity === "year" ? 19 : 2;
   const nearMarker = (day: number) =>
     (launchDay !== null && Math.abs(day - launchDay) <= reach) ||
     (timeline.phase === "current" && today !== null && Math.abs(day - today) <= reach);
@@ -104,9 +105,10 @@ export function MonthDial({
   let pendingTicks = "";
   let minorTicks = "";
   for (let day = 1; day <= days; day += 1) {
+    const major = isMajor(timeline, day);
+    if (!major && timeline.granularity === "year") continue;
     const point = geometry.pointAt(at(day));
     const half = point.half;
-    const major = isMajor(timeline, day);
     if (!major && !full) continue;
     const reach = half * (major ? 0.62 : 0.25);
     const tick = segment(out(point, -reach), out(point, reach));
@@ -128,7 +130,7 @@ export function MonthDial({
           const point = geometry.pointAt(at(day));
           return {
             day,
-            text: numeralText(timeline, day),
+            text: timeline.granularity === "year" ? timeline.divisions[day - 1]?.month : numeralText(timeline, day),
             point: out(point, point.half + 11),
             // The last day sits next to the terminal's cut on the top, where time runs to the
             // right: its numeral ends at its mark instead of reaching past the cut.
@@ -141,13 +143,22 @@ export function MonthDial({
     timeline.phase === "current" && today !== null ? geometry.pointAt(at(today)) : null;
   const half = todayPoint?.half ?? 14;
   const labelGap = full ? 13 : 9;
-  // Next to the launch day, "hoy" steps out past the needle's own label instead of covering it.
+  // The phone seal already carries the date inside. Leave just enough room for the needle.
+  const markerGap = full ? 44 : timeline.granularity === "year" ? 19 : 30;
   const todayLabelOffset =
     launchDay !== null && today !== null && Math.abs(today - launchDay) <= reach
-      ? half + (full ? 44 : 30)
+      ? half + markerGap
       : half + labelGap;
-  const start = geometry.pointAt(geometry.scaleStart);
-  const end = geometry.pointAt(geometry.scaleEnd);
+  // Two nearby dates can share a horizontal line on a year scale. Separate their labels
+  // vertically rather than pushing the longer date past the edge of the stage.
+  const besideLaunch = full && timeline.granularity === "year" && todayPoint !== null
+    && Math.abs(todayPoint.nx) > 0.75 && launchDay !== null && today !== null
+    && Math.abs(launchDay - today) < 7;
+  const todayShift = besideLaunch ? (launchDay < today ? -16 : 16) * Math.sign(-todayPoint.nx) : 0;
+  const spanStart = mark.kind === "span" && mark.first ? at(mark.first) : geometry.scaleStart;
+  const spanEnd = mark.kind === "span" && mark.last ? at(mark.last) : geometry.scaleEnd;
+  const start = geometry.pointAt(spanStart);
+  const end = geometry.pointAt(spanEnd);
 
   return (
     <svg
@@ -247,7 +258,7 @@ export function MonthDial({
             dominantBaseline="central"
             textAnchor={anchorFor(todayPoint)}
             x={out(todayPoint, todayLabelOffset).x}
-            y={out(todayPoint, todayLabelOffset).y}
+            y={out(todayPoint, todayLabelOffset).y + todayShift}
           >
             hoy
           </text>
@@ -260,7 +271,7 @@ export function MonthDial({
 
       {mark.kind === "span" ? (
         <g className={`month-dial-span${mark.open ? " month-dial-span-open" : ""}`}>
-          <path d={geometry.alongside(geometry.scaleStart, geometry.scaleEnd, half + 4)} />
+          <path d={geometry.alongside(spanStart, spanEnd, half + 4)} />
           {mark.open ? null : (
             <path
               d={`${segment(out(start, half + 1), out(start, half + 9))}${segment(out(end, half + 1), out(end, half + 9))}`}

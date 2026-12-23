@@ -2,7 +2,7 @@
 
 The frontend is a client-rendered React/TypeScript SPA for the approved same-origin
 BFF/API. Its home at `/` (#382) composes previews of the features below. It implements the
-complete MVP journey: `UC-001` release discovery, `UC-010` monthly
+complete MVP journey: `UC-001` release discovery, `UC-010` weekly, monthly and current-year
 featured releases,
 `UC-002` bounded catalogue search, `UC-003` public game details, the `UC-004`
 same-origin authentication boundary (direct BFF/OIDC navigation to hosted identity screens,

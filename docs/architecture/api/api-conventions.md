@@ -37,7 +37,8 @@ usefully expressed once in the contract.
   approximate dates join its days from the evaluation date on. Featured releases default to the
   current calendar month; a client may select the current ISO week (`granularity=week`),
   another ISO week (`YYYY-Www`) or another calendar month (`YYYY-MM`) inside the navigation
-  bounds the API states, never a day or the evaluation date. Day/month/quarter/year/unknown
+  bounds the API states. The current-year read always uses the complete Madrid calendar
+  year. Neither read accepts the evaluation date. Day/month/quarter/year/unknown
   remain a closed representation.
 - Catalogue search is trimmed, non-blank, bounded to 100 Unicode code points,
   case/diacritic-insensitive, all-token, non-fuzzy, and searches only canonical title

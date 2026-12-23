@@ -1,11 +1,11 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.4.0
+  version: 6.5.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
-    calendar, weekly and monthly featured releases, next-year highlights, the player-rating game ranking,
+    calendar, weekly, monthly and current-year featured releases, next-year highlights, the player-rating game ranking,
     bounded-catalogue search, catalogue browsing and upcoming highlights
     across all or selected platforms, public game details, the selectable platform taxonomy, BFF
     session discovery, the authenticated user's ratings, rating statistics and preferred
@@ -47,7 +47,7 @@ tags:
   - name: Release calendar
     description: Public per-day release counts of one calendar month, from the current month on.
   - name: Featured releases
-    description: Public automatic selection of weekly, monthly and next-year highlights.
+    description: Public automatic selection of weekly, monthly, current-year and upcoming annual highlights.
   - name: Catalogue
     description: Public reads from the bounded local catalogue.
   - name: Ratings
@@ -1510,6 +1510,44 @@ paths:
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '406': { $ref: '#/components/responses/NotAcceptable' }
         '422': { $ref: '#/components/responses/PlatformGamesValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/CatalogueUnavailable' }
+
+  /featured-releases/current-year:
+    get:
+      tags: [Featured releases]
+      operationId: getCurrentYearFeaturedReleases
+      summary: Read Destacados for the current calendar year
+      description: |
+        The same selection as /featured-releases over January 1 through December 31
+        of the server's current year in Europe/Madrid. No other year can be selected.
+        Exact days qualify throughout the year. Month, quarter and year dates qualify
+        only after their entire period ends, so a year-only date never qualifies here.
+        Unknown dates never qualify. The same launch rules, platform and Indie filters,
+        period editorial priority and provider interest apply before the six-game limit.
+        Ties use release order, title and unique gameId. This includes past launches
+        and ports, unlike the upcoming edition of /next-year-highlights.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/FeaturedPlatformIdsQuery'
+        - $ref: '#/components/parameters/FeaturedIndieOnly'
+        - $ref: '#/components/parameters/PublicIfNoneMatch'
+      responses:
+        '200':
+          description: The current year's featured selection, possibly empty.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/DiscoveryCacheControl' }
+            ETag: { $ref: '#/components/headers/PublicEntityTag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentYearFeaturedReleases' }
+        '304': { $ref: '#/components/responses/PublicNotModified' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/FeaturedReleaseValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/CatalogueUnavailable' }
@@ -5498,6 +5536,20 @@ components:
             `ReleaseItem` presentation precedence, in the order the release explorer presents
             them: the last day of the known period first, then an exact day before a coarser
             period ending that day. Empty unless `selection.status` is `ranked`.
+          items: { $ref: '#/components/schemas/FeaturedReleaseItem' }
+    CurrentYearFeaturedReleases:
+      type: object
+      required: [evaluatedOn, window, selection, items]
+      properties:
+        evaluatedOn: { type: string, format: date }
+        window:
+          $ref: '#/components/schemas/ReleaseWindow'
+          description: The full Madrid calendar year containing evaluatedOn.
+        selection: { $ref: '#/components/schemas/FeaturedSelection' }
+        items:
+          type: array
+          maxItems: 6
+          description: Distinct games in Destacados order. Empty unless the selection is ranked.
           items: { $ref: '#/components/schemas/FeaturedReleaseItem' }
     NextYearHighlights:
       type: object

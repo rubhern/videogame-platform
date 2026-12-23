@@ -1,14 +1,14 @@
 import { readDiscoveryPlatformKey, PLATFORM_PARAM } from "../platforms/platform-context";
 
 /**
- * Navigable state of the featured releases (#151, #329): the calendar week or month they
+ * Navigable state of the featured releases (#151, #329): the calendar week, month or current year they
  * represent. It lives in the URL so a period stays shareable and survives browser navigation.
- * No period means the current week or month, which the API derives in `Europe/Madrid`; the browser
+ * No period means the current period, which the API derives in `Europe/Madrid`; the browser
  * never decides "today", and the API alone states which periods may be offered. A value outside
  * the contract shape never reaches the API: the page returns to the current period instead, as it
  * does when the API rejects a period outside its navigation bounds.
  */
-export type FeaturedGranularity = "week" | "month";
+export type FeaturedGranularity = "week" | "month" | "year";
 
 /** Stable release-attention destination, independent of the home and future TOPómetro. */
 export const FEATURED_PATH = "/lanzamientos/destacados";
@@ -33,12 +33,12 @@ const MONTH = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const WEEK = /^(?!0000)\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/;
 
 function readGranularity(value: string | null): FeaturedGranularity | null {
-  return value === "week" || value === "month" ? value : null;
+  return value === "week" || value === "month" || value === "year" ? value : null;
 }
 
 /**
  * Reads the URL's period. A period names its own granularity; `granularity` alone selects the
- * current week or month. Anything else, malformed or contradictory, reads as the default.
+ * current period. Anything else, malformed or contradictory, reads as the default.
  */
 export function readFeaturedSearch(params: URLSearchParams): FeaturedSearch {
   const week = params.get("week");
@@ -46,10 +46,10 @@ export function readFeaturedSearch(params: URLSearchParams): FeaturedSearch {
   const named = readGranularity(params.get("granularity"));
   const platform = readDiscoveryPlatformKey(params);
   const context = platform === undefined ? {} : { platform };
-  if (week !== null && month === null && WEEK.test(week) && named !== "month") {
+  if (week !== null && month === null && WEEK.test(week) && (named === null || named === "week")) {
     return { granularity: "week", period: week, ...context };
   }
-  if (month !== null && week === null && MONTH.test(month) && named !== "week") {
+  if (month !== null && week === null && MONTH.test(month) && (named === null || named === "month")) {
     return { granularity: "month", period: month, ...context };
   }
   if (week === null && month === null && named !== null) {
@@ -60,11 +60,11 @@ export function readFeaturedSearch(params: URLSearchParams): FeaturedSearch {
 
 /**
  * The canonical route of a featured state: the Destacados route for the current period of the
- * default granularity, `?granularity=` for the other one, and the period alone otherwise.
+ * default granularity, `?granularity=` for the other granularities, and the period alone otherwise.
  */
 export function featuredSearchPath(search: FeaturedSearch): string {
   const params = new URLSearchParams();
-  if (search.period !== null) {
+  if (search.granularity !== "year" && search.period !== null) {
     params.set(search.granularity === "week" ? "week" : "month", search.period);
   } else if (search.granularity !== DEFAULT_FEATURED_GRANULARITY) {
     params.set("granularity", search.granularity);

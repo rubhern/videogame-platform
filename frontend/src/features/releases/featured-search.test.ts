@@ -45,6 +45,15 @@ describe("featured releases navigable state", () => {
     expect(read("granularity=day")).toEqual({ granularity: "month", period: null });
   });
 
+  it("keeps the rolling year shareable with a platform and rejects conflicting periods", () => {
+    const query = "granularity=year&plataforma=ps5";
+    expect(read(query)).toEqual({ granularity: "year", period: null, platform: "ps5" });
+    expect(featuredSearchPath(read(query))).toBe(`/lanzamientos/destacados?${query}`);
+    expect(read("granularity=year&month=2026-03")).toEqual(read(""));
+    expect(read("granularity=year&week=2026-W22")).toEqual(read(""));
+    expect(isCanonicalFeaturedSearch(new URLSearchParams("granularity=year&year=2027"))).toBe(false);
+  });
+
   it("keeps one canonical route for every state", () => {
     expect(featuredSearchPath({ granularity: "week", period: null })).toBe("/lanzamientos/destacados?granularity=week");
     expect(featuredSearchPath({ granularity: "month", period: "2026-09" })).toBe("/lanzamientos/destacados?month=2026-09");

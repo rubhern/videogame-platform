@@ -24,6 +24,19 @@ function week(from: string, to: string, evaluatedOn = "2026-10-16"): PeriodTimel
 }
 
 describe("period timeline", () => {
+  it("positions exact days and partial dates within the full leap year", () => {
+    const year = toPeriodTimeline("year", { from: "2028-01-01", to: "2028-12-31" }, "2028-02-29");
+    if (year === null) throw new Error("Missing annual timeline");
+    expect(year.days).toBe(366);
+    expect(year.today).toBe(60);
+    expect(toReleaseMark({ precision: "day", value: "2028-12-31" }, year)).toEqual({ kind: "day", day: 366 });
+    expect(toReleaseMark({ precision: "month", value: "2028-02" }, year))
+      .toEqual({ kind: "span", open: false, first: 32, last: 60 });
+    expect(toReleaseMark({ precision: "quarter", value: "2028-Q1" }, year))
+      .toEqual({ kind: "span", open: false, first: 1, last: 91 });
+    expect(toPeriodTimeline("year", { from: "2028-01-01", to: "2029-12-31" }, "2028-01-01")).toBeNull();
+  });
+
   it("counts the real length of every month, leap years included", () => {
     expect(daysInMonth(2026, 1)).toBe(31);
     expect(daysInMonth(2026, 2)).toBe(28);

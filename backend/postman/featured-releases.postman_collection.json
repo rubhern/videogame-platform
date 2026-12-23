@@ -2,10 +2,85 @@
   "info": {
     "_postman_id": "5a1f2b9c-1510-4e1a-9f0d-151151151151",
     "name": "VideoGame Platform Backend - Featured Releases",
-    "description": "Executable examples for the OpenAPI GET /api/v1/featured-releases contract implemented through the Maven-generated FeaturedReleasesApi interface and a bounded PostgreSQL ranking of one ISO week or calendar month, which is the head of the release explorer's Hype order for the same period and platforms. An explicit platformIds restriction ranks only the candidates with a qualifying release on those platforms. Run against a disposable local database initialized with the tracked development seed; no provider credential or request-path provider call is required.",
+    "description": "Executable examples for Destacados and Más esperados against a disposable local database with the tracked development seed. No provider credentials are needed.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "Current Madrid year featured releases",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Destacados covers the full current Madrid year', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
+              "    const body = pm.response.json();",
+              "    const year = body.evaluatedOn.slice(0, 4);",
+              "    pm.expect(body.window).to.eql({from: year + '-01-01', to: year + '-12-31'});",
+              "    pm.expect(body.items.length).to.be.at.most(6);",
+              "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
+              "    body.items.flatMap(game => game.releases).forEach(release => {",
+              "        pm.expect(['day', 'month', 'quarter']).to.include(release.releaseDate.precision);",
+              "        pm.expect(release.releaseDate.value.slice(0, 4)).to.eql(year);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/featured-releases/current-year"
+      }
+    },
+    {
+      "name": "Current Madrid year Indie highlights on a preferred platform",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Destacados covers the full current Madrid year', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
+              "    const body = pm.response.json();",
+              "    const year = body.evaluatedOn.slice(0, 4);",
+              "    pm.expect(body.window).to.eql({from: year + '-01-01', to: year + '-12-31'});",
+              "    pm.expect(body.items.length).to.be.at.most(6);",
+              "    pm.expect(new Set(body.items.map(game => game.gameId)).size).to.eql(body.items.length);",
+              "    pm.expect(body.selection.status === 'ranked').to.eql(body.items.length > 0);",
+              "    body.items.flatMap(game => game.releases).forEach(release => {",
+              "        pm.expect(['day', 'month', 'quarter']).to.include(release.releaseDate.precision);",
+              "        pm.expect(release.releaseDate.value.slice(0, 4)).to.eql(year);",
+              "        pm.expect(release.platform.platformId).to.eql('10000000-0000-4000-8000-000000000001');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/featured-releases/current-year?indieOnly=true&platformIds=10000000-0000-4000-8000-000000000001"
+      }
+    },
     {
       "name": "Next calendar year highlights",
       "event": [

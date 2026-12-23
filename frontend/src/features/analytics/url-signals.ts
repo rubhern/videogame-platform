@@ -92,7 +92,7 @@ export function urlSignals(
     if (before.granularity !== after.granularity) {
       return [{ name: "featured_period", params: { period: after.granularity } }];
     }
-    if (before.period === after.period) return [];
+    if (after.granularity === "year" || before.period === after.period) return [];
     const from = periodOffset(before.granularity, before.period, now);
     const to = periodOffset(after.granularity, after.period, now);
     if (to === null) return [];

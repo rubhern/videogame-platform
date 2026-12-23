@@ -33,6 +33,7 @@ export function FeaturedIndieHighlights({
   }, [hash, key]);
   const model = query.data;
   const week = granularity === "week";
+  const year = granularity === "year";
   const catalogueNotReady = query.error?.code === "CATALOGUE_NOT_READY";
   const loadingMessage = query.isPending
     ? "Cargando Destacados indie"
@@ -77,13 +78,13 @@ export function FeaturedIndieHighlights({
           <p role="status">
             {restricted
               ? "No hay lanzamientos indie destacados en las plataformas seleccionadas para "
-              : "No hay lanzamientos indie destacados en "}{week ? "esta semana." : "este mes."}
+              : "No hay lanzamientos indie destacados en "}{week ? "esta semana." : year ? "este año." : "este mes."}
           </p>
         </div>
       ) : null}
       {model?.lead && (model.lead.gameId === generalLeadId ? (
         <p className="indie-shared-lead">
-          <strong>{model.lead.title}</strong> también es el indie {week ? "de la semana" : "del mes"}.
+          <strong>{model.lead.title}</strong> también es el indie {week ? "de la semana" : year ? `de ${periodLabel}` : "del mes"}.
         </p>
       ) : (
         <FeaturedHero

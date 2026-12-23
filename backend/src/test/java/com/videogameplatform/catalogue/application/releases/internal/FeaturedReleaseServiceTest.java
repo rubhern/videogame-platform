@@ -60,6 +60,27 @@ class FeaturedReleaseServiceTest {
             new AtomicReference<>();
 
     @Test
+    void currentYearRollsAtMadridMidnightWithoutAdjacentYears() {
+        var empty = port(new FeaturedReleaseReadPort.Result("v1", false, List.of()));
+        var midnight = Instant.parse("2027-12-31T23:00:00Z");
+        var query = Query.current(Granularity.YEAR);
+        var before = service(empty, Clock.fixed(midnight.minusSeconds(1), MADRID),
+                TestProductSettings.defaults()).browse(query);
+        var after = service(empty, Clock.fixed(midnight, MADRID),
+                TestProductSettings.defaults()).browse(query);
+
+        assertThat(before.window().from()).isEqualTo(LocalDate.parse("2027-01-01"));
+        assertThat(before.window().to()).isEqualTo(LocalDate.parse("2027-12-31"));
+        assertThat(after.window().from()).isEqualTo(LocalDate.parse("2028-01-01"));
+        assertThat(after.window().to()).isEqualTo(LocalDate.parse("2028-12-31"));
+        assertThat(after.navigation().previous()).isEmpty();
+        assertThat(after.navigation().next()).isEmpty();
+        assertThat(captured.get().limit()).isEqualTo(6);
+        assertThatThrownBy(() -> new Query(Granularity.YEAR, Optional.of(before.window().from())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void rollsTheNextYearAtMadridMidnightAndBoundsTheSelection() {
         var empty = port(new FeaturedReleaseReadPort.Result("v1", false, List.of()));
         var before =

@@ -50,7 +50,7 @@ search terms, scores, user identifiers or emails. ADR-0038 later admitted an all
 | `rating_abandoned` | `step` (selector/score) | Q1 |
 | `my_platforms_saved` | `count_bucket` (0/1/2–3/4+), `origin` (welcome/page) | Q3 |
 | `interests_filter_toggle` | `screen`, `state` (on/off) | Q3 |
-| `featured_period` | `period` (week/month) | Q4 |
+| `featured_period` | `period` (week/month/year) | Q4 |
 | `featured_navigate` | `direction` (prev/next), `offset` (−3…+3, beyond) | Q4 |
 | `calendar_interaction` | `action` (open/day/month_change) | Q4 |
 | `featured_card_open` | `period`, `position_bucket` (1–3/4–10/11+) | Q4 |

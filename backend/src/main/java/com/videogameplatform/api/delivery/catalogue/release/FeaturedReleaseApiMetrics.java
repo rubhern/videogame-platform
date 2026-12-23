@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Bounded-cardinality telemetry for the featured selection: why it holds what it holds, how current
- * its popularity evidence is, whether it represents a week or a month, whether the visitor named a
+ * its popularity evidence is, which calendar period it represents, whether the visitor named a
  * period rather than the current one, and which kind of image the featured release presents. No
  * game, period value, image or popularity value is ever a dimension.
  */
@@ -40,6 +40,7 @@ final class FeaturedReleaseApiMetrics {
                         switch (granularity) {
                             case WEEK -> "week";
                             case MONTH -> "month";
+                            case YEAR -> "year";
                         },
                         "period",
                         periodRequested ? "requested" : "current",

@@ -102,6 +102,10 @@ function stubBff(visitor: Visitor, { featuredItems = [item("game-one", "Juego un
         ? Response.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
         : Response.json(visitor.preferences);
     }
+    if (url.pathname === "/api/v1/featured-releases/current-year") {
+      const { selection, evaluatedOn, items } = featured(url.searchParams.has("indieOnly") ? [] : featuredItems);
+      return Response.json({ selection, evaluatedOn, items, window: { from: "2026-01-01", to: "2026-12-31" } });
+    }
     if (url.pathname === "/api/v1/featured-releases") {
       return Response.json(featured(url.searchParams.has("indieOnly") ? [] : featuredItems));
     }
@@ -138,6 +142,17 @@ async function platformsCheck(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("Mis plataformas on Destacados", () => {
+  it("uses the same preferred platforms for both current-year selections", async () => {
+    const fetchMock = stubBff(withInterests);
+    renderApp("/lanzamientos/destacados?granularity=year");
+    await screen.findByText("No hay lanzamientos indie destacados en las plataformas seleccionadas para este año.");
+    const requests = reads(fetchMock, "/api/v1/featured-releases/current-year");
+    expect(requests.map(url => url.searchParams.getAll("platformIds"))).toEqual([
+      ["switch-2", "ps5"], ["switch-2", "ps5"],
+    ]);
+    expect(requests.map(url => url.searchParams.get("indieOnly"))).toEqual([null, "true"]);
+  });
+
   it("ranks only the preferred platforms by default, asking the API before ranking", async () => {
     const user = userEvent.setup();
     const fetchMock = stubBff(withInterests);

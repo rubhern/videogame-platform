@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Outbound query port for one calendar period's featured releases (a week or a month) from the
+ * Outbound query port for one calendar period's featured releases from the
  * current publication.
  *
  * <p>The selection is the head of the release explorer's Hypes order for the same range and
@@ -25,7 +25,7 @@ public interface FeaturedReleaseReadPort {
     Optional<Result> findFeaturedReleases(Criteria criteria);
 
     enum Scope {
-        WEEK_OR_MONTH,
+        PERIOD,
         INDIE_PERIOD,
         INDIE_NEXT_YEAR,
         NEXT_YEAR
@@ -78,7 +78,7 @@ public interface FeaturedReleaseReadPort {
                     releaseGroupLimit,
                     platformIds,
                     attention,
-                    Scope.WEEK_OR_MONTH);
+                    Scope.PERIOD);
         }
 
         /** The approved attention weights. */

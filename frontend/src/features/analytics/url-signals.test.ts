@@ -7,6 +7,9 @@ const NOW = new Date("2026-11-09T10:00:00Z");
 
 describe("urlSignals", () => {
   it("reports a Destacados granularity switch", () => {
+    expect(urlSignals("featured", "", "?granularity=year", NOW)).toEqual([
+      { name: "featured_period", params: { period: "year" } },
+    ]);
     expect(urlSignals("featured", "", "?granularity=week", NOW)).toEqual([
       { name: "featured_period", params: { period: "week" } },
     ]);

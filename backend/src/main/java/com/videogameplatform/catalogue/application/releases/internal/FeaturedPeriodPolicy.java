@@ -11,7 +11,7 @@ import java.time.temporal.TemporalAdjusters;
 
 /**
  * The calendar periods featured discovery (UC-010) presents, evaluated at one trusted date in
- * {@code Europe/Madrid}: ISO weeks from Monday to Sunday, and calendar months.
+ * {@code Europe/Madrid}: ISO weeks from Monday to Sunday, calendar months and the current year.
  *
  * <p>Weeks reach {@code weeksBack} weeks back and {@code weeksForward} forward from the current
  * week; months reach {@code monthsBack} months back, across years, and {@code monthsForward}
@@ -43,6 +43,7 @@ public record FeaturedPeriodPolicy(
         return switch (granularity) {
             case WEEK -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             case MONTH -> today.withDayOfMonth(1);
+            case YEAR -> today.withDayOfYear(1);
         };
     }
 
@@ -57,6 +58,7 @@ public record FeaturedPeriodPolicy(
         return switch (granularity) {
             case WEEK -> start.plusWeeks(offset);
             case MONTH -> start.plusMonths(offset);
+            case YEAR -> start.plusYears(offset);
         };
     }
 
@@ -64,6 +66,9 @@ public record FeaturedPeriodPolicy(
     BrowseReleasesResult.Window window(Granularity granularity, LocalDate start) {
         return switch (granularity) {
             case WEEK -> new BrowseReleasesResult.Window(start, start.plusDays(6));
+            case YEAR ->
+                    new BrowseReleasesResult.Window(
+                            start, start.with(TemporalAdjusters.lastDayOfYear()));
             case MONTH ->
                     new BrowseReleasesResult.Window(start, YearMonth.from(start).atEndOfMonth());
         };
@@ -97,6 +102,7 @@ public record FeaturedPeriodPolicy(
         return switch (granularity) {
             case WEEK -> current.minusWeeks(weeksBack);
             case MONTH -> current.minusMonths(monthsBack);
+            case YEAR -> current;
         };
     }
 
@@ -105,6 +111,7 @@ public record FeaturedPeriodPolicy(
         return switch (granularity) {
             case WEEK -> current.plusWeeks(weeksForward);
             case MONTH -> current.plusMonths(monthsForward);
+            case YEAR -> current;
         };
     }
 }

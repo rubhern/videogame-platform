@@ -500,9 +500,50 @@ function middle(box: { y: number; height: number } | null): number {
   return box.y + box.height / 2;
 }
 
-// The week: the heading keeps the title, the Semana/Mes switch and the steps balanced,
-// and the same G reads seven divisions.
+// Week and year share the period selector but have different scales and navigation.
 for (const width of [320, 390, 834, 1320]) {
+  test(`current-year selection, keyboard and monthly divisions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await scriptFeatured(page);
+    await page.route("**/api/v1/featured-releases/current-year*", route => {
+      const indie = new URL(route.request().url()).searchParams.has("indieOnly");
+      const { selection, items } = featuredReleases();
+      for (const release of items[2]?.releases ?? []) {
+        release.releaseDate = { precision: "quarter", value: "2026-Q2" };
+      }
+      return route.fulfill({ json: {
+        evaluatedOn: "2026-08-20", window: { from: "2026-01-01", to: "2026-12-31" },
+        selection: indie ? { status: "no_qualifying_releases" } : selection,
+        items: indie ? [] : items,
+      } });
+    });
+    await page.goto("/lanzamientos/destacados");
+    const year = page.getByRole("link", { name: "Año", exact: true });
+    await year.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/destacados\?granularity=year$/);
+    await expect(year).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("heading", { level: 1, name: "Destacados de 2026" })).toBeVisible();
+    await expect(page.locator(".featured-period-step")).toHaveCount(0);
+    await expect(page.getByText("Lanzamiento de 2026", { exact: true })).toBeVisible();
+    const dial = page.locator(width >= 620 ? ".featured-dial-g" : ".featured-dial-emblem");
+    const today = dial.locator(".month-dial-today text");
+    await expect(today).toBeVisible();
+    expect((await today.boundingBox())?.x).toBeGreaterThan(0);
+    if (width >= 620) {
+      await expect(dial.locator(".month-dial-numeral").filter({ hasText: /^ene$/ })).toBeVisible();
+      const launch = dial.locator(".month-dial-launch text");
+      await expect(launch).toHaveText("20 ago");
+      expect(Math.abs(middle(await launch.boundingBox()) - middle(await today.boundingBox()))).toBeGreaterThan(12);
+    }
+    await expect(page.locator(".month-strip-scale").first().locator("line")).toHaveCount(12);
+    await page.screenshot({ path: test.info().outputPath(`featured-year-${width}.png`), animations: "disabled" });
+    await expect(page.getByRole("link", { name: "Ver todos los lanzamientos" })).toHaveAttribute("href", /2026-01-01.*2026-12-31/);
+    await expectAccessibleLayout(page);
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
+  });
+
   test(`week opening, period switch and seven-day G at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await scriptFeatured(page);

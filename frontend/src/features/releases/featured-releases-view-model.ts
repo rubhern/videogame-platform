@@ -113,6 +113,20 @@ export type FeaturedReleasesViewModel = {
   others: FeaturedItem[];
 };
 
+/**
+ * The page title names Destacados and the granularity the URL requests, before any response
+ * arrives. The name never states the ranking criterion (#341).
+ */
+const titles: Record<FeaturedGranularity, string> = {
+  year: "Destacados del año",
+  week: "Destacados de la semana",
+  month: "Destacados del mes",
+};
+
+export function featuredTitle(granularity: FeaturedGranularity, model: FeaturedReleasesViewModel | null) {
+  return granularity === "year" && model ? `Destacados de ${model.period}` : titles[granularity];
+}
+
 const monthNames = [
   "enero",
   "febrero",
@@ -223,6 +237,7 @@ export function formatRequestedPeriodLabel(
   granularity: FeaturedGranularity,
   period: string,
 ): string | null {
+  if (granularity === "year") return period;
   if (granularity === "month") return formatMonthLabel(period);
   const window = isoWeekWindow(period);
   return window === null ? null : formatDayRange(window.from, window.to);
@@ -233,6 +248,7 @@ export function formatRequestedPeriodPhrase(
   granularity: FeaturedGranularity,
   period: string,
 ): string | null {
+  if (granularity === "year") return period;
   if (granularity === "month") return formatMonthPhrase(period);
   const window = isoWeekWindow(period);
   return window === null ? null : formatWeekPhrase(window.from, window.to);
@@ -248,6 +264,7 @@ function stepPhrase(
   window: { from: string; to: string },
   offset: -1 | 1,
 ): string {
+  if (granularity === "year") return period;
   if (granularity === "month") return formatMonthPhrase(period);
   return formatWeekPhrase(shiftDay(window.from, offset * 7), shiftDay(window.to, offset * 7));
 }
@@ -469,7 +486,10 @@ export function toFeaturedReleasesViewModel(
 ): FeaturedReleasesViewModel {
   const [lead, ...others] = response.items;
   const { granularity, window, evaluatedOn } = response;
-  const period = (granularity === "week" ? response.week : response.month) ?? "";
+  const period = granularity === "year"
+    ? window.from.slice(0, 4)
+    : (granularity === "week" ? response.week : response.month) ?? "";
+  const navigation = granularity === "year" ? undefined : response.navigation;
   const timeline = toPeriodTimeline(granularity, window, evaluatedOn);
   const step = (target: string | undefined, offset: -1 | 1): FeaturedPeriodStep | null =>
     target === undefined
@@ -479,16 +499,18 @@ export function toFeaturedReleasesViewModel(
     granularity,
     period,
     periodLabel:
-      granularity === "week" ? formatDayRange(window.from, window.to) : formatMonthLabel(period),
+      granularity === "week"
+        ? formatDayRange(window.from, window.to)
+        : granularity === "year" ? period : formatMonthLabel(period),
     periodPhrase:
       granularity === "week"
         ? formatWeekPhrase(window.from, window.to)
-        : formatMonthPhrase(period),
+        : granularity === "year" ? period : formatMonthPhrase(period),
     evaluatedOn,
     isCurrent: window.from <= evaluatedOn && evaluatedOn <= window.to,
     window: { from: window.from, to: window.to },
-    previous: step(response.navigation.previous, -1),
-    next: step(response.navigation.next, 1),
+    previous: step(navigation?.previous, -1),
+    next: step(navigation?.next, 1),
     timeline,
     selection: toSelection(response.selection),
     lead: lead === undefined ? null : toFeaturedLead(lead, timeline),

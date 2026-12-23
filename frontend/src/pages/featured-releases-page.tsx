@@ -12,6 +12,7 @@ import {
   isCanonicalFeaturedSearch,
   readFeaturedSearch,
 } from "../features/releases/featured-search";
+import { featuredTitle } from "../features/releases/featured-releases-view-model";
 import { FeaturedIndieHighlights } from "../features/releases/featured-indie-highlights";
 import { useFeaturedReleasesQuery, useIndieHighlightsQuery } from "../features/releases/use-featured-releases-query";
 import { resolvePlatformFilter } from "../features/platform-preferences/interests";
@@ -21,11 +22,6 @@ import { useInterestsSwitch } from "../features/platform-preferences/interests-s
 export function FeaturedReleasesPage() {
   const [searchParams] = useSearchParams();
   const search = readFeaturedSearch(searchParams);
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = `Destacados ${search.granularity === "week" ? "de la semana" : "del mes"} · Gameómetro`;
-    return () => { document.title = previousTitle; };
-  }, [search.granularity]);
   const interests = useInterests();
   const { enabled } = useInterestsSwitch();
   const directory = usePlatformList(search.platform !== undefined);
@@ -39,6 +35,12 @@ export function FeaturedReleasesPage() {
 
   const view = query.isSuccess && !query.isPlaceholderData ? query.data : null;
   const indie = useIndieHighlightsQuery(view, platformFilter.platformIds);
+  const title = featuredTitle(search.granularity, view);
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${title} · Gameómetro`;
+    return () => { document.title = previousTitle; };
+  }, [title]);
 
   // A URL the contract does not accept, malformed or contradictory, takes the canonical form of
   // what it reads as, so the address always names the period shown.

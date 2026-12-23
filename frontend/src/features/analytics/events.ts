@@ -28,7 +28,7 @@ export type ProductEvents = {
   wishlist_changed: { action: "add" | "remove" };
   my_platforms_saved: { count: PreferenceCountBucket };
   interests_filter_toggle: { state: "on" | "off" };
-  featured_period: { period: "week" | "month" };
+  featured_period: { period: "week" | "month" | "year" };
   featured_navigate: {
     period: "week" | "month";
     direction: "previous" | "next" | "current";

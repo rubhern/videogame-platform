@@ -734,6 +734,7 @@ public class ApiExceptionHandler {
                 switch (exception.granularity()) {
                     case WEEK -> "/query/week";
                     case MONTH -> "/query/month";
+                    case YEAR -> throw new IllegalStateException("The current year is always in range");
                 };
         return requestInvalid(
                 new ApiRequestException(ProblemCode.FILTER_INVALID, pointer), response);

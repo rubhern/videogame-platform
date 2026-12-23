@@ -12,7 +12,7 @@
 | `UC-002` | Search bounded catalogue            | Visitor               | Normalize the query once; PostgreSQL matches canonical titles/approved aliases, ranks, counts, uniquely orders and pages; zero/multiple matches are valid; never call provider                       |
 | `UC-003` | View game details                   | Visitor/optional user | Return coherent game/releases/eligibility/aggregate; personal rating is a separate authenticated resource; unavailable aggregate/fallback may degrade a valid page                                   |
 | `UC-009` | Synchronize catalogue from provider | Operator / scheduler  | Synchronize every provider Game in a caller-supplied inclusive release-date interval in one call; page internally; reconcile stable Game and Release references; commit valid Games independently |
-| `UC-010` | Browse weekly or monthly featured releases | Visitor          | Application derives evaluation date, the current ISO week and calendar month (or validates a selected period inside the navigation bounds); PostgreSQL selects the qualifying releases inside the period, ranks their games by the local popularity signal with a unique tie-breaker, limits the ranking to six and presents at most one release per platform; unranked, empty, stale and fallback are valid states; never call provider |
+| `UC-010` | Browse weekly, monthly or current-year featured releases | Visitor          | Application derives evaluation date, the current ISO week, calendar month or calendar year (or validates a selected period inside the navigation bounds); PostgreSQL selects the qualifying releases inside the period, ranks their games by the local popularity signal with a unique tie-breaker, limits the ranking to six and presents at most one release per platform; unranked, empty, stale and fallback are valid states; never call provider |
 | `UC-011` | Inspect catalogue acquisition state | Catalogue operator    | Post-MVP (#247): read the run in flight, at most twenty finished retained runs with their outcome and counters, and durable coverage of an inclusive release-date range as bounded consecutive periods; local evidence only, never a provider call or a synchronization start; only a session holding the operator authority |
 | `UC-012` | Request bounded catalogue synchronization | Catalogue operator | Post-MVP (#248): validate an inclusive release-date interval of at most 184 days between 1950 and 2099, take the single run ownership that every trigger shares and answer with the accepted run before any provider work; the ordinary `UC-009` run continues in the background and is followed through `UC-011`; a run in flight or missing provider access starts nothing; only a session holding the operator authority, with CSRF proof |
 | `UC-013` | Stop or abandon a catalogue synchronization run | Catalogue operator | Post-MVP (#342): for one run named by its identifier, whatever triggered it, record a stop request its worker honours at its next safe point (before its next provider page or Game), or abandon and fence it only while its heartbeat is older than the abandonment period; committed Games stay, a stopped or abandoned run never records coverage, nothing is retried and schedules do not change; a finished, unknown or still-alive run changes nothing; only a session holding the operator authority, with CSRF proof |
@@ -146,8 +146,11 @@ offers all pages and a link to the explorer on the same day with the same filter
 Post-MVP (#151, implemented; #329, implemented and awaiting owner review): `UC-010` is
 the featured view of release discovery, **Destacados** (#385), alongside **Explorar** (#285)
 and **Calendario** (#250) in the **Lanzamientos** navigation disclosure. It
-represents one calendar period, an ISO week from Monday to Sunday or a calendar month, both
-evaluated in `Europe/Madrid`; the URL carries the selection. The frontend opens on the
+represents one ISO week from Monday to Sunday, a calendar month or the current calendar year
+in `Europe/Madrid`. The URL carries the selection. The year (#624) covers January through
+December, rolls over at Madrid midnight on 1 January and has no adjacent years. It includes
+past launches and ports. **Más esperados** (#611) remains a separate upcoming selection
+even when its editorial edition covers the same year. The frontend opens on the
 current month (owner decision, 2026-12-23), as does a request naming no period. Navigation is bounded by the application, never by the client, with the
 operator's settings (`UC-024`): by default weeks reach 16 weeks before and after the current
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
@@ -172,7 +175,7 @@ places use local provider interest, including the entire selection if no period 
 The order within either group breaks ties by release date, title and unique `gameId`. A candidate without a signal is not
 ranked and nothing is invented for it; it remains a normal catalogue and discovery
 result. The first ranked game is the period's featured release (*Lanzamiento de la
-semana* or *Lanzamiento del mes*), whatever kind of release it is, and up to five more follow; fewer are shown rather than filling slots. Each presents,
+semana*, *Lanzamiento del mes* or *Lanzamiento de [año]*), whatever kind of release it is, and up to five more follow; fewer are shown rather than filling slots. Each presents,
 of its qualifying releases in the period, at most one per platform under the shared
 presented-release precedence, in the explorer's order. The selection states why it
 holds what it holds: ranked, popularity unavailable (qualifying releases without any
@@ -188,8 +191,8 @@ Without a suitable stored image a card shows its cover whole, and without a prov
 product-owned landscape fallback; the hero goes straight to that designed fallback and never
 presents a cover, so no frame ever stretches or crops a portrait cover.
 
-**Destacados indie (#613, implemented for owner review).** An independent read uses the ISO week
-or calendar month shown in Destacados and its explicit platform scope. [FEAT-005](../domain/mvp-domain-model.md#canonical-invariant-register)
+**Destacados indie (#613, implemented for owner review).** An independent read uses the same
+period shown in Destacados and its explicit platform scope. [FEAT-005](../domain/mvp-domain-model.md#canonical-invariant-register)
 defines the Indie classification and when to apply it. PostgreSQL uses the indexed release-window
 read and probes genre membership by game and genre key before computing attention. The first game receives its own lead image and summary. The screen presents the lead and up to three other games with card media. An empty or unavailable Indie read affects only its own section. The annual
 highlights and annual player ranking also support this genre restriction before their
