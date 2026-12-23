@@ -57,13 +57,15 @@ public final class JdbcPlatformGamesReadAdapter implements PlatformGamesReadPort
         // Only identifiers the taxonomy holds reach a uuid cast; an unknown one stops the read and
         // the application rejects the request by finding it missing.
         List<Taxonomy> platforms =
-                jdbcOperations.query(
-                        PlatformGamesSql.PLATFORMS,
-                        Map.of("platformIds", criteria.platformIds()),
-                        (resultSet, row) ->
-                                new Taxonomy(
-                                        resultSet.getString("platform_id"),
-                                        resultSet.getString("display_name")));
+                criteria.platformIds().isEmpty()
+                        ? List.of()
+                        : jdbcOperations.query(
+                                PlatformGamesSql.PLATFORMS,
+                                Map.of("platformIds", criteria.platformIds()),
+                                (resultSet, row) ->
+                                        new Taxonomy(
+                                                resultSet.getString("platform_id"),
+                                                resultSet.getString("display_name")));
         Map<String, String> genreIdsByCode = new LinkedHashMap<>();
         if (!criteria.genreIds().isEmpty()) {
             jdbcOperations.query(

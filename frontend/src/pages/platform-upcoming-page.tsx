@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { PlatformPreferencesError } from "../features/platform-preferences/platform-preferences-api";
 import { usePlatformList } from "../features/platform-preferences/use-platform-preferences";
 import {
+  allPlatforms,
   featuredPlatforms,
   otherPlatforms,
   PLATFORMS_PATH,
@@ -41,7 +42,9 @@ function PlatformUpcoming({
   context: PlatformContext;
   others: readonly PlatformContext[] | null;
 }) {
-  const query = useUpcomingHighlightsQuery(context);
+  const [params] = useSearchParams();
+  const genreId = params.get("genreId") ?? "";
+  const query = useUpcomingHighlightsQuery(context, genreId);
   let state: UpcomingHighlightsState;
   if (query.isPending) {
     state = { status: "loading" };
@@ -60,6 +63,8 @@ function PlatformUpcoming({
   return (
     <UpcomingHighlightsShell
       context={context}
+      genreId={genreId}
+      invalidGenre={query.error?.code === "FILTER_INVALID"}
       onRetry={() => void query.refetch()}
       others={others}
       state={state}
@@ -79,13 +84,13 @@ export function PlatformUpcomingPage() {
     (platform) => platform.key === platformKey || platform.platformIds.includes(platformKey),
   );
   const context =
-    featured ??
+    !platformKey ? allPlatforms : featured ??
     (directory.data === undefined ? undefined : resolvePlatformContext(platformKey, directory.data));
 
   useEffect(() => {
     const previousTitle = document.title;
     document.title =
-      context == null
+      !context?.key
         ? "Próximos destacados · Gameómetro"
         : `Próximos destacados de ${context.name} · Gameómetro`;
     return () => {
@@ -124,9 +129,7 @@ export function PlatformUpcomingPage() {
 
   return (
     <PlatformUpcoming
-      // Another platform is another ranking, with its own reads and pointer state.
       context={context}
-      key={context.key}
       others={directory.data === undefined ? null : otherPlatforms(directory.data)}
     />
   );

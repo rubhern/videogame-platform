@@ -254,11 +254,18 @@ class PlatformGamesApiIntegrationTest {
     }
 
     @Test
+    void globalCataloguePreservesUpcomingAndGenreFilters() throws Exception {
+        release(ELSEWHERE, PLATFORM, "2027-01-03");
+        var global = get("/api/v1/platform-games?releaseState=upcoming&sort=interest", null);
+        assertThat(global.statusCode()).isEqualTo(200);
+        assertThat(ids(JSON.readTree(global.body()))).contains(UPCOMING).doesNotContain(ELSEWHERE);
+        var filtered = get("/api/v1/platform-games?genreIds=platform-games-api", null);
+        assertThat(ids(JSON.readTree(filtered.body()))).containsExactly(RELEASED);
+    }
+
+    @Test
     void rejectsAnInvalidScopeQueryFilterOrderPageAndParameter() throws Exception {
-        var missing = get("/api/v1/platform-games", null);
-        assertThat(missing.statusCode()).isEqualTo(400);
-        assertThat(JSON.readTree(missing.body()).path("code").stringValue())
-                .isEqualTo("REQUEST_MALFORMED");
+
         assertProblem(
                 get("/api/v1/platform-games?platformIds=platform_invented", null),
                 "PLATFORM_NOT_SUPPORTED",

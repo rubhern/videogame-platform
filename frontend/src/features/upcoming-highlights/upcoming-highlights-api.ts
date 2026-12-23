@@ -32,9 +32,13 @@ export async function getPlatformUpcomingHighlights(
   platformIds: readonly string[],
   client: ProductApiClient = productApiClient,
   signal?: AbortSignal,
+  genreId = "",
 ) {
   const { data, error, response } = await client.GET("/platform-upcoming-highlights", {
-    params: { query: { platformIds: [...platformIds] } },
+    params: { query: {
+      ...(platformIds.length ? { platformIds: [...platformIds] } : {}),
+      ...(genreId ? { genreIds: [genreId] } : {}),
+    } },
     ...(signal === undefined ? {} : { signal }),
   });
 

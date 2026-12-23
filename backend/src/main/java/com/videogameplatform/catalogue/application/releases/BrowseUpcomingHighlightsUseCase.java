@@ -4,22 +4,26 @@ import java.util.List;
 
 /**
  * Public application contract for UC-020 (Próximos destacados): the most anticipated games still to
- * come on one platform scope inside the moving six-calendar-month horizon.
+ * come across all or selected platforms inside the configured rolling horizon.
  */
 public interface BrowseUpcomingHighlightsUseCase {
 
     /**
-     * @throws ReleaseQueryValidationException with {@code PLATFORM_NOT_SUPPORTED} when the scope
-     *     is empty or a platform is not part of the local taxonomy
+     * @throws ReleaseQueryValidationException with {@code PLATFORM_NOT_SUPPORTED} when a platform is not part of the local taxonomy
      */
     UpcomingHighlightsResult browse(Query query);
 
     /**
-     * The product platform identifiers of one platform or one platform family, combined with OR.
+     * Empty lists mean all. Values within a dimension combine with OR, dimensions with AND.
      * The visitor never supplies the evaluation date or the horizon.
      */
-    record Query(List<String> platformIds) {
+    record Query(List<String> platformIds, List<String> genreIds) {
+        public Query(List<String> platformIds) {
+            this(platformIds, List.of());
+        }
+
         public Query {
+            genreIds = List.copyOf(genreIds);
             platformIds = List.copyOf(platformIds);
         }
     }

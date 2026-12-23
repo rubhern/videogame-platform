@@ -17,7 +17,7 @@
               "",
               "pm.test(\"Response follows the reviewed platform-upcoming-highlights contract\", function () {",
               "    const body = pm.response.json();",
-              "    pm.expect(body).to.have.all.keys(\"platforms\", \"evaluatedOn\", \"window\", \"selection\", \"items\");",
+              "    pm.expect(body).to.have.all.keys(\"platforms\", \"suggestedGenres\", \"evaluatedOn\", \"window\", \"selection\", \"items\");",
               "    pm.expect(body.window).to.have.all.keys(\"from\", \"to\");",
               "    pm.expect(body.window.from).to.eql(body.evaluatedOn);",
               "    pm.expect([\"ranked\", \"popularity_unavailable\", \"no_qualifying_releases\"]).to.include(body.selection.status);",
@@ -157,7 +157,7 @@
               "",
               "pm.test(\"Response follows the reviewed platform-upcoming-highlights contract\", function () {",
               "    const body = pm.response.json();",
-              "    pm.expect(body).to.have.all.keys(\"platforms\", \"evaluatedOn\", \"window\", \"selection\", \"items\");",
+              "    pm.expect(body).to.have.all.keys(\"platforms\", \"suggestedGenres\", \"evaluatedOn\", \"window\", \"selection\", \"items\");",
               "    pm.expect(body.window).to.have.all.keys(\"from\", \"to\");",
               "    pm.expect(body.window.from).to.eql(body.evaluatedOn);",
               "    pm.expect([\"ranked\", \"popularity_unavailable\", \"no_qualifying_releases\"]).to.include(body.selection.status);",
@@ -235,15 +235,20 @@
       "response": []
     },
     {
-      "name": "Missing platform scope",
+      "name": "All platforms",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
-              "pm.test(\"A missing scope is a malformed request\", function () {",
-              "    pm.expect(pm.response.json().code).to.eql(\"REQUEST_MALFORMED\");",
+              "pm.test(\"All platforms, bounded response\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.platforms).to.eql([]);",
+              "    pm.expect(body.items.length).to.be.at.most(10);",
+              "    pm.expect(body.suggestedGenres.length).to.be.at.most(5);",
+              "    pm.expect(new Set(body.suggestedGenres.map(g => g.genreId)).size).to.eql(body.suggestedGenres.length);",
+              "    pm.collectionVariables.set(\"upcomingGenre\", body.suggestedGenres[0]?.genreId || \"\");",
               "});"
             ],
             "type": "text/javascript",
@@ -271,7 +276,63 @@
             "platform-upcoming-highlights"
           ]
         },
-        "description": "The scope is required: the ranking is always that of an explicit platform."
+        "description": "An omitted platform scope considers launches on every platform."
+      },
+      "response": []
+    },
+    {
+      "name": "Rank the first suggested genre across platforms",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"A suggested genre has ranked games\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().items.length).to.be.within(1, 10);",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"upcomingGenre\")) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/platform-upcoming-highlights?genreIds={{upcomingGenre}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "platform-upcoming-highlights"
+          ],
+          "query": [
+            {
+              "key": "genreIds",
+              "value": "{{upcomingGenre}}"
+            }
+          ]
+        },
+        "description": "An omitted platform scope considers launches on every platform."
       },
       "response": []
     },

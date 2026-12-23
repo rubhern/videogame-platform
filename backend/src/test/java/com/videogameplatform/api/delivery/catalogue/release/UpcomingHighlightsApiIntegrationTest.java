@@ -107,6 +107,7 @@ class UpcomingHighlightsApiIntegrationTest {
             for (String game : GAMES) {
                 jdbc.update(
                         "DELETE FROM catalogue.game_featured_evidence WHERE game_id=?::uuid", game);
+                jdbc.update("DELETE FROM catalogue.game_genre WHERE game_id=?::uuid", game);
                 jdbc.update("DELETE FROM catalogue.release_snapshot WHERE game_id=?::uuid", game);
                 jdbc.update("DELETE FROM catalogue.game_release WHERE game_id=?::uuid", game);
                 jdbc.update("DELETE FROM catalogue.game_snapshot WHERE game_id=?::uuid", game);
@@ -221,11 +222,37 @@ class UpcomingHighlightsApiIntegrationTest {
     }
 
     @Test
-    void rejectsAMissingOrUnknownScopeAndUnknownParameters() throws Exception {
-        var missing = get("/api/v1/platform-upcoming-highlights", null);
-        assertThat(missing.statusCode()).isEqualTo(400);
-        assertThat(JSON.readTree(missing.body()).path("code").stringValue())
-                .isEqualTo("REQUEST_MALFORMED");
+    void filtersBeforeRankingAndExcludesPortsOnlyFromGlobalResults() throws Exception {
+        String path = "/api/v1/platform-upcoming-highlights";
+        for (int i = 0; i < 6; i++) {
+            jdbc.update(
+                    "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (gen_random_uuid(), ?, ?) ON CONFLICT DO NOTHING",
+                    "upcoming-" + i,
+                    "Genre " + i);
+            jdbc.update(
+                    "INSERT INTO catalogue.game_genre (game_id, genre_id) SELECT ?::uuid, genre_id FROM catalogue.genre WHERE code=?",
+                    ANTICIPATED,
+                    "upcoming-" + i);
+        }
+        jdbc.update(
+                "INSERT INTO catalogue.game_genre (game_id, genre_id) SELECT ?::uuid, genre_id FROM catalogue.genre WHERE code='upcoming-5'",
+                PORT);
+        var global = JSON.readTree(get(path, null).body());
+        assertThat(global.path("platforms").size()).isZero();
+        assertThat(global.path("suggestedGenres").size()).isEqualTo(5);
+        assertThat(global.path("items").toString()).doesNotContain(PORT);
+        var shared = JSON.readTree(get(path + "?genreIds=upcoming-5", null).body());
+        assertThat(shared.path("items").size()).isOne();
+        assertThat(shared.path("items").get(0).path("gameId").stringValue()).isEqualTo(ANTICIPATED);
+        var scoped = JSON.readTree(get(PATH + PLATFORM + "&genreIds=upcoming-5", null).body());
+        assertThat(scoped.path("items").size()).isEqualTo(2);
+        assertThat(scoped.path("suggestedGenres").get(0).path("genreId").stringValue())
+                .isEqualTo("upcoming-5");
+        assertProblem(get(path + "?genreIds=invented", null), "FILTER_INVALID");
+    }
+
+    @Test
+    void rejectsUnknownScopeAndUnknownParameters() throws Exception {
         assertProblem(get(PATH + "platform_invented", null), "PLATFORM_NOT_SUPPORTED");
         assertProblem(get(PATH + PLATFORM + "&month=2026-11", null), "REQUEST_PARAMETER_UNKNOWN");
     }

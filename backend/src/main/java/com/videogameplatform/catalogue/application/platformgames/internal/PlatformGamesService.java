@@ -42,10 +42,6 @@ public final class PlatformGamesService implements BrowsePlatformGamesUseCase {
 
     @Override
     public PlatformGames browse(Query query) {
-        if (query.platformIds().isEmpty()) {
-            throw new PlatformGamesQueryException(
-                    PlatformGamesQueryException.Code.PLATFORM_NOT_SUPPORTED);
-        }
         if (query.fromYear() != null
                 && query.toYear() != null
                 && query.fromYear() > query.toYear()) {

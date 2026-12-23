@@ -50,9 +50,11 @@ public class UpcomingHighlightsController implements UpcomingHighlightsApi {
 
     @Override
     public ResponseEntity<PlatformUpcomingHighlights> getPlatformUpcomingHighlights(
-            Set<String> platformIds, String ifNoneMatch) {
+            Set<String> platformIds, Set<String> genreIds, String ifNoneMatch) {
         UpcomingHighlightsResult result =
-                useCase.browse(new BrowseUpcomingHighlightsUseCase.Query(normalized(platformIds)));
+                useCase.browse(
+                        new BrowseUpcomingHighlightsUseCase.Query(
+                                normalized(platformIds), normalized(genreIds)));
         PlatformUpcomingHighlights body = toResponse(result);
         String entityTag = conditionalRequests.strongEntityTag(body);
 
@@ -69,6 +71,7 @@ public class UpcomingHighlightsController implements UpcomingHighlightsApi {
 
     /** Trimmed, without blanks and de-duplicated in first-seen order. */
     private static List<String> normalized(Set<String> values) {
+        if (values == null) return List.of();
         return List.copyOf(
                 values.stream()
                         .map(String::trim)
@@ -78,13 +81,17 @@ public class UpcomingHighlightsController implements UpcomingHighlightsApi {
 
     private PlatformUpcomingHighlights toResponse(UpcomingHighlightsResult result) {
         return new PlatformUpcomingHighlights(
-                result.platforms().stream()
-                        .map(platform -> new Platform(platform.id(), platform.name()))
-                        .collect(Collectors.toCollection(LinkedHashSet::new)),
-                result.evaluatedOn(),
-                new ReleaseWindow(result.window().from(), result.window().to()),
-                FeaturedReleaseController.toSelection(result.selection()),
-                result.items().stream().map(this::toItem).toList());
+                        result.platforms().stream()
+                                .map(platform -> new Platform(platform.id(), platform.name()))
+                                .collect(Collectors.toCollection(LinkedHashSet::new)),
+                        result.evaluatedOn(),
+                        new ReleaseWindow(result.window().from(), result.window().to()),
+                        FeaturedReleaseController.toSelection(result.selection()),
+                        result.items().stream().map(this::toItem).toList())
+                .suggestedGenres(
+                        result.suggestions().stream()
+                                .map(genre -> new Genre(genre.id(), genre.name()))
+                                .toList());
     }
 
     private UpcomingHighlightItem toItem(UpcomingHighlightsResult.Item item) {

@@ -61,6 +61,12 @@ function response(items: Item[], status: UpcomingHighlightsResponse["selection"]
 }
 
 describe("toUpcomingHighlightsViewModel", () => {
+  it("labels the configured horizon at a clipped month end", () => {
+    const data = response([], "no_qualifying_releases");
+    data.window = { from: "2026-06-30", to: "2027-02-28" };
+    expect(toUpcomingHighlightsViewModel(data).periodLabel).toBe("Próximos 8 meses");
+  });
+
   it("reads the API's horizon in the instrument's two voices", () => {
     const model = toUpcomingHighlightsViewModel(response([], "no_qualifying_releases"));
 

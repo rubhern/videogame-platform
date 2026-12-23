@@ -1,5 +1,5 @@
-/* Próximos destacados (#388): one platform's most anticipated games of the next six months, by
-   IGDB Hype. The platform's plate opens it; the horizon unrolls the six months as one line where
+/* Próximos destacados (#388): the selected scope's most anticipated games by release attention.
+   Platform and genre controls open it; the horizon unrolls the six months as one line where
    each game lands; the most anticipated leads with its art and the rest follow as a numbered run.
    Its own language is the horizon and the outlined place numeral — never TOPómetro's podium or
    Destacados's temporal G. Night carries it, ice measures and fire marks each arrival.
@@ -943,5 +943,43 @@
     :is(.upcoming-lead, .upcoming-entry):has(.upcoming-link:focus-visible) :is(.upcoming-lead-frame, .upcoming-entry-frame) {
       outline-color: Highlight;
     }
+  }
+}
+
+@layer components {
+  .upcoming-head .upcoming-filters {
+    position: relative;
+    z-index: 10;
+    grid-row: auto;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    max-width: 720px;
+    margin-block: 4px;
+  }
+
+  .upcoming-filters .platform-switcher-trigger .app-select-icon {
+    transform: none;
+    max-width: 34px;
+  }
+
+  .upcoming-filters .text-link {
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  .upcoming-filters .app-select-options {
+    inset-inline: auto 0;
+    width: min(280px, 85vw);
+  }
+
+  @media (min-width: 720px) {
+    .upcoming-head .upcoming-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) 120px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .upcoming-head .upcoming-filters { grid-template-columns: minmax(0, 1fr); }
   }
 }

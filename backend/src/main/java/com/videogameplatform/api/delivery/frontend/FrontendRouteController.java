@@ -90,6 +90,16 @@ class FrontendRouteController {
         return serve(pages.publicPage(PublicPage.NEXT_YEAR_HIGHLIGHTS), request);
     }
 
+    @GetMapping("/lanzamientos/proximos")
+    ResponseEntity<String> upcoming(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.UPCOMING, plainPath(request)), request);
+    }
+
+    @GetMapping("/lanzamientos/catalogo")
+    ResponseEntity<String> catalogue(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.CATALOGUE, plainPath(request)), request);
+    }
+
     @GetMapping("/lanzamientos/calendario")
     ResponseEntity<String> calendar(HttpServletRequest request) {
         return serve(pages.publicPage(PublicPage.CALENDAR), request);

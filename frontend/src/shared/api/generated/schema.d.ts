@@ -522,10 +522,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Browse the local catalogue of one platform
+         * Browse the local catalogue across all or selected platforms
          * @description Explorar catálogo (`UC-019`): a bounded page of the games of the last valid local catalogue
-         *     publication that hold a release on any of the requested platforms, without a search
-         *     query. A platform family such as Xbox Series X|S or a featured platform is sent as the
+         *     publication that hold a release on any of the requested platforms. Omit platformIds
+         *     for all platforms, applying presentation and release state across the entire catalogue.
+         *     A platform family such as Xbox Series X|S or a featured platform is sent as the
          *     product platform identifiers it groups; no platform entity is invented for it. Cancelled
          *     releases never associate a game with a platform.
          *
@@ -616,13 +617,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Rank the most anticipated upcoming games of one platform
+         * Rank the most anticipated upcoming games globally or by platform and genre
          * @description Próximos destacados (`UC-020`): at most ten distinct games of the last valid local
          *     catalogue publication that are still to come on the requested platform scope inside a
          *     moving horizon of the operator's calendar months (`UC-024`, six by default), ranked by release attention over the horizon (the
          *     `ReleaseSort` `hype` order, since 5.14.0) descending, then `gameId` ascending. A platform family is sent as the product platform
          *     identifiers it groups, as for `browsePlatformGames`; no platform entity is invented for it.
          *
+         *     Omitting platformIds applies both launch and occurrence rules across all platforms.
+         *     Optional genreIds match any selected genre within that platform scope before ranking.
+         *     Suggestions ignore genreIds and count games with attention before the top-ten cut.
          *     The application derives the evaluation date in `Europe/Madrid`. The horizon (`window`)
          *     starts on it and ends on the day before the same day of the month that many calendar
          *     months later; when that day does not exist, it ends on the last day of that month (from 31 August
@@ -2673,7 +2677,7 @@ export interface components {
             count: number;
         };
         PlatformGamesPage: {
-            /** @description The requested platform scope, ordered by case-insensitive name then `platformId`. */
+            /** @description The requested platform scope (empty for global), ordered by case-insensitive name then `platformId`. */
             platforms: components["schemas"]["Platform"][];
             availableFilters: components["schemas"]["PlatformGamesFilters"];
             items: components["schemas"]["PlatformGameItem"][];
@@ -2712,8 +2716,10 @@ export interface components {
             scores: components["schemas"]["DiscoveryScores"];
         };
         PlatformUpcomingHighlights: {
-            /** @description The requested platform scope, ordered by case-insensitive name then `platformId`. */
+            /** @description The requested platform scope (empty for global), ordered by case-insensitive name then `platformId`. */
             platforms: components["schemas"]["Platform"][];
+            /** @description Genres by descending number of eligible games with interest, ties by genre code. */
+            suggestedGenres?: components["schemas"]["Genre"][];
             /** Format: date */
             evaluatedOn: string;
             /**
@@ -4199,7 +4205,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The platform scope names an unknown platform, or a request parameter is unknown. */
+        /** @description Unknown genre (FILTER_INVALID), unknown platform, or a request parameter is unknown. */
         UpcomingHighlightsValidationFailed: {
             headers: {
                 "X-Correlation-ID": components["headers"]["XCorrelationId"];
@@ -4473,15 +4479,7 @@ export interface components {
          *     ]
          */
         FeaturedPlatformIdsQuery: components["schemas"]["PlatformId"][];
-        /**
-         * @description Repeatable platform scope (`platformIds=a&platformIds=b`): the product platform
-         *     identifiers of one platform or one platform family, combined with OR. At least one is
-         *     required: without it the request is malformed (400 `REQUEST_MALFORMED`). Values are
-         *     trimmed and de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
-         * @example [
-         *       "platform_switch2"
-         *     ]
-         */
+        /** @description Optional platform scope (OR). Omit for all platforms. Unknown values yield PLATFORM_NOT_SUPPORTED. */
         PlatformScopeQuery: components["schemas"]["PlatformId"][];
         /**
          * @description Optional title search inside the platform scope, trimmed, with 1 to 100 Unicode code
@@ -5513,17 +5511,9 @@ export interface operations {
     };
     browsePlatformGames: {
         parameters: {
-            query: {
-                /**
-                 * @description Repeatable platform scope (`platformIds=a&platformIds=b`): the product platform
-                 *     identifiers of one platform or one platform family, combined with OR. At least one is
-                 *     required: without it the request is malformed (400 `REQUEST_MALFORMED`). Values are
-                 *     trimmed and de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
-                 * @example [
-                 *       "platform_switch2"
-                 *     ]
-                 */
-                platformIds: components["parameters"]["PlatformScopeQuery"];
+            query?: {
+                /** @description Optional platform scope (OR). Omit for all platforms. Unknown values yield PLATFORM_NOT_SUPPORTED. */
+                platformIds?: components["parameters"]["PlatformScopeQuery"];
                 /**
                  * @description Optional title search inside the platform scope, trimmed, with 1 to 100 Unicode code
                  *     points. A query whose normalized form holds no token yields 422 `SEARCH_QUERY_INVALID`.
@@ -5647,17 +5637,18 @@ export interface operations {
     };
     getPlatformUpcomingHighlights: {
         parameters: {
-            query: {
+            query?: {
+                /** @description Optional platform scope (OR). Omit for all platforms. Unknown values yield PLATFORM_NOT_SUPPORTED. */
+                platformIds?: components["parameters"]["PlatformScopeQuery"];
                 /**
-                 * @description Repeatable platform scope (`platformIds=a&platformIds=b`): the product platform
-                 *     identifiers of one platform or one platform family, combined with OR. At least one is
-                 *     required: without it the request is malformed (400 `REQUEST_MALFORMED`). Values are
-                 *     trimmed and de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
+                 * @description Repeatable multi-select genre filter (`genreIds=a&genreIds=b`) over the existing
+                 *     localized product genres; values combine with OR. Values are trimmed and de-duplicated; an
+                 *     unknown value yields 422 `FILTER_INVALID` for `/query/genreIds`.
                  * @example [
-                 *       "platform_switch2"
+                 *       "genre_adventure"
                  *     ]
                  */
-                platformIds: components["parameters"]["PlatformScopeQuery"];
+                genreIds?: components["parameters"]["GenreIdsQuery"];
             };
             header?: {
                 /**

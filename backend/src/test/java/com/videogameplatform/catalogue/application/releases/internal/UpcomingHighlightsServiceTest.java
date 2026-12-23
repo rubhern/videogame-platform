@@ -226,24 +226,24 @@ class UpcomingHighlightsServiceTest {
     }
 
     @Test
-    void anUnknownOrMissingPlatformIsRejectedAsUnsupported() {
+    void anUnknownPlatformIsRejectedAndAnOmittedScopeIsGlobal() {
         var unknown =
                 service(
                         port(
                                 new UpcomingHighlightsReadPort.Result(
                                         List.of(PS5), false, List.of())));
 
-        for (List<String> scope :
-                List.of(List.of("platform-ps5", "platform-x"), List.<String>of())) {
-            assertThatThrownBy(() -> unknown.browse(new Query(scope)))
-                    .isInstanceOfSatisfying(
-                            ReleaseQueryValidationException.class,
-                            exception ->
-                                    assertThat(exception.code())
-                                            .isEqualTo(
-                                                    ReleaseQueryValidationException.Code
-                                                            .PLATFORM_NOT_SUPPORTED));
-        }
+        assertThatThrownBy(() -> unknown.browse(new Query(List.of("platform-ps5", "platform-x"))))
+                .isInstanceOfSatisfying(
+                        ReleaseQueryValidationException.class,
+                        exception ->
+                                assertThat(exception.code())
+                                        .isEqualTo(
+                                                ReleaseQueryValidationException.Code
+                                                        .PLATFORM_NOT_SUPPORTED));
+        var global =
+                service(port(new UpcomingHighlightsReadPort.Result(List.of(), false, List.of())));
+        assertThat(global.browse(new Query(List.of())).platforms()).isEmpty();
     }
 
     @Test

@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 
-import { PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
+import { GLOBAL_CATALOGUE_PATH, PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
 import { ANNUAL_RANKING_PATH, PLATFORM_TOPOMETRO_ROUTE } from "../features/rankings/ranking-search";
-import { PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
+import { GLOBAL_UPCOMING_PATH, PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { legalRoutes } from "../shared/legal/legal-routes";
 import type { InterestsSwitch } from "../features/platform-preferences/interests-switch";
@@ -28,8 +28,10 @@ export const appRoutes: RouteObject[] = [
       { path: "topometro", lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
       { path: ANNUAL_RANKING_PATH.slice(1), lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
       { path: "plataformas", lazy: async () => ({ Component: (await import("../pages/platforms-page")).PlatformsPage }) },
+      { path: GLOBAL_CATALOGUE_PATH, lazy: async () => ({ Component: (await import("../pages/platform-catalogue-page")).PlatformCataloguePage }) },
       { path: PLATFORM_CATALOGUE_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-catalogue-page")).PlatformCataloguePage }) },
       { path: PLATFORM_TOPOMETRO_ROUTE, lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
+      { path: GLOBAL_UPCOMING_PATH, lazy: async () => ({ Component: (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage }) },
       { path: PLATFORM_UPCOMING_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage }) },
       { path: "search", lazy: async () => ({ Component: (await import("../pages/search-page")).SearchPage }) },
       { path: "mis-deseados", lazy: async () => ({ Component: (await import("../pages/my-wishlist-page")).MyWishlistPage }) },
