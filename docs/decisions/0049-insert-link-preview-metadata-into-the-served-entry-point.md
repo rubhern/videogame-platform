@@ -45,7 +45,10 @@ there is no user-agent detection.
   - Every other route, every private route included, gets only the generic site tags. No user
     data, session state or query string ever reaches the head.
   - Personal, administration and search routes, and every not-found document, add
-    `<meta name="robots" content="noindex">` (#537).
+    `<meta name="robots" content="noindex">` (#537). The four legal pages also use
+    `noindex` and stay out of the sitemap so they do not appear as search sitelinks.
+    They remain crawlable so search engines can read the directive, and retain their
+    canonical URLs and link previews.
 - **Tags.** `<title>`, `description`, `og:site_name`, `og:locale` `es_ES`, `og:type` `website`,
   `og:title`, `og:description` and `og:image` with `og:image:alt`. The default image also states
   its 1200×630 size. `twitter:card` is `summary_large_image`. A described page adds `og:url` and

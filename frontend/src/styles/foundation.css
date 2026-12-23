@@ -1679,7 +1679,6 @@
   .site-footer-column a {
     display: inline-block;
     padding-block: 4px;
-    white-space: nowrap;
     color: var(--color-muted);
     font-size: 0.875rem;
     text-decoration: none;

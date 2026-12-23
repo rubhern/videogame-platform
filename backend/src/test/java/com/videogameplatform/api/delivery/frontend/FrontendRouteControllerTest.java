@@ -279,8 +279,12 @@ class FrontendRouteControllerTest {
                         Map.entry(
                                 "/cookies", "Cookies y almacenamiento del navegador · Gameómetro"));
         // Every described public page is listed here, so each one is proven to be served.
+        var legal = java.util.Set.of("/privacidad", "/condiciones", "/aviso-legal", "/cookies");
         assertThat(titles.keySet())
-                .containsExactlyInAnyOrderElementsOf(SearchIndexingController.PAGE_PATHS);
+                .containsExactlyInAnyOrderElementsOf(
+                        java.util.Arrays.stream(PageMetadataResolver.PublicPage.values())
+                                .map(PageMetadataResolver.PublicPage::path)
+                                .toList());
         java.util.Set<String> descriptions = new java.util.HashSet<>();
         for (var entry : titles.entrySet()) {
             String html = page(entry.getKey() + "?q=ignored", 200);
@@ -289,13 +293,20 @@ class FrontendRouteControllerTest {
             descriptions.add(html.substring(start, html.indexOf('"', start)));
             assertThat(html)
                     .contains("<title>" + entry.getValue() + "</title>")
-                    .doesNotContain("noindex")
+                    .contains("http://localhost/assets/share/gameometro.png");
+            if (legal.contains(entry.getKey())) {
+                assertThat(html).contains("<meta name=\"robots\" content=\"noindex\" />");
+                assertThat(SearchIndexingController.PAGE_PATHS).doesNotContain(entry.getKey());
+            } else {
+                assertThat(html).doesNotContain("noindex");
+                assertThat(SearchIndexingController.PAGE_PATHS).contains(entry.getKey());
+            }
+            assertThat(html)
                     // The canonical URL never carries a query string.
                     .contains(
                             "<link rel=\"canonical\" href=\"http://localhost"
                                     + entry.getKey()
-                                    + "\" />")
-                    .contains("http://localhost/assets/share/gameometro.png");
+                                    + "\" />");
         }
         // Each public page describes itself differently.
         assertThat(descriptions).hasSize(titles.size());

@@ -145,8 +145,16 @@ final class PageMetadataResolver {
             this.description = description;
         }
 
+        boolean indexable() {
+            return switch (this) {
+                case PRIVACY, TERMS, LEGAL_NOTICE, COOKIES -> false;
+                default -> true;
+            };
+        }
+
         PageMetadata metadata() {
-            return PageMetadata.page(title, description, path);
+            return new PageMetadata(
+                    title, description, path, PageMetadata.DEFAULT_IMAGE, false, indexable());
         }
 
         /** The route's path, which is also its canonical path. */
