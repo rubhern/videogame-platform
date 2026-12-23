@@ -209,6 +209,61 @@ export async function deleteEditorialAttentionList(listId: string, csrfToken: st
   throw failure(response, error);
 }
 
+export type GameOfTheYearOverview = components["schemas"]["GameOfTheYearOverview"];
+export type GameOfTheYearEditionSummary = components["schemas"]["GameOfTheYearEditionSummary"];
+export type GameOfTheYearEditionDetail = components["schemas"]["GameOfTheYearEditionDetail"];
+export type GameOfTheYearPreview = components["schemas"]["GameOfTheYearPreview"];
+export type GameOfTheYearPreviewEdition = components["schemas"]["GameOfTheYearPreviewEdition"];
+export type GameOfTheYearPreviewNominee = components["schemas"]["GameOfTheYearPreviewNominee"];
+export type GameOfTheYearAssignment = components["schemas"]["GameOfTheYearAssignment"];
+export type GameOfTheYearWarning = components["schemas"]["GameOfTheYearWarning"];
+export type GameOfTheYearStatus = components["schemas"]["GameOfTheYearStatus"];
+export const GAME_OF_THE_YEAR_EDITIONS_KEY = [...ADMINISTRATION_KEY, "game-of-the-year"] as const;
+
+/** The prompt for a language model and the loaded Game of the Year editions, newest first. */
+export async function getGameOfTheYearEditions(signal: AbortSignal): Promise<GameOfTheYearOverview> {
+  const { data, error, response } = await productApiClient.GET("/admin/catalogue/game-of-the-year", {
+    cache: "no-store", signal,
+  }).catch(() => { throw new AdministrationError(null, null); });
+  if (data !== undefined) return data;
+  throw failure(response, error);
+}
+
+/** How the file would load: each nominee's catalogue match and warnings. Nothing is stored. */
+export async function previewGameOfTheYear(content: string, csrfToken: string): Promise<GameOfTheYearPreview> {
+  const { data, error, response } = await productApiClient.POST("/admin/catalogue/game-of-the-year/previews", {
+    params: { header: { "X-CSRF-Token": csrfToken } }, body: { content }, cache: "no-store",
+  }).catch(() => { throw new AdministrationError(null, null); });
+  if (data !== undefined) return data;
+  throw failure(response, error);
+}
+
+/** Loads the file's years, each replacing its own edition, with the operator's assignments. */
+export async function loadGameOfTheYear(content: string, assignments: GameOfTheYearAssignment[],
+  csrfToken: string): Promise<GameOfTheYearEditionSummary[]> {
+  const { data, error, response } = await productApiClient.POST("/admin/catalogue/game-of-the-year/editions", {
+    params: { header: { "X-CSRF-Token": csrfToken } }, body: { content, assignments }, cache: "no-store",
+  }).catch(() => { throw new AdministrationError(null, null); });
+  if (data !== undefined) return data.editions;
+  throw failure(response, error);
+}
+
+export async function getGameOfTheYearEdition(year: number, signal: AbortSignal): Promise<GameOfTheYearEditionDetail> {
+  const { data, error, response } = await productApiClient.GET("/admin/catalogue/game-of-the-year/editions/{year}", {
+    params: { path: { year } }, cache: "no-store", signal,
+  }).catch(() => { throw new AdministrationError(null, null); });
+  if (data !== undefined) return data;
+  throw failure(response, error);
+}
+
+export async function deleteGameOfTheYearEdition(year: number, csrfToken: string): Promise<void> {
+  const { error, response } = await productApiClient.DELETE("/admin/catalogue/game-of-the-year/editions/{year}", {
+    params: { path: { year }, header: { "X-CSRF-Token": csrfToken } }, cache: "no-store",
+  }).catch(() => { throw new AdministrationError(null, null); });
+  if (response.ok) return;
+  throw failure(response, error);
+}
+
 export type ProductSettingsOverview = components["schemas"]["ProductSettingsOverview"];
 export type ProductSettingValue = components["schemas"]["ProductSettingValue"];
 export type ProductSettingKey = components["schemas"]["ProductSettingKey"];

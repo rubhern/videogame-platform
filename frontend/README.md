@@ -15,7 +15,8 @@ Keycloak), the
 `/mis-plataformas` and the **Mis plataformas** switch in Mi cuenta that applies them to
 Destacados, the release explorer and the calendar), the post-MVP `UC-016` release calendar (**Calendario de lanzamientos**) at
 `/lanzamientos/calendario`, the post-MVP `UC-018` player-rating ranking **TOPómetro** at
-`/topometro` with an optional platform filter, the post-MVP `UC-020`
+`/topometro` with an optional platform filter, the post-MVP `UC-029` **GOTY** at
+`/goty` and `/goty/<year>`, the post-MVP `UC-020`
 ranking **Próximos destacados** at `/lanzamientos/proximos` and `/plataformas/<plataforma>/proximos`,
 with **Explorar catálogo** at `/lanzamientos/catalogo` and `/plataformas/<plataforma>/catalogo`, and
 the operator-only `UC-011`–`UC-013` and historical `UC-017` `/administracion/catalogo`. Behaviour is specified by the

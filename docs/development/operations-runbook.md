@@ -791,6 +791,23 @@ preview and load its JSON with the same workflow. Refresh an existing edition by
 list for the same year. Review the current catalogue if the preview excludes a game or the
 confirmed date has changed. See the [annual decision](../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention).
 
+### Game of the Year editions
+
+The public **GOTY** section shows what the operator loads
+([`UC-029`](../architecture/application/mvp-use-cases.md#game-of-the-year-uc-029-post-mvp-615)).
+Update it twice a year, when The Game Awards announces the nominees and after the ceremony:
+
+1. Open **Interés editorial › GOTY** in `/administracion/catalogo`, choose the years and copy the
+   prompt into a language model with web search. Check its answer against the official page.
+2. Choose the JSON file under **Fichero** and select **Previsualizar**. Nothing is stored yet.
+3. Correct any warning with **Elegir juego**, or leave the nominee with its title alone.
+4. Select **Cargar edición**. Each year in the file replaces its own edition. To add the winner,
+   load the same year again with `"winner": true` on one game.
+
+`image` (`hero` or `card`) chooses between a game's two stored landscape images, and
+`imagePosition` (0 to 100) keeps the subject in view when a narrow frame crops it. The change
+shows on the next read. If a loaded edition is wrong, load it again or use **Eliminar**.
+
 ### Product settings
 
 Owner: [ADR-0042](../decisions/0042-manage-approved-product-settings-in-postgresql.md) and

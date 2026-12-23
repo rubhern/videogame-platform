@@ -1,3 +1,5 @@
+import { readGotyYear } from "../game-of-the-year/game-of-the-year-path";
+
 /**
  * The bounded vocabulary of pages analytics may report (#507). Only a route's template leaves the
  * browser: never a query string, fragment, search term, internal game ID or account detail. The
@@ -11,6 +13,7 @@ export type RouteName =
   | "explore"
   | "calendar"
   | "topometro"
+  | "goty"
   | "platforms"
   | "platform_catalogue"
   | "platform_topometro"
@@ -74,6 +77,9 @@ export function reportedRoute(pathname: string): ReportedRoute | null {
 
   const fixed = FIXED[path];
   if (fixed !== undefined) return { name: fixed, path };
+
+  // An edition's year is public and bounded; any other path under it is not a page.
+  if (readGotyYear(path) !== null) return { name: "goty", path };
 
   const segments = path.split("/").slice(1);
   if (segments[0] === "games" && (segments.length === 2 || segments.length === 3)) {

@@ -1,5 +1,6 @@
 import { isPlatformCataloguePath } from "../../features/platform-catalogue/platform-catalogue-search";
 import { ANNUAL_RANKING_PATH, readPlatformRankingKey } from "../../features/rankings/ranking-search";
+import { readGotyYear } from "../../features/game-of-the-year/game-of-the-year-path";
 import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../../features/releases/featured-search";
 import { readPlatformUpcomingKey } from "../../features/upcoming-highlights/upcoming-highlights-path";
 import { HOME_PATH, homeSearchPath, legacyHomeRedirect, readHomeSearch } from "../../features/home/home-path";
@@ -19,6 +20,7 @@ export type ReturnOrigin =
   | "next-year-highlights"
   | "topometro"
   | "annual-ranking"
+  | "goty"
   | "platform-catalogue"
   | "platform-upcoming"
   | "releases"
@@ -67,6 +69,7 @@ const LABELS: Record<ReturnOrigin, string> = {
   "release-calendar": "Volver al calendario",
   topometro: "Volver al TOPómetro",
   "annual-ranking": "Volver a Mejores juegos del año",
+  goty: "Volver al GOTY",
   "platform-catalogue": "Volver al catálogo",
   "platform-upcoming": "Volver a Próximos destacados",
   search: "Volver a resultados",
@@ -135,7 +138,9 @@ function originOf(path: string): { origin: ReturnOrigin; path: string } | null {
       ? "topometro"
       : readPlatformUpcomingKey(url.pathname) !== null
         ? "platform-upcoming"
-        : ORIGINS[url.pathname];
+        : readGotyYear(url.pathname) !== null
+          ? "goty"
+          : ORIGINS[url.pathname];
   if (origin === undefined) return null;
   if (origin === "home") {
     const { featured, selected, platformKey } = readHomeSearch(url.searchParams);

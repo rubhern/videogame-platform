@@ -4,6 +4,7 @@ import {
   type GameDetails,
   gameDetailsQueryKey,
 } from "../game-details/game-details-api";
+import { GAME_OF_THE_YEAR_KEY } from "../game-of-the-year/game-of-the-year-api";
 import { SESSION_QUERY_KEY } from "../session/use-session";
 import { RATING_INSIGHTS_KEY } from "./rating-insights-api";
 import { MY_RATINGS_KEY } from "./my-ratings-api";
@@ -102,6 +103,7 @@ export function useRatingCommand(gameId: string) {
       void queryClient.invalidateQueries({ queryKey: ["game-search"] });
       void queryClient.invalidateQueries({ queryKey: GAME_RANKING_KEY });
       void queryClient.invalidateQueries({ queryKey: PLATFORM_GAMES_KEY });
+      void queryClient.invalidateQueries({ queryKey: GAME_OF_THE_YEAR_KEY });
     },
     onError: (error) => {
       // The local view of the personal rating or session is stale: re-read it (a read, never a
@@ -118,6 +120,7 @@ export function useRatingCommand(gameId: string) {
         void queryClient.invalidateQueries({ queryKey: ["game-search"] });
         void queryClient.invalidateQueries({ queryKey: GAME_RANKING_KEY });
         void queryClient.invalidateQueries({ queryKey: PLATFORM_GAMES_KEY });
+        void queryClient.invalidateQueries({ queryKey: GAME_OF_THE_YEAR_KEY });
       }
       if (error.kind === "authentication" || error.kind === "csrf") {
         void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });

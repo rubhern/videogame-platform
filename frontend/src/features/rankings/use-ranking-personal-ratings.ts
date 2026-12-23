@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 
 import { gameDetailsQueryKey } from "../game-details/game-details-api";
+import { GAME_OF_THE_YEAR_KEY } from "../game-of-the-year/game-of-the-year-api";
 import { PLATFORM_GAMES_KEY } from "../platform-catalogue/platform-games-api";
 import { MY_RATINGS_KEY, listMyRatings } from "../ratings/my-ratings-api";
 import {
@@ -100,6 +101,7 @@ export function useQuickRatingCommand() {
     void queryClient.invalidateQueries({ queryKey: ["featured-releases"] });
     void queryClient.invalidateQueries({ queryKey: ["game-search"] });
     void queryClient.invalidateQueries({ queryKey: PLATFORM_GAMES_KEY });
+    void queryClient.invalidateQueries({ queryKey: GAME_OF_THE_YEAR_KEY });
   }
 
   return useMutation<PersonalRating | null, RatingCommandError, QuickRatingCommand>({

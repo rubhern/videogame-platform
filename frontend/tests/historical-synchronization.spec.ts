@@ -59,7 +59,7 @@ for (const width of [320, 1320]) {
 
     await groups.getByRole("link", { name: "Interés editorial" }).press("Enter");
     const editorial = page.getByRole("navigation", { name: "Interés editorial" });
-    await expect(editorial.getByRole("link")).toHaveText(["Destacados por periodo", "Lo mejor del año"]);
+    await expect(editorial.getByRole("link")).toHaveText(["Destacados por periodo", "Lo mejor del año", "GOTY"]);
     await expect(editorial.getByRole("link", { name: "Destacados por periodo" })).toHaveAttribute("aria-current", "page");
     await expect(editorial.getByRole("link", { name: "Lo mejor del año" })).toHaveCSS("border-bottom-style", "solid");
     await editorial.getByRole("link", { name: "Lo mejor del año" }).press("Enter");

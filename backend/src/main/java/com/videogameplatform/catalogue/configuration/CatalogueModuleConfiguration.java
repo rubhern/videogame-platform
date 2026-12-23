@@ -1,7 +1,13 @@
 package com.videogameplatform.catalogue.configuration;
 
 import com.videogameplatform.catalogue.adapter.provider.igdb.IgdbCoverReferenceResolver;
+import com.videogameplatform.catalogue.application.administration.GameOfTheYearEditions;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore;
+import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
+import com.videogameplatform.catalogue.application.awards.internal.GameOfTheYearEditionService;
+import com.videogameplatform.catalogue.application.awards.internal.GameOfTheYearService;
+import com.videogameplatform.catalogue.application.awards.port.GameOfTheYearReadPort;
+import com.videogameplatform.catalogue.application.awards.port.GameOfTheYearStore;
 import com.videogameplatform.catalogue.application.cover.internal.CatalogueCoverPolicy;
 import com.videogameplatform.catalogue.application.cover.port.ProviderCoverReferenceResolver;
 import com.videogameplatform.catalogue.application.cover.port.ProviderImageReferenceResolver;
@@ -154,6 +160,23 @@ class CatalogueModuleConfiguration {
                     Clock clock) {
         return new com.videogameplatform.catalogue.application.attention.internal
                 .EditorialAttentionService(store, clock);
+    }
+
+    /** The operator's Game of the Year editions (UC-029). */
+    @Bean
+    GameOfTheYearEditions gameOfTheYearEditions(
+            GameOfTheYearStore store, EditorialAttentionStore catalogue, Clock clock) {
+        return new GameOfTheYearEditionService(store, catalogue, clock);
+    }
+
+    /** The public Game of the Year section (UC-029). */
+    @Bean
+    GetGameOfTheYearUseCase getGameOfTheYearUseCase(
+            GameOfTheYearReadPort readPort,
+            FeaturedMediaReadPort mediaPort,
+            CatalogueCoverPolicy coverPolicy,
+            ProviderImageReferenceResolver imageResolver) {
+        return new GameOfTheYearService(readPort, mediaPort, coverPolicy, imageResolver);
     }
 
     @Bean

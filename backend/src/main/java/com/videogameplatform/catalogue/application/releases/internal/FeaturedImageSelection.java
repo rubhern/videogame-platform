@@ -14,13 +14,14 @@ import java.util.Optional;
  * The landscape image a ranked game presents under FEAT-003, shared by the featured releases of a
  * period (UC-010), a platform's upcoming highlights (UC-020) and a release page that asks for
  * featured media (UC-001): the lead uses its stored hero selection, every other game its stored
- * card selection, each after ADR-0001 resolves the approved rendition.
+ * card selection, each after ADR-0001 resolves the approved rendition. A Game of the Year edition
+ * (UC-029) names its preferred selection instead.
  */
-final class FeaturedImageSelection {
+public final class FeaturedImageSelection {
 
     private final ProviderImageReferenceResolver imageResolver;
 
-    FeaturedImageSelection(ProviderImageReferenceResolver imageResolver) {
+    public FeaturedImageSelection(ProviderImageReferenceResolver imageResolver) {
         this.imageResolver = imageResolver;
     }
 
@@ -38,12 +39,31 @@ final class FeaturedImageSelection {
                 .filter(
                         image ->
                                 lead
-                                        ? FeaturedMediaPolicy.landscape(
-                                                image.width(), image.height(), image.transparent())
+                                        ? isLandscape(image)
                                         : FeaturedMediaPolicy.cardSuitable(
                                                 image.width(), image.height(), image.transparent()))
                 .map(image -> providerImage(image, title))
                 .orElseGet(() -> lead ? designedFallback(title) : coverImage(cover, title));
+    }
+
+    /**
+     * The preferred stored landscape image, else the alternative one, else the provider cover shown
+     * whole, else the product fallback: an editor's choice between the two stored selections.
+     */
+    public FeaturedImage landscape(
+            Optional<MediaReference> preferred,
+            Optional<MediaReference> alternative,
+            CatalogueCover cover,
+            String title) {
+        return preferred
+                .filter(FeaturedImageSelection::isLandscape)
+                .or(() -> alternative.filter(FeaturedImageSelection::isLandscape))
+                .map(image -> providerImage(image, title))
+                .orElseGet(() -> coverImage(cover, title));
+    }
+
+    private static boolean isLandscape(MediaReference image) {
+        return FeaturedMediaPolicy.landscape(image.width(), image.height(), image.transparent());
     }
 
     /** A logo stands in for the rendered title, so its alternative text is the title itself. */

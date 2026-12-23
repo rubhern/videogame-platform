@@ -1,0 +1,848 @@
+/* Game of the Year (#615): the edition's winner on a full stage and its nominees as slices of
+   their own art. docs/development/frontend-design.md owns the rules, including the gold this
+   section alone may use. */
+
+@layer components {
+  .goty-page {
+    /* Gold names the prize here and nowhere else; it is never a score, a state or an action. */
+    --goty-gold-light: #ffe9b8;
+    --goty-gold: #f0c878;
+    --goty-gold-deep: #b9803c;
+    position: relative;
+    isolation: isolate;
+    /* The stage bleeds to the viewport's edges; nothing may scroll sideways because of it. */
+    overflow-x: clip;
+  }
+
+  .goty-page a {
+    text-decoration: none;
+  }
+
+  /* ---------------------------------------------------------------- Award and edition */
+
+  .goty-head {
+    position: relative;
+    /* The year list opens over the winner's title. */
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    padding-top: 10px;
+  }
+
+  .goty-award {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 1.25rem;
+    font-stretch: 75%;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .goty-emblem {
+    width: 38px;
+    height: auto;
+    flex: none;
+    fill: currentColor;
+  }
+
+  .goty-years .app-select-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .goty-years {
+    width: 116px;
+  }
+
+  .goty-years .app-select-trigger {
+    padding-inline: 16px 14px;
+    border-color: color-mix(in srgb, var(--color-ice) 34%, transparent);
+    background: color-mix(in srgb, var(--color-raised) 88%, transparent);
+    font-size: 1.0625rem;
+  }
+
+  .goty-years .app-select-value {
+    font-weight: 700;
+  }
+
+  .goty-years .app-select-option {
+    min-height: 44px;
+    justify-content: space-between;
+    font-size: 1rem;
+  }
+
+  .goty-years .app-select-option span:nth-child(2) {
+    flex: none;
+  }
+
+  /* ---------------------------------------------------------------- Winner */
+
+  .goty-winner {
+    position: relative;
+  }
+
+  .goty-art {
+    --goty-scene-top: 150px;
+    position: absolute;
+    z-index: -1;
+    /* Up behind the header, so the art's light starts at the page's top edge. */
+    inset: -170px 0 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .goty-art::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(0deg, var(--color-night) 0, rgb(6 8 13 / 84%) 18%, rgb(6 8 13 / 34%) 42%, transparent 64%),
+      linear-gradient(90deg, rgb(6 8 13 / 72%) 0, rgb(6 8 13 / 34%) 36%, transparent 62%);
+    content: "";
+  }
+
+  .goty-art-light {
+    position: absolute;
+    inset: 0;
+    background: var(--art) center / cover no-repeat;
+    filter: blur(46px) saturate(1.2) brightness(0.5);
+    transform: scale(1.2);
+  }
+
+  .goty-art-scene {
+    position: absolute;
+    inset: var(--goty-scene-top) 0 0;
+    width: 100%;
+    height: calc(100% - var(--goty-scene-top));
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 76px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 76px);
+  }
+
+  /* A game without landscape art shows its cover whole, on purpose, beside the title. */
+  .goty-art-cover {
+    position: absolute;
+    top: 200px;
+    right: 9%;
+    height: 66%;
+    width: auto;
+    border-radius: 4px;
+    box-shadow: 0 40px 80px -30px #000;
+  }
+
+  .goty-lead {
+    display: flex;
+    min-height: 640px;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 34px;
+  }
+
+  .goty-kicker {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 14px;
+    color: var(--goty-gold);
+    font-size: 1.25rem;
+    font-stretch: 75%;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .goty-kicker::after {
+    width: 96px;
+    height: 1.5px;
+    background: linear-gradient(90deg, var(--goty-gold), transparent);
+    content: "";
+  }
+
+  .goty-laurel {
+    width: 64px;
+    height: auto;
+    flex: none;
+  }
+
+  .goty-gold-light {
+    stop-color: var(--goty-gold-light);
+  }
+
+  .goty-gold {
+    stop-color: var(--goty-gold);
+  }
+
+  .goty-gold-deep {
+    stop-color: var(--goty-gold-deep);
+  }
+
+  .goty-title {
+    max-width: 11.5em;
+    margin: 0;
+    overflow-wrap: break-word;
+    color: var(--color-ink);
+    font-size: clamp(2.75rem, 7.2vw, 7rem);
+    font-stretch: 125%;
+    font-weight: 850;
+    letter-spacing: -0.03em;
+    line-height: 0.94;
+    text-shadow: 0 2px 30px rgb(6 8 13 / 55%);
+    text-wrap: balance;
+  }
+
+  .goty-title a,
+  .goty-nominee h3 a {
+    color: inherit;
+  }
+
+  .goty-title a:hover,
+  .goty-nominee h3 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.1em;
+  }
+
+  .goty-subtitle {
+    display: block;
+    margin-top: 0.24em;
+    color: var(--color-ice-light);
+    font-size: 0.44em;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .goty-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 44px;
+    margin-top: 30px;
+  }
+
+  /* ---------------------------------------------------------------- Scores */
+
+  .goty-scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 44px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .goty-score {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .goty-score-mark {
+    width: 64px;
+    flex: none;
+  }
+
+  .goty-score .game-meter {
+    width: 72px;
+    height: 72px;
+    margin: -6px -4px;
+  }
+
+  /* The neutral mark links to the reading's source, above the slice's own link. */
+  .goty-score-attribution {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .goty-score-attribution img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .goty-score-reading {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    color: #c3ccdc;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .goty-score-reading strong {
+    color: var(--color-ink);
+    font-size: 2.875rem;
+    font-stretch: 112%;
+    font-weight: 850;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .goty-score[data-thermal] .goty-score-reading strong {
+    color: var(--thermal);
+  }
+
+  /* The number leads; its source and count follow it. */
+  .goty-score-reading strong {
+    order: -1;
+  }
+
+  .goty-score-scale {
+    margin-left: 3px;
+    color: #c3ccdc;
+    font-size: 0.42em;
+    font-weight: 650;
+    letter-spacing: 0;
+  }
+
+  .goty-score-reading .goty-score-none {
+    color: #c3ccdc;
+    font-size: 1.125rem;
+    font-stretch: 100%;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .goty-scores[data-scale="nominee"] {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .goty-scores[data-scale="nominee"] .goty-score {
+    gap: 9px;
+  }
+
+  .goty-scores[data-scale="nominee"] .goty-score-mark {
+    width: 34px;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .goty-scores[data-scale="nominee"] .game-meter {
+    height: 34px;
+  }
+
+  .goty-scores[data-scale="nominee"] .goty-score-attribution {
+    width: 32px;
+    min-height: 34px;
+    margin-right: 2px;
+  }
+
+  .goty-scores[data-scale="nominee"] .goty-score-reading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.75rem;
+  }
+
+  .goty-scores[data-scale="nominee"] strong {
+    font-size: 1.4375rem;
+    font-stretch: 108%;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .goty-scores[data-scale="nominee"] .goty-score-none {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  /* ---------------------------------------------------------------- Rate */
+
+  .goty-rate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--color-ice-light);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .goty-rate[data-scale="winner"] {
+    min-height: 56px;
+    padding-inline: 28px;
+    color: var(--color-night);
+    background: var(--color-ice-light);
+    font-size: 1.0625rem;
+    font-weight: 750;
+  }
+
+  .goty-rate[data-scale="winner"]:hover {
+    border-color: #fff;
+    background: #fff;
+  }
+
+  .goty-rate[data-scale="nominee"] {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    min-height: 46px;
+    padding-inline: 10px;
+    border-color: var(--color-ice);
+    color: var(--color-ink);
+    background: rgb(6 8 13 / 78%);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .goty-rate[data-scale="nominee"]:hover {
+    border-color: var(--color-ice-light);
+    color: var(--color-night);
+    background: var(--color-ice-light);
+  }
+
+  .goty-rate[data-state="rated"],
+  .goty-rate[data-state="rated"]:hover {
+    border-color: var(--thermal);
+    color: var(--thermal);
+    background: var(--color-surface);
+  }
+
+  .goty-rate[data-state="rated"]:hover {
+    background: var(--color-raised);
+  }
+
+  .goty-note {
+    max-width: 34ch;
+    margin: 0;
+    color: #c3ccdc;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  /* ---------------------------------------------------------------- Nominees */
+
+  .goty-winner + .goty-nominees::before {
+    display: block;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-ice-light) 22%, var(--color-ice-light) 78%, transparent);
+    content: "";
+  }
+
+  .goty-nominees-head {
+    padding-block: 26px 18px;
+  }
+
+  .goty-nominees-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-stretch: 75%;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  .goty-nominees-head p {
+    margin: 6px 0 0;
+    color: #c3ccdc;
+  }
+
+  .goty-edition[data-status="winner_pending"] .goty-nominees-head {
+    padding-top: 40px;
+  }
+
+  .goty-slices {
+    --goty-slant: 64px;
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .goty-nominee {
+    position: relative;
+    min-width: 0;
+    height: 580px;
+    flex: 1 1 0;
+    margin-left: calc(6px - var(--goty-slant));
+    background: var(--color-surface);
+    clip-path: polygon(var(--goty-slant) 0, 100% 0, calc(100% - var(--goty-slant)) 100%, 0 100%);
+  }
+
+  .goty-nominee:first-child {
+    margin-left: 0;
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--goty-slant)) 100%, 0 100%);
+  }
+
+  .goty-nominee:last-child {
+    clip-path: polygon(var(--goty-slant) 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .goty-nominee:only-child {
+    clip-path: none;
+  }
+
+  .goty-nominee-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .goty-nominee::after {
+    position: absolute;
+    inset: -1px;
+    background: linear-gradient(0deg, rgb(6 8 13 / 97%) 0, rgb(6 8 13 / 90%) 32%, rgb(6 8 13 / 35%) 54%, transparent 70%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .goty-nominee-body {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0 calc(var(--goty-slant) + 12px) 24px 38px;
+  }
+
+  .goty-nominee:first-child .goty-nominee-body {
+    padding-left: 28px;
+  }
+
+  .goty-nominee:last-child .goty-nominee-body {
+    padding-right: 28px;
+  }
+
+  .goty-nominee h3 {
+    margin: 0 0 16px;
+    font-size: 1.3125rem;
+    font-stretch: 112%;
+    font-weight: 850;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  /* The whole slice opens the game; its source link and its rating stay above this layer. */
+  .goty-nominee h3 a::after {
+    position: absolute;
+    inset: -420px 0 0;
+    content: "";
+  }
+
+  .goty-nominee h3 a:focus-visible {
+    outline: none;
+  }
+
+  /* The slice clips an outline, so its focus is drawn inside it. */
+  .goty-nominee:has(h3 a:focus-visible) h3 {
+    outline: 2px solid var(--color-ice-light);
+    outline-offset: 5px;
+  }
+
+  .goty-source {
+    padding-block: 22px 44px;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .goty-source a {
+    color: var(--color-ice-light);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ---------------------------------------------------------------- States */
+
+  .goty-state {
+    padding-block: 40px 60px;
+  }
+
+  .goty-loading-kicker {
+    width: min(300px, 70%);
+    height: 28px;
+  }
+
+  .goty-loading-title {
+    width: min(760px, 100%);
+    height: clamp(80px, 13vw, 190px);
+    margin-top: 16px;
+  }
+
+  .goty-loading-facts {
+    width: min(560px, 100%);
+    height: 64px;
+    margin-top: 30px;
+  }
+
+  /* ---------------------------------------------------------------- Narrower screens */
+
+  /* Below the width five slices need, they turn into bands with the same slanted cut. */
+  @media (max-width: 1180px) {
+    .goty-slices {
+      display: block;
+    }
+
+    .goty-nominee,
+    .goty-nominee:first-child,
+    .goty-nominee:last-child {
+      --goty-cut: 30px;
+      height: 270px;
+      margin: -24px 0 0;
+      clip-path: polygon(0 var(--goty-cut), 100% 0, 100% calc(100% - var(--goty-cut)), 0 100%);
+    }
+
+    .goty-nominee:first-child {
+      margin-top: 0;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--goty-cut)), 0 100%);
+    }
+
+    .goty-nominee:last-child {
+      clip-path: polygon(0 var(--goty-cut), 100% 0, 100% 100%, 0 100%);
+    }
+
+    .goty-nominee::after {
+      background: linear-gradient(0deg, rgb(6 8 13 / 95%) 0, rgb(6 8 13 / 84%) 42%, rgb(6 8 13 / 12%) 78%, transparent 100%);
+    }
+
+    .goty-nominee-body,
+    .goty-nominee:first-child .goty-nominee-body,
+    .goty-nominee:last-child .goty-nominee-body {
+      display: grid;
+      align-items: end;
+      gap: 12px 14px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 0 24px 42px;
+    }
+
+    .goty-nominee h3 {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 1.5625rem;
+    }
+
+    .goty-nominee h3 a::after {
+      inset: -180px 0 0;
+    }
+
+    .goty-scores[data-scale="nominee"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 26px;
+      margin: 0;
+    }
+
+    .goty-rate[data-scale="nominee"] {
+      width: auto;
+      padding-inline: 18px;
+    }
+  }
+
+  @media (max-width: 619px) {
+    .goty-head {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .goty-award {
+      gap: 10px;
+      font-size: 1.0625rem;
+    }
+
+    .goty-emblem {
+      width: 32px;
+    }
+
+    .goty-years {
+      width: 104px;
+      flex: none;
+    }
+
+    .goty-art {
+      --goty-scene-top: 150px;
+    }
+
+    .goty-art::after {
+      background: linear-gradient(0deg, var(--color-night) 0, rgb(6 8 13 / 94%) 30%, rgb(6 8 13 / 50%) 52%, transparent 70%);
+    }
+
+    .goty-art-cover {
+      top: 180px;
+      right: 50%;
+      height: 44%;
+      transform: translateX(50%);
+    }
+
+    .goty-lead {
+      min-height: 560px;
+      padding-bottom: 26px;
+    }
+
+    .goty-kicker {
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 1.0625rem;
+      letter-spacing: 0.1em;
+    }
+
+    .goty-kicker::after {
+      width: auto;
+      min-width: 24px;
+      flex: 1;
+    }
+
+    .goty-laurel {
+      width: 52px;
+    }
+
+    .goty-title {
+      font-size: clamp(2.125rem, 11.4vw, 4rem);
+    }
+
+    .goty-facts {
+      display: grid;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .goty-scores[data-scale="winner"] {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .goty-scores[data-scale="winner"] .goty-score {
+      gap: 10px;
+    }
+
+    .goty-scores[data-scale="winner"] .goty-score-mark {
+      width: 44px;
+    }
+
+    .goty-scores[data-scale="winner"] .game-meter {
+      width: 52px;
+      height: 52px;
+      margin: -4px -3px;
+    }
+
+    .goty-scores[data-scale="winner"] .goty-score-reading {
+      font-size: 0.8125rem;
+    }
+
+    .goty-scores[data-scale="winner"] strong {
+      font-size: 2.125rem;
+    }
+
+    .goty-scores[data-scale="winner"] .goty-score-none {
+      font-size: 1rem;
+      white-space: normal;
+    }
+
+    .goty-nominee-body,
+    .goty-nominee:first-child .goty-nominee-body,
+    .goty-nominee:last-child .goty-nominee-body {
+      gap: 10px;
+      padding: 0 16px 42px;
+    }
+
+    .goty-nominee h3 {
+      font-size: 1.375rem;
+    }
+
+    .goty-scores[data-scale="nominee"] {
+      gap: 6px 16px;
+    }
+
+    .goty-scores[data-scale="nominee"] .goty-score-count,
+    .goty-rate-caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .goty-rate[data-scale="nominee"] {
+      padding-inline: 14px;
+      font-size: 0.875rem;
+    }
+  }
+
+  /* Two readings side by side no longer fit their words here. */
+  @media (max-width: 359px) {
+    .goty-scores[data-scale="winner"] {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ---------------------------------------------------------------- Motion and contrast */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .goty-nominee-art {
+      transition: transform 500ms var(--ease-out);
+    }
+
+    .goty-nominee:hover .goty-nominee-art,
+    .goty-nominee:focus-within .goty-nominee-art {
+      transform: scale(1.07);
+    }
+
+    .goty-art-scene,
+    .goty-art-cover,
+    .goty-art-light {
+      animation: goty-light 700ms var(--ease-out);
+    }
+
+    .goty-nominee {
+      animation: goty-rise 600ms var(--ease-out) backwards;
+    }
+
+    .goty-nominee:nth-child(2) { animation-delay: 60ms; }
+    .goty-nominee:nth-child(3) { animation-delay: 120ms; }
+    .goty-nominee:nth-child(4) { animation-delay: 180ms; }
+    .goty-nominee:nth-child(n + 5) { animation-delay: 240ms; }
+  }
+
+  @media (forced-colors: active) {
+    .goty-art,
+    .goty-nominee-art,
+    .goty-nominee::after {
+      display: none;
+    }
+
+    .goty-laurel {
+      fill: CanvasText;
+    }
+
+    .goty-nominee,
+    .goty-nominee:first-child,
+    .goty-nominee:last-child {
+      border: 1px solid CanvasText;
+      clip-path: none;
+    }
+  }
+}
+
+/* Never from nothing: a page's opening starts faintly visible. */
+@keyframes goty-light {
+  from { opacity: 0.25; }
+}
+
+@keyframes goty-rise {
+  from { opacity: 0.15; transform: translateY(38px); }
+}

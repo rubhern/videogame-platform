@@ -40,6 +40,7 @@ required_files=(
   "backend/postman/catalogue-search.postman_collection.json"
   "backend/postman/featured-releases.postman_collection.json"
   "backend/postman/game-details.postman_collection.json"
+  "backend/postman/game-of-the-year.postman_collection.json"
   "backend/postman/game-rankings.postman_collection.json"
   "backend/postman/platform-games.postman_collection.json"
   "backend/postman/upcoming-highlights.postman_collection.json"
@@ -268,6 +269,7 @@ json_documents = (
     "backend/postman/catalogue-search.postman_collection.json",
     "backend/postman/featured-releases.postman_collection.json",
     "backend/postman/game-details.postman_collection.json",
+    "backend/postman/game-of-the-year.postman_collection.json",
     "backend/postman/game-rankings.postman_collection.json",
     "backend/postman/platform-games.postman_collection.json",
     "backend/postman/upcoming-highlights.postman_collection.json",

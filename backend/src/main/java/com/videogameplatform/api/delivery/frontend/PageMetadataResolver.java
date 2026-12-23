@@ -2,6 +2,8 @@ package com.videogameplatform.api.delivery.frontend;
 
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
 import com.videogameplatform.catalogue.application.CatalogueReadException;
+import com.videogameplatform.catalogue.application.awards.GameOfTheYearEditionNotFoundException;
+import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
@@ -38,8 +40,14 @@ final class PageMetadataResolver {
 
     private final FirstPaintImages firstPaint;
 
+    private final GetGameOfTheYearUseCase gameOfTheYear;
+
     PageMetadataResolver(
-            GetSharePreviewUseCase previews, PlayerProfiles profiles, FirstPaintImages firstPaint) {
+            GetSharePreviewUseCase previews,
+            PlayerProfiles profiles,
+            FirstPaintImages firstPaint,
+            GetGameOfTheYearUseCase gameOfTheYear) {
+        this.gameOfTheYear = Objects.requireNonNull(gameOfTheYear, "gameOfTheYear");
         this.previews = Objects.requireNonNull(previews, "previews");
         this.profiles = Objects.requireNonNull(profiles, "profiles");
         this.firstPaint = Objects.requireNonNull(firstPaint, "firstPaint");
@@ -76,6 +84,11 @@ final class PageMetadataResolver {
                 "Mejores juegos del año · Gameómetro",
                 "Los diez juegos del año mejor puntuados por la comunidad de Gameómetro o por los"
                         + " jugadores de IGDB."),
+        GAME_OF_THE_YEAR(
+                "/goty",
+                "GOTY: el Juego del Año · Gameómetro",
+                "El ganador y los nominados al Juego del Año de The Game Awards, edición a"
+                        + " edición, con sus puntuaciones."),
         RELEASES(
                 "/lanzamientos",
                 "Lanzamientos · Gameómetro",
@@ -200,6 +213,53 @@ final class PageMetadataResolver {
             case RELEASES -> metadata.withPreloads(firstPaint.releases());
             default -> metadata;
         };
+    }
+
+    /**
+     * The Game of the Year section, or one edition of it: named after its year and winner, with the
+     * winner's image as its largest paint. The newest edition is canonically the section itself,
+     * and a year without an available edition is not found. A failed read keeps the section's own
+     * description.
+     */
+    PageMetadata gameOfTheYear(Optional<Integer> year) {
+        PageMetadata section = PublicPage.GAME_OF_THE_YEAR.metadata();
+        GetGameOfTheYearUseCase.Result result;
+        try {
+            result = gameOfTheYear.get(year);
+        } catch (GameOfTheYearEditionNotFoundException absent) {
+            return PageMetadata.notFound();
+        } catch (CatalogueReadException | CatalogueDataInvalidException exception) {
+            LOGGER.warn(
+                    "Game of the Year page metadata unavailable; serving the section's own: {}",
+                    exception.getClass().getSimpleName());
+            return section;
+        }
+        if (result.edition().isEmpty()) return section;
+        var edition = result.edition().orElseThrow();
+        var winner =
+                edition.nominees().stream()
+                        .filter(GetGameOfTheYearUseCase.Nominee::winner)
+                        .findFirst();
+        PageMetadata page =
+                PageMetadata.page(
+                        "GOTY " + edition.year() + " · Gameómetro",
+                        winner.map(
+                                        nominee ->
+                                                nominee.title()
+                                                        + " ganó el Juego del Año "
+                                                        + edition.year()
+                                                        + " de The Game Awards. Descubre a los"
+                                                        + " nominados y sus puntuaciones.")
+                                .orElse(
+                                        "Los nominados al Juego del Año "
+                                                + edition.year()
+                                                + " de The Game Awards y sus puntuaciones."),
+                        edition.year() == result.years().getFirst()
+                                ? section.canonicalPath()
+                                : section.canonicalPath() + "/" + edition.year());
+        return winner.flatMap(GetGameOfTheYearUseCase.Nominee::game)
+                .map(game -> page.withPreloads(FirstPaintImages.hero(game.image()).toList()))
+                .orElse(page);
     }
 
     /**

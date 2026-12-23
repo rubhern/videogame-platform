@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
+import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
 import { HOME_PATH, legacyHomeRedirect } from "../features/home/home-path";
 import { FEATURED_PATH, readFeaturedSearch } from "../features/releases/featured-search";
 import { readReleasesSearch, RELEASES_PATH } from "../features/releases/releases-search";
@@ -14,6 +15,9 @@ const FeaturedReleasesShell = lazy(async () => ({
 }));
 const ReleasesShell = lazy(async () => ({ default: (await import("../features/releases/releases-shell")).ReleasesShell }));
 const GameSearchShell = lazy(async () => ({ default: (await import("../features/search/game-search-shell")).GameSearchShell }));
+const GameOfTheYearLoading = lazy(async () => ({
+  default: (await import("../features/game-of-the-year/game-of-the-year-shell")).GameOfTheYearLoading,
+}));
 const GameDetailsLoadingSurface = lazy(async () => {
   const [{ GameDetailsLoading }, { BackToOrigin }] = await Promise.all([
     import("../features/game-details/game-details-loading"),
@@ -57,6 +61,9 @@ function LoadingSurface() {
   }
   if (location.pathname === "/search") {
     return <GameSearchShell params={readGameSearchParams(params)} state={state} onRetry={onRetry} />;
+  }
+  if (readGotyYear(location.pathname) !== null) {
+    return <GameOfTheYearLoading />;
   }
   if (location.pathname.startsWith("/games/")) {
     return <GameDetailsLoadingSurface />;

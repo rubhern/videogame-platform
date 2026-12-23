@@ -246,6 +246,22 @@ class CatalogueModuleConfigurationTest {
         }
 
         @Bean
+        com.videogameplatform.catalogue.application.awards.port.GameOfTheYearStore
+                gameOfTheYearStore() {
+            return org.mockito.Mockito.mock(
+                    com.videogameplatform.catalogue.application.awards.port.GameOfTheYearStore
+                            .class);
+        }
+
+        @Bean
+        com.videogameplatform.catalogue.application.awards.port.GameOfTheYearReadPort
+                gameOfTheYearReadPort() {
+            return org.mockito.Mockito.mock(
+                    com.videogameplatform.catalogue.application.awards.port.GameOfTheYearReadPort
+                            .class);
+        }
+
+        @Bean
         com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore
                 editorialAttentionStore() {
             return org.mockito.Mockito.mock(

@@ -77,6 +77,7 @@ public final class AuthenticationReturnTarget {
                 allowed = SEARCH_QUERY;
             } else if ("/mis-puntuaciones".equals(path)
                     || "/lanzamientos/destacados/mas-esperados".equals(path)
+                    || (path != null && path.matches("/goty(?:/20[0-9]{2})?"))
                     || "/mi-perfil".equals(path)
                     || "/mis-plataformas".equals(path)
                     || "/mis-puntuaciones/estadisticas".equals(path)) {

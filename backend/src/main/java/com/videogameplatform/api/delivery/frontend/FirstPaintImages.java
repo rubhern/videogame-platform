@@ -106,7 +106,7 @@ final class FirstPaintImages {
                                         .map(item -> item.primaryCover())));
     }
 
-    private static Stream<PageMetadata.ImagePreload> hero(FeaturedImage image) {
+    static Stream<PageMetadata.ImagePreload> hero(FeaturedImage image) {
         if (!(image instanceof FeaturedImage.Provider provider)
                 || provider.kind() == FeaturedImage.Kind.COVER) {
             return Stream.empty();

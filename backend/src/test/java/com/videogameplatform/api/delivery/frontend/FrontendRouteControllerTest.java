@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.videogameplatform.catalogue.application.CatalogueFreshness;
 import com.videogameplatform.catalogue.application.CatalogueReadException;
+import com.videogameplatform.catalogue.application.awards.GameOfTheYearEditionNotFoundException;
+import com.videogameplatform.catalogue.application.awards.GameOfTheYearStatus;
+import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
@@ -53,6 +56,8 @@ class FrontendRouteControllerTest {
     private final FakePreviews previews = new FakePreviews();
     private final PlayerProfiles profiles = mock(PlayerProfiles.class);
     private final List<String> firstPaintReads = new ArrayList<>();
+    private GetGameOfTheYearUseCase awards =
+            year -> new GetGameOfTheYearUseCase.Result(List.of(), Optional.empty());
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -62,7 +67,10 @@ class FrontendRouteControllerTest {
                                 new FrontendRouteController(
                                         new FrontendDocument(TEMPLATE),
                                         new PageMetadataResolver(
-                                                previews, profiles, firstPaintImages())))
+                                                previews,
+                                                profiles,
+                                                firstPaintImages(),
+                                                year -> awards.get(year))))
                         .build();
     }
 
@@ -249,6 +257,7 @@ class FrontendRouteControllerTest {
                         Map.entry(
                                 "/topometro/mejores-del-ano",
                                 "Mejores juegos del año · Gameómetro"),
+                        Map.entry("/goty", "GOTY: el Juego del Año · Gameómetro"),
                         Map.entry("/lanzamientos", "Lanzamientos · Gameómetro"),
                         Map.entry("/lanzamientos/proximos", "Próximos destacados · Gameómetro"),
                         Map.entry("/lanzamientos/catalogo", "Explorar catálogo · Gameómetro"),
@@ -288,6 +297,46 @@ class FrontendRouteControllerTest {
         }
         // Each public page describes itself differently.
         assertThat(descriptions).hasSize(titles.size());
+    }
+
+    @Test
+    void anAwardEditionIsNamedAfterItsYearAndWinnerAndTheNewestIsTheSectionItself()
+            throws Exception {
+        awards =
+                year ->
+                        new GetGameOfTheYearUseCase.Result(
+                                List.of(2026, 2025),
+                                Optional.of(
+                                        new GetGameOfTheYearUseCase.Edition(
+                                                year.orElse(2026),
+                                                GameOfTheYearStatus.AWARDED,
+                                                "https://thegameawards.com/",
+                                                List.of(
+                                                        new GetGameOfTheYearUseCase.Nominee(
+                                                                "Expedition 33",
+                                                                true,
+                                                                Optional.empty())))));
+
+        assertThat(page("/goty", 200))
+                .contains("<title>GOTY 2026 · Gameómetro</title>")
+                .contains("Expedition 33 ganó el Juego del Año 2026")
+                .contains("rel=\"canonical\" href=\"http://localhost/goty\"");
+        assertThat(page("/goty/2026", 200))
+                .contains("rel=\"canonical\" href=\"http://localhost/goty\"");
+        assertThat(page("/goty/2025", 200))
+                .contains("<title>GOTY 2025 · Gameómetro</title>")
+                .contains("rel=\"canonical\" href=\"http://localhost/goty/2025\"");
+        awards =
+                year -> {
+                    throw new GameOfTheYearEditionNotFoundException();
+                };
+        assertThat(page("/goty/2015", 404)).contains("noindex");
+        awards =
+                year -> {
+                    throw new CatalogueReadException(new RuntimeException("outage"));
+                };
+        assertThat(page("/goty/2025", 200))
+                .contains("<title>GOTY: el Juego del Año · Gameómetro</title>");
     }
 
     @Test
