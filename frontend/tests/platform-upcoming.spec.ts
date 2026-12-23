@@ -252,8 +252,11 @@ test("a genre survives platform changes, reload and the catalogue handoff", asyn
   expect(search.get("releaseState")).toBe("upcoming");
   expect(search.get("sort")).toBe("interest");
   expect(search.has("platformIds")).toBe(false);
+  // The route prefetches the catalogue before committing the navigation.
+  await expect(page).toHaveURL(/\/lanzamientos\/catalogo\?releaseState=upcoming&genreIds=rpg$/);
+  await expect(page.getByRole("heading", { name: "Explorar catálogo de todas las plataformas" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Explorar catálogo de todas las plataformas/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explorar catálogo de todas las plataformas" })).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: /Plataforma Todas/i }).click();
   await page.getByRole("link", { name: "PlayStation 5", exact: true }).click();
