@@ -265,6 +265,27 @@ class EditorialAttentionApiIntegrationTest {
     }
 
     @Test
+    void annualOverviewAcceptsHistoricalYearsAndRejectsInvalidYears() throws Exception {
+        mockMvc.perform(get(ROOT + "?year=2004").with(operator()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.annual.window.from").value("2004-01-01"))
+                .andExpect(jsonPath("$.annual.window.to").value("2004-12-31"))
+                .andExpect(
+                        jsonPath("$.annual.prompt.version")
+                                .value("editorial-annual-anticipation@4"))
+                .andExpect(
+                        jsonPath("$.annual.prompt.template")
+                                .value(org.hamcrest.Matchers.containsString("actual launches")));
+        mockMvc.perform(get(ROOT + "?year=abc").with(operator()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("REQUEST_MALFORMED"));
+        for (String year : List.of("0", "10000")) {
+            mockMvc.perform(get(ROOT + "?year=" + year).with(operator()))
+                    .andExpect(status().isUnprocessableContent());
+        }
+    }
+
+    @Test
     void annualListBoostsUnreleasedGamesWithoutConflictingWithMonthlyLists() throws Exception {
         var overview =
                 JSON.readTree(
@@ -315,8 +336,33 @@ class EditorialAttentionApiIntegrationTest {
         mockMvc.perform(get(ROOT).with(operator()))
                 .andExpect(jsonPath("$.annual.lists[0].from").value(from))
                 .andExpect(jsonPath("$.lists[0].from").value(year + "-07-01"));
+        String current = Integer.toString(Integer.parseInt(year) - 1);
+        String launched = "30000000-0000-4000-8000-000000000086";
+        game(launched, "Already launched", "already-launched", current + "-01-01");
+        admin.update(
+                "UPDATE catalogue.release_snapshot SET release_status = 'released' WHERE game_id = CAST(? AS uuid)",
+                launched);
+        String currentFile =
+                file.replace(year + "-", current + "-")
+                        .replace("annual-unreleased-fixture", "already-launched");
+        mockMvc.perform(preview(currentFile).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[0].match.gameId").value(launched))
+                .andExpect(jsonPath("$.entries[0].warnings").isEmpty());
+        mockMvc.perform(load(currentFile, List.of()).with(operator()).with(csrf().asHeader()))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get(ROOT + "?year=" + current).with(operator()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.annual.window.from").value(current + "-01-01"))
+                .andExpect(jsonPath("$.annual.lists.length()").value(1))
+                .andExpect(jsonPath("$.annual.lists[0].from").value(current + "-01-01"));
+        mockMvc.perform(get("/api/v1/featured-releases/current-year"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].gameId").value(launched));
         mockMvc.perform(get("/api/v1/next-year-highlights"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.window.from").value(from))
                 .andExpect(jsonPath("$.items[0].gameId").value(gameId));
         mockMvc.perform(get("/api/v1/next-year-highlights?indieOnly=true"))
                 .andExpect(status().isOk())

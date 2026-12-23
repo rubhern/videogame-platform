@@ -2004,10 +2004,11 @@ games, prompt version and model. **Ver juegos** expands the scores and rationale
 **Eliminar** opens an inline confirmation whose safe **Conservar lista** comes first and takes
 focus.
 
-**Lo mejor del año** manages **Más esperados de [año]** with its own prompt, JSON preview and
-**Listas cargadas**. The server supplies the year. The prompt needs no period fields.
-Reuse the ordinary controls for copying, uploading, matching and replacing a list. A preview
-for the wrong section explains where the file belongs and disables saving.
+**Lo mejor del año** has a labelled numeric **Año de la lista** field and **Ver año**.
+The server defaults to next year. Changing the year replaces the prompt, clears the upload
+and preview, and shows the selected year's list. Explain which years feed **Destacados**
+and **Más esperados**. Reuse the ordinary copy, upload, matching and replacement controls.
+A preview for a different year or section explains the mismatch and prevents saving.
 
 **GOTY** (#615, implemented; awaiting owner review) under **Interés editorial** manages the
 [Game of the Year](#game-of-the-year) editions with the same controls. **Prompt para el modelo**

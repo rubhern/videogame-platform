@@ -103,35 +103,25 @@ the provider block orders the whole selection. Indies applies genre membership b
 and follows the same priority. The weighted attention views and annual selection retain their
 own rules. Period list uploads remain compatible with earlier prompt versions.
 
-The current-year period in Destacados (#624) follows this same priority across the
-calendar year. [FEAT-002](../architecture/domain/mvp-domain-model.md#canonical-invariant-register)
-defines how overlapping period scores are resolved. The annual editorial selection below
-continues to apply to **Más esperados**.
-
 ## Annual editorial attention
 
-Owner decision for #611 (2026-12-07, amended 2026-12-08). Annual highlights have a separate
-editorial list of up to twenty-five upcoming games, so the games just below the fifteen the
-annual view shows also keep their editorial score in the release explorer. Weighted attention views
-resolve a game's editorial block the same way, with the existing editorial weight: its annual
-list's score when an annual list overlapping the range names it and no earlier launch makes it a
-re-release, otherwise its period list's score, otherwise none. A full-year list can coexist with
-the shorter lists and only one annual list per year can be active. Period lists retain their
-existing non-overlap rule.
+Owner decision, 2026-12-23. One list per calendar year serves both annual selections.
+This supersedes the period-score rule for the current year (#624) and the edition switch
+for **Más esperados** (#611). Combining independent monthly scores made ties favour the
+earliest launches. A single annual prompt compares interest across the whole year,
+including games that have already launched in it.
 
-The annual view ranks attention over the rest of its edition: the whole calendar year before it
-begins, then from the day after the evaluation date to December 31. Its link to the release
-explorer opens that same range across all platforms, so the shared games keep the same order.
+**Más esperados** always looks at the next Madrid calendar year. At midnight on January 1,
+that list starts serving **Destacados** for the current year without an import or a copy.
+Historical lists remain editable. Loading or deleting an edition never changes either
+public window. The catalogue still owns release dates, precision and eligibility.
 
-Owner decision (2026-12-09): once the annual list is loaded, the annual view ranks only the games
-it scores (`ATT-008`). Precedence alone let a game that only a period list scored, with that
-list's top score, rank above a game the annual list placed lower. The explorer and the period
-views keep every candidate. Without an annual list the annual view still ranks by attention.
-
-The public annual view and the annual prompt use the current Madrid calendar year while an
-annual list exists for it. In the absence of that list they use the next calendar year. This
-keeps a loaded edition available while its games launch. Public eligibility and dates come from
-the current catalogue publication, never from an editorial file.
+Both selections follow [ATT-008](../architecture/domain/mvp-domain-model.md#canonical-invariant-register).
+The list restricts eligibility because precedence alone could let an unlisted game
+outrank a listed one. The operator's existing editorial weight combines the annual
+score with provider interest. Without a list, provider interest alone ranks the year.
+Weekly and monthly picks keep their own priority. The explorer retains all candidates
+and its existing annual-before-period score precedence.
 
 ## Calendar interest colors
 

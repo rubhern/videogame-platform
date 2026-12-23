@@ -9,13 +9,12 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@link ReleaseAttentionPolicy} as SQL, shared by every attention-ordered read so the release
- * explorer, Destacados, the calendar's chosen day and Próximos destacados rank one candidate set
- * identically (ATT-001 to ATT-006).
+ * {@link ReleaseAttentionPolicy} as SQL. Weighted views share the attention formula.
+ * Weekly and monthly picks prioritize period scores. Annual picks use a single year's
+ * list and ignore period scores (FEAT-002, ATT-008).
  *
- * <p>Each candidate Game reads its Hypes, its Want to Play and Visits shares and its editorial
- * score (ATT-004: its annual list's score first, else a period list's score) through primary-key or
- * indexed probes, so the work follows the range's candidates, never
+ * <p>Each candidate reads provider evidence by key. Annual picks join at most 25 entries.
+ * Other reads probe applicable editorial scores by game. Work follows the range's candidates, never
  * the catalogue or the evidence tables. The scale is relative to the strongest candidate of the
  * same set, which the window maximum reads once over the candidates the order already sorts. The
  * operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement text
@@ -36,6 +35,12 @@ public final class ReleaseAttentionSql {
 
     private ReleaseAttentionSql() {}
 
+    private enum EditorialScope {
+        ALL,
+        PERIOD,
+        ANNUAL
+    }
+
     /**
      * Two common table expressions, {@code attention_raw} and {@code game_signal}, without a leading
      * or trailing comma. {@code game_signal} holds every row of {@code source} with its {@code
@@ -54,28 +59,64 @@ public final class ReleaseAttentionSql {
      */
     static String signals(String source) {
         return signals(
-                source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "", false);
+                source,
+                "CAST(:attentionFrom AS date)",
+                "CAST(:attentionTo AS date)",
+                "",
+                EditorialScope.ALL);
     }
 
     /** The period picks use period scores as a separate sort key and retain pure provider interest. */
     static String periodSignals(String source) {
         return signals(
-                source, "CAST(:attentionFrom AS date)", "CAST(:attentionTo AS date)", "", true);
+                source,
+                "CAST(:attentionFrom AS date)",
+                "CAST(:attentionTo AS date)",
+                "",
+                EditorialScope.PERIOD);
+    }
+
+    /** Annual picks never borrow scores or freshness from shorter lists. */
+    static String annualSignals(String source) {
+        // Both annual views use exactly one edition. Read its bounded entries once, even
+        // when there are thousands of candidates or no list has been loaded yet.
+        return """
+                annual_list AS MATERIALIZED (
+                    SELECT list_id, loaded_at
+                    FROM catalogue.editorial_attention_list
+                    WHERE annual AND range_from = CAST(:attentionFrom AS date)
+                ),
+                annual_entries AS MATERIALIZED (
+                    SELECT entry.game_id, entry.score, list.loaded_at, true AS annual
+                    FROM annual_list list
+                    JOIN catalogue.editorial_attention_entry entry ON entry.list_id = list.list_id
+                ),
+                """
+                + signals(
+                        source,
+                        "CAST(:attentionFrom AS date)",
+                        "CAST(:attentionTo AS date)",
+                        "",
+                        EditorialScope.ANNUAL);
     }
 
     /** One candidate set per exact date, equivalent to browsing each date separately. */
     static String dailySignals(String source) {
         return signals(
-                source, "src.exact_date", "src.exact_date", "PARTITION BY ar.exact_date", false);
+                source,
+                "src.exact_date",
+                "src.exact_date",
+                "PARTITION BY ar.exact_date",
+                EditorialScope.ALL);
     }
 
     /** Scales the filtered platform scope and uses each candidate's presented release period. */
     public static String platformSignals(String source) {
-        return signals(source, "src.attention_from", "src.attention_to", "", false);
+        return signals(source, "src.attention_from", "src.attention_to", "", EditorialScope.ALL);
     }
 
     private static String signals(
-            String source, String from, String to, String partition, boolean editorialPriority) {
+            String source, String from, String to, String partition, EditorialScope scope) {
         String rerelease = "earlier.launched";
         return """
                 attention_raw AS MATERIALIZED (
@@ -127,22 +168,7 @@ public final class ReleaseAttentionSql {
                         WHERE attention.game_id = src.game_id
                         LIMIT 1
                     ) share ON true
-                    LEFT JOIN LATERAL (
-                        SELECT coalesce(
-                                   max(entry.score) FILTER (WHERE list.annual),
-                                   max(entry.score) FILTER (WHERE NOT list.annual)) AS score,
-                               coalesce(
-                                   min(list.loaded_at) FILTER (WHERE list.annual),
-                                   min(list.loaded_at) FILTER (WHERE NOT list.annual)) AS loaded_at,
-                               bool_or(list.annual) AS annual
-                        FROM catalogue.editorial_attention_entry entry
-                        JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
-                        WHERE entry.game_id = src.game_id %13$s
-                          AND (NOT list.annual OR NOT earlier.launched)
-                          AND %10$s IS NOT NULL AND %11$s IS NOT NULL
-                          AND daterange(list.range_from, list.range_to, '[]')
-                              && daterange(%10$s, %11$s, '[]')
-                    ) editorial ON true
+                    %13$s
                 ),
                 game_signal AS (
                     SELECT ar.*,
@@ -171,13 +197,46 @@ public final class ReleaseAttentionSql {
                         "(CAST(:attentionHypeWeight AS numeric)"
                                 + " + CAST(:attentionWantToPlayWeight AS numeric)"
                                 + " + CAST(:attentionVisitsWeight AS numeric))",
-                        editorialPriority ? "0" : "CAST(:attentionEditorialWeight AS numeric)",
+                        switch (scope) {
+                            case PERIOD -> "0";
+                            case ALL -> "CAST(:attentionEditorialWeight AS numeric)";
+                            case ANNUAL ->
+                                    "(CASE WHEN ar.editorial_annual THEN CAST(:attentionEditorialWeight AS numeric) ELSE 0 END)";
+                        },
                         ReleaseAttentionPolicy.SCALE,
                         LAUNCH_STAGES,
                         from,
                         to,
                         partition,
-                        editorialPriority ? "AND NOT list.annual" : "");
+                        editorialJoin(scope, from, to));
+    }
+
+    private static String editorialJoin(EditorialScope scope, String from, String to) {
+        if (scope == EditorialScope.ANNUAL) {
+            return """
+                    LEFT JOIN annual_entries editorial
+                      ON editorial.game_id = src.game_id AND NOT earlier.launched
+                    """;
+        }
+        return """
+                    LEFT JOIN LATERAL (
+                        SELECT coalesce(
+                                   max(entry.score) FILTER (WHERE list.annual),
+                                   max(entry.score) FILTER (WHERE NOT list.annual)) AS score,
+                               coalesce(
+                                   min(list.loaded_at) FILTER (WHERE list.annual),
+                                   min(list.loaded_at) FILTER (WHERE NOT list.annual)) AS loaded_at,
+                               bool_or(list.annual) AS annual
+                        FROM catalogue.editorial_attention_entry entry
+                        JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
+                        WHERE entry.game_id = src.game_id %3$s
+                          AND (NOT list.annual OR NOT earlier.launched)
+                          AND %1$s IS NOT NULL AND %2$s IS NOT NULL
+                          AND daterange(list.range_from, list.range_to, '[]')
+                              && daterange(%1$s, %2$s, '[]')
+                    ) editorial ON true
+                    """
+                .formatted(from, to, scope == EditorialScope.PERIOD ? "AND NOT list.annual" : "");
     }
 
     /** The bindings of the range the attention is computed for, with the approved weights. */

@@ -35,7 +35,11 @@ function stub(annual?: NonNullable<EditorialAttentionOverview["annual"]>) {
     const url = new URL(request.url);
     if (url.pathname === "/api/v1/session") return Response.json({ authenticated: true, csrfToken: "csrf-proof", capabilities: ["catalogue_administration"] });
     if (url.pathname === "/api/v1/admin/catalogue/synchronization") return Response.json({ recentRuns: [] });
-    if (url.pathname === "/api/v1/admin/catalogue/editorial-attention") return Response.json({ ...overview, annual });
+    if (url.pathname === "/api/v1/admin/catalogue/editorial-attention") {
+      const year = url.searchParams.get("year");
+      return Response.json({ ...overview, annual: year && annual
+        ? { ...annual, window: { from: year + "-01-01", to: year + "-12-31" } } : annual });
+    }
     if (url.pathname === "/api/v1/games") {
       return Response.json({
         items: [{ gameId: "30000000-0000-4000-8000-000000000003", canonicalTitle: "Kingdom Hearts III" }],
@@ -65,14 +69,40 @@ describe("editorial attention administration", () => {
       lists: [],
     });
     renderApp("/administracion/catalogo?tab=anual");
-    const annual = within(await screen.findByRole("region", { name: "Más esperados de 2027" }));
-    expect(annual.getByLabelText("Prompt")).toHaveValue("Up to 25 games from 2027-01-01 to 2027-12-31.");
+    const annual = within(await screen.findByRole("region", { name: "Lo mejor del año" }));
+    expect(await annual.findByLabelText("Prompt")).toHaveValue("Up to 25 games from 2027-01-01 to 2027-12-31.");
     expect(annual.queryByLabelText("Desde")).not.toBeInTheDocument();
     await user.click(annual.getByLabelText("Respuesta del modelo"));
     await user.paste("{\"schemaVersion\":1}");
     await user.click(annual.getByRole("button", { name: "Previsualizar" }));
     await user.click(await annual.findByRole("button", { name: "Cargar lista" }));
-    expect(await annual.findByText(/Ya aporta interés en Más esperados/)).toBeVisible();
+    expect(await annual.findByText(/Se ha actualizado la selección anual/)).toBeVisible();
+    expect(posts).toHaveLength(2);
+  });
+
+  it("changes the annual prompt, clears the previous preview and rejects a different year", async () => {
+    const user = userEvent.setup();
+    const posts = stub({
+      window: { from: "2027-01-01", to: "2027-12-31" },
+      prompt: { version: "editorial-annual-anticipation@4", template: "{{FROM}} to {{TO}}" },
+      lists: [],
+    });
+    renderApp("/administracion/catalogo?tab=anual");
+    const year = await screen.findByLabelText("Año de la lista");
+    expect(year).toHaveValue(2027);
+    await user.type(screen.getByLabelText("Respuesta del modelo"), "2027");
+    await user.click(screen.getByRole("button", { name: "Previsualizar" }));
+    expect(await screen.findByRole("button", { name: "Cargar lista" })).toBeVisible();
+    await user.clear(year);
+    await user.type(year, "2026");
+    await user.click(screen.getByRole("button", { name: "Ver año" }));
+    expect(await screen.findByLabelText("Prompt")).toHaveValue("2026-01-01 to 2026-12-31");
+    expect(screen.getByLabelText("Respuesta del modelo")).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Cargar lista" })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Respuesta del modelo"), "2027");
+    await user.click(screen.getByRole("button", { name: "Previsualizar" }));
+    expect(await screen.findByText("El fichero debe cubrir todo el año seleccionado.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Cargar lista" })).not.toBeInTheDocument();
     expect(posts).toHaveLength(2);
   });
 

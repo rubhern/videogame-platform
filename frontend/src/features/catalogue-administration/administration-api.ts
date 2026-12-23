@@ -166,8 +166,9 @@ export type EditorialAttentionAssignment = components["schemas"]["EditorialAtten
 export const EDITORIAL_ATTENTION_KEY = [...ADMINISTRATION_KEY, "editorial-attention"] as const;
 
 /** The prompt for a language model and the loaded editorial lists, latest range first. */
-export async function getEditorialAttention(signal: AbortSignal): Promise<EditorialAttentionOverview> {
+export async function getEditorialAttention(signal: AbortSignal, year?: number): Promise<EditorialAttentionOverview> {
   const { data, error, response } = await productApiClient.GET("/admin/catalogue/editorial-attention", {
+    params: { query: year === undefined ? {} : { year } },
     cache: "no-store", signal,
   }).catch(() => { throw new AdministrationError(null, null); });
   if (data !== undefined) return data;

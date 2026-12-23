@@ -149,8 +149,7 @@ and **Calendario** (#250) in the **Lanzamientos** navigation disclosure. It
 represents one ISO week from Monday to Sunday, a calendar month or the current calendar year
 in `Europe/Madrid`. The URL carries the selection. The year (#624) covers January through
 December, rolls over at Madrid midnight on 1 January and has no adjacent years. It includes
-past launches and ports. **Más esperados** (#611) remains a separate upcoming selection
-even when its editorial edition covers the same year. The frontend opens on the
+past launches and eligible ports subject to `ATT-008`. **Más esperados** (#611) covers the next year. The frontend opens on the
 current month (owner decision, 2026-12-23), as does a request naming no period. Navigation is bounded by the application, never by the client, with the
 operator's settings (`UC-024`): by default weeks reach 16 weeks before and after the current
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
@@ -170,8 +169,9 @@ day is expected, a delayed one included, and a period known only by an open mont
 Post-MVP (#295), a request may name explicit platforms: only a qualifying release on one of them makes
 its game a candidate and is presented, before ranking and limiting, so a restricted selection is
 the ranking of the restricted candidates and never a filtered copy of the unrestricted six.
-Candidates with a period editorial score rank first, with the highest score first. Remaining
-places use local provider interest, including the entire selection if no period scores apply.
+Current-year selection follows `ATT-008`. For weeks and months, candidates with a period
+editorial score rank first, with the highest score first. Remaining places use local provider
+interest, including the entire selection if no period scores apply.
 The order within either group breaks ties by release date, title and unique `gameId`. A candidate without a signal is not
 ranked and nothing is invented for it; it remains a normal catalogue and discovery
 result. The first ranked game is the period's featured release (*Lanzamiento de la
@@ -198,12 +198,10 @@ read and probes genre membership by game and genre key before computing attentio
 highlights and annual player ranking also support this genre restriction before their
 respective cutoffs (`ATT-008` and `RNK-006`).
 
-**Annual highlights (#611, post-MVP).** A separate public read derives the calendar year
-from the Madrid evaluation date using [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
-and ranks up to fifteen distinct games using
-the same local attention policy and total ordering over the rest of the edition: the whole year
-before it begins, then from the day after the evaluation date to December 31. Once the annual
-editorial list is loaded, only the games it scores rank there (`ATT-008`). It accepts known day, month, quarter and
+**Annual highlights (#611, post-MVP).** A separate public read ranks up to fifteen
+distinct games for the full next calendar year in Madrid under
+[annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
+and `ATT-008`. It accepts known day, month, quarter and
 year precision when the complete period falls inside the target year. Full or unknown-stage
 upcoming launches qualify. A previous commercial launch on any platform excludes the game.
 Every read uses the latest published release evidence. An exact due day removes the game as
@@ -935,11 +933,12 @@ operator's editorial weight (half by default, `UC-024`) in the weighted attentio
 (`ATT-004`, `ATT-005`). Weekly and monthly Destacados apply the priority in `FEAT-002`.
 Deleting a list returns its ranges to provider signals alone. All work is bounded by one file's
 50 entries and keyed lookups, and no provider or model is called by the application.
-For the annual list the separate prompt (`editorial-annual-anticipation@3`) supplies the active
-year and asks for Indie research alongside other releases in one list of up to 25 entries.
-Preview and load apply the same upcoming release rules as the public read. Load excludes games
-that are missing, have already launched or lack a qualifying release. A file with no eligible
-games is rejected and the loaded list remains active.
+For a selected calendar year (next year by default), the annual prompt
+(`editorial-annual-anticipation@4`) covers up to 25 games including Indie research.
+It asks for confirmed launches in past years, released and forthcoming games this year,
+and anticipated launches in future years. Preview and load use the file's year. A
+commercial launch before that year excludes a game. Future years require an upcoming
+launch. A file with no eligible games is rejected without replacing the stored list.
 [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)
 records the decision.
 
