@@ -57,11 +57,11 @@ class FirstPaintImagesTest {
                                 IGDB + "t_1080p/ar1.webp",
                                 IGDB + "t_720p/ar1.webp 1280w, " + IGDB + "t_1080p/ar1.webp 1920w",
                                 "100vw"));
-        // The anonymous first view: the current week across every platform.
+        // The anonymous first view: the current month across every platform.
         assertThat(queries)
                 .containsExactly(
                         BrowseFeaturedReleasesUseCase.Query.current(
-                                BrowseFeaturedReleasesUseCase.Granularity.WEEK));
+                                BrowseFeaturedReleasesUseCase.Granularity.MONTH));
     }
 
     @Test

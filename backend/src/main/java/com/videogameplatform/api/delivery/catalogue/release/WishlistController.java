@@ -141,7 +141,8 @@ public class WishlistController implements WishlistApi {
                                 values(regionIds),
                                 page,
                                 pageSize,
-                                owner()));
+                                owner(),
+                                false));
         return privateResponse(releaseMapper.toScoredResponse(result, scores));
     }
 

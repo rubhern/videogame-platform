@@ -44,6 +44,8 @@ export type ReleasesSearch = {
   page: number;
   pageSize: number;
   wishedOnly?: boolean;
+  /** Asks for each game's landscape media; a consumer sets it and the URL never carries it. */
+  includeFeaturedMedia?: boolean;
 };
 
 /** Six columns of two rows on wide desktop. */
@@ -209,6 +211,7 @@ export function toReleasesQuery(search: ReleasesSearch): ReleasesQuery {
     // The explorer defaults to interest; the public API retains its existing default.
     sort: search.sort,
     ...(search.includeApproximateDates ? { includeApproximateDates: true } : {}),
+    ...(search.includeFeaturedMedia ? { includeFeaturedMedia: true } : {}),
     ...(search.platformIds.length === 0 ? {} : { platformIds: search.platformIds }),
     ...(search.regionIds.length === 0 ? {} : { regionIds: search.regionIds }),
     page: search.page,

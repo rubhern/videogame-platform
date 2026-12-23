@@ -25,8 +25,8 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/featured-releases?*", route => {
     const params = new URL(route.request().url()).searchParams;
-    return route.fulfill({ json: params.has("month") || params.get("granularity") === "month"
-      ? featuredReleases({ items: [] }) : featuredWeekReleases({ items: [] }) });
+    return route.fulfill({ json: params.has("week") || params.get("granularity") === "week"
+      ? featuredWeekReleases({ items: [] }) : featuredReleases({ items: [] }) });
   });
   await page.route("**/api/v1/releases?*", route => route.fulfill({ json: releasePage() }));
   await page.route("**/api/v1/release-calendar**", route => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
@@ -154,13 +154,13 @@ for (const forcedColors of ["none", "active"] as const) {
   });
 }
 
-for (const path of ["/lanzamientos/destacados", "/lanzamientos/destacados?granularity=month", "/?granularity=month"]) {
+for (const path of ["/lanzamientos/destacados", "/lanzamientos/destacados?granularity=week", "/?granularity=month"]) {
   test(`cold navigation keeps the featured loading surface while its read is pending: ${path}`, async ({ page }) => {
     await page.route("**/api/v1/featured-releases*", () => undefined);
     await page.goto(path);
     await expect(page.getByRole("status")).toHaveText("Cargando Destacados…");
     await expect(page.getByRole("heading", {
-      level: 1, name: path.includes("month") ? "Destacados del mes" : "Destacados de la semana",
+      level: 1, name: path.includes("week") ? "Destacados de la semana" : "Destacados del mes",
     })).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
   });

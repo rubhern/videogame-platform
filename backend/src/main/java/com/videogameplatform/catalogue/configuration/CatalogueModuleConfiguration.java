@@ -19,6 +19,7 @@ import com.videogameplatform.catalogue.application.releases.internal.ReleaseBrow
 import com.videogameplatform.catalogue.application.releases.internal.ReleaseCalendarService;
 import com.videogameplatform.catalogue.application.releases.internal.ReleaseCatalogueService;
 import com.videogameplatform.catalogue.application.releases.internal.UpcomingHighlightsService;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedMediaReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendarReadPort;
@@ -158,11 +159,14 @@ class CatalogueModuleConfiguration {
     @Bean
     BrowseReleasesUseCase browseReleasesUseCase(
             ReleaseBrowseReadPort readPort,
+            FeaturedMediaReadPort mediaPort,
             CatalogueCoverPolicy coverPolicy,
+            ProviderImageReferenceResolver imageResolver,
             Clock clock,
             ReleaseBrowsePolicy browsePolicy,
             CurrentProductSettings settings) {
-        return new ReleaseCatalogueService(readPort, coverPolicy, clock, browsePolicy, settings);
+        return new ReleaseCatalogueService(
+                readPort, mediaPort, coverPolicy, imageResolver, clock, browsePolicy, settings);
     }
 
     @Bean

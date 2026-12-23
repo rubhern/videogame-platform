@@ -1,11 +1,13 @@
 package com.videogameplatform.catalogue.configuration;
 
+import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcFeaturedMediaReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcFeaturedReleaseReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcReleaseBrowseReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcReleaseCalendarReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcUpcomingHighlightsReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.search.JdbcGameSearchReadAdapter;
 import com.videogameplatform.catalogue.application.details.port.GameDetailsReadPort;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedMediaReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendarReadPort;
@@ -121,6 +123,12 @@ class CataloguePersistenceConfiguration {
     @Bean
     ReleaseBrowseReadPort releaseBrowseReadPort(CatalogueReadExecution execution) {
         return new JdbcReleaseBrowseReadAdapter(
+                execution.jdbcOperations(), execution.readTransaction());
+    }
+
+    @Bean
+    FeaturedMediaReadPort featuredMediaReadPort(CatalogueReadExecution execution) {
+        return new JdbcFeaturedMediaReadAdapter(
                 execution.jdbcOperations(), execution.readTransaction());
     }
 

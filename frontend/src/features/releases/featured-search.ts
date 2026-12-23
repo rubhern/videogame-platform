@@ -16,10 +16,11 @@ export const INDIE_FRAGMENT = "#indies";
 export const NEXT_YEAR_HIGHLIGHTS_PATH = `${FEATURED_PATH}/mas-esperados`;
 
 /**
- * The granularity Destacados opens on (owner decision, #329). It is the only place that decides
- * it: the featured route, the switch and the URL canonical form all follow this value.
+ * The granularity Destacados and the home open on (owner decision, 2026-12-23; the week before
+ * that, #329). Both routes, the switch and the canonical URLs follow this value. The server's
+ * `FirstPaintImages` preloads the home's lead for the same period.
  */
-export const DEFAULT_FEATURED_GRANULARITY: FeaturedGranularity = "week";
+export const DEFAULT_FEATURED_GRANULARITY: FeaturedGranularity = "month";
 
 export type FeaturedSearch = {
   granularity: FeaturedGranularity;

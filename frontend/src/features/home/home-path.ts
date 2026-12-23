@@ -1,16 +1,28 @@
-import { FEATURED_PATH, readFeaturedSearch, type FeaturedSearch } from "../releases/featured-search";
+import {
+  DEFAULT_FEATURED_GRANULARITY,
+  FEATURED_PATH,
+  readFeaturedSearch,
+  type FeaturedGranularity,
+  type FeaturedSearch,
+} from "../releases/featured-search";
 import { readDiscoveryPlatformKey } from "../platforms/platform-context";
 import { calendarDay, legacyReleasesPath } from "../releases/releases-search";
 
 /** The home (#382): Gameómetro's landing page and the brand link's destination. */
 export const HOME_PATH = "/";
 
+/** How `inicio` names the current period of each granularity; the default one needs no value. */
+const CURRENT_PERIODS: Record<FeaturedGranularity, string> = { week: "semana", month: "mes" };
+
+function periodParams(period: string | null): Record<string, string> {
+  if (period === null) return {};
+  if (period === CURRENT_PERIODS.week) return { granularity: "week" };
+  if (period === CURRENT_PERIODS.month) return { granularity: "month" };
+  return { [period.includes("-W") ? "week" : "month"]: period };
+}
+
 export function readHomeSearch(params: URLSearchParams) {
-  const period = params.get("inicio");
-  const featured = readFeaturedSearch(new URLSearchParams(
-    period === "mes" ? { granularity: "month" } :
-      period === null ? {} : { [period.includes("-W") ? "week" : "month"]: period },
-  ));
+  const featured = readFeaturedSearch(new URLSearchParams(periodParams(params.get("inicio"))));
   const selected = params.get("fecha");
   return { featured, selected: calendarDay(selected) === null ? null : selected, platformKey: readDiscoveryPlatformKey(params) };
 }
@@ -21,7 +33,8 @@ export function homeSearchPath(
   platform: string | undefined,
 ): string {
   const params = new URLSearchParams();
-  const period = featured.period ?? (featured.granularity === "month" ? "mes" : null);
+  const period = featured.period ??
+    (featured.granularity === DEFAULT_FEATURED_GRANULARITY ? null : CURRENT_PERIODS[featured.granularity]);
   if (period !== null) params.set("inicio", period);
   if (selected !== null) params.set("fecha", selected);
   if (platform !== undefined) params.set("plataforma", platform);

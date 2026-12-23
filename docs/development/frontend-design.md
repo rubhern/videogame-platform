@@ -864,13 +864,14 @@ It revisits the 2026-10-28 decision to share Destacados's hero. Former landing l
 still resolve to their original features.
 
 **Opening.** **Descubre tu próximo juego** leads into **Semana | Mes**, the API's adjacent
-periods and a **Plataforma** selector. The home opens on the current week. The timeline shows
+periods and a **Plataforma** selector. The home opens on the current month (owner decision,
+2026-12-23), the default Destacados shares. The timeline shows
 seven days for a week and Monday-to-Sunday groups clipped to the selected month for a month.
 Past and upcoming dates use the calendar's release counts and aggregate expectation from the
 current catalogue. Each weekly group sums its daily counts and Hype and uses seven times the
 daily thresholds. Selecting a day or
-group reads up to five releases ordered by interest from Explorar and updates the panorama
-and cards. The complete period uses the selection from Destacados. Approximate releases
+group reads up to five releases ordered by interest from Explorar, with the same artwork
+[Destacados](#featured-releases) gives them, and updates the panorama and cards. The complete period uses the selection from Destacados. Approximate releases
 stay at their stated precision. A date slot has a visible focus ring and pressed state.
 The controls use native links and buttons. From desktop width, the shorter heading, controls
 and one-line calendar slots keep the artwork high in the viewport. The period is on the left,
@@ -982,7 +983,7 @@ In forced colours the selected outline and the visible count retain their meanin
 
 Post-MVP (#151; weeks #329, implemented and awaiting owner review; named in #341), **Destacados**
 is the featured route and implements the [brand identity](#brand-identity). It opens on the current
-week; `DEFAULT_FEATURED_GRANULARITY` in
+month (owner decision, 2026-12-23); `DEFAULT_FEATURED_GRANULARITY` in
 [`featured-search.ts`](../../frontend/src/features/releases/featured-search.ts) is the only place
 that decides it. The heading is the only `h1`, **Destacados de la semana** or **Destacados
 del mes**, beside the period selector, with no caption and no selection note. The selector is

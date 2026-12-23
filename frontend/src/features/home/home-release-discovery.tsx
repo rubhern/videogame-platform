@@ -19,16 +19,16 @@ import { FeaturedArtFrame } from "../releases/featured-art";
 import { CalendarIcon } from "../releases/featured-icons";
 import { CalendarExpectationLegend } from "../releases/release-calendar-grid";
 import { FeaturedPeriodSelector } from "../releases/featured-period-selector";
-import { FEATURED_FALLBACK_URL, type FeaturedArt, type FeaturedItem } from "../releases/featured-releases-view-model";
+import type { ReleaseHighlight } from "../releases/featured-releases-view-model";
 import { featuredSearchPath, type FeaturedSearch } from "../releases/featured-search";
 import { countLabel, densityLevel, EXPECTATION_LABELS, toReleaseCalendarModel, type ReleaseCalendarModel } from "../releases/release-calendar-model";
 import { releaseCalendarQueryOptions } from "../releases/use-release-calendar-query";
 import { calendarSearchPath, defaultCalendarSearch, toCalendarQuery } from "../releases/release-calendar-search";
 import type { PeriodTimeline } from "../releases/period-timeline";
-import type { ReleaseContextGroup, ReleaseListItem } from "../releases/releases-view-model";
+import type { ReleaseContextGroup } from "../releases/releases-view-model";
 import { defaultReleasesSearch, RELEASES_PATH, releasesRangePath } from "../releases/releases-search";
 import { useFeaturedReleasesQuery } from "../releases/use-featured-releases-query";
-import { useReleasesQuery } from "../releases/use-releases-query";
+import { useReleaseHighlightsQuery } from "../releases/use-releases-query";
 import { homeSearchPath, isoWeekForDay, readHomeSearch } from "./home-path";
 import { HomeNotice } from "./home-section";
 
@@ -53,27 +53,6 @@ function timelineInterest(slot: { from: string; to: string }, calendars: readonl
   return { count, density };
 }
 
-type HomeGame = ReleaseListItem & Partial<Pick<FeaturedItem, "art" | "logo" | "stage">>;
-
-function artFor(game: HomeGame): FeaturedArt[] {
-  if (game.art !== undefined) return game.art;
-  const fallback: FeaturedArt = {
-    kind: "fallback",
-    presentation: "fill",
-    url: FEATURED_FALLBACK_URL,
-    compactUrl: FEATURED_FALLBACK_URL,
-    alt: "Imagen destacada no disponible",
-  };
-  if (game.cover.kind === "fallback") return [fallback];
-  return [{
-    kind: "cover",
-    presentation: "contain",
-    url: game.cover.url,
-    compactUrl: game.cover.url,
-    alt: game.cover.alternativeText,
-  }, fallback];
-}
-
 function platformMarks(group: ReleaseContextGroup): PlatformMark[] {
   return group.platforms.map((name, index) => {
     const id = group.platformIds[index] ?? "";
@@ -81,8 +60,8 @@ function platformMarks(group: ReleaseContextGroup): PlatformMark[] {
   });
 }
 
-function HomeHighlightCard({ item }: { item: HomeGame }) {
-  const art = artFor(item);
+function HomeHighlightCard({ item }: { item: ReleaseHighlight }) {
+  const { art } = item;
   const linkState = useGameLinkState();
   const gamePath = `/games/${item.gameId}/${item.slug}`;
   const [group] = item.releaseGroups;
@@ -90,7 +69,7 @@ function HomeHighlightCard({ item }: { item: HomeGame }) {
   const first = art[0];
   // A screenshot never carries a title of its own, so the game's logo stands on it, as on Destacados.
   const logo =
-    !logoFailed && first?.kind === "screenshot" && first.presentation === "fill" ? item.logo ?? null : null;
+    !logoFailed && first?.kind === "screenshot" && first.presentation === "fill" ? item.logo : null;
   return (
     <article className="home-more-card">
       <Link aria-hidden="true" className="home-more-media" state={linkState} tabIndex={-1} to={gamePath}>
@@ -134,13 +113,13 @@ function HomeHighlightCard({ item }: { item: HomeGame }) {
 }
 
 
-function HomeLead({ game }: { game: HomeGame }) {
+function HomeLead({ game }: { game: ReleaseHighlight }) {
   const linkState = useGameLinkState();
   const [release] = game.releaseGroups;
   return (
     <article aria-labelledby="home-protagonist" className="home-feature">
       <div className="home-feature-art" aria-hidden="true">
-        <FeaturedArtFrame art={artFor(game)} scale="hero" />
+        <FeaturedArtFrame art={game.art} scale="hero" />
       </div>
       <div className="home-feature-copy">
         {release && <p className="home-more-date"><NeedleIcon className="home-more-needle" />{release.date}</p>}
@@ -224,7 +203,7 @@ export function HomeReleaseDiscovery() {
   }).flatMap((calendar) => calendar.data === undefined ? [] : [calendar.data]);
   const slots = frame?.timeline ? timelineSlots(frame.timeline) : [];
   const slice = slots.find((slot) => slot.from === selected);
-  const sliceQuery = useReleasesQuery({
+  const sliceQuery = useReleaseHighlightsQuery({
     ...defaultReleasesSearch,
     from: slice?.from ?? null,
     to: slice?.to ?? null,
@@ -234,14 +213,11 @@ export function HomeReleaseDiscovery() {
   }, slice !== undefined && interests.status !== "pending" && !platformPending);
   const activeQuery = slice === undefined ? query : sliceQuery;
   const isLoading = activeQuery.isPending || activeQuery.isPlaceholderData;
-  const activeSlice = slice === undefined || sliceQuery.isPlaceholderData ? undefined : sliceQuery.data;
+  const activeSlice = slice === undefined ? undefined : sliceQuery.data;
   const items = slice === undefined
     ? model?.lead ? [model.lead, ...model.others].slice(0, PREVIEW_SIZE) : []
     : activeSlice?.items ?? [];
   const [lead, ...others] = items;
-  const featuredItems = model?.lead ? [model.lead, ...model.others] : [];
-  const featuredById = new Map(featuredItems.map((game) => [game.gameId, game]));
-  const withFeaturedArt = (game: HomeGame): HomeGame => ({ ...featuredById.get(game.gameId), ...game });
   const range = slice ?? frame?.window;
   const explore = range === undefined ? RELEASES_PATH : releasesRangePath(range.from, range.to, platform?.platformIds);
   const calendar = calendarSearchPath(defaultCalendarSearch, {
@@ -262,7 +238,7 @@ export function HomeReleaseDiscovery() {
     return homeSearchPath({ ...next, period }, null, platform?.key);
   };
   const label = slice ? formatDayRange(slice.from, slice.to) : model?.periodLabel;
-  const count = activeSlice?.page.totalItems ?? items.length;
+  const count = activeSlice?.totalItems ?? items.length;
   const unit = slice ? (count === 1 ? "lanzamiento" : "lanzamientos") : (count === 1 ? "destacado" : "destacados");
   const summary = label === undefined ? "" : [label, count + " " + unit].join(" · ");
 
@@ -370,10 +346,10 @@ export function HomeReleaseDiscovery() {
         </HomeNotice>
       ) : (
         <WishlistActions batches={[items.map((game) => game.gameId)]}>
-          <HomeLead game={withFeaturedArt(lead)} key={lead.gameId} />
+          <HomeLead game={lead} key={lead.gameId} />
           {others.length > 0 && (
             <ul aria-label={slice === undefined ? "Más destacados" : "Más lanzamientos"} className="home-more-list">
-              {others.map((game) => <li className="min-w-0" key={game.gameId}><HomeHighlightCard item={withFeaturedArt(game)} /></li>)}
+              {others.map((game) => <li className="min-w-0" key={game.gameId}><HomeHighlightCard item={game} /></li>)}
             </ul>
           )}
         </WishlistActions>

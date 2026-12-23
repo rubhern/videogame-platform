@@ -189,6 +189,8 @@ export function SocialCarousel() {
   if (month === "current") query.set("granularity", "month");
   else if (month !== null) query.set("month", month);
   else if (params.has("week")) query.set("week", params.get("week") ?? "");
+  // The carousel is prepared weekly, whatever period Destacados opens on.
+  else query.set("granularity", "week");
   const search = readFeaturedSearch(query);
   const monthly = search.granularity === "month";
   const label = monthly ? "Mes" : "Semana";

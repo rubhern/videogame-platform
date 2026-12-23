@@ -15,8 +15,9 @@ public interface BrowseReleasesUseCase {
      * the current calendar week, which only the application's trusted clock knows, or both are
      * present. {@code includeApproximateDates} admits month, quarter and year periods that have
      * not ended in the part of the range from the evaluation date on; it changes nothing before
-     * that date. The range itself is validated by the use case, which reports {@link
-     * ReleaseQueryValidationException}.
+     * that date. {@code includeFeaturedMedia} adds each returned game's landscape media without
+     * changing which games are returned. The range itself is validated by the use case, which
+     * reports {@link ReleaseQueryValidationException}.
      */
     record Query(
             LocalDate from,
@@ -27,7 +28,8 @@ public interface BrowseReleasesUseCase {
             java.util.List<String> regionIds,
             int pageNumber,
             int pageSize,
-            String wishlistOwner) {
+            String wishlistOwner,
+            boolean includeFeaturedMedia) {
         public Query(
                 LocalDate from,
                 LocalDate to,
@@ -46,7 +48,8 @@ public interface BrowseReleasesUseCase {
                     regionIds,
                     pageNumber,
                     pageSize,
-                    null);
+                    null,
+                    false);
         }
 
         public Query {

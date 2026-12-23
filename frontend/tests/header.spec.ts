@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { analyzeAccessibility } from "./fixtures/accessibility";
-import { featuredWeekReleases, releasePage } from "./fixtures/releases";
+import { featuredReleases, releasePage } from "./fixtures/releases";
 
 /** The vertical centre of a header control, which tells the row it sits on. */
 async function rowCentre(control: Locator) {
@@ -33,7 +33,7 @@ async function mockDiscovery(page: Page, session: () => object) {
     await route.fulfill({ json: session() });
   });
   await page.route("**/api/v1/releases?*", (route) => route.fulfill({ json: releasePage() }));
-  await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredWeekReleases({ items: [] }) }));
+  await page.route("**/api/v1/featured-releases?*", route => route.fulfill({ json: featuredReleases({ items: [] }) }));
   await page.route("**/api/v1/web-analytics", route => route.fulfill({ json: {} }));
   await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));
   await page.route("**/api/v1/me/notifications", route => route.fulfill({ json: { items: [] } }));

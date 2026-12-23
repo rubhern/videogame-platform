@@ -47,8 +47,9 @@ final class FirstPaintImages {
     }
 
     /**
-     * The home's lead: the first featured release of the current week. A hero shows only landscape
-     * media; any other image is a product asset or a last resort, so nothing is preloaded.
+     * The home's lead: the first featured release of the current month, the period the home opens
+     * on ({@code DEFAULT_FEATURED_GRANULARITY}). A hero shows only landscape media; any other image
+     * is a product asset or a last resort, so nothing is preloaded.
      */
     List<PageMetadata.ImagePreload> home() {
         return read(
@@ -57,7 +58,7 @@ final class FirstPaintImages {
                         featured
                                 .browse(
                                         BrowseFeaturedReleasesUseCase.Query.current(
-                                                BrowseFeaturedReleasesUseCase.Granularity.WEEK))
+                                                BrowseFeaturedReleasesUseCase.Granularity.MONTH))
                                 .items()
                                 .stream()
                                 .limit(1)

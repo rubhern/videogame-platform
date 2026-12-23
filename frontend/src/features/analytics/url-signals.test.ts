@@ -7,28 +7,28 @@ const NOW = new Date("2026-11-09T10:00:00Z");
 
 describe("urlSignals", () => {
   it("reports a Destacados granularity switch", () => {
-    expect(urlSignals("featured", "", "?granularity=month", NOW)).toEqual([
-      { name: "featured_period", params: { period: "month" } },
+    expect(urlSignals("featured", "", "?granularity=week", NOW)).toEqual([
+      { name: "featured_period", params: { period: "week" } },
     ]);
   });
 
   it("reports navigation depth relative to the current week or month", () => {
-    expect(urlSignals("featured", "", "?week=2026-W45", NOW)).toEqual([
+    expect(urlSignals("featured", "?granularity=week", "?week=2026-W45", NOW)).toEqual([
       { name: "featured_navigate", params: { period: "week", direction: "previous", offset: "-1" } },
     ]);
     expect(urlSignals("featured", "?week=2026-W47", "?week=2026-W48", NOW)).toEqual([
       { name: "featured_navigate", params: { period: "week", direction: "next", offset: "+2" } },
     ]);
-    expect(urlSignals("featured", "?granularity=month", "?month=2027-04", NOW)).toEqual([
+    expect(urlSignals("featured", "", "?month=2027-04", NOW)).toEqual([
       { name: "featured_navigate", params: { period: "month", direction: "next", offset: "beyond" } },
     ]);
-    expect(urlSignals("featured", "?month=2026-12", "?granularity=month", NOW)).toEqual([
+    expect(urlSignals("featured", "?month=2026-12", "", NOW)).toEqual([
       { name: "featured_navigate", params: { period: "month", direction: "current", offset: "0" } },
     ]);
   });
 
   it("counts week offsets across a year boundary", () => {
-    expect(urlSignals("featured", "", "?week=2026-W53", new Date("2027-01-05T10:00:00Z"))).toEqual([
+    expect(urlSignals("featured", "?granularity=week", "?week=2026-W53", new Date("2027-01-05T10:00:00Z"))).toEqual([
       { name: "featured_navigate", params: { period: "week", direction: "previous", offset: "-1" } },
     ]);
   });
