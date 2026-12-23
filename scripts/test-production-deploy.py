@@ -494,6 +494,13 @@ class RolloutTests(unittest.TestCase):
         self.runtime.backup.assert_not_called()
         self.assertLess(self.events.index('result'), self.events.index('handover'))
 
+    def test_the_record_names_the_dependencies_the_plan_keeps(self):
+        self.actor.plan.return_value = {**self.actor.plan.return_value, 'dependencies': {
+            'keycloak': {'kept': True}, 'caddy': {'kept': False}, 'catalogue-localizer': {'kept': True}}}
+        self.rollout().run('prepare')
+        journal = json.loads((self.root/'deployments/123-1/deployment.json').read_text())
+        self.assertEqual(journal['keptDependencies'], ['catalogue-localizer', 'keycloak'])
+
     def test_without_memory_for_the_copy_the_restored_pair_is_the_fenced_one(self):
         self.online('handover', mode='fenced-fallback')
         self.rollout().run('prepare')
@@ -791,6 +798,11 @@ class ReceiptTests(unittest.TestCase):
                         invalid.pop(key)
                         Path('raw').write_text(json.dumps(invalid))
                         self.assertEqual(deploy.summarize(Path('raw'), SHA, '123', '1', 'false'), 1, key)
+                    Path('raw').write_text(json.dumps({**value, 'keptDependencies': ['keycloak']}))
+                    self.assertEqual(deploy.summarize(Path('raw'), SHA, '123', '1', 'false'), 0)
+                    self.assertEqual(json.loads(Path('deployment-receipt.json').read_text())['keptDependencies'], ['keycloak'])
+                    Path('raw').write_text(json.dumps({**value, 'keptDependencies': ['postgres']}))
+                    self.assertEqual(deploy.summarize(Path('raw'), SHA, '123', '1', 'false'), 1)
                     Path('raw').write_text(json.dumps(value))
                     Path('release.json').write_text(json.dumps({'source_revision': SHA, 'images': IMAGES, 'adapterFingerprint': 'f'*64}))
                     self.assertEqual(deploy.summarize(Path('raw'), SHA, '123', '1', 'false'), 1)

@@ -3,9 +3,10 @@
 
 It installs the signed candidate in an isolated Docker project with synthetic accounts, ratings and
 keys, as scripts/rehearse-private-production-upgrade.py does. Then it moves the runtime through real
-trusted-main publications with the real upgrader, each with a real paired backup and isolated
-restore: to --last-known-good, then to --current. That is how production reaches a release, because
-every main build republishes Keycloak, the edge and the localizer.
+trusted-main publications with the real upgrader: to --last-known-good, fenced, with a real paired
+backup and isolated restore; then to --current by whichever activation its plan chooses. Every main
+build republishes Keycloak, the edge and the localizer; when their sources did not change, that is a
+real application handover (#617), with the edge polled throughout.
 
 With new user data, a Keycloak session and an edge poller in place, it drives
 scripts/production_rollback.py:
@@ -163,6 +164,8 @@ class Chain:
         self.stack.step(f'{label}Plan', {'activation': plan['activation'], 'refusals': plan['handoverRefusals'],
                                          'pending': plan['flyway']['pending'], 'changedServices': sorted(plan['changedServices'])})
         actor.stage(plan['planSha256'])
+        if plan['activation'] == 'handover':
+            return self.handover(target, label, plan)
         pair = self.work / 'backups' / label
         self.recovery('backup', '--keyring', self.public, '--recipient', self.fingerprint, '--destination', pair)
         manifest = json.loads((pair / 'manifest.json').read_text())
@@ -181,6 +184,27 @@ class Chain:
         verified = self.upgrader(target).verify()
         self.stack.step(f'{label}Applied', {'seconds': round(time.monotonic() - started), 'migration': done['migration'],
                                             'optionalDegraded': done['optionalDegraded'], 'verified': verified['mode']})
+        return plan
+
+    def handover(self, target, label, plan):
+        """The application-only activation (#617): no pair and no fence, with the edge polled throughout."""
+        kept = {n: self.image_of(n) for n in ('keycloak', 'caddy', 'postgres')}
+        sessions = self.sql('videogame_keycloak', upgrade.IDENTITY_SQL)
+        poller = self.edge_poller(900)
+        time.sleep(3)
+        started = time.monotonic()
+        done = self.upgrader(target).handover(plan['planSha256'], reference=f'rehearsal 617 {label}')
+        seconds = round(time.monotonic() - started)
+        time.sleep(3)
+        availability = self.availability(poller)
+        require(done['mode'] == 'applied', f'The {label} handover did not complete.')
+        verified = self.upgrader(target).verify()
+        require({n: self.image_of(n) for n in kept} == kept, 'A handover recreated or replaced a kept service.')
+        require(self.sql('videogame_keycloak', upgrade.IDENTITY_SQL) == sessions, 'Identity state changed during the handover.')
+        require(not self.rollback_probe().candidate_running(), 'The handover candidate is still running.')
+        self.stack.step(f'{label}HandedOver', {'seconds': seconds, 'edgeAvailability': availability, 'keptContainers': sorted(kept),
+                                               'optionalDegraded': done['optionalDegraded'], 'verified': verified['mode']})
+        require(availability['failed'] == 0, 'The edge failed requests during the handover.')
         return plan
 
     def stop_degraded(self, names):
@@ -288,14 +312,18 @@ def exercise(stack, revisions):
     chain.upgrade(lkg, 'lastKnownGood')
     print(f'Upgrading to the release to revert, {current[:12]}.', flush=True)
     plan = chain.upgrade(current, 'current')
-    require(plan['activation'] == 'fenced' and 'another-service-changes' in plan['handoverRefusals'],
-            'Expected the rebuilt dependencies to force the fenced activation.')
+    replaced = {n for n, v in plan['dependencies'].items() if not v['kept']}
+    require(plan['activation'] == ('fenced' if replaced else 'handover'),
+            f"Unexpected activation {plan['activation']}: {plan['handoverRefusals']}")
+    stack.step('dependencies', {n: {'kept': v['kept'], 'builtFrom': v['builtFrom'][:12], 'rebuiltDigestIgnored': v['kept']
+                                    and publications['current'][n] != v['image']} for n, v in plan['dependencies'].items()})
     stack.step('newUserData', data := chain.new_user_data())
 
     print('Assessing the rollback.', flush=True)
     assessment = chain.rollback(lkg).assess()
     require(assessment['verdict'] == rollback.ALLOW, f"Expected ALLOW: {assessment['reasons']}")
-    require(set(assessment['keptServices']) == {'keycloak', 'caddy', 'catalogue-localizer'}, 'Unexpected kept services.')
+    # What the upgrade already kept is identical in both releases; the rollback keeps the rest itself.
+    require(set(assessment['keptServices']) == replaced, 'Unexpected kept services.')
     require(set(assessment['changedServices']) == {'application', 'migration'}, 'Unexpected changed services.')
     stack.step('assessment', {k: assessment[k] for k in ('verdict', 'assessmentSha256', 'changedServices', 'flyway', 'realmImport',
                                                        'persistedContractPaths')} | {'kept': sorted(assessment['keptServices'])})

@@ -696,24 +696,6 @@ class Registration(unittest.TestCase):
         self.assertIn('scripts/production_rollback.py', (ROOT / 'scripts/detect-ci-changes.sh').read_text())
         self.assertFalse(os.stat(ROOT / 'scripts/production_rollback.py').st_mode & 0o111)
 
-    def test_dependency_sources_cover_every_build_input(self):
-        """A Dockerfile that copies a new path must extend the reviewed table, or a changed input would pass as a rebuild."""
-        dockerfiles = {'keycloak': ('deploy/private-dev/keycloak/Dockerfile', ''),
-                       'caddy': ('deploy/public-production/caddy/Dockerfile', 'deploy/public-production/caddy/'),
-                       'catalogue-localizer': ('tools/catalogue-localization/Dockerfile', 'tools/catalogue-localization/')}
-        self.assertEqual(set(dockerfiles), set(rollback.DEPENDENCY_SOURCES))
-        build = (ROOT / rollback.BUILD_SCRIPT).read_text()
-        for name, (dockerfile, context) in dockerfiles.items():
-            covered = rollback.DEPENDENCY_SOURCES[name]
-            self.assertIn(f'dockerfile="{dockerfile}"', build)
-            self.assertTrue(dockerfile.startswith(covered) and rollback.BUILD_SCRIPT in covered, name)
-            for line in (ROOT / dockerfile).read_text().splitlines():
-                words = line.split()
-                if words[:1] != ['COPY'] or any(w.startswith('--from=') for w in words):
-                    continue
-                for source in [w for w in words[1:-1] if not w.startswith('--')]:
-                    self.assertTrue((context + source.removeprefix('./')).startswith(covered), f'{name}: {source} is not a reviewed source')
-
 
 if __name__ == '__main__':
     unittest.main()

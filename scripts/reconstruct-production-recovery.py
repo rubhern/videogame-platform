@@ -30,6 +30,7 @@ import tempfile
 import time
 import traceback
 
+import private_production_upgrade as upgrade
 import public_production_integration as integration
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,8 +74,19 @@ def newest_pair(observation):
     return max(pairs, key=lambda pair: pair['recoveryPoint'])
 
 
+def kept_keycloak(image, revision):
+    """An upgrade keeps a Keycloak image whose sources the release did not change (#617), so an earlier one published it."""
+    integration.command(['docker', 'pull', image])
+    labels = json.loads(integration.command(['docker', 'image', 'inspect', image]).stdout)[0]['Config'].get('Labels') or {}
+    try:
+        return not upgrade.Upgrade(revision, repository=ROOT).changed_paths(
+            labels.get('org.opencontainers.image.revision') or 'unlabelled', revision, upgrade.DEPENDENCY_SOURCES['keycloak'])
+    except integration.trust.Refused:
+        return False  # Not an ancestor, or this checkout lacks the range.
+
+
 def release_for(manifest, revision):
-    """The trusted-main release that published exactly the pair's application and Keycloak images."""
+    """The trusted-main release that published the pair's application image, with the Keycloak image it ran."""
     api = integration.trust.GitHub(integration.command(['gh', 'auth', 'token']).stdout.strip())
     candidates = [revision] if revision != 'auto' else integration.command(
         ['gh', 'api', 'repos/rubhern/videogame-platform/commits?sha=main&per_page=40', '--jq', '.[].sha']).stdout.split()
@@ -83,8 +95,12 @@ def release_for(manifest, revision):
             selected = integration.resolve(api, candidate)
         except Exception:
             continue  # Not a promoted trusted-main publication, or past its retention.
-        if all(selected['images'].get(name) == manifest['images'][name] for name in ('application', 'keycloak')):
-            return candidate, selected
+        if selected['images'].get('application') != manifest['images']['application']:
+            continue
+        keycloak = manifest['images']['keycloak']
+        require(selected['images'].get('keycloak') == keycloak or kept_keycloak(keycloak, candidate),
+                'The pair Keycloak image is neither the release publication nor a build of the same sources; fetch main and retry.')
+        return candidate, {**selected, 'images': {**selected['images'], 'keycloak': keycloak}}
     raise core.Refused('No retained trusted-main release matches the pair images; pass --revision explicitly.')
 
 

@@ -890,8 +890,10 @@ this whole sequence for the owner from S3 alone:
 
 It needs the trusted release that captured the pair and the production Keycloak administrator from
 the reconstruction material. It writes the `RESTORE_EVIDENCE` envelope the observer accepts, and it
-never contacts the VPS. It finds the matching trusted release itself and can store the envelope as the
-`backup-observer` secret. The owner runs `bash ~/.config/gameometro/production/reconstruct.sh`,
+never contacts the VPS. It finds the trusted release by the pair's application image and can store the
+envelope as the `backup-observer` secret. The pair's Keycloak image may be an earlier
+[kept build](#rebuilt-dependencies-617): the tool then checks its sources in the owner's checkout, which
+needs an up-to-date `main`. The owner runs `bash ~/.config/gameometro/production/reconstruct.sh`,
 an owner-local launcher next to the reconstruction configuration that writes its evidence under
 `~/.local/state/gameometro/reconstructions/`, about every 30 days. The observer warns after 30 days and is critical after 32, and its
 Telegram message names that command. The target is the owner's local Docker engine (see above).
@@ -1937,7 +1939,8 @@ result with the active configuration:
 | Difference | Outcome |
 |---|---|
 | None, and identical bound bytes | The service keeps its exact definition and is not recreated. PostgreSQL always takes this path |
-| Published image (application, migration, Keycloak, edge, localizer) | Allowed, then recreated |
+| Published image of the application and migration, or of a dependency whose sources changed | Allowed, then recreated |
+| Keycloak, edge or localizer image [rebuilt from unchanged sources](#rebuilt-dependencies-617) | The running image stays; the service is recreated only for another difference |
 | The exact [private administration](#private-production-administration) settings | Allowed only at their reviewed values; master frontend alignment stays under the upgrade lease |
 | `CATALOGUE_SYNC_SCHEDULING_ENABLED` from `false` to `true` (#484) | Allowed once; the IGDB credential files must then be non-empty. Switching it off again is a separate reviewed change |
 | The reported version, a new non-identity setting, a read-only bind from the target bundle or TLS inputs, a higher memory or PID ceiling | Allowed, listed by field and setting name, then recreated |
@@ -1997,11 +2000,30 @@ restore, thaw and identity maintenance refuse throughout and after an interrupti
 7. Smoke source, version, health, private TLS, denied routes, the issuer contract, an
    anonymous personal-route refusal and a catalogue read, plus monitoring, reader and row counts.
 
+#### Rebuilt dependencies (#617)
+
+Every trusted-main build republishes the Keycloak, edge and localizer images with new digests. The
+upgrader ignores a new digest when the image's sources are unchanged between the revision label of the
+**running** image and the target, compared in the administration checkout. `DEPENDENCY_SOURCES` lists
+those sources: the Dockerfile, every `COPY` source and `validate-dependency-image.sh`. The plan's
+`dependencies` shows, for each image, whether it is `kept`, the image that will run, the revision it
+was `builtFrom` and its `changedSources`; `null` there means the comparison was not proven.
+
+A changed source, a missing or unknown revision label, a range outside the target's history, an image
+absent from the host and every forward fix take the target's publication instead, which needs the
+fenced activation. `target.images` always lists the publications, kept or not. A kept edge still
+mounts the Caddyfile of the bundle it was created from, so retained bundles must not be deleted;
+staging and activation require its bytes to equal the target's.
+
+Base images are pinned by digest, so a patched base image reaches production by changing its pin in
+the Dockerfile. That is a source change, and needs no separate refresh.
+
 #### Application handover (ADR-0043)
 
 The plan records `activation: handover` only when the target changes nothing but the application and
 migration image, bound files and the reported version: no other service, setting, secret, Flyway
-migration, realm import or realm state, no forward fix, an active edge that already lists
+migration, realm import or realm state, no forward fix (a [rebuilt dependency](#rebuilt-dependencies-617)
+is no change), an active edge that already lists
 `application-candidate` and its address, and an application on its fixed edge address. Otherwise it
 records `activation: fenced` and lists the reasons in `handoverRefusals`.
 
@@ -2029,10 +2051,11 @@ be repeated by the person. BFF sessions live in each instance's memory (ADR-0027
 are signed out when the application stops, and sessions created on the candidate end when it stops;
 remembered Keycloak sessions let them back in without a password. During the overlap, an
 administrative session revocation acts on the application only; the candidate's sessions end when it
-stops. Do not run a revocation or an account erasure during a handover.
+stops. Do not run a revocation or an account erasure during a handover. An optional service that is
+already stopped stays stopped, is not smoked and is listed in `optionalDegraded`.
 
 **Optional services.** The localizer and Grafana stay [optional for product readiness](#post-acceptance-runtime-transition):
-either may be stopped before the upgrade, and the upgrade starts both, as the transition does. If one
+either may be stopped before the upgrade, and a fenced upgrade starts both, as the transition does. If one
 does not become healthy, the journal and `--verify` report it in `optionalDegraded` and the product is
 not fenced for it. A failed required service, or a cancellation, fences the runtime.
 
@@ -2223,11 +2246,10 @@ commit. All of the following must hold:
 The predecessor's configuration may also be the derived target of a completed rollback to that same
 release, when an upgrade followed the rollback.
 
-**Rebuilt dependencies.** Every trusted-main build republishes the Keycloak, edge and localizer
-images with new layers. An image whose sources (its Dockerfile, every `COPY` source and
-`validate-dependency-image.sh`, listed in `DEPENDENCY_SOURCES`) are unchanged in the range is a
-rebuild. It keeps running: the target is the last-known-good configuration with the active
-definition of every rebuilt dependency. That derived target is written and hashed in the rollback
+**Rebuilt dependencies.** The upgrader already keeps most
+[rebuilt dependencies](#rebuilt-dependencies-617). When the two releases still differ in one, the same
+source table decides over their range: unchanged sources are a rebuild, which keeps running. The
+target is then the last-known-good configuration with the active definition of every rebuilt dependency. That derived target is written and hashed in the rollback
 journal, with a matching private twin for a public edge, and is what `ACTIVE.json` then names. A
 dependency whose sources changed, or that differs in anything but its image, refuses.
 
@@ -2435,7 +2457,8 @@ plan's activation decides:
 
 Apply revalidates the plan and continuous fence. Verification, the two existing backup-service
 source paths and the independent #464 operator finish the rollout without changing timers or issuer.
-The receipt reports the `activation`. A failed final capture leaves its fence closed and never
+The receipt reports the `activation` and the `keptDependencies`; its `images` are the release's
+publications, not necessarily the running ones. A failed final capture leaves its fence closed and never
 applies: inspect it as any failed capture, never by rerunning the dispatch.
 
 #### One-time protected environments and secrets

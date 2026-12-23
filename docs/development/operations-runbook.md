@@ -1637,8 +1637,8 @@ Run every host step as root, attached to the interactive SSH session: no `nohup`
    ```
 
 2. **Review the plan while the runtime is open.** It is read-only. Record `planSha256`, and compare
-   source SHAs, digests, Flyway change set, realm delta, changed services and setting names, and
-   prerequisites with the issue that authorizes this upgrade. `keycloakAdministratorAuthenticates`
+   source SHAs, digests, [kept dependencies](../../deploy/public-production/README.md#rebuilt-dependencies-617),
+   Flyway change set, realm delta, changed services and setting names, and prerequisites with the issue that authorizes this upgrade. `keycloakAdministratorAuthenticates`
    must be `true` here: nothing can prove it once writers are fenced, and the realm migration needs it
    after Flyway. Any refusal is a stop: correct the cause, not the check.
 
