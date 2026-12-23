@@ -684,16 +684,6 @@
     flex: none;
   }
 
-  /* Wide headers keep the entry block at the right edge, the control beneath the rule. */
-  @media (min-width: 1024px) {
-    .ranking-entry {
-      width: auto;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 10px;
-    }
-  }
-
   /* What became of a rating started before signing in (#574). */
   .quick-rate-notice {
     max-width: 52ch;

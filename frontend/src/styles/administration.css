@@ -281,7 +281,7 @@
     text-transform: uppercase;
   }
 
-  .admin-field input {
+  .admin-field :is(input, select) {
     min-height: 44px;
     min-width: 0;
     border: 1px solid var(--color-line);
@@ -295,11 +295,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .admin-field input:hover {
+  .admin-field :is(input, select):hover {
     border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
 
-  .admin-field input:focus-visible {
+  .admin-field :is(input, select):focus-visible {
     border-color: var(--color-ice);
     outline: none;
     box-shadow:
@@ -332,7 +332,7 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ice) 22%, transparent);
   }
 
-  .admin-field input[aria-invalid="true"] {
+  .admin-field :is(input, select)[aria-invalid="true"] {
     border-color: var(--color-danger);
   }
 
@@ -616,7 +616,7 @@
       border-left-width: 3px;
     }
 
-    .admin-field input:focus-visible {
+    .admin-field :is(input, select):focus-visible {
       outline: 2px solid Highlight;
     }
 
@@ -753,5 +753,16 @@
     gap: 8px;
     color: var(--color-muted);
     font-size: 0.8125rem;
+  }
+}
+
+@layer components {
+  #ranking-scope {
+    width: min(100%, 28rem);
+    text-overflow: ellipsis;
+  }
+
+  .admin-section[aria-labelledby="ranking-scopes"] .admin-control-actions {
+    margin-top: 16px;
   }
 }

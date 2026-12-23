@@ -88,21 +88,21 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("Plataformas leads to a platform's TOPómetro and a direct load or refresh renders it", async ({ page }) => {
+test("TOPómetro keeps the chosen platform on refresh", async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 900 });
   const requested = await stubRanking(page);
-  await page.goto("/plataformas");
-  const card = page.getByRole("list", { name: "Plataformas destacadas" }).getByRole("article").nth(1);
-  await card.getByRole("link", { name: "TOPómetro" }).click();
+  await page.goto("/topometro");
+  await page.getByRole("button", { name: "Plataforma Todas" }).click();
+  await page.getByRole("list", { name: "Destacadas" }).getByRole("link", { name: "PlayStation 5" }).click();
 
-  await expect(page).toHaveURL(/\/plataformas\/playstation-5\/topometro$/);
+  await expect(page).toHaveURL(/\/topometro\?plataforma=playstation-5$/);
   await expect(page.getByRole("heading", { level: 1, name: "TOPómetro de PlayStation 5" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
   expect(requested.at(-1)?.searchParams.getAll("platformIds")).toEqual([PS5]);
 
   await page.reload();
   await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
-  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Plataformas" }))
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Lo mejor" }))
     .toHaveAttribute("aria-current", "true");
 });
 
@@ -118,7 +118,7 @@ for (const width of [320, 390, 834, 1320]) {
       .toHaveCount(17);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-    const identity = await page.locator(".platform-navigation-identity").boundingBox();
+    const identity = await page.locator(".ranking-filter-bar").boundingBox();
     expect((identity?.x ?? 0) + (identity?.width ?? 0)).toBeLessThanOrEqual(width);
     await expect(page.getByRole("navigation", { name: "Ruta de navegación" })).toHaveCount(0);
     // Controls keep comfortable targets inside the viewport.
@@ -126,7 +126,7 @@ for (const width of [320, 390, 834, 1320]) {
     for (const control of [
       sources.getByRole("link", { name: "Jugadores IGDB" }),
       sources.getByRole("link", { name: "Comunidad Gameómetro" }),
-      page.getByRole("button", { name: "Cambiar plataforma" }),
+      page.getByRole("button", { name: "Plataforma PlayStation 5" }),
     ]) {
       const box = await control.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(38);
@@ -152,7 +152,7 @@ test("keeps the platform across sources, further places and a game page's way ba
   await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
 
   await page.getByRole("link", { name: "Comunidad Gameómetro" }).click();
-  await expect(page).toHaveURL(/\/plataformas\/playstation-5\/topometro\?source=gameometro$/);
+  await expect(page).toHaveURL(/\/topometro\?source=gameometro&plataforma=playstation-5$/);
   await expect(page.getByRole("link", { name: "Comunidad Gameómetro" })).toHaveAttribute("aria-current", "true");
 
   await page.getByRole("button", { name: "Cargar más juegos" }).click();
@@ -167,7 +167,7 @@ test("keeps the platform across sources, further places and a game page's way ba
   await target.click();
   await expect(page).toHaveURL(/\/games\/game-22\/game-22$/);
   await page.getByRole("link", { name: "Volver al TOPómetro" }).click();
-  await expect(page).toHaveURL(/\/plataformas\/playstation-5\/topometro\?source=gameometro$/);
+  await expect(page).toHaveURL(/\/topometro\?source=gameometro&plataforma=playstation-5$/);
   await expect(page.getByRole("link", { name: "Puesto 22: Juego 22" })).toBeVisible();
   expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(80);
 });
@@ -176,17 +176,17 @@ test("switches platform keeping the source, from the featured four to an Otras p
   await page.setViewportSize({ width: 834, height: 1112 });
   const requested = await stubRanking(page);
   await page.goto("/plataformas/playstation-5/topometro?source=gameometro");
-  await page.getByRole("button", { name: "Cambiar plataforma" }).click();
+  await page.getByRole("button", { name: "Plataforma PlayStation 5" }).click();
   await page.getByRole("link", { name: "PlayStation 4" }).click();
 
-  await expect(page).toHaveURL(/\/plataformas\/ps4-id\/topometro\?source=gameometro$/);
+  await expect(page).toHaveURL(/\/topometro\?source=gameometro&plataforma=ps4-id$/);
   await expect(page.getByRole("heading", { level: 1, name: "TOPómetro de PlayStation 4" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
   expect(requested.at(-1)?.searchParams.getAll("platformIds")).toEqual(["ps4-id"]);
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
 });
 
-test("reduced motion keeps the plate still and forced colours keep its rule", async ({ page }) => {
+test("reduced motion keeps the podium still and forced colours retain the controls", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
   await page.setViewportSize({ width: 834, height: 1112 });
   await stubRanking(page);
@@ -194,5 +194,13 @@ test("reduced motion keeps the plate still and forced colours keep its rule", as
   await expect(page.getByRole("heading", { level: 1, name: "TOPómetro de Meta Quest 3" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Podio" })).toBeVisible();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  await expect(page.locator(".platform-navigation-links")).toHaveCSS("border-bottom-style", "solid");
+  await expect(page.getByRole("combobox", { name: /Género/ })).toBeVisible();
+});
+
+test("a legacy bookmark opens the unified ranking and preserves a single genre", async ({ page }) => {
+  await stubRanking(page);
+  await page.goto("/plataformas/playstation-5/topometro?genreId=racing");
+  await expect(page).toHaveURL(/topometro\?plataforma=playstation-5&genreId=racing$/);
+  await expect(page.getByRole("button", { name: "Plataforma PlayStation 5" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Género racing/ })).toBeVisible();
 });

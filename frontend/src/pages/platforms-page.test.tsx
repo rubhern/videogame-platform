@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe("Plataformas", () => {
-  it("presents the four featured platforms with three destinations each, linking only the live ones", async () => {
+  it("presents the four featured platforms with two destinations each, linking only the live ones", async () => {
     stubPlatforms(() => Response.json({ items: directory }));
     renderApp("/plataformas");
 
@@ -58,14 +58,11 @@ describe("Plataformas", () => {
       const name = within(card).getByRole("heading", { level: 2 }).textContent ?? "";
       const destinations = within(card).getByRole("list", { name: `Destinos de ${name}` });
       expect(within(destinations).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Explorar catálogo", "TOPómetro", "Próximos destacados",
+        "Explorar catálogo", "Próximos destacados",
       ]);
-      // Próximos destacados (#388), TOPómetro (#387) and Explorar catálogo (#389) are live for
-      // every platform, by their own shareable paths.
       expect(within(destinations).getByRole("link", { name: "Próximos destacados" }).getAttribute("href"))
         .toMatch(/^\/plataformas\/[a-z0-9-]+\/proximos$/);
-      expect(within(destinations).getByRole("link", { name: "TOPómetro" }).getAttribute("href"))
-        .toMatch(/^\/plataformas\/[a-z0-9-]+\/topometro$/);
+      expect(within(destinations).queryByRole("link", { name: "TOPómetro" })).not.toBeInTheDocument();
       expect(within(destinations).getByRole("link", { name: "Explorar catálogo" }).getAttribute("href"))
         .toMatch(/^\/plataformas\/[a-z0-9-]+\/catalogo$/);
       // Logos are decorative: the heading alone names the platform.
@@ -117,12 +114,11 @@ describe("Plataformas", () => {
     // The destinations open inside the chosen platform's own item.
     expect(ps4.closest("li")).toContainElement(destinations);
     expect(destinations).toHaveTextContent(
-      "Explorar catálogoTOPómetroPróximos destacados",
+      "Explorar catálogoPróximos destacados",
     );
     expect(within(destinations).getByRole("link", { name: "Próximos destacados" }))
       .toHaveAttribute("href", "/plataformas/ps4-id/proximos");
-    expect(within(destinations).getByRole("link", { name: "TOPómetro" }))
-      .toHaveAttribute("href", "/plataformas/ps4-id/topometro");
+    expect(within(destinations).queryByRole("link", { name: "TOPómetro" })).not.toBeInTheDocument();
     expect(within(destinations).getByRole("link", { name: "Explorar catálogo" }))
       .toHaveAttribute("href", "/plataformas/ps4-id/catalogo");
 
@@ -222,9 +218,8 @@ describe("PlatformDestinations", () => {
     render(<RouterProvider router={router} />);
 
     const list = screen.getByRole("list", { name: "Destinos de Windows PC" });
-    expect(within(list).getByRole("link", { name: "TOPómetro" })).toHaveAttribute("href", "/plataformas/windows-pc/topometro");
     expect(within(list).getByRole("link", { name: "Explorar catálogo" })).toHaveAttribute("href", "/plataformas/windows-pc/catalogo");
-    expect(within(list).getAllByRole("link")).toHaveLength(2);
+    expect(within(list).getAllByRole("link")).toHaveLength(1);
     expect(within(list).getAllByText("Próximamente")).toHaveLength(1);
   });
 

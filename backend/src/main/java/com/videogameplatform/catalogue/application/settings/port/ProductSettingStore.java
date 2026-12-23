@@ -15,6 +15,14 @@ public interface ProductSettingStore {
 
     Stored read();
 
+    default Stored readRanking(List<String> scopes) {
+        return read();
+    }
+
+    default boolean knownScope(String scope) {
+        return false;
+    }
+
     /** The most recent changes, newest revision first, at most {@code limit}. */
     List<Change> recentChanges(int limit);
 

@@ -188,12 +188,11 @@ test("reduced motion keeps everything still and forced colours keep the numerals
 });
 
 for (const width of [320, 390, 834, 1320]) {
-  test(`platform shortcuts and three-way navigation preserve context and history at ${width}px`, async ({ page }, testInfo) => {
+  test(`platform shortcuts and navigation preserve context and history at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await stubHighlights(page);
-    // These existing pages still expose navigation during an unavailable read.
+    // The catalogue still exposes navigation during an unavailable read.
     await page.route("**/api/v1/platform-games?*", route => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
-    await page.route("**/api/v1/game-rankings?*", route => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
     await page.goto("/plataformas");
     if (width < 720) await page.getByRole("button", { name: "Menú", exact: true }).click();
     else await page.getByRole("button", { name: "Plataformas", exact: true }).click();
@@ -209,11 +208,10 @@ for (const width of [320, 390, 834, 1320]) {
     await expect(page).toHaveURL(/\/plataformas\/playstation-5\/catalogo$/);
     const nav = page.getByRole("navigation", { name: "Navegación de PlayStation 5", exact: true });
     await expect(nav.getByRole("link", { name: "Catálogo", exact: true })).toHaveAttribute("aria-current", "page");
-    await nav.getByRole("link", { name: "TOPómetro", exact: true }).click();
-    await expect(page).toHaveURL(/\/plataformas\/playstation-5\/topometro$/);
-    await expect(nav.getByRole("link", { name: "TOPómetro", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link")).toHaveText(["Catálogo", "Próximos destacados"]);
     await nav.getByRole("link", { name: "Próximos destacados", exact: true }).click();
     await expect(ranking(page).locator(":scope > li")).toHaveCount(10);
+    await expect(nav.getByRole("link")).toHaveText(["Catálogo", "Próximos destacados"]);
     await expect(nav.getByRole("link", { name: "Próximos destacados", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("navigation", { name: "Ruta de navegación" })).toHaveCount(0);
     await expect(page.getByText(/Ordenados por el Hype/)).toHaveCount(0);
@@ -221,7 +219,7 @@ for (const width of [320, 390, 834, 1320]) {
     await page.reload();
     await expect(nav.getByRole("link", { name: "Próximos destacados", exact: true })).toHaveAttribute("aria-current", "page");
     await page.goBack();
-    await expect(nav.getByRole("link", { name: "TOPómetro", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Catálogo", exact: true })).toHaveAttribute("aria-current", "page");
     await page.goForward();
     await expect(nav.getByRole("link", { name: "Próximos destacados", exact: true })).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "Cambiar plataforma" }).click();

@@ -8,6 +8,7 @@ import com.videogameplatform.api.generated.model.ProductSettingKey;
 import com.videogameplatform.api.generated.model.ProductSettingValue;
 import com.videogameplatform.api.generated.model.ProductSettingsCoverage;
 import com.videogameplatform.api.generated.model.ProductSettingsOverview;
+import com.videogameplatform.api.generated.model.ProductSettingsOverviewRankingMinimums;
 import com.videogameplatform.api.generated.model.ProductSettingsUpdate;
 import com.videogameplatform.catalogue.application.administration.ManageProductSettings;
 import com.videogameplatform.catalogue.application.administration.ManageProductSettings.Overview;
@@ -51,8 +52,12 @@ public class ProductSettingsController implements ProductSettingsApi {
     }
 
     @Override
-    public ResponseEntity<ProductSettingsOverview> getProductSettings() {
-        return ok(settings.overview());
+    public ResponseEntity<ProductSettingsOverview> getProductSettings(String rankingScope) {
+        return ok(
+                rankingScope == null
+                        ? settings.overview()
+                        : settings.rankingOverview(rankingScope)
+                                .orElseThrow(() -> invalid("/query/rankingScope")));
     }
 
     @Override
@@ -71,13 +76,21 @@ public class ProductSettingsController implements ProductSettingsApi {
                         operatorId -> settings.update(update.getRevision(), changes, operatorId));
         return switch (outcome) {
             case UpdateOutcome.Updated(Overview overview) -> {
-                // Registry keys are a closed vocabulary; the operator identity stays in the audit.
+                // Keep taxonomy identifiers in the audit only.
                 LOGGER.atInfo()
                         .addKeyValue("settings.revision", overview.revision())
                         .addKeyValue(
                                 "settings.keys",
                                 changes.stream()
                                         .map(ManageProductSettings.Change::key)
+                                        .map(
+                                                key ->
+                                                        key.startsWith("rankings.igdb.")
+                                                                ? "rankings.igdb.scoped"
+                                                                : key.startsWith(
+                                                                                "rankings.community.")
+                                                                        ? "rankings.community.scoped"
+                                                                        : key)
                                         .sorted()
                                         .toList()
                                         .toString())
@@ -110,28 +123,32 @@ public class ProductSettingsController implements ProductSettingsApi {
     private static ProductSettingsOverview toResponse(Overview overview) {
         ManageProductSettings.Coverage coverage = overview.coverage();
         return new ProductSettingsOverview(
-                overview.revision(),
-                overview.settings().stream().map(ProductSettingsController::value).toList(),
-                new ProductSettingsCoverage(
-                        coverage.evaluatedOn(),
-                        coverage.schedulingEnabled(),
-                        coverage.acquisitionForwardDays(),
-                        coverage.acquisitionEnd(),
-                        coverage.featuredLastMonth().toString(),
-                        coverage.featuredBeyondAcquisition(),
-                        coverage.upcomingHorizonEnd(),
-                        coverage.upcomingBeyondAcquisition()),
-                overview.recentChanges().stream()
-                        .map(
-                                change ->
-                                        new ProductSettingChange(
-                                                change.revision(),
-                                                change.key(),
-                                                plain(change.previous()),
-                                                plain(change.next()),
-                                                change.restoredDefault(),
-                                                timestamp(change.changedAt())))
-                        .toList());
+                        overview.revision(),
+                        overview.settings().stream().map(ProductSettingsController::value).toList(),
+                        new ProductSettingsCoverage(
+                                coverage.evaluatedOn(),
+                                coverage.schedulingEnabled(),
+                                coverage.acquisitionForwardDays(),
+                                coverage.acquisitionEnd(),
+                                coverage.featuredLastMonth().toString(),
+                                coverage.featuredBeyondAcquisition(),
+                                coverage.upcomingHorizonEnd(),
+                                coverage.upcomingBeyondAcquisition()),
+                        overview.recentChanges().stream()
+                                .map(
+                                        change ->
+                                                new ProductSettingChange(
+                                                        change.revision(),
+                                                        change.key(),
+                                                        plain(change.previous()),
+                                                        plain(change.next()),
+                                                        change.restoredDefault(),
+                                                        timestamp(change.changedAt())))
+                                .toList())
+                .rankingMinimums(
+                        new ProductSettingsOverviewRankingMinimums()
+                                .igdb(overview.igdbMinimum())
+                                .community(overview.communityMinimum()));
     }
 
     private static ProductSettingValue value(ManageProductSettings.Entry entry) {

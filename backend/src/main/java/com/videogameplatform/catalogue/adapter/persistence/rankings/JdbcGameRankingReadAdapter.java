@@ -8,6 +8,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationRea
 import com.videogameplatform.catalogue.adapter.persistence.ReleaseDateRowMapper;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
+import com.videogameplatform.catalogue.application.rankings.InvalidRankingFilter;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase.Source;
 import com.videogameplatform.catalogue.application.rankings.port.GameRankingReadPort;
 import com.videogameplatform.catalogue.application.releases.ExternalPlayerScore;
@@ -59,16 +60,22 @@ public final class JdbcGameRankingReadAdapter implements GameRankingReadPort {
         if (scoped && !allPlatformsExist(platformIds)) {
             return Optional.of(new Result(publication.version(), false, List.of(), 0));
         }
+        boolean filtered = criteria.genreId() != null;
+        if (filtered
+                && !"indie".equals(criteria.genreId())
+                && !Boolean.TRUE.equals(
+                        jdbcOperations.queryForObject(
+                                "SELECT EXISTS(SELECT 1 FROM catalogue.genre WHERE code=:code)",
+                                Map.of("code", criteria.genreId()),
+                                Boolean.class))) {
+            throw new InvalidRankingFilter("genreId");
+        }
         Map<String, Object> parameters =
                 GameRankingSql.parameters(publication.id(), criteria, platformIds);
 
         List<Item> items =
                 jdbcOperations.query(
-                        GameRankingSql.page(
-                                criteria.source(),
-                                scoped,
-                                criteria.currentYear(),
-                                criteria.indieOnly()),
+                        GameRankingSql.page(criteria.source(), scoped, criteria.annual(), filtered),
                         parameters,
                         (resultSet, row) -> item(resultSet, criteria.source(), scoped));
         var genres =
@@ -90,14 +97,26 @@ public final class JdbcGameRankingReadAdapter implements GameRankingReadPort {
                             item.platformRelease(),
                             item.score()));
         }
-        if (criteria.currentYear()) {
-            return Optional.of(new Result(publication.version(), page, page.size()));
+        List<Integer> years =
+                scoped && criteria.pagination().pageNumber() == 1
+                        ? jdbcOperations.queryForList(
+                                GameRankingSql.AVAILABLE_YEARS, parameters, Integer.class)
+                        : List.of();
+        if (criteria.annual()) {
+            return Optional.of(new Result(publication.version(), true, page, page.size(), years));
         }
         Long totalItems =
                 jdbcOperations.queryForObject(
-                        GameRankingSql.count(criteria.source(), scoped), parameters, Long.class);
+                        GameRankingSql.count(criteria.source(), scoped, filtered),
+                        parameters,
+                        Long.class);
         return Optional.of(
-                new Result(publication.version(), page, totalItems == null ? 0 : totalItems));
+                new Result(
+                        publication.version(),
+                        true,
+                        page,
+                        totalItems == null ? 0 : totalItems,
+                        years));
     }
 
     /** Text comparison, so an identifier that is not a uuid is simply unknown. */

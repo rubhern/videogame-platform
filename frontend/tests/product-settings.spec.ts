@@ -65,6 +65,9 @@ function overview(horizon: number) {
 
 async function install(page: Page, afterSave = overview(8)) {
   const saved: unknown[] = [];
+  await page.route("**/api/v1/platforms", route => route.fulfill({ json: {
+    items: [], genres: [{ genreId: "racing", name: "Carreras" }],
+  } }));
   await page.route("**/api/v1/session", (route) => route.fulfill({ json: {
     authenticated: true, csrfToken: "csrf", capabilities: ["catalogue_administration"],
   } }));
@@ -86,15 +89,20 @@ for (const width of [1320, 834, 390, 320]) {
     await install(page);
     await page.goto("/administracion/catalogo?tab=ajustes");
     await expect(page.getByLabel("Horizonte")).toHaveValue("6");
-    await expect(page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB")).toHaveValue("50");
-    await expect(page.getByLabel("Mejores juegos del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
-    await expect(page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB")).toHaveValue("50");
-    await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
     await expect(page.getByRole("heading", { level: 2, name: "Sincronización programada" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBeLessThanOrEqual(0);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await page.screenshot({ path: `test-results/product-settings-${width}.png`, fullPage: true });
+    await page.goto("/administracion/catalogo?tab=topometro");
+    await expect(page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("Mejores juegos del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+    await expect(page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+    await expect(page.getByLabel("Plataforma o género", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+      .toBeLessThanOrEqual(0);
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
   });
 }
 
@@ -107,7 +115,7 @@ test("an operator can save different IGDB minimums for the two annual lists", as
     if (setting.value !== setting.defaultValue) setting.origin = "operator";
   }
   const saved = await install(page, afterSave);
-  await page.goto("/administracion/catalogo?tab=ajustes");
+  await page.goto("/administracion/catalogo?tab=topometro");
   const general = page.getByLabel("Mejores juegos del año: mínimo de valoraciones IGDB");
   const indie = page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB");
   await general.fill("125");
@@ -150,4 +158,28 @@ test("an operator changes the upcoming horizon by keyboard and reads the coverag
   await expect(page.getByRole("button", { name: "Restaurar por defecto" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Cambios recientes" }).getByText("6 → 8")).toBeVisible();
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
+});
+
+test("an operator can save and clear a genre exception without changing the other source", async ({ page }) => {
+  const saved = await install(page);
+  await page.route("**/api/v1/admin/catalogue/product-settings?rankingScope=genre-racing", route =>
+    route.fulfill({ json: { ...overview(6), rankingMinimums: { igdb: 50, community: 3 } } }));
+  await page.goto("/administracion/catalogo?tab=topometro");
+  const scope = page.getByLabel("Plataforma o género", { exact: true });
+  await expect(scope.locator("option", { hasText: "PlayStation 5" })).toHaveCount(1);
+  await scope.selectOption("genre-racing");
+  const igdb = page.getByLabel("Mínimo específico de IGDB");
+  await expect(igdb).toHaveValue("50");
+  await expect(page.getByLabel("Mínimo específico de Gameómetro")).toHaveValue("3");
+  await igdb.fill("30");
+  await page.getByRole("button", { name: "Guardar mínimos específicos" }).click();
+  await expect(page.getByText("Mínimos específicos guardados.")).toBeVisible();
+  expect(saved).toEqual([{ revision: 0, changes: [{ key: "rankings.igdb.genre-racing", value: 30 }] }]);
+  await page.reload();
+  await scope.selectOption("genre-racing");
+  await expect(igdb).toHaveValue("50");
+  await igdb.clear();
+  await page.getByRole("button", { name: "Guardar mínimos específicos" }).click();
+  await expect(page.getByText("Mínimos específicos guardados.")).toBeVisible();
+  expect(saved.at(-1)).toEqual({ revision: 0, changes: [{ key: "rankings.igdb.genre-racing" }] });
 });

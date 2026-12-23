@@ -238,8 +238,8 @@ independently of the catalogue, so a game can move between two page reads, and a
 its first occurrence. The ranked source's reading is the same value its order used, rounded for
 display only.
 
-Post-MVP (#387, implemented; awaiting owner review), the same `UC-018` ranks one platform scope,
-the **TOPómetro** destination of the Plataformas section. The scope joins the existing
+Post-MVP (#387, #625, implemented for owner review), visitors can select one platform
+within **TOPómetro** (`UC-018`). The scope joins the existing
 eligibility test rather than forming a second ranking: a game takes part only while an eligible
 release lies on a scope platform (`RNK-005`), so a game released elsewhere years before is not
 ranked on a newer platform until it has effectively come out there, and the order, count and
@@ -253,6 +253,16 @@ hundred, whose page walks further down the rank index; scoped counts take 2–12
 count does. The sparse page grows with the scored games ranked above the platform's twentieth,
 so a per-publication projection of ranked games per platform is the remedy when a measured
 platform scope exceeds the page budget.
+
+Implemented for owner review (#625), the visitor selects one genre from the bounded public
+platform and genre directory. PostgreSQL applies `RNK-007` to both the page and the count.
+The historical ranking keeps pagination. An explicit year or the current-year shortcut selects
+the annual top ten. The server rejects conflicting filters and years outside `RNK-006`.
+An explicit preferred scope sends the selected platform identifiers through the public filter.
+The first scoped page also returns the years with dated, released games in that scope.
+For each of the ten years PostgreSQL probes the indexed platform presentation for the first
+match, using the current Madrid day even when ranking an earlier year. This directory is
+independent of scores and genre, so a valid year can still have an empty ranking.
 
 Post-MVP (#612, implemented; awaiting owner review), the annual scope applies
 [`RNK-006`](../domain/mvp-domain-model.md#canonical-invariant-register) against the current
@@ -268,7 +278,7 @@ annual minimum on both lists. Operators can then change or reset either one inde
 The server returns the evaluated year even for an empty result.
 
 Post-MVP (#574, implemented; awaiting owner review), each `UC-018` page also states the source's
-minimum number of ratings it applied, the operator's current `UC-024` setting, so a client shows
+minimum number of ratings it applied under `RNK-007`, so a client shows
 the actual entry rule (#538) rather than a remembered default. The ranking itself stays public and
 never varies on the session. A signed-in player's own ratings of the page's games are a separate
 `UC-008` read restricted to those games, and a vote cast from the list is the ordinary
@@ -295,8 +305,8 @@ A family chooses its winner across the member platforms before applying visitor 
 page, exact total and contextual facets share a repeatable-read snapshot. Only the returned
 page loads game and release display data.
 
-Post-MVP (#388, implemented; awaiting owner review), `UC-020` is **Próximos destacados**, the
-third platform destination of the Plataformas section, beside its TOPómetro and Explorar catálogo.
+Post-MVP (#388, implemented; awaiting owner review), `UC-020` is **Próximos destacados**,
+available alongside **Explorar catálogo** in Plataformas.
 It ranks attention, never quality: release attention over the horizon (`ATT-001` to `ATT-006`), the
 order `UC-010` ranks with, whose value is never exposed; a game first released before the evaluation
 date is a re-release there (`ATT-003`), so a game released years ago on
@@ -924,9 +934,14 @@ records the decision.
 ### Product settings (UC-024, post-MVP #450)
 
 Post-MVP (#450, implemented; awaiting owner review), the catalogue operator changes the approved
-presentation, ranking and synchronization-window values under **Ajustes** in the administration
-panel, without a restart or a deployment. The closed registry of settings, their ranges and their
-defaults is `ProductSetting`; [ADR-0042](../../decisions/0042-manage-approved-product-settings-in-postgresql.md)
+presentation, ranking and synchronization-window values under **Configuración** in the
+administration panel, without a restart or a deployment. **TOPómetro** (#625) holds ranking
+values and **Ajustes** holds the others. `ProductSetting` owns the base settings and ranges.
+One optional `rankingScope` reads the two overrides for a known platform or genre. An operator
+can save or clear either or both for a single scope in one revision. A separate command edits
+the base settings. The audit uses the historical source minimum as the reference value when
+an override is absent. The ranking selects its applicable base by list.
+[ADR-0042](../../decisions/0042-manage-approved-product-settings-in-postgresql.md)
 records the decision and classifies every other configuration, which stays external.
 
 The read returns every setting with its effective value, default, inclusive range, kind and

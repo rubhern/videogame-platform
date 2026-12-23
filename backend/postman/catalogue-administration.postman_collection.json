@@ -1635,6 +1635,79 @@
               }
             }
           ]
+        },
+        {
+          "name": "Read PS5 ranking minimums",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/product-settings?rankingScope=platform-10000000-0000-4000-8000-000000000001",
+            "description": "Read the optional per-source minimums for the selected platform."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Overrides are optional rating counts\", () => {",
+                  "    const values = pm.response.json().rankingMinimums ?? {};",
+                  "    Object.values(values).forEach(n => pm.expect(n).to.be.within(1, 100000));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a zero PS5 ranking minimum",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/product-settings",
+            "description": "An invalid platform minimum cannot change settings.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"revision\": {{productSettingsRevision}}, \"changes\": [{\"key\": \"rankings.igdb.platform-10000000-0000-4000-8000-000000000001\", \"value\": 0}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details are private and correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code PRODUCT_SETTING_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"PRODUCT_SETTING_INVALID\"));",
+                  "pm.test(\"The violation names /changes/0/value\", () => pm.expect(pm.response.json().violations[0].pointer).to.eql(\"/changes/0/value\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

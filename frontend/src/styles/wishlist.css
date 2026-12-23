@@ -46,6 +46,23 @@
   background: transparent;
 }
 
+@media (width < 620px) {
+  .podium-record .wishlist-title,
+  .podium-record .wishlist-action {
+    display: contents;
+  }
+
+  .podium-record .wishlist-button-compact {
+    grid-area: 1 / 3 / 4;
+    inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .podium-record .wishlist-action-error {
+    grid-column: 2 / -1;
+  }
+}
+
 .wishlist-button-compact:is(:hover, :focus-visible) {
   color: var(--color-ice-light);
 }

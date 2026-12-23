@@ -19,10 +19,18 @@ public interface ListPlatformsUseCase {
      */
     PlatformList list();
 
+    record GenreOption(String code, String name) {}
+
     /** The selectable platforms of one catalogue publication. */
-    record PlatformList(String publicationVersion, List<PlatformOption> platforms) {
+    record PlatformList(
+            String publicationVersion, List<PlatformOption> platforms, List<GenreOption> genres) {
+        public PlatformList(String publicationVersion, List<PlatformOption> platforms) {
+            this(publicationVersion, platforms, List.of());
+        }
+
         public PlatformList {
             platforms = List.copyOf(platforms);
+            genres = List.copyOf(genres);
         }
     }
 }

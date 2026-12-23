@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { SelectIcon, type SelectIconName } from "./select-icon";
 
@@ -14,6 +14,7 @@ type AppSelectProps = {
   options: readonly AppSelectOption[];
   onChange: (value: string) => void;
   icon: SelectIconName;
+  renderIcon?: (value: string) => ReactNode;
   className?: string;
   inlineLabel?: boolean;
   autoFocus?: boolean;
@@ -22,12 +23,13 @@ type AppSelectProps = {
 
 /** A select-only combobox: one full-size trigger, with a styled and keyboard-reachable list. */
 export function AppSelect({
-  label, value, options, onChange, icon, className = "", inlineLabel = false,
+  label, value, options, onChange, icon, renderIcon, className = "", inlineLabel = false,
   autoFocus = false, disabled = false,
 }: AppSelectProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const search = useRef({ text: "", at: 0 });
   const [expanded, setExpanded] = useState(false);
   const selectedIndex = Math.max(options.findIndex((option) => option.value === value), 0);
@@ -78,7 +80,10 @@ export function AppSelect({
       setExpanded(false);
       return;
     }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+    // A wrapping list keeps one reading order, with lateral arrows between adjacent options.
+    const horizontal = expanded && (event.key === "ArrowRight" || event.key === "ArrowLeft")
+      && list.current && getComputedStyle(list.current).display === "grid";
+    if (horizontal || event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
       event.preventDefault();
       if (!expanded) {
         open();
@@ -87,7 +92,8 @@ export function AppSelect({
       } else if (event.key === "End") {
         setActiveIndex(options.length - 1);
       } else {
-        setActiveIndex((active + (event.key === "ArrowDown" ? 1 : options.length - 1)) % options.length);
+        const forward = event.key === "ArrowDown" || event.key === "ArrowRight";
+        setActiveIndex((active + (forward ? 1 : options.length - 1)) % options.length);
       }
       return;
     }
@@ -129,12 +135,12 @@ export function AppSelect({
         role="combobox"
         type="button"
       >
-        <SelectIcon name={selected?.icon ?? icon} />
+        {renderIcon ? renderIcon(selected?.value ?? value) : <SelectIcon name={selected?.icon ?? icon} />}
         {inlineLabel ? <span className="app-select-inline-label" id={`${id}-label`}>{label}</span> : null}
         <strong className="app-select-value" id={`${id}-value`}>{selected?.label ?? value}</strong>
         <span aria-hidden="true" className="app-select-chevron" />
       </button>
-      <div aria-label={label} className="app-select-options" hidden={!expanded} id={`${id}-options`} role="listbox">
+      <div ref={list} aria-label={label} className="app-select-options" hidden={!expanded} id={`${id}-options`} role="listbox">
         {options.map((option, index) => (
           <button
             aria-selected={option.value === value}
@@ -148,7 +154,7 @@ export function AppSelect({
             tabIndex={-1}
             type="button"
           >
-            <SelectIcon name={option.icon ?? icon} />
+            {renderIcon ? renderIcon(option.value) : <SelectIcon name={option.icon ?? icon} />}
             <span>{option.label}</span>
             {option.value === value ? <span aria-hidden="true" className="app-select-check">✓</span> : null}
           </button>

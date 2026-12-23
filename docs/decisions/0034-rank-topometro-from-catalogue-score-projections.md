@@ -43,7 +43,7 @@ decimal Gameómetro shows, which cannot rank `8,33` above `8,25`.
   rating committed between two queries can never show a score that contradicts its position.
 - Pagination stays page and offset, with server-assigned positions, as the API conventions
   approve. Scores can change between two page reads; the client keeps the first occurrence of a
-  game. Platform TOPómetros (#387) are expected to add a platform predicate to the same
+  game. Platform TOPómetros (#387) add a platform predicate to the same
   release `EXISTS` and reuse the read, the endpoint and the page.
 
 ## Alternatives considered
@@ -62,6 +62,13 @@ decimal Gameómetro shows, which cannot rank `8,33` above `8,25`.
   yields scores in order, and the minimum filters them on the way.
 - **Keyset pagination:** deferred; offset positions are simple and exact, and the measured cost
   of a deep page is small. Revisit with the triggers below.
+
+## Scope extension (#625)
+
+The owner selected a single genre and a rolling ten-year window. The same projections supply
+today's ratings for every year. Genre membership is tested against the full game taxonomy
+before the page or count. The annual query retains its ten-place bound. The selected minimum
+follows `RNK-007` using the settings snapshot of ADR-0042.
 
 ## Consequences
 

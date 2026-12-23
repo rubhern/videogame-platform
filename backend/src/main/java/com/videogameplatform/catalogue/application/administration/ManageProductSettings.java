@@ -29,6 +29,8 @@ public interface ManageProductSettings {
 
     Overview overview();
 
+    Optional<Overview> rankingOverview(String scope);
+
     /**
      * Applies {@code changes} prepared from {@code expectedRevision} on behalf of the authenticated
      * operator {@code operatorId}, a server-derived product identity.
@@ -42,7 +44,9 @@ public interface ManageProductSettings {
             long revision,
             List<Entry> settings,
             Coverage coverage,
-            List<RecentChange> recentChanges) {
+            List<RecentChange> recentChanges,
+            Integer igdbMinimum,
+            Integer communityMinimum) {
         public Overview {
             settings = List.copyOf(settings);
             recentChanges = List.copyOf(recentChanges);

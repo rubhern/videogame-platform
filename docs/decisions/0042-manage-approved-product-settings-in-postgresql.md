@@ -27,11 +27,16 @@ complicate recovery.
 ## Decision
 
 - **A closed, typed registry.** `ProductSetting` in the catalogue application lists every
-  editable setting with a stable key, group, kind (integer or decimal of at most four places),
+  base setting with a stable key, group, kind (integer or decimal of at most four places),
   inclusive range and approved default. Nothing outside it is editable; there is no generic
   key/value editor. A new setting needs an explicit owner decision, a registry entry and the
   matching contract key. The registry is the executable owner of keys, ranges and defaults; this
   record does not restate them.
+- **Scoped ranking minimums (owner decision #625).** The registry also permits a source minimum
+  qualified by one known platform or genre. These keys inherit the corresponding source's
+  integer range. The operator reads one scope at a time. A ranking snapshot reads only the
+  fixed registry and the requested scopes, then applies `RNK-007`. The same revision and
+  audit cover additions, edits and removal. Scope identifiers stay out of log dimensions.
 - **Only overrides are stored.** Flyway `V20261112_130000` creates
   `catalogue.product_setting` (one row per operator override),
   `catalogue.product_setting_change` (the audit: revision, key, previous and new effective
@@ -73,7 +78,7 @@ complicate recovery.
 
 | Class | What | Where it stays |
 |---|---|---|
-| Editable product policy | Featured weeks and months back and forward; Próximos destacados horizon; release-attention weights and shares; TOPómetro minimum ratings per source; calendar minimum Hypes, day preview size and four interest bands | `ProductSetting` registry, PostgreSQL overrides, administration panel |
+| Editable product policy | Featured weeks and months back and forward; Próximos destacados horizon; release-attention weights and shares; TOPómetro minimum ratings per source, list, platform and genre; calendar minimum Hypes, day preview size and four interest bands | `ProductSetting` registry, PostgreSQL overrides, administration panel |
 | Editable operational window (owner decision) | Days back and forward of the daily (`near-term`) and weekly (`upcoming`) scheduled synchronizations | Registry and overrides; defaults in `application.yaml` |
 | Operational policy needing a separate safety decision | Synchronization cron expressions and the scheduling switch; IGDB page size, rate and retries; synchronization retention and abandonment; release freshness threshold; catalogue translation execution | `application.yaml` and the deployment's reviewed environment; candidates only through a new decision |
 | Runtime, deployment, security setting or secret | Database URLs and credentials, OIDC issuer and endpoints, session lifetime and cookies, SMTP and feedback mailboxes, IGDB credentials and endpoints, GA4 measurement ID, telemetry endpoints and switches, management address, admission limits, cache-control headers | `application.yaml`, environment files and the [platform and delivery design](../architecture/deployment/mvp-platform-and-delivery.md); never in the database |

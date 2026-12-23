@@ -1,4 +1,4 @@
-/* Compact platform identity, shared across the three existing destinations. */
+/* Compact platform identity, shared across the catalogue and upcoming highlights. */
 @layer components {
   .platform-navigation {
     position: relative;
@@ -171,49 +171,14 @@
     color: var(--color-ice-light);
   }
 
-  .platform-destinations {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    border-top: 0;
-  }
-
-  .platform-destination + .platform-destination {
-    border-top: 0;
-  }
-
-  .platform-destination:not([data-destination="catalogue"]) .platform-destination-row {
-    margin-inline: 0;
-    min-height: 64px;
-    padding: 8px;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    border: 1px solid var(--color-line);
-  }
-
-  .platform-destination[data-destination="catalogue"] {
-    grid-column: 1 / -1;
-    border: 0;
-    margin-bottom: 6px;
-  }
-
   .platform-destination[data-destination="catalogue"] .platform-destination-link {
-    min-height: 46px;
-    flex-direction: row;
-    justify-content: space-between;
-    margin-inline: 0;
     border: 1px solid var(--line-ice-strong);
-    padding-inline: 12px;
     background: color-mix(in srgb, var(--color-ice) 10%, var(--color-surface));
     color: var(--color-ice-light);
   }
 
   .platform-destination[data-destination="catalogue"] .platform-destination-link:hover {
     background: var(--control-hover);
-  }
-
-  .platform-destination-row {
-    min-height: 46px;
   }
 
   .other-platform-toggle {
@@ -240,17 +205,6 @@
     color: var(--color-ice-light);
   }
 
-  .other-platform .platform-destinations {
-    flex-basis: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
-    padding: 4px 10px 10px;
-  }
-
-  .other-platform .platform-destination-row {
-    align-items: center;
-  }
-
   .other-platforms-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
@@ -271,14 +225,6 @@
     min-width: 0;
   }
 
-  .topometro-head-platform {
-    display: block;
-  }
-
-  .topometro-head-platform .topometro-title {
-    margin-bottom: 18px;
-  }
-
   @media (max-width: 559px) {
     .platform-navigation-context {
       gap: 8px;
@@ -287,15 +233,6 @@
     .platform-navigation-identity {
       gap: 8px;
       font-size: 0.875rem;
-    }
-
-    .platform-navigation-links {
-      gap: 0;
-      justify-content: space-between;
-    }
-
-    .platform-navigation-links a {
-      font-size: 0.75rem;
     }
 
     .platform-navigation .platform-switcher-label-rest {

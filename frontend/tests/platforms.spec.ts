@@ -80,7 +80,7 @@ test("a platform opens its destinations in place by keyboard, keeps the reading 
   const destinations = others(page).getByRole("list", { name: "Destinos de PlayStation 4" });
   await expect(destinations).toBeInViewport();
   await expect(destinations.getByRole("listitem"))
-    .toHaveText([/^Explorar catálogo$/, /^TOPómetro$/, /^Próximos destacados$/]);
+    .toHaveText([/^Explorar catálogo$/, /^Próximos destacados$/]);
   await expect(destinations.getByRole("link", { name: "Próximos destacados" }))
     .toHaveAttribute("href", "/plataformas/ps4-id/proximos");
 
@@ -113,6 +113,12 @@ for (const width of [320, 360, 390, 834, 1320]) {
     // Every large logo loads and keeps its proportions inside its stage.
     for (const image of await page.locator(".platform-card-stage img").all()) {
       expect(await image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
+    }
+    await expect(cards(page).getByRole("link", { name: "TOPómetro" })).toHaveCount(0);
+    for (const list of await page.locator(".platform-destinations").all()) {
+      await expect(list.getByRole("link")).toHaveText(["Explorar catálogo", "Próximos destacados"]);
+      const widths = await list.getByRole("link").evaluateAll(links => links.map(link => link.clientWidth));
+      expect(widths[0]).toBe(widths[1]);
     }
     // Labels never break inside a word, and destinations stay comfortable to touch.
     for (const row of await page.locator(".platform-destination-row").all()) {

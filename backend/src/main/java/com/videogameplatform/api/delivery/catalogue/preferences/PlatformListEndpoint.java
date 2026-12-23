@@ -2,6 +2,7 @@ package com.videogameplatform.api.delivery.catalogue.preferences;
 
 import com.videogameplatform.api.delivery.ConditionalRequestSupport;
 import com.videogameplatform.api.delivery.catalogue.release.ReleaseHttpProperties;
+import com.videogameplatform.api.generated.model.Genre;
 import com.videogameplatform.api.generated.model.PlatformList;
 import com.videogameplatform.catalogue.application.preferences.ListPlatformsUseCase;
 import org.springframework.http.HttpHeaders;
@@ -28,11 +29,16 @@ public final class PlatformListEndpoint {
     }
 
     public ResponseEntity<PlatformList> list(String ifNoneMatch) {
+        var directory = platforms.list();
         PlatformList body =
                 new PlatformList(
-                        platforms.list().platforms().stream()
-                                .map(PlatformPreferencesMapper::toResponse)
-                                .toList());
+                                directory.platforms().stream()
+                                        .map(PlatformPreferencesMapper::toResponse)
+                                        .toList())
+                        .genres(
+                                directory.genres().stream()
+                                        .map(t -> new Genre(t.code(), t.name()))
+                                        .toList());
         String entityTag = conditionalRequests.strongEntityTag(body);
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.CACHE_CONTROL, properties.cacheControl());

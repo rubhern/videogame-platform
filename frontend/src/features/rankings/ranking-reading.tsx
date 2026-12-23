@@ -4,6 +4,22 @@ import { readingCount, type RankingReading as Reading } from "./game-ranking-vie
 
 const decimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+/** The visual copy on the mobile step is already announced with its record. */
+export function RankingValue({ reading, visual = false }: { reading: Reading; visual?: boolean }) {
+  const value = decimal.format(reading.value);
+  return (
+    <p
+      aria-hidden={visual || undefined}
+      aria-label={visual ? undefined : `${value} de 10`}
+      className="ranking-reading-value"
+      data-thermal={visual && reading.source === "gameometro" ? thermalBand(reading.value) : undefined}
+    >
+      <strong>{value}</strong>
+      <span>/10</span>
+    </p>
+  );
+}
+
 /**
  * The score that placed a game, as the instrument reads it: the /10 value, its source and the
  * exact count behind it, which TOPómetro never abbreviates so a one-vote mean states its sample as
@@ -20,7 +36,6 @@ export function RankingReading({
   variant: "podium" | "row";
 }) {
   const band = reading.source === "gameometro" ? thermalBand(reading.value) : null;
-  const value = decimal.format(reading.value);
   return (
     <div
       className={`ranking-reading ranking-reading-${variant}`}
@@ -50,10 +65,7 @@ export function RankingReading({
           </>
         )}
       </p>
-      <p aria-label={`${value} de 10`} className="ranking-reading-value">
-        <strong>{value}</strong>
-        <span>/10</span>
-      </p>
+      <RankingValue reading={reading} />
       <p className="ranking-reading-count">{readingCount(reading)}</p>
     </div>
   );

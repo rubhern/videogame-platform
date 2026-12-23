@@ -173,6 +173,44 @@ class GameRankingApiIntegrationTest {
     }
 
     @Test
+    void filtersBeforeCountingAndUsesTheRequestedLaunchYearWithTodaysScores() throws Exception {
+        var genre = java.util.UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO catalogue.genre (genre_id, code, display_name) VALUES (?, 'racing', 'Carreras')",
+                genre);
+        try {
+            jdbc.update(
+                    "INSERT INTO catalogue.game_genre(game_id,genre_id) VALUES (?::uuid,?)",
+                    GAME_ONE,
+                    genre);
+            jdbc.update(
+                    """
+                INSERT INTO catalogue.game_featured_evidence
+                    (game_id, first_release_date, eligible_product, original_work, source_name, observed_at)
+                VALUES (?::uuid, DATE '2020-01-01', true, true, 'IGDB', now())
+                """,
+                    GAME_ONE);
+            external(GAME_ONE, "88", 200);
+            external(GAME_TWO, "99", 300);
+            CONTRACT.assertJsonResponse(get(PATH + "?year=2017", null), 200, "GameRankingPage");
+            CONTRACT.assertJsonResponse(get(PATH + "?year=2026", null), 200, "GameRankingPage");
+            var annual = get(PATH + "?year=2020&genreId=racing", null);
+            CONTRACT.assertJsonResponse(annual, 200, "GameRankingPage");
+            var body = JSON.readTree(annual.body());
+            assertThat(body.path("year").asInt()).isEqualTo(2020);
+            assertThat(ids(body)).containsExactly(GAME_ONE);
+            var history = JSON.readTree(get(PATH + "?genreId=racing&pageSize=1", null).body());
+            assertThat(ids(history)).containsExactly(GAME_ONE);
+            assertThat(history.at("/page/totalItems").asInt()).isEqualTo(1);
+            assertThat(ids(JSON.readTree(get(PATH + "?year=2021&genreId=racing", null).body())))
+                    .isEmpty();
+        } finally {
+            jdbc.update("DELETE FROM catalogue.game_genre WHERE genre_id=?", genre);
+            jdbc.update("DELETE FROM catalogue.genre WHERE genre_id=?", genre);
+        }
+    }
+
+    @Test
     void ranksIgdbPlayersByDefaultWithConsecutivePositionsAcrossPages() throws Exception {
         external(GAME_ONE, "88.04", 200);
         external(GAME_TWO, "87.96", 5000);
@@ -244,6 +282,16 @@ class GameRankingApiIntegrationTest {
 
     @Test
     void rejectsAnUnknownSourceRepeatedSourceBadPageAndUnknownParameter() throws Exception {
+        for (String invalid :
+                List.of(
+                        "year=2016",
+                        "year=2027",
+                        "year=2020&currentYear=true",
+                        "genreId=unknown",
+                        "genreId=a&genreId=b",
+                        "currentYear=true&indieOnly=true&genreId=racing")) {
+            assertProblem(get(PATH + "?" + invalid, null), "FILTER_INVALID");
+        }
         assertProblem(get(PATH + "?source=critics", null), "SORT_INVALID");
         assertProblem(
                 get(PATH + "?source=igdb_players&source=gameometro_community", null),
@@ -267,6 +315,14 @@ class GameRankingApiIntegrationTest {
         var scoped = get(PATH + "?platformIds=" + PS5, null);
         CONTRACT.assertJsonResponse(scoped, 200, "GameRankingPage");
         JsonNode body = JSON.readTree(scoped.body());
+        // The seeded catalogue also holds unranked 2025 and 2026 releases on PS5.
+        assertThat(body.path("availableYears").toString()).isEqualTo("[2026,2025,2021]");
+        var past = JSON.readTree(get(PATH + "?platformIds=" + PS5 + "&year=2018", null).body());
+        assertThat(past.path("availableYears")).isEqualTo(body.path("availableYears"));
+        assertThat(
+                        JSON.readTree(get(PATH + "?platformIds=" + PS5 + "&page=2", null).body())
+                                .has("availableYears"))
+                .isFalse();
         assertThat(ids(body)).containsExactly(GAME_ONE);
         assertThat(body.path("page").path("totalItems").asLong()).isEqualTo(1);
         JsonNode item = body.path("items").get(0);

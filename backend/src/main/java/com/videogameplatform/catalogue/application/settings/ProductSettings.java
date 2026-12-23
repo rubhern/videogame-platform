@@ -12,9 +12,24 @@ import java.util.Map;
  * reads it once and uses it throughout, so an operator change never splits one operation between
  * an old and a new value. Every registered setting has a value.
  */
-public record ProductSettings(long revision, Map<ProductSetting, BigDecimal> values) {
+public record ProductSettings(
+        long revision,
+        Map<ProductSetting, BigDecimal> values,
+        Map<String, Integer> rankingOverrides) {
+    public ProductSettings(long revision, Map<ProductSetting, BigDecimal> values) {
+        this(revision, values, Map.of());
+    }
+
+    public static String rankingKey(String scope, boolean igdb) {
+        return (igdb ? "rankings.igdb." : "rankings.community.") + scope;
+    }
+
+    public Integer rankingMinimum(String scope, boolean igdb) {
+        return rankingOverrides.get(rankingKey(scope, igdb));
+    }
 
     public ProductSettings {
+        rankingOverrides = Map.copyOf(rankingOverrides);
         if (revision < 0) {
             throw new IllegalArgumentException("A settings revision cannot be negative");
         }

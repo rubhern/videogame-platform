@@ -492,6 +492,14 @@ export interface paths {
          *     applies its own annual minimum (50 IGDB player ratings or 1 community rating by
          *     default). Since 6.0.0, the annual Indie ranking (`indieOnly=true`) uses a separate
          *     minimum per source, with the same defaults, before selecting the ten places.
+         *
+         *     Since 6.1.0, year selects one of the ten calendar years ending with the current
+         *     Madrid year. Historical years use the same launch rules through December 31
+         *     and present the latest available scores. genreId restricts the full game taxonomy
+         *     before counting or limiting. Annual Indie uses its existing minimum via either
+         *     spelling. The lowest of the applicable base and explicit source-specific platform
+         *     and genre minimums applies. Unknown genres, out-of-window years and conflicting
+         *     selectors return 422 FILTER_INVALID.
          */
         get: operations["rankGames"];
         put?: never;
@@ -1976,6 +1984,8 @@ export interface components {
             name: string;
         };
         PlatformList: {
+            /** @description Localized genre directory for TOPómetro, ordered by name and code. */
+            genres?: components["schemas"]["Genre"][];
             items: components["schemas"]["Platform"][];
         };
         PlatformPreferences: {
@@ -2592,10 +2602,17 @@ export interface components {
          *     counts only the returned places.
          */
         GameRankingPage: {
+            /**
+             * @description On the first page of a platform scope, Madrid years with dated releases on
+             *     any selected platform, newest first, within the rolling ten-year window.
+             *     Independent of genre, selected year and votes. An empty array means no dated
+             *     releases in that window. Unscoped rankings offer the full window.
+             */
+            availableYears?: number[];
             source: components["schemas"]["RankingSource"];
             /**
              * Format: int32
-             * @description The evaluated calendar year in Europe/Madrid, present only for the current-year ranking.
+             * @description The evaluated calendar year in Europe/Madrid, present only for an annual ranking.
              */
             year?: number;
             /**
@@ -3454,6 +3471,11 @@ export interface components {
          */
         ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
         ProductSettingsOverview: {
+            /** @description Explicit source minimums for the requested rankingScope. Absent values inherit the applicable base. */
+            rankingMinimums?: {
+                igdb?: number;
+                community?: number;
+            };
             /**
              * Format: int64
              * @description The settings revision; every accepted change advances it by one.
@@ -3533,7 +3555,11 @@ export interface components {
             changes: components["schemas"]["ProductSettingUpdateChange"][];
         };
         ProductSettingUpdateChange: {
-            /** @description A registered setting's key, at most once per update. */
+            /**
+             * @description A registered key, at most once per update. A scoped update uses only
+             *     rankings.igdb.<rankingScope> or rankings.community.<rankingScope> keys
+             *     for one known scope, integers 1 to 100000. Omit value to remove the override.
+             */
             key: string;
             /** @description The new value; absent restores the default. */
             value?: number;
@@ -5407,6 +5433,10 @@ export interface operations {
                  *     ]
                  */
                 platformIds?: components["parameters"]["FeaturedPlatformIdsQuery"];
+                /** @description Calendar year of first launch. Mutually exclusive with currentYear=true. */
+                year?: number;
+                /** @description One product genre code. Mutually exclusive with indieOnly=true. */
+                genreId?: components["schemas"]["GenreId"];
                 /** @description Select the fixed top ten of the current calendar year. */
                 currentYear?: boolean;
                 /**
@@ -7549,7 +7579,10 @@ export interface operations {
     };
     getProductSettings: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Read overrides for platform-<platformId> or genre-<genreId>. */
+                rankingScope?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

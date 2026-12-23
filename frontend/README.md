@@ -15,7 +15,7 @@ Keycloak), the
 `/mis-plataformas` and the **Mis plataformas** switch in Mi cuenta that applies them to
 Destacados, the release explorer and the calendar), the post-MVP `UC-016` release calendar (**Calendario de lanzamientos**) at
 `/lanzamientos/calendario`, the post-MVP `UC-018` player-rating ranking **TOPómetro** at
-`/topometro` and, per platform, at `/plataformas/<plataforma>/topometro`, the post-MVP `UC-020`
+`/topometro` with an optional platform filter, the post-MVP `UC-020`
 platform ranking **Próximos destacados** at `/plataformas/<plataforma>/proximos`, and
 the operator-only `UC-011`–`UC-013` and historical `UC-017` `/administracion/catalogo`. Behaviour is specified by the
 [use cases](../docs/architecture/application/mvp-use-cases.md) and the
@@ -154,13 +154,12 @@ previews live in the home feature. The [home design](../docs/development/fronten
 describes its navigation and context. A game opened from the home returns to that selection
 with **Volver al inicio**. The **Lanzamientos** disclosure
 links to **Destacados**, **Explorar** (`/lanzamientos`) and **Calendario**
-(`/lanzamientos/calendario`); **TOPómetro** (`/topometro`) is a separate entry whose URL holds
-only its source (`source=gameometro`), while its loaded pages stay in the document's query
-cache for Back and the game page's way back; a platform's TOPómetro names its platform in the path
-and keeps the same `source`; a platform's Próximos destacados holds no URL state beyond its
-platform. **Plataformas** (`/plataformas`) holds only the
-open other platform (`plataforma=<platformId>`); its platform contexts and the three
-destinations and shared contextual navigation live in `src/features/platforms/`.
+(`/lanzamientos/calendario`). **Lo mejor** opens [TOPómetro](../docs/development/frontend-design.md#topómetro)
+(`/topometro`). Its URL carries the selected source, platform, genre and year. Loaded pages stay
+in the document's query cache for Back and the game page's return link.
+**Plataformas** (`/plataformas`) holds only the open other platform (`plataforma=<platformId>`).
+The platform contexts, catalogue and upcoming highlights links, and shared contextual navigation
+live in `src/features/platforms/`.
 The header's desktop disclosure and compact menu share `app/platform-shortcuts.tsx`; the
 [frontend design guidelines](../docs/development/frontend-design.md#shared-platform-navigation)
 own their interaction and visual rules. The glossary owns their [product meanings](../docs/product/glossary.md#user-facing-terms). Values outside the contract shape
