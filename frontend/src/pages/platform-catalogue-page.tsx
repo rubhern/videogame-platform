@@ -44,9 +44,9 @@ export function PlatformCataloguePage() {
   useEffect(() => {
     const previousTitle = document.title;
     document.title =
-      context == null
+      !context?.key
         ? "Explorar catálogo · Gameómetro"
-        : `${context.name} · Explorar catálogo · Gameómetro`;
+        : `Juegos de ${context.name} · Explorar catálogo · Gameómetro`;
     return () => {
       document.title = previousTitle;
     };

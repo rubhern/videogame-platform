@@ -8,7 +8,6 @@ import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -21,18 +20,6 @@ import org.slf4j.LoggerFactory;
  */
 final class PageMetadataResolver {
     private static final Logger LOGGER = LoggerFactory.getLogger(PageMetadataResolver.class);
-
-    /**
-     * The four featured platform families of {@code frontend/src/features/platforms/
-     * platform-context.ts}: their URL key and the product ID seeded in every environment. Any
-     * other platform page names a platform by its own ID.
-     */
-    private static final Map<String, String> FEATURED_PLATFORM_KEYS =
-            Map.of(
-                    "nintendo-switch-2", "10000000-0000-4000-8000-000000000002",
-                    "playstation-5", "10000000-0000-4000-8000-000000000001",
-                    "xbox-series-x-s", "10000000-0000-4000-8000-000000000004",
-                    "windows-pc", "10000000-0000-4000-8000-000000000003");
 
     private final GetSharePreviewUseCase previews;
 
@@ -116,7 +103,7 @@ final class PageMetadataResolver {
         PLATFORMS(
                 "/plataformas",
                 "Plataformas · Gameómetro",
-                "El catálogo, el TOPómetro y los próximos destacados de cada plataforma."),
+                "El catálogo y los próximos destacados de cada plataforma."),
         ABOUT(
                 "/sobre-gameometro",
                 "Sobre Gameómetro · Gameómetro",
@@ -175,7 +162,10 @@ final class PageMetadataResolver {
         }
     }
 
-    /** A platform's own destinations under {@code /plataformas/{key}/}. */
+    /**
+     * A platform's own pages under {@code /plataformas/{key}/}. {@link #TOPOMETRO} is a legacy
+     * link to the TOPómetro filtered by that platform (#625), never a page of its own.
+     */
     enum PlatformPage {
         CATALOGUE("catalogo"),
         TOPOMETRO("topometro"),
@@ -185,6 +175,13 @@ final class PageMetadataResolver {
 
         PlatformPage(String segment) {
             this.segment = segment;
+        }
+
+        /** The page's canonical path for a platform's canonical key. */
+        String path(String key) {
+            return this == TOPOMETRO
+                    ? PublicPage.TOPOMETRO.path()
+                    : "/plataformas/" + key + "/" + segment;
         }
 
         static Optional<PlatformPage> of(String segment) {
@@ -264,15 +261,19 @@ final class PageMetadataResolver {
 
     /**
      * A platform page, named after the platform when the key resolves. A key that names no
-     * platform is not found (#537): the browser shows that state, and a 200 would advertise it as
-     * content. A failed read keeps the page with its unnamed title.
+     * platform on offer is not found (#537, #695): the browser shows that state, and a 200 would
+     * advertise it as content. A featured platform's own ID is canonically its key. A failed read
+     * keeps the page with its unnamed title.
      */
     PageMetadata platform(PlatformPage page, String key) {
-        String path = "/plataformas/" + key + "/" + page.segment;
+        String path = page.path(key);
         Optional<String> name;
         try {
-            name = previews.platformName(FEATURED_PLATFORM_KEYS.getOrDefault(key, key));
-            if (name.isEmpty()) return PageMetadata.notFound();
+            String platformId = OfferedPlatforms.platformId(key);
+            name = previews.platformName(platformId);
+            var canonicalKey = name.flatMap(n -> OfferedPlatforms.canonicalKey(platformId, n));
+            if (canonicalKey.isEmpty()) return PageMetadata.notFound();
+            path = page.path(canonicalKey.get());
         } catch (CatalogueReadException | CatalogueDataInvalidException exception) {
             LOGGER.warn(
                     "Platform page metadata unavailable; serving its unnamed title: {}",
@@ -282,10 +283,12 @@ final class PageMetadataResolver {
         return switch (page) {
             case CATALOGUE ->
                     PageMetadata.page(
-                            name.map(n -> n + " · Explorar catálogo · Gameómetro")
+                            name.map(n -> "Juegos de " + n + " · Explorar catálogo · Gameómetro")
                                     .orElse("Explorar catálogo · Gameómetro"),
-                            name.map(n -> "Los juegos de " + n + " en el catálogo de Gameómetro.")
-                                    .orElse("Los juegos de una plataforma en Gameómetro."),
+                            "Explora los juegos"
+                                    + name.map(n -> " de " + n).orElse("")
+                                    + " ya lanzados y los próximos, con sus fechas de lanzamiento"
+                                    + " y puntuaciones.",
                             path);
             case TOPOMETRO ->
                     PageMetadata.page(
@@ -298,11 +301,15 @@ final class PageMetadataResolver {
                             path);
             case UPCOMING ->
                     PageMetadata.page(
-                            name.map(n -> "Próximos destacados de " + n + " · Gameómetro")
+                            name.map(
+                                            n ->
+                                                    "Juegos más esperados de "
+                                                            + n
+                                                            + " · Próximos destacados · Gameómetro")
                                     .orElse("Próximos destacados · Gameómetro"),
                             "Los próximos lanzamientos más esperados"
                                     + name.map(n -> " de " + n).orElse("")
-                                    + ".",
+                                    + ", mes a mes y con sus fechas.",
                             path);
         };
     }

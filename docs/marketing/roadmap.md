@@ -129,6 +129,8 @@ No format has qualified yet.
   the issues below.
 - [#690](https://github.com/rubhern/videogame-platform/issues/690) — weekly growth loop
   with a strategist and a private experiment log.
+- [#695](https://github.com/rubhern/videogame-platform/issues/695) — platform pages in the
+  sitemap; after the release, check in Search Console that they are discovered.
 
 ### Next
 
@@ -146,8 +148,6 @@ No format has qualified yet.
 
 ### Later
 
-- [#695](https://github.com/rubhern/videogame-platform/issues/695) — platform pages in the
-  sitemap; confirm the value with #649 first.
 - [#698](https://github.com/rubhern/videogame-platform/issues/698) — free directories and
   curated lists.
 - **Paid promotion.** Each proposal becomes an issue or an owner decision when an agent

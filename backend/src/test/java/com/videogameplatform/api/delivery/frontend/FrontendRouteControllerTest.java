@@ -52,6 +52,8 @@ class FrontendRouteControllerTest {
             """;
     private static final String GAME_ID = "30000000-0000-4000-8000-000000000001";
     private static final String PS5 = "10000000-0000-4000-8000-000000000001";
+    private static final String PS4 = "ff4f446a-d5cf-4c19-928a-170dc3663643";
+    private static final String DREAMCAST = "6b92924b-c840-42b4-9ee2-e781d626131c";
 
     private final FakePreviews previews = new FakePreviews();
     private final PlayerProfiles profiles = mock(PlayerProfiles.class);
@@ -344,17 +346,40 @@ class FrontendRouteControllerTest {
         previews.platforms.put(PS5, "PlayStation 5");
 
         assertThat(page("/plataformas/playstation-5/catalogo", 200))
-                .contains("<title>PlayStation 5 · Explorar catálogo · Gameómetro</title>")
+                .contains("<title>Juegos de PlayStation 5 · Explorar catálogo · Gameómetro</title>")
                 .contains("href=\"http://localhost/plataformas/playstation-5/catalogo\"");
         assertThat(page("/plataformas/" + PS5 + "/topometro", 200))
-                .contains("<title>TOPómetro de PlayStation 5 · Gameómetro</title>");
+                .contains("<title>TOPómetro de PlayStation 5 · Gameómetro</title>")
+                // A legacy link to the filtered TOPómetro (#625), not a page of its own.
+                .contains("rel=\"canonical\" href=\"http://localhost/topometro\"");
         assertThat(page("/plataformas/playstation-5/proximos", 200))
-                .contains("<title>Próximos destacados de PlayStation 5 · Gameómetro</title>");
+                .contains(
+                        "<title>Juegos más esperados de PlayStation 5 · Próximos destacados ·"
+                                + " Gameómetro</title>");
+        // A featured platform's own ID opens the same page, whose one address is its key.
+        assertThat(page("/plataformas/" + PS5 + "/proximos", 200))
+                .contains("href=\"http://localhost/plataformas/playstation-5/proximos\"");
         // A key that names no platform is not found: the browser shows that state.
         assertThat(page("/plataformas/unknown-platform/proximos", 404))
                 .contains("<title>Gameómetro</title>")
                 .contains("<meta name=\"robots\" content=\"noindex\" />")
                 .doesNotContain("canonical");
+    }
+
+    @Test
+    void onlyPlatformsOnOfferHavePages() throws Exception {
+        previews.platforms.put(PS4, "PlayStation 4");
+        previews.platforms.put(DREAMCAST, "Dreamcast");
+
+        assertThat(page("/plataformas/" + PS4 + "/catalogo", 200))
+                .contains("<title>Juegos de PlayStation 4 · Explorar catálogo · Gameómetro</title>")
+                .contains("href=\"http://localhost/plataformas/" + PS4 + "/catalogo\"");
+        // The catalogue knows it, but the page says it is not available: never a soft 404.
+        for (String page : List.of("catalogo", "proximos", "topometro")) {
+            assertThat(page("/plataformas/" + DREAMCAST + "/" + page, 404))
+                    .contains("noindex")
+                    .doesNotContain("canonical");
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.videogameplatform.catalogue.application.details.ListIndexableGamesUseCase;
+import com.videogameplatform.catalogue.application.preferences.ListPlatformsUseCase;
 import com.videogameplatform.identity.adapter.session.RatingReturnContextStore;
 import com.videogameplatform.identity.configuration.AuthenticationProblemEntryPoint;
 import com.videogameplatform.identity.configuration.CsrfProblemAccessDeniedHandler;
@@ -44,7 +45,12 @@ class SearchIndexingSecurityIntegrationTest {
 
     @Test
     void anonymousCrawlersReadRobotsAndSitemapsWithTheirOwnCachePolicy() throws Exception {
-        for (var path : List.of("/robots.txt", "/sitemap.xml", "/sitemaps/pages.xml")) {
+        for (var path :
+                List.of(
+                        "/robots.txt",
+                        "/sitemap.xml",
+                        "/sitemaps/pages.xml",
+                        "/sitemaps/platforms.xml")) {
             mockMvc.perform(get(path))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Cache-Control", "max-age=3600, public"))
@@ -60,6 +66,11 @@ class SearchIndexingSecurityIntegrationTest {
             var games = Mockito.mock(ListIndexableGamesUseCase.class);
             Mockito.when(games.partitionStarts(Mockito.anyInt())).thenReturn(List.of());
             return games;
+        }
+
+        @Bean
+        ListPlatformsUseCase platforms() {
+            return () -> new ListPlatformsUseCase.PlatformList("publication", List.of());
         }
 
         @Bean

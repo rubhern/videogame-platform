@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.videogameplatform.catalogue.application.details.IndexableGame;
 import com.videogameplatform.catalogue.application.details.ListIndexableGamesUseCase;
+import com.videogameplatform.catalogue.application.preferences.ListPlatformsUseCase.PlatformList;
+import com.videogameplatform.catalogue.application.preferences.PlatformOption;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -25,6 +27,8 @@ class SearchIndexingControllerTest {
     private static final String SECOND = "30000000-0000-4000-8000-000000000003";
 
     private final FakeGames games = new FakeGames();
+    private List<PlatformOption> platforms = List.of();
+    private int platformReads;
 
     @Test
     void anIndexableDeploymentSteersCrawlersAwayFromPersonalAndQueryPagesAndNamesItsSitemap()
@@ -66,11 +70,13 @@ class SearchIndexingControllerTest {
                     List.of(
                             "/sitemap.xml",
                             "/sitemaps/pages.xml",
+                            "/sitemaps/platforms.xml",
                             "/sitemaps/games/" + FIRST + ".xml")) {
                 mvc.perform(get(path)).andExpect(status().isNotFound());
             }
         }
         assertThat(games.calls).isEmpty();
+        assertThat(platformReads).isZero();
     }
 
     @Test
@@ -89,13 +95,14 @@ class SearchIndexingControllerTest {
                         "https://gameometro.c0m",
                         "gameometro.com")) {
             assertThatIllegalStateException()
-                    .isThrownBy(() -> new SearchIndexingController(value, games))
+                    .isThrownBy(() -> controller(value))
                     .withMessageContaining("api.search-indexing.public-origin");
         }
     }
 
     @Test
-    void theIndexListsThePagesSitemapAndOneBoundedSitemapPerGamePartition() throws Exception {
+    void theIndexListsThePagesAndPlatformsSitemapsAndOneBoundedSitemapPerGamePartition()
+            throws Exception {
         games.starts = List.of(FIRST, SECOND);
 
         var body =
@@ -111,6 +118,7 @@ class SearchIndexingControllerTest {
         assertThat(locations(body, "sitemapindex"))
                 .containsExactly(
                         ORIGIN + "/sitemaps/pages.xml",
+                        ORIGIN + "/sitemaps/platforms.xml",
                         ORIGIN + "/sitemaps/games/" + FIRST + ".xml",
                         ORIGIN + "/sitemaps/games/" + SECOND + ".xml");
         assertThat(games.calls).containsExactly("starts 10000");
@@ -172,8 +180,50 @@ class SearchIndexingControllerTest {
         assertThat(games.calls).isEmpty();
     }
 
+    @Test
+    void thePlatformsSitemapListsTheCanonicalPagesOfEveryPlatformOnOfferWithGames()
+            throws Exception {
+        platforms =
+                List.of(
+                        new PlatformOption("6b92924b-c840-42b4-9ee2-e781d626131c", "Dreamcast"),
+                        new PlatformOption(SECOND, "macOS"),
+                        new PlatformOption(FIRST, "PlayStation 4"),
+                        new PlatformOption(
+                                "10000000-0000-4000-8000-000000000001", "PlayStation 5"));
+
+        var body =
+                mvc(ORIGIN)
+                        .perform(get("/sitemaps/platforms.xml"))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string("Cache-Control", "max-age=3600, public"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        // Neither a platform not on offer, nor one without games, nor a legacy TOPómetro link.
+        assertThat(locations(body, "urlset"))
+                .containsExactly(
+                        ORIGIN + "/plataformas/" + SECOND + "/catalogo",
+                        ORIGIN + "/plataformas/" + SECOND + "/proximos",
+                        ORIGIN + "/plataformas/" + FIRST + "/catalogo",
+                        ORIGIN + "/plataformas/" + FIRST + "/proximos",
+                        ORIGIN + "/plataformas/playstation-5/catalogo",
+                        ORIGIN + "/plataformas/playstation-5/proximos");
+        assertThat(games.calls).isEmpty();
+    }
+
     private MockMvc mvc(String origin) {
-        return MockMvcBuilders.standaloneSetup(new SearchIndexingController(origin, games)).build();
+        return MockMvcBuilders.standaloneSetup(controller(origin)).build();
+    }
+
+    private SearchIndexingController controller(String origin) {
+        return new SearchIndexingController(
+                origin,
+                games,
+                () -> {
+                    platformReads++;
+                    return new PlatformList("publication", platforms);
+                });
     }
 
     /** The fixed paths the SPA entry-point controller serves. */

@@ -82,13 +82,14 @@ and administration routes by the operator role.
 | `/topometro`, `/plataformas` | Indexable | Public ranking and platform index |
 | `/sobre-gameometro`, `/contacto`, `/privacidad`, `/condiciones`, `/aviso-legal`, `/cookies` | Indexable | Public information and legal pages |
 | `/games/{gameId}/{slug}` | Indexable | Canonical game page, one per game in the current publication |
-| `/plataformas/{key}/catalogo`, `/topometro`, `/proximos` | Crawlable, not in the sitemap | Public, named after the platform and reached through `/plataformas` links. The valid keys are frontend destinations, so listing them needs a server-owned key list first. A key that names no platform is a 404 |
+| `/plataformas/{key}/catalogo`, `/plataformas/{key}/proximos` | Indexable (#695) | Public, named after the platform, for each platform on offer ([platform pages](#platform-pages-695)) |
+| `/plataformas/{key}/topometro` | Crawlable, canonical link to `/topometro` | Legacy link to the TOPómetro filtered by that platform (#625) |
 | `/games/{gameId}`, `/games/{gameId}/{other slug}` | Crawlable, canonical link to the stored slug | Same page, one canonical URL |
 | Query permutations (filters, months, order, `?page=`) | Crawlable, canonical link to the base route | The canonical path never carries a query |
 | `/search` | Disallowed and noindex | Internal search results are an unbounded query space |
 | `/mis-puntuaciones`, `/mis-puntuaciones/estadisticas`, `/mis-plataformas`, `/mi-perfil`, `/mi-perfil/borrado`, `/bienvenida` | Noindex | Personal pages; nothing to index without a session |
 | `/administracion/catalogo` | Noindex | Operator console |
-| Unknown game or platform | 404 and noindex | The SPA still shows its own not-found state |
+| Unknown game, or a platform not on offer | 404 and noindex | The SPA still shows its own not-found state |
 | `/auth/*`, `/login`, `/login/*` | Disallowed | Authentication and session flows |
 | `/api/v1/me/*`, `/api/v1/admin/*` | Disallowed | Personal and administration API |
 | Other `/api/v1/*` | Crawlable on purpose | A rendering crawler fetches the public catalogue API to build page content; blocking it would blank every page |
@@ -125,7 +126,8 @@ and administration routes by the operator role.
   application setting, which the production upgrader already accepts, and the runtime
   contract test pins it.
 - **Index.** `/sitemap.xml` is a sitemap index: one `pages.xml` child with the fixed
-  indexable routes, then one child per partition of 10,000 games. That is a fifth of the
+  indexable routes, one `platforms.xml` child with the platform pages (#695), then one
+  child per partition of 10,000 games. That is a fifth of the
   protocol's 50,000-URL limit, and a few MB per response.
 - **Partitions.** Games of the current publication are ordered by `game_id`, which is
   unique within the publication, so the order is total. A child is named by its first
@@ -172,6 +174,39 @@ table. The synthetic plan does not measure that.
   page set no title of their own, so after hydration a rendering crawler read «Gameómetro»
   where the server had written the real title. Each of these pages now sets the same title
   the server writes.
+
+## Platform pages (#695)
+
+- **Value.** The first Search Console baseline (#649) found the inspected game page through
+  two platforms' Próximos destacados pages, not through the sitemap. That is one
+  observation, not a measured effect.
+- **Which platforms.** The owner's curation decides: the four featured families and the
+  other platforms Plataformas offers.
+  [`OfferedPlatforms`](../../backend/src/main/java/com/videogameplatform/api/delivery/frontend/OfferedPlatforms.java)
+  holds it for the server and mirrors the browser's `platform-context.ts`. The sitemap
+  lists those the catalogue holds games for, which was 12 platforms and 24 URLs on
+  2026-12-23.
+- **Its own sitemap.** `/sitemaps/platforms.xml` keeps Search Console's figures for these
+  pages apart. If the catalogue cannot be read, it fails instead of answering an empty list.
+- **One address each.** A featured platform's own ID canonically names its key. A platform
+  the catalogue knows but Plataformas does not offer answers 404. It used to answer 200
+  around a page saying the platform was not available.
+
+### Search intents
+
+| Intent | Page | Outcome |
+|---|---|---|
+| "juegos más esperados de Switch 2" | `/plataformas/{key}/proximos` | The title opens with `Juegos más esperados de <plataforma>`. The page's name follows it |
+| "juegos de PS5" | `/plataformas/{key}/catalogo` | The title opens with `Juegos de <plataforma>` |
+| "lanzamientos de PS5 en enero" | `/plataformas/{key}/proximos` | Partial. The page ranks up to ten games over the coming months, and its description says so. No page has a month and a platform as its own address |
+| "mejores juegos de PS5" | None | The filtered TOPómetro is a query permutation of `/topometro` |
+
+Headings stay as they are. Each `h1` already names the platform, and the visible names are
+the [approved ones](../product/glossary.md). The rendering decision stands: none of its
+[reopening triggers](#rendering-evaluation-increment-4) fired in either #649 reading.
+
+**Trigger for a platform-and-month page:** Search Console shows impressions for those
+queries on the platform pages. Such a page needs its own reviewed proposal.
 
 ## Structured data (increment 4)
 
