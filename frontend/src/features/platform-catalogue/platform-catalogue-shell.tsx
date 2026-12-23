@@ -115,7 +115,7 @@ export function PlatformCatalogueShell({
   };
   const genreNames = new Map((model?.genres ?? []).map((genre) => [genre.id, genre.name]));
   const filterCount = advancedFilterCount(search);
-  const showPlatform = context.platformIds.length > 1;
+  const showPlatform = context.platformIds.length !== 1;
   const isBeyondLastPage =
     shown !== null && shown.page.totalPages > 0 && shown.page.number > shown.page.totalPages;
   const sort = effectiveSort(search);

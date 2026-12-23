@@ -18,8 +18,8 @@
 | `UC-013` | Stop or abandon a catalogue synchronization run | Catalogue operator | Post-MVP (#342): for one run named by its identifier, whatever triggered it, record a stop request its worker honours at its next safe point (before its next provider page or Game), or abandon and fence it only while its heartbeat is older than the abandonment period; committed Games stay, a stopped or abandoned run never records coverage, nothing is retried and schedules do not change; a finished, unknown or still-alive run changes nothing; only a session holding the operator authority, with CSRF proof |
 | `UC-016` | Count a month’s games releasing per day | Visitor | Post-MVP: counts every game with an eligible exact-day release from the Madrid evaluation date, with the same filters as UC-001. Returns at most 31 days and the aggregate Hype used for each day’s expectation band. |
 | `UC-018` | Rank released games by player ratings (TOPómetro) | Visitor | Post-MVP (#386): application derives the evaluation date in `Europe/Madrid`; for exactly one source — IGDB players (default) or the Gameómetro community — PostgreSQL selects the games holding a usable score from it on at least the source's minimum sample — an operator setting (`UC-024`), by default 50 IGDB ratings and one community rating (`RNK-001`–`RNK-004`) — and a release that proves rating eligibility, orders them by the unrounded mean descending, the count descending and `GameId` ascending, counts and pages them, and returns each game's place and the reading that placed it; post-MVP (#387), an optional platform scope of product platform IDs (one platform or one family) admits only games whose eligible release lies on the scope (`RNK-005`) before that order, count and page, keeps each game's global reading and presents its scope release; an unknown scope platform is rejected; empty is a valid state; never varies on the session or preferred platforms and never calls a provider |
-| `UC-019` | Explore the local games of one platform (Explorar catálogo) | Visitor | Post-MVP (#389): application validates a platform scope of product platform IDs (one platform or one family, never an invented platform entity), an optional title search normalized under `UC-002`, an optional released or upcoming state, an inclusive known-year range and genres, and derives the evaluation date in `Europe/Madrid`; PostgreSQL keeps one presented release per game on the scope (`PCAT-001`–`PCAT-003`), filters, computes the contextual genre and year facets, counts games and orders them by presented date, title or one score with a unique `gameId` tie-breaker before paging; empty is a valid state; never varies on the session or preferred platforms and never calls a provider |
-| `UC-020` | Rank a platform's most anticipated upcoming games (Próximos destacados) | Visitor | Post-MVP (#388): application validates a platform scope of product platform IDs as `UC-019` does and derives the evaluation date and the horizon of the operator's calendar months (`UC-024`, six by default) in `Europe/Madrid`; PostgreSQL selects the scope's qualifying releases inside the horizon (`UPC-001`), keeps the distinct games still new to the scope (`UPC-002`), ranks them by release attention descending and `gameId` ascending, limits the ranking to ten and presents one qualifying release per game (`UPC-003`); unranked and empty are valid states; never varies on the session or preferred platforms and never calls a provider |
+| `UC-019` | Explore the local games of all or selected platforms (Explorar catálogo) | Visitor | Post-MVP (#389): application validates a platform scope of product platform IDs (all by default, one platform or one family, never an invented platform entity), an optional title search normalized under `UC-002`, an optional released or upcoming state, an inclusive known-year range and genres, and derives the evaluation date in `Europe/Madrid`; PostgreSQL keeps one presented release per game on the scope (`PCAT-001`–`PCAT-003`), filters, computes the contextual genre and year facets, counts games and orders them by presented date, title or one score with a unique `gameId` tie-breaker before paging; empty is a valid state; never varies on the session or preferred platforms and never calls a provider |
+| `UC-020` | Rank the most anticipated upcoming games (Próximos destacados) | Visitor | Post-MVP (#388): application validates optional genres and a platform scope of product platform IDs as `UC-019` does and derives the evaluation date and the horizon of the operator's calendar months (`UC-024`, six by default) in `Europe/Madrid`; PostgreSQL selects the scope's qualifying releases inside the horizon (`UPC-001`), keeps the distinct games still new to the scope (`UPC-002`), ranks them by release attention descending and `gameId` ascending, limits the ranking to ten and presents one qualifying release per game (`UPC-003`); unranked and empty are valid states; never varies on the session or preferred platforms and never calls a provider |
 | `UC-023` | Load an editorial anticipation list | Catalogue operator | Post-MVP (#458): read the versioned prompt for a language model, preview its answer against the catalogue (IGDB slug, else an exact title one game carries), assign or exclude entries, and load the list of one range of at most 92 days, replacing the same range and refusing an overlap; the list scores up to 50 games from 1 to 100 for release attention (`ATT-004`) |
 | `UC-025` | Read weekly home rankings and record opted-in detail visits | Visitor | Post-MVP (#584): read up to ten games per ranking in a rolling 168-hour window, ordered by activity and game ID. Ratings counts active player–game ratings by creation, unaffected by edits. Gameómetro counts successful game-detail arrivals after separate consent, deduplicates event retries and purges visit records after eight days. Public reads do not use session state or providers. |
 | `UC-024` | Manage product settings | Catalogue operator | Post-MVP (#450): read every registered product setting with its effective value, default, range and origin, how the presentation windows compare with the configured acquisition horizon and the recent audited changes; apply a set of changes prepared from the current settings revision all or nothing, refusing unknown keys, values outside their range or kind, broken cross-setting rules and a superseded revision; effective from the next public read, never a provider call; only a session holding the operator authority |
@@ -248,7 +248,7 @@ ranked on a newer platform until it has effectively come out there, and the orde
 pages are those of the scoped candidates, never a filtered copy of the global sequence. The
 reading is the game's global reading from the source; no per-platform score or mean is ranked
 or shown. Each place adds its presented scope release, chosen among the game's eligible scope
-releases by the `REL-013` precedence and read for the returned page only. Evidence (2026-10-27,
+releases by the `REL-013` precedence and read for the returned page only. Historical platform-only evidence before #626 (2026-10-27,
 opt-in `GameRankingScalabilityIT`, 100,000 games): a scoped first page reads in about 2–7 ms on a
 platform holding every game and about 80 ms for IGDB players on one holding one game in a
 hundred, whose page walks further down the rank index; scoped counts take 2–122 ms, as the global
@@ -290,7 +290,8 @@ never for every listed game. A visitor's vote started on the list resumes there 
 through the same single-use rating selection the game page uses.
 
 Post-MVP (#389, implemented; awaiting owner review), `UC-019` is **Explorar catálogo**, the
-platform destination of the Plataformas section. A game belongs to a scope while one of its current
+catalogue destination of Plataformas. Since #626, the global continuation from Próximos
+destacados applies the same presentation precedence and filters across all platforms. A game belongs to a scope while one of its current
 releases on a scope platform is not cancelled; the release that presents it follows `PCAT-002`, so
 a game that is out is always shown by a release that is out, and its status is the effective status
 of that release, never a stored one. The optional search reuses the `UC-002` normalization and
@@ -307,8 +308,13 @@ A family chooses its winner across the member platforms before applying visitor 
 page, exact total and contextual facets share a repeatable-read snapshot. Only the returned
 page loads game and release display data.
 
-Post-MVP (#388, implemented; awaiting owner review), `UC-020` is **Próximos destacados**,
-available alongside **Explorar catálogo** in Plataformas.
+Post-MVP (#388, #626, implemented for owner review), `UC-020` is **Próximos destacados**.
+A global read excludes a game already out on any platform. A platform read checks occurrence
+only there. Optional product genres match any selected code within that scope before the limit.
+The suggested genres ignore the genre filter. PostgreSQL counts distinct eligible games with
+attention for each genre before limiting the games and returns up to five genres by count,
+breaking ties by code. This is a discovery heuristic. A valid genre outside this list still works.
+Indie denotes the catalogue label, without certifying studio independence.
 It ranks attention, never quality: release attention over the horizon (`ATT-001` to `ATT-006`), the
 order `UC-010` ranks with, whose value is never exposed; a game first released before the evaluation
 date is a re-release there (`ATT-003`), so a game released years ago on
@@ -322,9 +328,9 @@ which has attention yield `popularity_unavailable`, a horizon without candidates
 `no_qualifying_releases`; nothing fills a missing place. One statement, in one repeatable-read
 snapshot, selects the horizon's releases through the shared period index, probes each candidate's
 scope releases and attention evidence by key, ranks and limits, presents the ten releases and states whether any
-candidate exists; genres are then read for the ten games only, so request memory is `O(limit)`.
+candidate exists. Card genres are then read for the ten games only, so request memory is `O(limit)`.
 The work grows with the releases inside the horizon across every platform, never with the
-catalogue's history. Evidence (2026-10-27, a copy of the real local catalogue: 21,839 games, 40,681
+catalogue's history. Historical platform-only evidence before #626 (2026-10-27, a copy of the real local catalogue: 21,839 games, 40,681
 releases): about 4,900 releases fall inside the horizon, Windows PC ranks among 727 qualifying
 releases in about 7 ms warm and PlayStation 5 and Nintendo Switch 2 in about 2–3 ms. A partial index
 of qualifying releases per platform is the remedy when a measured horizon makes the read exceed its

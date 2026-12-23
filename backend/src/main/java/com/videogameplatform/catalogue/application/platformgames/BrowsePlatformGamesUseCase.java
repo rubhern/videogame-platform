@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Public application contract for UC-019 (Explorar catálogo): one page of the locally known games
- * of one platform or platform family, without a search query.
+ * across all platforms or within a platform or family.
  */
 public interface BrowsePlatformGamesUseCase {
 

@@ -6,6 +6,7 @@ import com.videogameplatform.catalogue.application.cover.internal.CatalogueCover
 import com.videogameplatform.catalogue.application.cover.port.ProviderImageReferenceResolver;
 import com.videogameplatform.catalogue.application.internal.CatalogueFreshnessPolicy;
 import com.videogameplatform.catalogue.application.internal.CatalogueReadMapping;
+import com.videogameplatform.catalogue.application.platformgames.PlatformGamesQueryException;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
 import com.videogameplatform.catalogue.application.releases.BrowseUpcomingHighlightsUseCase;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.Selection;
@@ -54,10 +55,6 @@ public final class UpcomingHighlightsService implements BrowseUpcomingHighlights
 
     @Override
     public UpcomingHighlightsResult browse(Query query) {
-        if (query.platformIds().isEmpty()) {
-            throw new ReleaseQueryValidationException(
-                    ReleaseQueryValidationException.Code.PLATFORM_NOT_SUPPORTED);
-        }
         // One settings snapshot serves the whole operation.
         ProductSettings current = settings.current();
         Instant evaluatedAt = clock.instant();
@@ -75,13 +72,18 @@ public final class UpcomingHighlightsService implements BrowseUpcomingHighlights
                                         evaluatedOn,
                                         horizonEnd,
                                         UPCOMING_HIGHLIGHTS_LIMIT,
-                                        current.attention()))
+                                        current.attention(),
+                                        query.genreIds()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (result.platforms().size() != platformIds.size()) {
             throw new ReleaseQueryValidationException(
                     ReleaseQueryValidationException.Code.PLATFORM_NOT_SUPPORTED);
         }
 
+        if (!result.validGenres()) {
+            throw new PlatformGamesQueryException(
+                    PlatformGamesQueryException.Code.GENRE_NOT_SUPPORTED);
+        }
         List<UpcomingHighlightsResult.Item> items =
                 IntStream.range(0, result.items().size())
                         .mapToObj(
@@ -89,6 +91,7 @@ public final class UpcomingHighlightsService implements BrowseUpcomingHighlights
                         .toList();
         return new UpcomingHighlightsResult(
                 result.platforms(),
+                result.suggestions(),
                 evaluatedOn,
                 new BrowseReleasesResult.Window(evaluatedOn, horizonEnd),
                 selection(result, evaluatedAt),

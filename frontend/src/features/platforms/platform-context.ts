@@ -21,6 +21,11 @@ export type PlatformContext = {
   logo: SelectIconName;
 };
 
+/** An empty scope applies eligibility across every platform, including prior launches. */
+export const allPlatforms: PlatformContext = {
+  key: "", name: "todas las plataformas", platformIds: [], logo: "platform",
+};
+
 export type FeaturedPlatform = PlatformContext & { logo: PlatformLogoName };
 
 /**

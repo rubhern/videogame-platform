@@ -16,7 +16,8 @@ Keycloak), the
 Destacados, the release explorer and the calendar), the post-MVP `UC-016` release calendar (**Calendario de lanzamientos**) at
 `/lanzamientos/calendario`, the post-MVP `UC-018` player-rating ranking **TOPómetro** at
 `/topometro` with an optional platform filter, the post-MVP `UC-020`
-platform ranking **Próximos destacados** at `/plataformas/<plataforma>/proximos`, and
+ranking **Próximos destacados** at `/lanzamientos/proximos` and `/plataformas/<plataforma>/proximos`,
+with **Explorar catálogo** at `/lanzamientos/catalogo` and `/plataformas/<plataforma>/catalogo`, and
 the operator-only `UC-011`–`UC-013` and historical `UC-017` `/administracion/catalogo`. Behaviour is specified by the
 [use cases](../docs/architecture/application/mvp-use-cases.md) and the
 [frontend design guidelines](../docs/development/frontend-design.md); this README

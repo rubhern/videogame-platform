@@ -16,12 +16,14 @@ import java.util.Objects;
  */
 public record UpcomingHighlightsResult(
         List<BrowseReleasesResult.Taxonomy> platforms,
+        List<BrowseReleasesResult.Taxonomy> suggestions,
         LocalDate evaluatedOn,
         BrowseReleasesResult.Window window,
         FeaturedReleasesResult.Selection selection,
         List<Item> items) {
 
     public UpcomingHighlightsResult {
+        suggestions = List.copyOf(suggestions);
         platforms = List.copyOf(platforms);
         Objects.requireNonNull(evaluatedOn, "evaluatedOn");
         Objects.requireNonNull(window, "window");

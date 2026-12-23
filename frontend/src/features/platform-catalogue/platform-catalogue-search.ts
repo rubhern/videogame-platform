@@ -2,6 +2,7 @@ import { PLATFORMS_PATH, type PlatformContext } from "../platforms/platform-cont
 import type { PlatformGamesQuery, PlatformGamesSort } from "./platform-games-api";
 
 /** The destination's own segment under a platform (#389). */
+export const GLOBAL_CATALOGUE_PATH = "/lanzamientos/catalogo";
 const CATALOGUE_SEGMENT = "catalogo";
 
 /** `/plataformas/<key>/catalogo`, where the key is a featured family's or a platform's own ID. */
@@ -131,12 +132,13 @@ export function platformCataloguePath(
 ): string {
   const next = { ...search, ...change };
   const query = writePlatformCatalogueSearch(next).toString();
-  const path = `${PLATFORMS_PATH}/${encodeURIComponent(platformKey)}/${CATALOGUE_SEGMENT}`;
+  const path = !platformKey ? GLOBAL_CATALOGUE_PATH : `${PLATFORMS_PATH}/${encodeURIComponent(platformKey)}/${CATALOGUE_SEGMENT}`;
   return query === "" ? path : `${path}?${query}`;
 }
 
 /** The platform key a pathname names, or null for any other path. */
 export function readPlatformCatalogueKey(pathname: string): string | null {
+  if (pathname === GLOBAL_CATALOGUE_PATH) return "";
   const match = CATALOGUE_ROUTE.exec(pathname);
   if (match?.[1] === undefined) return null;
   try {
@@ -166,7 +168,7 @@ export function toPlatformGamesQuery(
   context: Pick<PlatformContext, "platformIds">,
 ): PlatformGamesQuery {
   return {
-    platformIds: [...context.platformIds],
+    ...(context.platformIds.length ? { platformIds: [...context.platformIds] } : {}),
     ...(search.q === null ? {} : { q: search.q }),
     ...(search.state === "all" ? {} : { releaseState: search.state }),
     ...(search.fromYear === null ? {} : { fromYear: search.fromYear }),

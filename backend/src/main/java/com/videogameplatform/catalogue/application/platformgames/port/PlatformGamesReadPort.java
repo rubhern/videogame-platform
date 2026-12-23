@@ -65,9 +65,6 @@ public interface PlatformGamesReadPort {
         public Criteria {
             platformIds = List.copyOf(platformIds);
             genreIds = List.copyOf(genreIds);
-            if (platformIds.isEmpty()) {
-                throw new IllegalArgumentException("A platform scope is required");
-            }
             Objects.requireNonNull(sort, "sort");
             Objects.requireNonNull(evaluatedOn, "evaluatedOn");
             Objects.requireNonNull(pagination, "pagination");

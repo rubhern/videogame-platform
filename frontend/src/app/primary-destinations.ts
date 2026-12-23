@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 
+import { GLOBAL_UPCOMING_PATH } from "../features/upcoming-highlights/upcoming-highlights-path";
 import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
@@ -22,6 +23,7 @@ export function usePrimaryDestinations() {
   useAnnualRankingDay();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
+    { label: "Próximos destacados", path: GLOBAL_UPCOMING_PATH, to: GLOBAL_UPCOMING_PATH },
     { label: "Más esperados", path: NEXT_YEAR_HIGHLIGHTS_PATH, to: NEXT_YEAR_HIGHLIGHTS_PATH },
     {
       label: "Explorar", path: RELEASES_PATH,

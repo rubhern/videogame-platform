@@ -42,6 +42,7 @@ import {
   platformListQueryOptions,
 } from "../features/platform-preferences/use-platform-preferences";
 import {
+  allPlatforms,
   featuredPlatforms,
   readDiscoveryPlatformKey,
   PLATFORMS_PATH,
@@ -64,6 +65,7 @@ import type { InterestsSwitch } from "../features/platform-preferences/interests
  */
 async function readPlatformContext(queryClient: QueryClient, key: string) {
   const directory = await queryClient.fetchQuery(platformListQueryOptions()).catch(() => undefined);
+  if (!key) return allPlatforms;
   const featured = featuredPlatforms.find(
     (platform) => platform.key === key || platform.platformIds.includes(key),
   );
@@ -186,7 +188,7 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       // the one bounded ranking, so Back and the game page's way back restore their height.
       const context = await readPlatformContext(queryClient, readPlatformUpcomingKey(url.pathname) ?? "");
       if (context !== null) {
-        await queryClient.prefetchQuery(upcomingHighlightsQueryOptions(context)).catch(() => undefined);
+        await queryClient.prefetchQuery(upcomingHighlightsQueryOptions(context, url.searchParams.get("genreId") ?? "")).catch(() => undefined);
       }
     } else if (url.pathname === PLATFORMS_PATH) {
       // The public directory (#287): Otras and its chosen card restore their height on Back.

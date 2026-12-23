@@ -95,7 +95,7 @@ class PlatformGamesServiceTest {
     }
 
     @Test
-    void rejectsAMissingOrUnknownPlatformAndAnUnknownGenre() {
+    void acceptsGlobalAndRejectsAnUnknownPlatformOrGenre() {
         var unknownPlatform = service(new RecordingPort(List.of(SWITCH), List.of(), 0));
         var twoPlatforms = query(List.of("platform-switch", "platform-invented"), null, 1, 24);
         assertThatThrownBy(() -> unknownPlatform.browse(twoPlatforms))
@@ -107,8 +107,8 @@ class PlatformGamesServiceTest {
                                                 PlatformGamesQueryException.Code
                                                         .PLATFORM_NOT_SUPPORTED));
         var none = query(List.of(), null, 1, 24);
-        assertThatThrownBy(() -> unknownPlatform.browse(none))
-                .isInstanceOf(PlatformGamesQueryException.class);
+        var global = service(new RecordingPort(List.of(), List.of(), 0));
+        assertThat(global.browse(none).platforms()).isEmpty();
 
         var genres =
                 new Query(

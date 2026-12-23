@@ -64,10 +64,10 @@ async function stubHighlights(page: Page, count = 10) {
   const requested: URL[] = [];
   await page.route("**/api/v1/session", (route) => route.fulfill({ json: { authenticated: false } }));
   await page.route("**/api/v1/platforms", (route) => route.fulfill({ json: { items: directory } }));
-  await page.route("**/api/v1/platform-upcoming-highlights?*", (route) => {
+  await page.route("**/api/v1/platform-upcoming-highlights*", (route) => {
     const url = new URL(route.request().url());
     requested.push(url);
-    return route.fulfill({ json: horizon(url.searchParams.get("platformIds") ?? PS5, count) });
+    return route.fulfill({ json: { ...horizon(url.searchParams.get("platformIds") ?? PS5, count), suggestedGenres: [{ genreId: "rpg", name: "Rol" }] } });
   });
   return requested;
 }
@@ -125,7 +125,7 @@ for (const width of [320, 390, 834, 1320]) {
     const cta = page.getByRole("link", { name: "Ver todos los próximos juegos" });
     await expect(cta).toHaveAttribute("href", "/plataformas/playstation-5/catalogo?releaseState=upcoming");
     expect((await cta.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await expect(page.getByRole("button", { name: "Cambiar plataforma" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Plataforma PlayStation 5/i })).toBeVisible();
 
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`platform-upcoming-${width}.png`), fullPage: true });
@@ -162,12 +162,12 @@ test("fewer games show fewer places and an empty horizon offers the platform's u
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await stubHighlights(page, 0);
-  await page.getByRole("button", { name: "Cambiar plataforma" }).click();
+  await page.getByRole("button", { name: /Plataforma PlayStation 5/i }).click();
   await page.getByRole("link", { name: "PlayStation 4" }).click();
   await expect(page).toHaveURL(/\/plataformas\/ps4-id\/proximos$/);
   await expect(page.getByRole("heading", {
     level: 2,
-    name: "No conocemos próximos lanzamientos de PlayStation 4 con fecha en los próximos seis meses",
+    name: "No conocemos próximos lanzamientos de PlayStation 4 con fecha en este periodo",
   })).toBeVisible();
   await expect(page.locator(".upcoming-horizon-scale")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ver todos los próximos juegos" }))
@@ -222,10 +222,46 @@ for (const width of [320, 390, 834, 1320]) {
     await expect(nav.getByRole("link", { name: "Catálogo", exact: true })).toHaveAttribute("aria-current", "page");
     await page.goForward();
     await expect(nav.getByRole("link", { name: "Próximos destacados", exact: true })).toHaveAttribute("aria-current", "page");
-    await page.getByRole("button", { name: "Cambiar plataforma" }).click();
+    await page.getByRole("button", { name: /Plataforma PlayStation 5/i }).click();
     await page.getByRole("link", { name: "Meta Quest 3", exact: true }).click();
     const otherNav = page.getByRole("navigation", { name: "Navegación de Meta Quest 3", exact: true });
     await otherNav.getByRole("link", { name: "Catálogo", exact: true }).click();
     await expect(page).toHaveURL(/\/plataformas\/meta-quest-3-id\/catalogo$/);
   });
 }
+
+test("a genre survives platform changes, reload and the catalogue handoff", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests = await stubHighlights(page);
+  await page.goto("/lanzamientos/proximos");
+  const genre = page.getByRole("combobox", { name: "Género" });
+  await genre.click();
+  await page.getByRole("option", { name: "Rol", exact: true }).click();
+  await expect(page).toHaveURL(/proximos\?genreId=rpg$/);
+  await expect(page.getByRole("link", { name: "Ver todos los próximos juegos" }))
+    .toHaveAttribute("href", "/lanzamientos/catalogo?releaseState=upcoming&genreIds=rpg");
+  expect(requests.at(-1)?.searchParams.has("platformIds")).toBe(false);
+  await page.route("**/api/v1/platform-games?*", (route) => route.fulfill({ json: {
+    platforms: [], items: [], availableFilters: { genres: [{ genreId: "rpg", name: "Rol" }] },
+    page: { number: 1, size: 24, totalItems: 0, totalPages: 0 },
+  } }));
+  const catalogue = page.waitForRequest("**/api/v1/platform-games?*");
+  await page.getByRole("link", { name: "Ver todos los próximos juegos" }).click();
+  const search = new URL((await catalogue).url()).searchParams;
+  expect(search.get("genreIds")).toBe("rpg");
+  expect(search.get("releaseState")).toBe("upcoming");
+  expect(search.get("sort")).toBe("interest");
+  expect(search.has("platformIds")).toBe(false);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Explorar catálogo de todas las plataformas/ })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: /Plataforma Todas/i }).click();
+  await page.getByRole("link", { name: "PlayStation 5", exact: true }).click();
+  await expect(page).toHaveURL(/playstation-5\/proximos\?genreId=rpg$/);
+  await page.reload();
+  await expect(genre).toContainText("Rol");
+  expect(requests.at(-1)?.searchParams.get("genreIds")).toBe("rpg");
+  expect(requests.at(-1)?.searchParams.get("platformIds")).toBe(PS5);
+  await page.getByRole("link", { name: "Limpiar filtros" }).click();
+  await expect(page).toHaveURL(/lanzamientos\/proximos$/);
+});

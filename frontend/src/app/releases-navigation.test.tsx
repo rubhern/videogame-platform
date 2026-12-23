@@ -34,9 +34,9 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
 
   await user.click(releases);
   const links = within(nav).getAllByRole("link");
-  expect(links.map(link => link.textContent)).toEqual(["Destacados", "Más esperados 2027", "Explorar", "Calendario"]);
+  expect(links.map(link => link.textContent)).toEqual(["Destacados", "Próximos destacados", "Más esperados 2027", "Explorar", "Calendario"]);
   expect(links.map(link => link.getAttribute("href"))).toEqual([
-    "/lanzamientos/destacados", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario",
+    "/lanzamientos/destacados", "/lanzamientos/proximos", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario",
   ]);
   expect(links[0]).toHaveAttribute("aria-current", "page");
 

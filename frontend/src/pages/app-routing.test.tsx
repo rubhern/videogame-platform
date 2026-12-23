@@ -105,7 +105,7 @@ describe("application routing", () => {
     const annual = await within(primary()).findByRole("link", { name: "Más esperados 2027" });
     expect(annual).toHaveAttribute("href", "/lanzamientos/destacados/mas-esperados");
     expect(within(primary()).getAllByRole("link").map(link => link.textContent)).toEqual([
-      "Destacados", "Más esperados 2027", "Explorar", "Calendario",
+      "Destacados", "Próximos destacados", "Más esperados 2027", "Explorar", "Calendario",
     ]);
     await user.click(within(primary()).getByRole("link", { name: "Explorar" }));
     await screen.findByRole("heading", { level: 1, name: "Explorar lanzamientos" });

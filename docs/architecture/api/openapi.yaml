@@ -1,13 +1,13 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.2.0
+  version: 6.3.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
     calendar, weekly and monthly featured releases, next-year highlights, the player-rating game ranking,
-    bounded-catalogue search, the catalogue of one platform, the most anticipated upcoming releases
-    of one platform, public game details, the selectable platform taxonomy, BFF
+    bounded-catalogue search, catalogue browsing and upcoming highlights
+    across all or selected platforms, public game details, the selectable platform taxonomy, BFF
     session discovery, the authenticated user's ratings, rating statistics and preferred
     platforms, and the catalogue operator's synchronization status, coverage, bounded and
     historical synchronization requests, the stop or abandonment of one run, catalogue
@@ -57,11 +57,10 @@ tags:
       one source at a time.
   - name: Platform catalogue
     description: |
-      Public browsing of every locally known game of one platform or platform family, without a
-      search query.
+      Public browsing of the local catalogue across all or selected platforms.
   - name: Upcoming highlights
     description: |
-      Public ranking of one platform's most anticipated upcoming games by locally observed
+      Public ranking of the most anticipated upcoming games across all or selected platforms by locally observed
       attention (Próximos destacados), never by quality.
   - name: Platform preferences
     description: |
@@ -1366,11 +1365,12 @@ paths:
     get:
       tags: [Platform catalogue]
       operationId: browsePlatformGames
-      summary: Browse the local catalogue of one platform
+      summary: Browse the local catalogue across all or selected platforms
       description: |
         Explorar catálogo (`UC-019`): a bounded page of the games of the last valid local catalogue
-        publication that hold a release on any of the requested platforms, without a search
-        query. A platform family such as Xbox Series X|S or a featured platform is sent as the
+        publication that hold a release on any of the requested platforms. Omit platformIds
+        for all platforms, applying presentation and release state across the entire catalogue.
+        A platform family such as Xbox Series X|S or a featured platform is sent as the
         product platform identifiers it groups; no platform entity is invented for it. Cancelled
         releases never associate a game with a platform.
 
@@ -1557,7 +1557,7 @@ paths:
     get:
       tags: [Upcoming highlights]
       operationId: getPlatformUpcomingHighlights
-      summary: Rank the most anticipated upcoming games of one platform
+      summary: Rank the most anticipated upcoming games globally or by platform and genre
       description: |
         Próximos destacados (`UC-020`): at most ten distinct games of the last valid local
         catalogue publication that are still to come on the requested platform scope inside a
@@ -1565,6 +1565,9 @@ paths:
         `ReleaseSort` `hype` order, since 5.14.0) descending, then `gameId` ascending. A platform family is sent as the product platform
         identifiers it groups, as for `browsePlatformGames`; no platform entity is invented for it.
 
+        Omitting platformIds applies both launch and occurrence rules across all platforms.
+        Optional genreIds match any selected genre within that platform scope before ranking.
+        Suggestions ignore genreIds and count games with attention before the top-ten cut.
         The application derives the evaluation date in `Europe/Madrid`. The horizon (`window`)
         starts on it and ends on the day before the same day of the month that many calendar
         months later; when that day does not exist, it ends on the last day of that month (from 31 August
@@ -1595,6 +1598,7 @@ paths:
       security: []
       parameters:
         - $ref: '#/components/parameters/PlatformScopeQuery'
+        - $ref: '#/components/parameters/GenreIdsQuery'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1676,6 +1680,15 @@ paths:
                           region: { regionId: region_europe, name: Europa }
                           releaseDate: { precision: quarter, value: 2027-Q1 }
                           status: scheduled
+                global:
+                  summary: All platforms without qualifying games
+                  value:
+                    platforms: []
+                    suggestedGenres: []
+                    evaluatedOn: '2026-10-27'
+                    window: { from: '2026-10-27', to: '2027-04-26' }
+                    selection: { status: no_qualifying_releases }
+                    items: []
                 popularityUnavailable:
                   summary: Upcoming games exist on the platform but none has attention
                   value:
@@ -4238,12 +4251,8 @@ components:
     PlatformScopeQuery:
       name: platformIds
       in: query
-      required: true
-      description: |
-        Repeatable platform scope (`platformIds=a&platformIds=b`): the product platform
-        identifiers of one platform or one platform family, combined with OR. At least one is
-        required: without it the request is malformed (400 `REQUEST_MALFORMED`). Values are
-        trimmed and de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
+      required: false
+      description: Optional platform scope (OR). Omit for all platforms. Unknown values yield PLATFORM_NOT_SUPPORTED.
       style: form
       explode: true
       schema:
@@ -4252,7 +4261,6 @@ components:
         maxItems: 20
         uniqueItems: true
         items: { $ref: '#/components/schemas/PlatformId' }
-      example: [platform_switch2]
     PlatformGamesQuery:
       name: q
       in: query
@@ -5752,11 +5760,11 @@ components:
       properties:
         platforms:
           type: array
-          minItems: 1
+          minItems: 0
           maxItems: 20
           uniqueItems: true
           items: { $ref: '#/components/schemas/Platform' }
-          description: The requested platform scope, ordered by case-insensitive name then `platformId`.
+          description: The requested platform scope (empty for global), ordered by case-insensitive name then `platformId`.
         availableFilters: { $ref: '#/components/schemas/PlatformGamesFilters' }
         items:
           type: array
@@ -5813,11 +5821,16 @@ components:
       properties:
         platforms:
           type: array
-          minItems: 1
+          minItems: 0
           maxItems: 20
           uniqueItems: true
           items: { $ref: '#/components/schemas/Platform' }
-          description: The requested platform scope, ordered by case-insensitive name then `platformId`.
+          description: The requested platform scope (empty for global), ordered by case-insensitive name then `platformId`.
+        suggestedGenres:
+          type: array
+          maxItems: 5
+          description: Genres by descending number of eligible games with interest, ties by genre code.
+          items: { $ref: '#/components/schemas/Genre' }
         evaluatedOn: { type: string, format: date }
         window:
           $ref: '#/components/schemas/ReleaseWindow'
@@ -7634,7 +7647,7 @@ components:
             paginationInvalid: { $ref: '#/components/examples/PaginationInvalid' }
             parameterUnknown: { $ref: '#/components/examples/RequestParameterUnknown' }
     UpcomingHighlightsValidationFailed:
-      description: The platform scope names an unknown platform, or a request parameter is unknown.
+      description: Unknown genre (FILTER_INVALID), unknown platform, or a request parameter is unknown.
       headers:
         X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
         Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }

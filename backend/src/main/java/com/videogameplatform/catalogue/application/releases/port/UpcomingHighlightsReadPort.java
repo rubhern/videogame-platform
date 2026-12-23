@@ -35,20 +35,19 @@ public interface UpcomingHighlightsReadPort {
             LocalDate evaluatedOn,
             LocalDate horizonEnd,
             int limit,
-            AttentionWeights attention) {
+            AttentionWeights attention,
+            List<String> genreIds) {
         /** The approved attention weights. */
         public Criteria(
                 List<String> platformIds, LocalDate evaluatedOn, LocalDate horizonEnd, int limit) {
-            this(platformIds, evaluatedOn, horizonEnd, limit, AttentionWeights.DEFAULT);
+            this(platformIds, evaluatedOn, horizonEnd, limit, AttentionWeights.DEFAULT, List.of());
         }
 
         public Criteria {
             platformIds = List.copyOf(platformIds);
             attention = attention == null ? AttentionWeights.DEFAULT : attention;
             Objects.requireNonNull(evaluatedOn, "evaluatedOn");
-            if (platformIds.isEmpty()) {
-                throw new IllegalArgumentException("A platform scope names at least one platform");
-            }
+            genreIds = List.copyOf(genreIds);
             if (horizonEnd == null || horizonEnd.isBefore(evaluatedOn)) {
                 throw new IllegalArgumentException("An upcoming horizon needs ordered bounds");
             }
@@ -63,8 +62,18 @@ public interface UpcomingHighlightsReadPort {
      * the request nothing was ranked. {@code candidates} states whether any game qualifies at all,
      * which tells an unranked scope apart from an empty one.
      */
-    record Result(List<Taxonomy> platforms, boolean candidates, List<Item> items) {
+    record Result(
+            List<Taxonomy> platforms,
+            boolean candidates,
+            List<Item> items,
+            List<Taxonomy> suggestions,
+            boolean validGenres) {
+        public Result(List<Taxonomy> platforms, boolean candidates, List<Item> items) {
+            this(platforms, candidates, items, List.of(), true);
+        }
+
         public Result {
+            suggestions = List.copyOf(suggestions);
             platforms = List.copyOf(platforms);
             items = List.copyOf(items);
         }

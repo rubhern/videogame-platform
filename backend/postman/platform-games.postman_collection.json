@@ -481,17 +481,17 @@
       "response": []
     },
     {
-      "name": "Missing platform scope",
+      "name": "All platforms",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Rejected with a stable request problem\", function () {",
-              "    pm.response.to.have.status(400);",
-              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
-              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
-              "    pm.expect(pm.response.json().code).to.eql(\"REQUEST_MALFORMED\");",
+              "pm.test(\"All platforms, bounded response\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.platforms).to.eql([]);",
+              "    pm.expect(body.items.length).to.be.at.most(100);",
               "});"
             ],
             "type": "text/javascript",
@@ -509,7 +509,7 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/api/v1/platform-games?releaseState=released",
+          "raw": "{{baseUrl}}/api/v1/platform-games?releaseState=upcoming",
           "host": [
             "{{baseUrl}}"
           ],
@@ -521,11 +521,11 @@
           "query": [
             {
               "key": "releaseState",
-              "value": "released"
+              "value": "upcoming"
             }
           ]
         },
-        "description": "The platform scope is required."
+        "description": "An omitted platform scope considers launches on every platform."
       },
       "response": []
     },

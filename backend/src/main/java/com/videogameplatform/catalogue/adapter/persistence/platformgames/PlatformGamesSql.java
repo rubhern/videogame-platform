@@ -61,7 +61,7 @@ final class PlatformGamesSql {
                 WHERE other.publication_id = p.publication_id
                   AND other.game_id = p.game_id
                   AND other.platform_id <> p.platform_id
-                  AND other.platform_id = ANY(CAST(:platformIds AS uuid[]))
+                  AND (:global OR other.platform_id = ANY(CAST(:platformIds AS uuid[])))
                   AND other.valid_on @> CAST(:evaluatedOn AS date)
                   AND (other.occurrence, other.precedence,
                        coalesce(other.period_end, 'infinity'::date), other.region_code, other.release_id)
@@ -73,6 +73,7 @@ final class PlatformGamesSql {
     /** Limits the ordered projection before joining the display payload. */
     static String read(Criteria criteria) {
         boolean searching = criteria.search() != null;
+        boolean global = criteria.platformIds().isEmpty();
         boolean family = criteria.platformIds().size() > 1;
         String yearMatch = yearMatch(criteria);
         String genreMatch =
@@ -89,11 +90,13 @@ final class PlatformGamesSql {
                                 ? " AND p.game_id IN (SELECT game_id FROM matching_games)\n"
                                 : "")
                         + releaseState(criteria)
-                        + (family ? FAMILY_WINNER : "");
+                        + (global || family ? FAMILY_WINNER : "");
         String platformMatch =
-                family
-                        ? "p.platform_id = ANY(" + PLATFORMS_ARRAY + ")"
-                        : "p.platform_id = (" + PLATFORMS_ARRAY + ")[1]";
+                global
+                        ? "true"
+                        : family
+                                ? "p.platform_id = ANY(" + PLATFORMS_ARRAY + ")"
+                                : "p.platform_id = (" + PLATFORMS_ARRAY + ")[1]";
         return "WITH "
                 + (searching
                         ? "matching_games AS MATERIALIZED (\n" + MATCHING_GAME_IDS + "),\n"
@@ -321,6 +324,7 @@ final class PlatformGamesSql {
             List<String> genreIds) {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("publicationId", publicationId);
+        parameters.put("global", platformIds.isEmpty());
         parameters.put("platformIds", arrayLiteral(platformIds));
         parameters.put("genreIds", arrayLiteral(genreIds));
         parameters.put("evaluatedOn", criteria.evaluatedOn());

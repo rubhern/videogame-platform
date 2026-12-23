@@ -4,7 +4,7 @@ import {
   type ProductApiClient,
 } from "../../shared/api/product-api-client";
 
-export type PlatformGamesQuery = operations["browsePlatformGames"]["parameters"]["query"];
+export type PlatformGamesQuery = NonNullable<operations["browsePlatformGames"]["parameters"]["query"]>;
 export type PlatformGamesSort = components["schemas"]["PlatformGamesSort"];
 type Problem = components["schemas"]["Problem"];
 

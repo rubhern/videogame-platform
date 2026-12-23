@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { AppSelect } from "../../shared/ui/app-select";
+import { PlatformSwitcher } from "../platform-catalogue/platform-switcher";
+import { platformListQueryOptions } from "../platform-preferences/use-platform-preferences";
+import { RankingIcon } from "../rankings/ranking-icon";
+import { Link, useNavigate } from "react-router-dom";
 import { PlatformNavigation } from "../platforms/platform-navigation";
 
 import { formatCalendarDay } from "../../shared/catalogue/release-date";
@@ -22,6 +27,8 @@ type UpcomingHighlightsShellProps = {
   context: PlatformContext;
   /** The other platforms the directory holds games for; null while it is read or unavailable. */
   others: readonly PlatformContext[] | null;
+  genreId: string;
+  invalidGenre: boolean;
   state: UpcomingHighlightsState;
   onRetry: () => void;
 };
@@ -177,18 +184,22 @@ function Loading() {
 function EmptyHorizon({
   context,
   model,
+  genreId,
+  catalogue,
 }: {
+  genreId: string;
+  catalogue: string;
   context: PlatformContext;
   model: UpcomingHighlightsViewModel;
 }) {
   const unranked = model.selection === "popularity-unavailable";
   return (
     <div className={`notice ${unranked ? "notice-info" : "notice-empty"} upcoming-notice`} role="status">
-      <p className="notice-kicker">{unranked ? "Sin datos de interés" : "Próximos seis meses"}</p>
+      <p className="notice-kicker">{unranked ? "Sin datos de interés" : model.periodLabel}</p>
       <h2>
         {unranked
           ? `Aún no hay datos de interés para los próximos juegos de ${context.name}`
-          : `No conocemos próximos lanzamientos de ${context.name} con fecha en los próximos seis meses`}
+          : `No conocemos próximos lanzamientos de ${context.name} con fecha en este periodo`}
       </h2>
       <p>
         {unranked
@@ -196,10 +207,11 @@ function EmptyHorizon({
           : "Puede que aún no tengan fecha o que Gameómetro todavía no los conozca."}
       </p>
       <div className="upcoming-notice-links">
-        <Link className="button button-primary" to={platformCataloguePath(context.key, undefined, { state: "upcoming" })}>
+        <Link className="button button-primary" to={catalogue}>
           Ver todos los próximos juegos
         </Link>
-        <Link className="text-link" to={PLATFORMS_PATH}>
+        {genreId && <Link className="text-link" to={platformUpcomingPath(context.key)}>Ver todos los géneros</Link>}
+        <Link className="text-link" to={context.key ? platformUpcomingPath("", genreId) : PLATFORMS_PATH}>
           Ver todas las plataformas
         </Link>
       </div>
@@ -207,18 +219,18 @@ function EmptyHorizon({
   );
 }
 
-/**
- * **Próximos destacados** of one platform (#388): the games still to come on it in the next six
- * months that draw the most attention, by IGDB Hype. Shared platform navigation opens the page; the
- * horizon's readout and scale show the six months and where each game lands, the most anticipated
- * game leads with its art, and the rest follow as a compact numbered run. Attention is never a
- * score.
- */
-export function UpcomingHighlightsShell({ context, others, state, onRetry }: UpcomingHighlightsShellProps) {
+/** One rolling attention ranking across all platforms or a selected scope (#388, #626). */
+export function UpcomingHighlightsShell({ context, others, state, onRetry, genreId, invalidGenre }: UpcomingHighlightsShellProps) {
   const [active, setActive] = useState<number | null>(null);
   const model = state.status === "ready" ? state.model : null;
-  const family = context.platformIds.length > 1;
-  const upcomingCatalogue = platformCataloguePath(context.key, undefined, { state: "upcoming" });
+  const family = context.platformIds.length !== 1;
+  const navigate = useNavigate();
+  const directory = useQuery(platformListQueryOptions());
+  const genres = model?.suggestedGenres ?? [];
+  const selected = directory.data?.genres?.find((genre) => genre.genreId === genreId);
+  const genreLabel = selected?.name ?? (genreId === "indie" ? "Indie" : genreId);
+  const changePlatform = (platform: PlatformContext) => platformUpcomingPath(platform.key, genreId);
+  const upcomingCatalogue = platformCataloguePath(context.key, undefined, { state: "upcoming", genreIds: genreId ? [genreId] : [] });
   const ranked = model !== null && model.lead !== null;
 
   return (
@@ -226,14 +238,29 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry }: Upc
       <StageLight images={model?.lights ?? []} />
       <div className="page-container upcoming">
         <header className="upcoming-head platform-identity-box" data-logo={context.logo}>
-          <PlatformNavigation context={context} active="upcoming" others={others}
-            pathForPlatform={(platform) => platformUpcomingPath(platform.key)} />
+          {context.key && <PlatformNavigation context={context} active="upcoming" others={others}
+            pathForPlatform={changePlatform} />}
           <h1 className="upcoming-title" id="upcoming-title">
-            <span className="sr-only">{`Próximos destacados de ${context.name}`}</span>
+            <span className="sr-only">{context.key ? `Próximos destacados de ${context.name}` : "Próximos destacados"}</span>
             <span aria-hidden="true" className="upcoming-title-words">
               Próximos destacados
             </span>
           </h1>
+          <div className="ranking-filter-bar upcoming-filters" role="group" aria-label="Filtros de próximos destacados">
+            <PlatformSwitcher showMark current={context.key ? context : null} others={others}
+              pathFor={changePlatform} filters={{ current: context.key ? null : "all", preferredAvailable: false,
+                onChange: () => { void navigate(platformUpcomingPath("", genreId)); } }} />
+            {model && <AppSelect inlineLabel label="Género" icon="title" value={genreId}
+              renderIcon={(value) => <RankingIcon kind={value || "genre"} />}
+              options={[
+                { value: "", label: "Todos los géneros" },
+                ...(genreId && !genres.some((item) => item.genreId === genreId)
+                  ? [{ value: genreId, label: genreLabel }] : []),
+                ...genres.map((genre) => ({ value: genre.genreId, label: genre.name })),
+              ]}
+              onChange={(value) => { void navigate(platformUpcomingPath(context.key, value)); }} />}
+            {(genreId || context.key) && <Link className="text-link" to={platformUpcomingPath("")}>Limpiar filtros</Link>}
+          </div>
         </header>
 
         {state.status === "loading" ? <Loading /> : null}
@@ -249,7 +276,12 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry }: Upc
           </div>
         ) : null}
 
-        {state.status === "error" ? (
+        {invalidGenre ? (
+          <div className="notice notice-warning upcoming-notice" role="alert">
+            <h2>Este género no está disponible</h2>
+            <Link className="text-link" to={platformUpcomingPath(context.key)}>Ver todos los géneros</Link>
+          </div>
+        ) : state.status === "error" ? (
           <div className="notice notice-danger upcoming-notice" role="alert">
             <p className="notice-kicker">Error de carga</p>
             <h2>No se pudieron leer los próximos destacados</h2>
@@ -265,9 +297,10 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry }: Upc
 
         {model === null ? null : (
           <>
+            <p className="sr-only" role="status">{`${model.lead ? model.others.length + 1 : 0} juegos destacados en ${context.name}${genreId ? ", " + genreLabel : ""}`}</p>
             <div className="upcoming-horizon">
               <p className="upcoming-window">
-                <span className="upcoming-window-label">Próximos 6 meses</span>
+                <span className="upcoming-window-label">{model.periodLabel}</span>
                 <span aria-hidden="true" className="upcoming-window-range">
                   {model.windowLabel}
                 </span>
@@ -279,7 +312,7 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry }: Upc
             </div>
 
             {model.lead === null ? (
-              <EmptyHorizon context={context} model={model} />
+              <EmptyHorizon context={context} model={model} genreId={genreId} catalogue={upcomingCatalogue} />
             ) : (
               <section aria-labelledby="upcoming-ranking-title" className="upcoming-ranking">
                 <h2 className="sr-only" id="upcoming-ranking-title">

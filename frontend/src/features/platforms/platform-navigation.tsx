@@ -17,13 +17,13 @@ export function PlatformNavigation({ context, active, others, pathForPlatform }:
   const location = useLocation();
   return (
     <div className="platform-navigation">
-      <div className="platform-navigation-context">
+      {active === "catalogue" && <div className="platform-navigation-context">
         <span className="platform-navigation-identity">
           <SelectIcon name={context.logo} />
           <span>{context.name}</span>
         </span>
         <PlatformSwitcher current={context} others={others} pathFor={pathForPlatform} />
-      </div>
+      </div>}
       <nav aria-label={`Navegación de ${context.name}`} className="platform-navigation-links">
         {platformDestinations.map(destination => {
           const to = destination.to(context);

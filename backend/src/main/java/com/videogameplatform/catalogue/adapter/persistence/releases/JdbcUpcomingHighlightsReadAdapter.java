@@ -67,7 +67,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                 SELECT rs.*
                 FROM catalogue.release_snapshot rs
                 WHERE rs.publication_id = CAST(:publicationId AS uuid)
-                  AND rs.platform_id = ANY(CAST(:platformIds AS uuid[]))
+                  AND (:global OR rs.platform_id = ANY(CAST(:platformIds AS uuid[])))
                   AND rs.release_status NOT IN ('cancelled', 'delayed')
                   AND rs.review_status <> 'required'
                   AND rs.release_stage IN %3$s
@@ -88,7 +88,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                         FROM catalogue.release_snapshot occurred
                         WHERE occurred.publication_id = qr.publication_id
                           AND occurred.game_id = qr.game_id
-                          AND occurred.platform_id = ANY(CAST(:platformIds AS uuid[]))
+                          AND (:global OR occurred.platform_id = ANY(CAST(:platformIds AS uuid[])))
                           AND occurred.release_status NOT IN ('cancelled', 'delayed')
                           AND ((occurred.date_precision = 'day'
                                   AND occurred.exact_date <= CAST(:evaluatedOn AS date))
@@ -110,10 +110,29 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                         WHERE eligible.game_id = c.game_id AND eligible.eligible_product)
             ),
             %2$s,
+            suggested AS (
+                SELECT g.code, g.display_name, count(*) AS games
+                FROM game_signal s
+                JOIN catalogue.game_genre link ON link.game_id = s.game_id
+                JOIN catalogue.genre g ON g.genre_id = link.genre_id
+                WHERE s.attention IS NOT NULL
+                GROUP BY g.genre_id, g.code, g.display_name
+                ORDER BY games DESC, g.code
+                LIMIT 5
+            ),
+            matching AS MATERIALIZED (
+                SELECT c.game_id
+                FROM candidate c
+                WHERE :allGenres OR EXISTS (
+                    SELECT 1 FROM catalogue.game_genre link
+                    JOIN catalogue.genre g ON g.genre_id = link.genre_id
+                    WHERE link.game_id = c.game_id AND g.code IN (:genreCodes))
+            ),
             ranked_game AS MATERIALIZED (
                 SELECT signal.game_id, signal.attention,
                        signal.signal_observed_at AS observed_at
                 FROM game_signal signal
+                JOIN matching m ON m.game_id = signal.game_id
                 WHERE signal.attention IS NOT NULL
                 ORDER BY signal.attention DESC, signal.game_id
                 LIMIT :limit
@@ -126,7 +145,9 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                 ORDER BY qr.game_id, %1$s
             ),
             summary AS (
-                SELECT EXISTS (SELECT 1 FROM candidate) AS has_candidates
+                SELECT EXISTS (SELECT 1 FROM matching) AS has_candidates,
+                       ARRAY(SELECT code FROM suggested ORDER BY games DESC, code) AS codes,
+                       ARRAY(SELECT display_name FROM suggested ORDER BY games DESC, code) AS names
             ),
             page AS (
                 SELECT rg.game_id, rg.attention, rg.observed_at,
@@ -159,7 +180,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                 LEFT JOIN catalogue.game_featured_media card_image
                   ON card_image.game_id = rg.game_id AND card_image.media_role = 'card_image'
             )
-            SELECT summary.has_candidates, page.*, page.game_id::text AS ranked_game_id,
+            SELECT summary.*, page.*, page.game_id::text AS ranked_game_id,
                    page.platform_id::text AS presented_platform_id,
                    page.region_id::text AS presented_region_id
             FROM summary
@@ -198,17 +219,27 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
         // Only identifiers the taxonomy holds reach a uuid cast; an unknown one stops the read and
         // the application rejects the request by finding it missing.
         List<Taxonomy> platforms =
-                jdbcOperations.query(
-                        PLATFORMS,
-                        Map.of("platformIds", criteria.platformIds()),
-                        (resultSet, row) ->
-                                new Taxonomy(
-                                        resultSet.getString("platform_id"),
-                                        resultSet.getString("display_name")));
+                criteria.platformIds().isEmpty()
+                        ? List.of()
+                        : jdbcOperations.query(
+                                PLATFORMS,
+                                Map.of("platformIds", criteria.platformIds()),
+                                (resultSet, row) ->
+                                        new Taxonomy(
+                                                resultSet.getString("platform_id"),
+                                                resultSet.getString("display_name")));
         if (platforms.size() != criteria.platformIds().size()) {
             return Optional.of(new Result(platforms, false, List.of()));
         }
 
+        if (!criteria.genreIds().isEmpty()
+                && criteria.genreIds().size()
+                        != jdbcOperations.queryForObject(
+                                "SELECT count(*) FROM catalogue.genre WHERE code IN (:codes)",
+                                Map.of("codes", criteria.genreIds()),
+                                Integer.class)) {
+            return Optional.of(new Result(platforms, false, List.of(), List.of(), false));
+        }
         Page page =
                 jdbcOperations.query(
                         READ,
@@ -238,7 +269,8 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                                                 item.releaseDate(),
                                                 item.status()))
                         .toList();
-        return Optional.of(new Result(platforms, page.candidates(), items));
+        return Optional.of(
+                new Result(platforms, page.candidates(), items, page.suggestions(), true));
     }
 
     static Map<String, Object> parameters(
@@ -249,6 +281,10 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
         parameters.put(
                 "platformIds",
                 platforms.stream().map(Taxonomy::id).collect(Collectors.joining(",", "{", "}")));
+        parameters.put("global", platforms.isEmpty());
+        parameters.put("allGenres", criteria.genreIds().isEmpty());
+        parameters.put(
+                "genreCodes", criteria.genreIds().isEmpty() ? List.of("") : criteria.genreIds());
         parameters.put("evaluatedOn", criteria.evaluatedOn());
         parameters.put("horizonEnd", criteria.horizonEnd());
         // Attention covers the horizon; a game first released before today is a re-release.
@@ -265,6 +301,10 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
             throw new CatalogueDataInvalidException(
                     new IllegalStateException("The upcoming highlights read returned no summary"));
         }
+        String[] codes = (String[]) resultSet.getArray("codes").getArray();
+        String[] names = (String[]) resultSet.getArray("names").getArray();
+        List<Taxonomy> suggestions = new ArrayList<>();
+        for (int i = 0; i < codes.length; i++) suggestions.add(new Taxonomy(codes[i], names[i]));
         boolean candidates = resultSet.getBoolean("has_candidates");
         List<Item> items = new ArrayList<>();
         try {
@@ -278,7 +318,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                 | NullPointerException exception) {
             throw new CatalogueDataInvalidException(exception);
         }
-        return new Page(candidates, items);
+        return new Page(candidates, items, suggestions);
     }
 
     private static Item item(ResultSet resultSet) throws SQLException {
@@ -320,5 +360,5 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                         resultSet.getString(role + "_source_url")));
     }
 
-    private record Page(boolean candidates, List<Item> items) {}
+    private record Page(boolean candidates, List<Item> items, List<Taxonomy> suggestions) {}
 }

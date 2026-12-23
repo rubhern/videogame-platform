@@ -11,6 +11,7 @@ import { usePlatformGamesQuery } from "../features/platform-catalogue/use-platfo
 import { PlatformPreferencesError } from "../features/platform-preferences/platform-preferences-api";
 import { usePlatformList } from "../features/platform-preferences/use-platform-preferences";
 import {
+  allPlatforms,
   featuredPlatforms,
   otherPlatforms,
   PLATFORMS_PATH,
@@ -36,7 +37,7 @@ export function PlatformCataloguePage() {
     (platform) => platform.key === platformKey || platform.platformIds.includes(platformKey),
   );
   const context =
-    featured ??
+    !platformKey ? allPlatforms : featured ??
     (directory.data === undefined ? undefined : resolvePlatformContext(platformKey, directory.data));
   const query = usePlatformGamesQuery(search, context ?? null);
 

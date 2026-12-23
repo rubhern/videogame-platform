@@ -250,6 +250,8 @@ class FrontendRouteControllerTest {
                                 "/topometro/mejores-del-ano",
                                 "Mejores juegos del año · Gameómetro"),
                         Map.entry("/lanzamientos", "Lanzamientos · Gameómetro"),
+                        Map.entry("/lanzamientos/proximos", "Próximos destacados · Gameómetro"),
+                        Map.entry("/lanzamientos/catalogo", "Explorar catálogo · Gameómetro"),
                         Map.entry("/lanzamientos/destacados", "Destacados · Gameómetro"),
                         Map.entry(
                                 "/lanzamientos/destacados/mas-esperados",

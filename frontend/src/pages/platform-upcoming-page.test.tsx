@@ -127,7 +127,7 @@ describe("Próximos destacados", () => {
     const { router } = renderApp("/plataformas/playstation-5/proximos");
     await ranking();
 
-    await user.click(screen.getByRole("button", { name: "Cambiar plataforma" }));
+    await user.click(screen.getByRole("button", { name: /Plataforma PlayStation 5/i }));
     await user.click(screen.getByRole("link", { name: "PlayStation 4" }));
 
     expect(router.state.location.pathname).toBe("/plataformas/ps4-id/proximos");
@@ -135,7 +135,7 @@ describe("Próximos destacados", () => {
       .toBeInTheDocument();
     expect(await screen.findByRole("heading", {
       level: 2,
-      name: "No conocemos próximos lanzamientos de PlayStation 4 con fecha en los próximos seis meses",
+      name: "No conocemos próximos lanzamientos de PlayStation 4 con fecha en este periodo",
     })).toBeInTheDocument();
     expect(requests.at(-1)?.searchParams.getAll("platformIds")).toEqual(["ps4-id"]);
     expect(screen.getByRole("link", { name: "Ver todos los próximos juegos" }))
@@ -192,4 +192,25 @@ describe("Próximos destacados", () => {
     const back = await screen.findByRole("link", { name: /Volver a Próximos destacados/ });
     expect(back).toHaveAttribute("href", "/plataformas/playstation-5/proximos");
   });
+});
+
+it("retains a valid shared genre outside the suggestions and restores it from the game", async () => {
+  const requests = stubApi(() => Response.json({
+    ...ranked, platforms: [], suggestedGenres: [{ genreId: "sports", name: "Deportes" }],
+  }));
+  const user = userEvent.setup();
+  renderApp("/lanzamientos/proximos?genreId=indie");
+  const list = await screen.findByRole("list", { name: "Los más esperados en todas las plataformas" });
+  expect(requests.at(-1)?.search).toBe("?genreIds=indie");
+  expect(screen.getByRole("combobox", { name: /Género/ })).toHaveTextContent(/indie/i);
+  await user.click(within(list).getByRole("link", { name: "Una adaptación" }));
+  expect(await screen.findByRole("link", { name: /Volver a Próximos destacados/ }))
+    .toHaveAttribute("href", "/lanzamientos/proximos?genreId=indie");
+});
+
+it("removes an invalid genre without losing the platform", async () => {
+  stubApi(() => problem(422, "FILTER_INVALID"));
+  renderApp("/plataformas/playstation-5/proximos?genreId=invented");
+  expect(await screen.findByRole("link", { name: "Ver todos los géneros" }))
+    .toHaveAttribute("href", "/plataformas/playstation-5/proximos");
 });

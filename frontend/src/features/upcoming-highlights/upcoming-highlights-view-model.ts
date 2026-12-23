@@ -68,10 +68,12 @@ export type HorizonMark =
 export type UpcomingSelection = "ranked" | "popularity-unavailable" | "no-qualifying-releases";
 
 export type UpcomingHighlightsViewModel = {
+  suggestedGenres: NonNullable<UpcomingHighlightsResponse["suggestedGenres"]>;
   evaluatedOn: string;
   window: { from: string; to: string };
   /** `27 oct 2026 – 26 abr 2027`. */
   windowLabel: string;
+  periodLabel: string;
   /** `Del 27 de octubre de 2026 al 26 de abril de 2027`. */
   windowPhrase: string;
   selection: UpcomingSelection;
@@ -240,6 +242,11 @@ export function toUpcomingHighlightsViewModel(
   response: UpcomingHighlightsResponse,
 ): UpcomingHighlightsViewModel {
   const evaluatedOn = dayNumber(response.evaluatedOn);
+  // Only a window starting on the first ends in the preceding calendar month.
+  const start = new Date(response.window.from);
+  const end = new Date(response.window.to);
+  const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12
+    + end.getUTCMonth() - start.getUTCMonth() + (start.getUTCDate() === 1 ? 1 : 0);
   const [leadItem, ...otherItems] = response.items;
   const leadArt = leadItem === undefined ? null : featuredLeadArt(leadItem);
   const lead =
@@ -256,8 +263,10 @@ export function toUpcomingHighlightsViewModel(
     leadArt === null || leadArt.light === FEATURED_FALLBACK_URL ? [] : [leadArt.light];
 
   return {
+    suggestedGenres: response.suggestedGenres ?? [],
     evaluatedOn: response.evaluatedOn,
     window: response.window,
+    periodLabel: months === 1 ? "Próximo mes" : `Próximos ${months} meses`,
     windowLabel: formatDayRange(response.window.from, response.window.to),
     windowPhrase: `Del ${formatCalendarDay(response.window.from)} al ${formatCalendarDay(response.window.to)}`,
     selection: toSelection(response.selection.status),

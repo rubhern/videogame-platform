@@ -260,7 +260,7 @@ runs out the layout changes, never the type.
 **Sections.** The primary navigation holds three sections, in this order on every width and named
 in the [product glossary](../product/glossary.md#user-facing-terms):
 
-1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Más esperados**,
+1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Próximos destacados**, **Más esperados**,
    **Explorar** and **Calendario**, in that order in both header layouts. **Más esperados**
    pairs its label with the API's year in ice at the trailing edge. Its desktop current row
    uses a raised fill and an ice rule. The compact Lanzamientos rows use hairline separators
@@ -1339,7 +1339,7 @@ settled page and forced colours keep every edge and name in system colours.
 ## Shared platform navigation
 
 Implemented for owner review, the catalogue and Próximos destacados share
-[`PlatformNavigation`](../../frontend/src/features/platforms/platform-navigation.tsx). A compact
+[`PlatformNavigation`](../../frontend/src/features/platforms/platform-navigation.tsx). On the catalogue a compact
 row identifies the platform with its existing mark and full catalogue name, with **Cambiar
 plataforma** alongside. Beneath it, native links **Catálogo | Próximos destacados**
 use the existing destinations and identify the current page with `aria-current="page"` and an
@@ -1354,7 +1354,7 @@ attribution retain their existing owners.
 ## Explorar catálogo
 
 Post-MVP (#389, implemented; awaiting owner review), **Explorar catálogo**
-(`/plataformas/<plataforma>/catalogo`) lists every game Gameómetro knows on one platform, without
+(`/plataformas/<plataforma>/catalogo`, or `/lanzamientos/catalogo` for all platforms since #626) lists the games in scope without
 typing, under [`UC-019`](../architecture/application/mvp-use-cases.md) and `PCAT-001`–`PCAT-003` in
 the [domain model](../architecture/domain/mvp-domain-model.md). The path names a featured family by
 its key or another platform by its own ID, resolved through
@@ -1409,18 +1409,20 @@ motion shows the settled page and forced colours outline the chosen state, genre
 
 ## Próximos destacados
 
-Post-MVP (#388, implemented; awaiting owner review), **Próximos destacados**
-(`/plataformas/<plataforma>/proximos`) shows the games still to come on one platform in the next six
-months that draw the most attention, under [`UC-020`](../architecture/application/mvp-use-cases.md)
+Post-MVP (#388, #626, implemented for owner review), **Próximos destacados**
+(`/lanzamientos/proximos` or `/plataformas/<plataforma>/proximos`) shows the games still to come
+in the configured horizon (six months by default) that draw the most attention, under [`UC-020`](../architecture/application/mvp-use-cases.md)
 and `UPC-001`–`UPC-003` in the [domain model](../architecture/domain/mvp-domain-model.md). The path
 names a featured family by its key or another platform by its own ID, as
 [Explorar catálogo](#explorar-catálogo) does, and a key not on offer reads **Esa plataforma no tiene
-juegos en Gameómetro ahora mismo** with **Ver todas las plataformas**. The horizon and the ranking are
-fixed: the page has no date, genre or order control and no URL state beyond the platform. The owner
+juegos en Gameómetro ahora mismo** with **Ver todas las plataformas**. The horizon and order are fixed. Below the title, TOPómetro's platform switcher
+and a single **Género** selector share one row, stacking below 360px. Both default to all.
+The genre selector offers the suggestions from UC-020 and keeps a shared `genreId` visible
+when it falls outside the suggestions. Changes navigate directly. **Limpiar filtros** resets both. The owner
 gave a direction without a mockup; the composition below is this implementation's. Its own language
 is the horizon and the outlined place numeral: never TOPómetro's podium or Destacados's temporal G.
 
-**Opening.** The [shared platform navigation](#shared-platform-navigation) leads, followed by
+**Opening.** On platform routes the [shared platform navigation](#shared-platform-navigation) links lead, followed by
 **Próximos destacados** in the page-title voice. The accessible `h1` reads
 `Próximos destacados de <plataforma>`; there is no repeated platform plate. The stage is lit by the
 most anticipated game's art and the next covers; a product fallback never lights it.
@@ -1454,7 +1456,7 @@ show no score, Hype value, status chip or provenance, and fewer games show fewer
 
 **Close.** **Ver todos los próximos juegos**, a native link in the control voice with an ice edge,
 full width on phones, opening the platform's [Explorar catálogo](#explorar-catálogo) on **Próximos**
-ordered by **Interés**. A game page returns with **Volver a Próximos destacados** to the same platform and
+ordered by **Interés**, retaining platform and genre. A game page returns with **Volver a Próximos destacados** to the same filters and
 reading position.
 
 **States.** Loading keeps the horizon's readout and line and the ranking's frames as placeholders
