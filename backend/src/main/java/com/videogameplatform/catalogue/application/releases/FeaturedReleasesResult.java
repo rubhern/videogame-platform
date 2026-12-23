@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Provider-independent result of UC-010. {@code window} is the represented week or month, first
+ * Provider-independent result of UC-010. {@code window} is the represented calendar period, first
  * and last day inclusive. {@code items} is the ranking, highest popularity first: the first item
  * is the period's featured release and up to five more follow. Each item presents only the game's
  * qualifying releases inside the period, at most one per platform.

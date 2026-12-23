@@ -570,6 +570,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/featured-releases/current-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Destacados for the current calendar year
+         * @description The same selection as /featured-releases over January 1 through December 31
+         *     of the server's current year in Europe/Madrid. No other year can be selected.
+         *     Exact days qualify throughout the year. Month, quarter and year dates qualify
+         *     only after their entire period ends, so a year-only date never qualifies here.
+         *     Unknown dates never qualify. The same launch rules, platform and Indie filters,
+         *     period editorial priority and provider interest apply before the six-game limit.
+         *     Ties use release order, title and unique gameId. This includes past launches
+         *     and ports, unlike the upcoming edition of /next-year-highlights.
+         */
+        get: operations["getCurrentYearFeaturedReleases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/next-year-highlights": {
         parameters: {
             query?: never;
@@ -2440,6 +2467,15 @@ export interface components {
              *     them: the last day of the known period first, then an exact day before a coarser
              *     period ending that day. Empty unless `selection.status` is `ranked`.
              */
+            items: components["schemas"]["FeaturedReleaseItem"][];
+        };
+        CurrentYearFeaturedReleases: {
+            /** Format: date */
+            evaluatedOn: string;
+            /** @description The full Madrid calendar year containing evaluatedOn. */
+            window: components["schemas"]["ReleaseWindow"];
+            selection: components["schemas"]["FeaturedSelection"];
+            /** @description Distinct games in Destacados order. Empty unless the selection is ranked. */
             items: components["schemas"]["FeaturedReleaseItem"][];
         };
         NextYearHighlights: {
@@ -5915,6 +5951,60 @@ export interface operations {
             405: components["responses"]["MethodNotAllowed"];
             406: components["responses"]["NotAcceptable"];
             422: components["responses"]["PlatformGamesValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["CatalogueUnavailable"];
+        };
+    };
+    getCurrentYearFeaturedReleases: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Repeatable platform restriction (`platformIds=a&platformIds=b`) applied before ranking:
+                 *     values combine with OR. Omit it for every platform. Values are trimmed and
+                 *     de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
+                 * @example [
+                 *       "platform_ps5",
+                 *       "platform_switch2"
+                 *     ]
+                 */
+                platformIds?: components["parameters"]["FeaturedPlatformIdsQuery"];
+                /**
+                 * @description Restrict the candidate set to games tagged with the local IGDB Indie genre
+                 *     before computing interest or ranking by player ratings. Missing tags are excluded.
+                 *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
+                 */
+                indieOnly?: components["parameters"]["FeaturedIndieOnly"];
+            };
+            header?: {
+                /**
+                 * @description Opaque public representation tag for a conditional read.
+                 * @example "catalogue-version-opaque"
+                 */
+                "If-None-Match"?: components["parameters"]["PublicIfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current year's featured selection, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["DiscoveryCacheControl"];
+                    ETag: components["headers"]["PublicEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentYearFeaturedReleases"];
+                };
+            };
+            304: components["responses"]["PublicNotModified"];
+            400: components["responses"]["MalformedRequest"];
+            405: components["responses"]["MethodNotAllowed"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["FeaturedReleaseValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["CatalogueUnavailable"];

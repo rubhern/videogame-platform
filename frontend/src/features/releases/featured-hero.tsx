@@ -51,9 +51,8 @@ function longestWord(text: string): number {
 export function FeaturedHero({ lead, granularity, timeline, periodPhrase, indie = false }: FeaturedHeroProps) {
   const titleId = useId();
   const Title = indie ? "h3" : "h2";
-  const badge = indie
-    ? granularity === "week" ? "Indie de la semana" : "Indie del mes"
-    : granularity === "week" ? "Lanzamiento de la semana" : "Lanzamiento del mes";
+  const context = granularity === "week" ? "de la semana" : granularity === "year" ? `de ${periodPhrase}` : "del mes";
+  const badge = `${indie ? "Indie" : "Lanzamiento"} ${context}`;
   const zoneRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 

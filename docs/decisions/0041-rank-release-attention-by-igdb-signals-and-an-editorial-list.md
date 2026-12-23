@@ -103,6 +103,11 @@ the provider block orders the whole selection. Indies applies genre membership b
 and follows the same priority. The weighted attention views and annual selection retain their
 own rules. Period list uploads remain compatible with earlier prompt versions.
 
+The current-year period in Destacados (#624) follows this same priority across the
+calendar year. [FEAT-002](../architecture/domain/mvp-domain-model.md#canonical-invariant-register)
+defines how overlapping period scores are resolved. The annual editorial selection below
+continues to apply to **Más esperados**.
+
 ## Annual editorial attention
 
 Owner decision for #611 (2026-12-07, amended 2026-12-08). Annual highlights have a separate

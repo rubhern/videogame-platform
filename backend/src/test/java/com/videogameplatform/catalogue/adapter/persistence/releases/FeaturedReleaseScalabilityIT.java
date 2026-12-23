@@ -130,6 +130,24 @@ class FeaturedReleaseScalabilityIT {
         assertThat(indexNames(weekPlan)).contains("ix_release_browse_period");
         assertThat(sequentialScans(weekPlan)).filteredOn(unboundedTables::contains).isEmpty();
 
+        var currentYear =
+                adapter.findFeaturedReleases(
+                                new FeaturedReleaseReadPort.Criteria(
+                                        LocalDate.of(2026, 1, 1),
+                                        LocalDate.of(2026, 12, 31),
+                                        LocalDate.of(2026, 7, 1),
+                                        6,
+                                        25))
+                        .orElseThrow();
+        JsonNode yearPlan = explain(admin, pageSql("2026-01-01", "2026-12-31"));
+        recordPlan(rows, "current-year", yearPlan);
+        assertThat(currentYear.items())
+                .extracting(FeaturedReleaseReadPort.Item::gameId)
+                .hasSize(6)
+                .doesNotHaveDuplicates();
+        assertThat(indexNames(yearPlan)).contains("ix_release_browse_period");
+        assertThat(sequentialScans(yearPlan)).filteredOn(unboundedTables::contains).isEmpty();
+
         var annualCriteria =
                 new FeaturedReleaseReadPort.Criteria(
                         LocalDate.of(2026, 1, 1),

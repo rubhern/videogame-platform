@@ -46,7 +46,7 @@ with a dedicated short statement timeout; health details remain hidden.
 - `catalogue.featured.selection{status,freshness,granularity,period,lead_image}` counts
   successful featured reads (#151, #329): `status` is `ranked`, `popularity_unavailable` or
   `no_qualifying_releases`; `freshness` is `fresh`, `stale` or `none`; `granularity` is
-  `week` or `month`; `period` is `current` or `requested`; `lead_image` is the featured release's image kind,
+  `week`, `month` or `year`; `period` is `current` or `requested`; `lead_image` is the featured release's image kind,
   `artwork`, `screenshot`, `fallback` or `none`, because the hero never presents a cover. A
   rising `stale` or `popularity_unavailable` share means popularity acquisition is behind,
   and a rising `fallback` share means media acquisition is; no game, period value, image or

@@ -21,6 +21,7 @@ type FeaturedPeriodSelectorProps = {
    * response states which neighbouring periods the API offers and whether today lies inside.
    */
   model: FeaturedReleasesViewModel | null;
+  includeYear?: boolean;
   pathFor?: (search: FeaturedSearch) => string;
   label?: string;
 };
@@ -28,6 +29,7 @@ type FeaturedPeriodSelectorProps = {
 const granularities: { value: FeaturedGranularity; label: string }[] = [
   { value: "week", label: "Semana" },
   { value: "month", label: "Mes" },
+  { value: "year", label: "Año" },
 ];
 
 const words = {
@@ -47,6 +49,7 @@ function PeriodStep({
   /** The adjacent period, null at a navigation bound, undefined while the bounds are unknown. */
   step: FeaturedPeriodStep | null | undefined;
 }) {
+  if (search.granularity === "year") return null;
   const word = words[search.granularity][direction];
   if (step === null || step === undefined) {
     // A bound, or a period still loading: the step stays in place as a disabled link, dimmed,
@@ -75,12 +78,12 @@ function PeriodStep({
 }
 
 /**
- * The period the selection represents, set as the instrument's readout: the Semana/Mes switch,
+ * The period the selection represents, set as the instrument's readout: the period switch,
  * the steps to the adjacent periods around the period itself, and a way back to the current
  * period while another one is shown. Every choice is a navigation, so the period lives in the URL
  * and the browser history; the API alone states the bounds, so the steps wait for its response.
  */
-export function FeaturedPeriodSelector({ search, model, pathFor = featuredSearchPath, label: navigationLabel = "Periodo de Destacados" }: FeaturedPeriodSelectorProps) {
+export function FeaturedPeriodSelector({ search, model, includeYear = false, pathFor = featuredSearchPath, label: navigationLabel = "Periodo de Destacados" }: FeaturedPeriodSelectorProps) {
   const { granularity } = search;
   const label =
     model?.periodLabel ??
@@ -97,7 +100,7 @@ export function FeaturedPeriodSelector({ search, model, pathFor = featuredSearch
     <div className="featured-period">
       <nav aria-label={navigationLabel} className="featured-granularity">
         <ul>
-          {granularities.map((option) => (
+          {granularities.filter(({ value }) => includeYear || value !== "year").map((option) => (
             <li key={option.value}>
               <Link
                 preventScrollReset
@@ -111,7 +114,7 @@ export function FeaturedPeriodSelector({ search, model, pathFor = featuredSearch
           ))}
         </ul>
       </nav>
-      {label === null || period === null ? (
+      {granularity === "year" ? null : label === null || period === null ? (
         <span aria-hidden="true" className="featured-period-stepper featured-period-skeleton" />
       ) : (
         <nav
@@ -135,7 +138,7 @@ export function FeaturedPeriodSelector({ search, model, pathFor = featuredSearch
           <PeriodStep direction="next" search={search} pathFor={pathFor} step={model?.next} />
         </nav>
       )}
-      {showsCurrentLink ? (
+      {granularity !== "year" && showsCurrentLink ? (
         <Link
           preventScrollReset
           className="featured-period-current"

@@ -83,7 +83,7 @@ final class PageMetadataResolver {
         FEATURED(
                 "/lanzamientos/destacados",
                 "Destacados · Gameómetro",
-                "Los lanzamientos más esperados de la semana y del mes."),
+                "Descubre los lanzamientos que más interés despiertan esta semana, este mes y este año."),
         UPCOMING(
                 "/lanzamientos/proximos",
                 "Próximos destacados · Gameómetro",

@@ -6,6 +6,7 @@ import com.videogameplatform.api.delivery.catalogue.CatalogueSummaryMapper;
 import com.videogameplatform.api.delivery.catalogue.DiscoveryScoresReader;
 import com.videogameplatform.api.generated.FeaturedReleasesApi;
 import com.videogameplatform.api.generated.model.Attribution;
+import com.videogameplatform.api.generated.model.CurrentYearFeaturedReleases;
 import com.videogameplatform.api.generated.model.FallbackFeaturedImage;
 import com.videogameplatform.api.generated.model.FeaturedGranularity;
 import com.videogameplatform.api.generated.model.FeaturedImage;
@@ -85,12 +86,40 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                 toQuery(granularity, week, month, platformIds, Boolean.TRUE.equals(indieOnly));
         FeaturedReleasesResult result = useCase.browse(query);
         FeaturedReleases body = toResponse(result);
+        return respond(query, result, body, body.getItems(), ifNoneMatch);
+    }
+
+    @Override
+    public ResponseEntity<CurrentYearFeaturedReleases> getCurrentYearFeaturedReleases(
+            Set<String> platformIds, Boolean indieOnly, String ifNoneMatch) {
+        var query =
+                new BrowseFeaturedReleasesUseCase.Query(
+                        Granularity.YEAR,
+                        Optional.empty(),
+                        platformIds == null ? List.of() : List.copyOf(platformIds),
+                        Boolean.TRUE.equals(indieOnly));
+        var result = useCase.browse(query);
+        var body =
+                new CurrentYearFeaturedReleases(
+                        result.evaluatedOn(),
+                        new ReleaseWindow(result.window().from(), result.window().to()),
+                        toSelection(result.selection()),
+                        result.items().stream().map(this::toItem).toList());
+        return respond(query, result, body, body.getItems(), ifNoneMatch);
+    }
+
+    private <T> ResponseEntity<T> respond(
+            BrowseFeaturedReleasesUseCase.Query query,
+            FeaturedReleasesResult result,
+            T body,
+            List<FeaturedReleaseItem> items,
+            String ifNoneMatch) {
         var scoreBatch =
                 scores.read(
-                        body.getItems().stream()
+                        items.stream()
                                 .map(FeaturedReleaseItem::getGameId)
                                 .collect(Collectors.toSet()));
-        body.getItems().forEach(item -> item.setScores(scoreBatch.get(item.getGameId())));
+        items.forEach(item -> item.setScores(scoreBatch.get(item.getGameId())));
         String entityTag = conditionalRequests.strongEntityTag(body);
 
         HttpHeaders headers = new HttpHeaders();
@@ -144,35 +173,19 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
         if (week != null && month != null) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
         }
-        Granularity selected;
-        if (granularity != null) {
-            selected =
-                    switch (granularity) {
-                        case week -> Granularity.WEEK;
-                        case month -> Granularity.MONTH;
-                    };
-        } else if (week != null) {
-            selected = Granularity.WEEK;
-        } else {
-            selected = Granularity.MONTH;
+        boolean weekly =
+                granularity == null ? week != null : granularity == FeaturedGranularity.week;
+        if (weekly && month != null) {
+            throw new ApiRequestException(ProblemCode.FILTER_INVALID, MONTH_POINTER);
         }
+        if (!weekly && week != null) {
+            throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
+        }
+        Granularity selected = weekly ? Granularity.WEEK : Granularity.MONTH;
         Optional<LocalDate> start =
-                switch (selected) {
-                    case WEEK -> {
-                        if (month != null) {
-                            throw new ApiRequestException(
-                                    ProblemCode.FILTER_INVALID, MONTH_POINTER);
-                        }
-                        yield Optional.ofNullable(week).map(FeaturedReleaseController::monday);
-                    }
-                    case MONTH -> {
-                        if (week != null) {
-                            throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
-                        }
-                        yield Optional.ofNullable(month)
-                                .map(value -> YearMonth.parse(value).atDay(1));
-                    }
-                };
+                weekly
+                        ? Optional.ofNullable(week).map(FeaturedReleaseController::monday)
+                        : Optional.ofNullable(month).map(value -> YearMonth.parse(value).atDay(1));
         return new BrowseFeaturedReleasesUseCase.Query(
                 selected,
                 start,
@@ -186,15 +199,21 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                         () -> new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER));
     }
 
-    private static String period(Granularity granularity, LocalDate start) {
+    private static String period(FeaturedGranularity granularity, LocalDate start) {
         return switch (granularity) {
-            case WEEK -> IsoWeekParameter.format(start);
-            case MONTH -> YearMonth.from(start).toString();
+            case week -> IsoWeekParameter.format(start);
+            case month -> YearMonth.from(start).toString();
         };
     }
 
     private FeaturedReleases toResponse(FeaturedReleasesResult result) {
-        Granularity granularity = result.granularity();
+        FeaturedGranularity granularity =
+                switch (result.granularity()) {
+                    case WEEK -> FeaturedGranularity.week;
+                    case MONTH -> FeaturedGranularity.month;
+                    case YEAR ->
+                            throw new IllegalArgumentException("Use the current-year response");
+                };
         FeaturedNavigation navigation = new FeaturedNavigation();
         result.navigation()
                 .previous()
@@ -204,10 +223,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                 .ifPresent(start -> navigation.setNext(period(granularity, start)));
         FeaturedReleases response =
                 new FeaturedReleases(
-                        switch (granularity) {
-                            case WEEK -> FeaturedGranularity.week;
-                            case MONTH -> FeaturedGranularity.month;
-                        },
+                        granularity,
                         result.evaluatedOn(),
                         new ReleaseWindow(result.window().from(), result.window().to()),
                         navigation,
@@ -215,8 +231,8 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                         result.items().stream().map(this::toItem).toList());
         String current = period(granularity, result.window().from());
         switch (granularity) {
-            case WEEK -> response.setWeek(current);
-            case MONTH -> response.setMonth(current);
+            case week -> response.setWeek(current);
+            case month -> response.setMonth(current);
         }
         return response;
     }

@@ -65,6 +65,75 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     private static final YearMonth MAY_2037 = YearMonth.of(2037, 5);
 
     @Test
+    void currentYearKeepsOnlyEndedCoarseDatesAndRanksEachGameOnce() {
+        game(195, "Both boundaries", "100");
+        day(
+                1951,
+                195,
+                WINDOWS,
+                WORLDWIDE,
+                "2052-01-01",
+                "announced",
+                "not_required",
+                "full_release");
+        day(1952, 195, XBOX, WORLDWIDE, "2052-12-31", "announced", "not_required", "full_release");
+        game(196, "Ended", "200");
+        month(1961, 196, WINDOWS, WORLDWIDE, 2052, 2);
+        quarter(1962, 196, PS5, WORLDWIDE, 2052, 1);
+        game(197, "Still open", "900");
+        month(1971, 197, WINDOWS, WORLDWIDE, 2052, 6);
+        quarter(1972, 197, PS5, WORLDWIDE, 2052, 2);
+        insertRelease(
+                1973,
+                197,
+                XBOX,
+                WORLDWIDE,
+                "year",
+                null,
+                2052,
+                null,
+                null,
+                "announced",
+                "not_required",
+                "unknown");
+        insertRelease(
+                1974,
+                197,
+                SWITCH_2,
+                WORLDWIDE,
+                "unknown",
+                null,
+                null,
+                null,
+                null,
+                "announced",
+                "not_required",
+                "unknown");
+        day(
+                1975,
+                197,
+                WINDOWS,
+                WORLDWIDE,
+                "2053-01-01",
+                "announced",
+                "not_required",
+                "full_release");
+
+        var criteria =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.parse("2052-01-01"),
+                        LocalDate.parse("2052-12-31"),
+                        LocalDate.parse("2052-06-30"),
+                        6,
+                        25);
+        var items = adapter.findFeaturedReleases(criteria).orElseThrow().items();
+        assertThat(items)
+                .extracting(Item::canonicalTitle)
+                .containsExactly("Ended", "Both boundaries");
+        assertThat(items).allSatisfy(item -> assertThat(item.releases()).hasSize(2));
+    }
+
+    @Test
     void nextYearKeepsApproximateLaunchesAndExcludesUnreliableDates() {
         game(91, "Annual release", "100");
         insertRelease(

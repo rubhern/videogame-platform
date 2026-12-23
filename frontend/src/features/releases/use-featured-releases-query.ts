@@ -2,8 +2,8 @@ import { keepPreviousData, skipToken, useQuery, useQueryClient } from "@tanstack
 import { useEffect } from "react";
 
 import {
+  getCurrentYearFeaturedReleases,
   getFeaturedReleases,
-  type FeaturedReleasesQuery,
   type FeaturedReleasesResponse,
 } from "./featured-releases-api";
 import {
@@ -19,12 +19,16 @@ import type { ReleasesApiError } from "./releases-api";
  * The request names the granularity and, for a period other than the current one, the period,
  * plus the explicit platforms the page resolved (#295); the public read never sees a session.
  */
-function toQuery(search: FeaturedSearch, platformIds: readonly string[]): FeaturedReleasesQuery {
-  const platforms = platformIds.length === 0 ? {} : { platformIds: [...platformIds] };
-  if (search.period === null) return { granularity: search.granularity, ...platforms };
-  return search.granularity === "week"
-    ? { week: search.period, ...platforms }
-    : { month: search.period, ...platforms };
+function readPeriod(search: FeaturedSearch, platformIds: readonly string[], indieOnly = false): Promise<FeaturedReleasesResponse> {
+  const filters = {
+    ...(platformIds.length === 0 ? {} : { platformIds: [...platformIds] }),
+    ...(indieOnly ? { indieOnly: true } : {}),
+  };
+  if (search.granularity === "year") return getCurrentYearFeaturedReleases(filters);
+  const period = search.period === null
+    ? { granularity: search.granularity }
+    : { [search.granularity]: search.period };
+  return getFeaturedReleases({ ...period, ...filters });
 }
 
 export function featuredReleasesQueryOptions(
@@ -33,7 +37,7 @@ export function featuredReleasesQueryOptions(
 ) {
   return {
     queryKey: ["featured-releases", search.granularity, search.period, [...platformIds]],
-    queryFn: () => getFeaturedReleases(toQuery(search, platformIds)),
+    queryFn: () => readPeriod(search, platformIds),
   };
 }
 
@@ -82,7 +86,7 @@ export function useIndieHighlightsQuery(view: FeaturedReleasesViewModel | null, 
   const search = view && { granularity: view.granularity, period: view.period };
   return useQuery<FeaturedReleasesResponse, ReleasesApiError, ReturnType<typeof toIndieHighlights>>({
     queryKey: ["featured-releases", "indie", search, [...platformIds]],
-    queryFn: search === null ? skipToken : () => getFeaturedReleases({ ...toQuery(search, platformIds), indieOnly: true }),
+    queryFn: search === null ? skipToken : () => readPeriod(search, platformIds, true),
     refetchOnMount: false,
     select: toIndieHighlights,
   });

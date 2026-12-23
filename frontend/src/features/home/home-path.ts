@@ -1,8 +1,8 @@
 import {
   DEFAULT_FEATURED_GRANULARITY,
   FEATURED_PATH,
+  featuredSearchPath,
   readFeaturedSearch,
-  type FeaturedGranularity,
   type FeaturedSearch,
 } from "../releases/featured-search";
 import { readDiscoveryPlatformKey } from "../platforms/platform-context";
@@ -12,7 +12,7 @@ import { calendarDay, legacyReleasesPath } from "../releases/releases-search";
 export const HOME_PATH = "/";
 
 /** How `inicio` names the current period of each granularity; the default one needs no value. */
-const CURRENT_PERIODS: Record<FeaturedGranularity, string> = { week: "semana", month: "mes" };
+const CURRENT_PERIODS = { week: "semana", month: "mes" };
 
 function periodParams(period: string | null): Record<string, string> {
   if (period === null) return {};
@@ -33,6 +33,7 @@ export function homeSearchPath(
   platform: string | undefined,
 ): string {
   const params = new URLSearchParams();
+  if (featured.granularity === "year") return featuredSearchPath({ ...featured, ...(platform ? { platform } : {}) });
   const period = featured.period ??
     (featured.granularity === DEFAULT_FEATURED_GRANULARITY ? null : CURRENT_PERIODS[featured.granularity]);
   if (period !== null) params.set("inicio", period);

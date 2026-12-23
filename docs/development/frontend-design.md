@@ -103,7 +103,7 @@ information.
   temperature, and fire on a scale is never a hot score.
 - *The stage* is the art's own light, graded so the interface reads over it.
 
-**The temporal G** is the represented week or month drawn in the owner-selected reference silhouette.
+**The temporal G** is the represented calendar period drawn in the owner-selected reference silhouette.
 Its outer and inner cubic Bézier rims are traced in one fixed SVG viewport; their midpoint
 curve supplies arc length, the temporal fill, ticks and markers. The compact, near-circular
 bowl, naturally curved bottom, open right side and integrated arm remain identical for every
@@ -117,7 +117,7 @@ columns. Content that exceeds the zone scales down proportionally to fit in full
 scrollbars, clipping or moving below the G. Phones keep the G as a compact seal with full-width
 copy beneath it ([featured releases](#featured-releases)); the seal alone carries the release's
 compact date inside its bowl as the instrument's readout, in place of the marker's label.
-The `Lanzamiento de la semana` or `Lanzamiento del mes` context sits outside the instrument's reading zone. The description and
+The `Lanzamiento de la semana`, `Lanzamiento del mes` or `Lanzamiento de [año]` context sits outside the instrument's reading zone. The description and
 automatic selection message remain absent. The rail is a thinner blue band around the reference
 centreline, with feathered, barely visible rims, soft dark separation from the art and a fading arm. A
 month's day 1, every fifth day and its last day carry longer divisions; a week's seven days all do.
@@ -138,7 +138,7 @@ is decorative: a visually hidden sentence states the same progress and day. Whil
 open across midnight in Madrid the selection is read again, so the scale follows the API's new
 date; the browser's clock only times that read.
 
-**Compact period scales** unroll the same week or month in a line under a card: the crossbar as the first
+**Compact period scales** unroll the same calendar period in a line under a card: the crossbar as the first
 upright tick, the elapsed days in the same ice, today's notch, the release's fire needle and its
 compact date. They stay thinner and quieter than the titles and readings beside them.
 
@@ -204,11 +204,11 @@ work never brings them back.
   pager on the right, with both pager links on one row on phones; it omits a repeated page
   position and is absent without results. Moving between Destacados, the explorer and the calendar belongs
   to the Lanzamientos disclosure; there is no recent/upcoming switch (#285). Inside **Lanzamientos**, a
-  **Lista | Calendario** switch in Destacados's **Semana | Mes** voice closes the title's row and
+  **Lista | Calendario** switch in the style of the Destacados period selector closes the title's row and
   moves between the explorer and the [release calendar](#release-calendar) (#250), carrying the
   filters and the month; **Lanzamientos** stays current in the navigation on both.
 - Keep the current screen's title as the only `h1`: **Explorar lanzamientos**, or
-  **Destacados de la semana** / **Destacados del mes** on Destacados. The explorer has no context
+  **Destacados de la semana**, **Destacados del mes** or **Destacados de [año]** on Destacados. The explorer has no context
   line. The API-evaluated range follows the title as the instrument's readout in ice, at the
   precision the API states (`10–16 ago 2026`, `28 sep – 25 oct 2026`, `14 ago 2026` for one
   day), while assistive technology reads it in full (`Del 10 de agosto de 2026 al 16 de agosto
@@ -985,18 +985,21 @@ Post-MVP (#151; weeks #329, implemented and awaiting owner review; named in #341
 is the featured route and implements the [brand identity](#brand-identity). It opens on the current
 month (owner decision, 2026-12-23); `DEFAULT_FEATURED_GRANULARITY` in
 [`featured-search.ts`](../../frontend/src/features/releases/featured-search.ts) is the only place
-that decides it. The heading is the only `h1`, **Destacados de la semana** or **Destacados
-del mes**, beside the period selector, with no caption and no selection note. The selector is
-the instrument's readout. First comes a compact **Semana | Mes** switch: two links in the
+that decides it. The heading is the only `h1`, **Destacados de la semana**, **Destacados
+del mes** or **Destacados de [año]**, beside the period selector, with no caption and no selection note. The selector is
+the instrument's readout. The compact **Semana | Mes | Año** switch uses three links in the
 condensed voice, parted by a fine upright, the selected one in ice over a short ice bar, without
-a filled background, frame or dropdown. Then the previous-period step, the represented period
-and the next-period step. A week reads as its exact days at the precision they need (`12–18 oct
+a filled background, frame or dropdown. For **Año** (#624), the heading reads **Destacados del año** until
+the server supplies the year. The heading then names it once. There are no year arrows.
+The G and card strips mark month starts, with abbreviated months on the full G. The needle
+retains day precision. A month or quarter spans only its own interval. Week and month
+selections show the previous-period step, the represented period and the next-period step. A week reads as its exact days at the precision they need (`12–18 oct
 2026`, `28 sep – 4 oct 2026`, `28 dic 2026 – 3 ene 2027`), read in full by assistive technology;
 a month reads as `Octubre 2026`. While another period is shown, a quiet underlined **Semana
 actual** or **Mes actual** link follows and returns to the current one. Switching granularity
 always opens that granularity's current period. Every choice is a native link, so the period
 lives in the URL and in browser history: the Destacados route is the current period of the default granularity,
-`?granularity=` names the current period of the other one, and `?week=YYYY-Www` or
+`?granularity=week` and `?granularity=year` select the other current periods, and `?week=YYYY-Www` or
 `?month=YYYY-MM` names a period. Only the API states the navigation bounds and the
 adjacent periods. A step at a bound, or a step whose bounds are still loading, stays in place
 as a disabled link (dimmed, announced as unavailable, outside the tab order). The readout waits
@@ -1022,7 +1025,7 @@ resort. The composition never breaks.
 
 The hero is the period's featured release. Its art spans the stage to the right edge and up
 behind the header on wide screens; the temporal G stands on the left and frames the copy. The
-copy holds the **Lanzamiento de la semana** or **Lanzamiento del mes** badge with the fire needle, then always the canonical
+copy holds the **Lanzamiento de la semana**, **Lanzamiento del mes** or **Lanzamiento de [año]** badge with the fire needle, then always the canonical
 title as Gameómetro's own wordmark, never a provider logo: Mona Sans' widest heavy cut, in
 capitals, cast in moonlit silver that the art may tint only through a blend that keeps every
 channel light. A subtitle that the canonical title introduces with a colon or a spaced dash
@@ -1059,7 +1062,7 @@ reuses the G-meter, thermal bands and labels, while IGDB keeps neutral ink. Both
 source work and is named **Jugadores IGDB**. An external score has no Gameómetro temperature.
 
 **Más lanzamientos destacados** follows, with **Ver todos los lanzamientos** (the release
-explorer on exactly the represented week or month, #285) and up
+explorer on exactly the represented period, #285) and up
 to five wide artwork cards straight on the stage. Each card's landscape frame carries the
 context-selected media under `FEAT-003` in the
 [domain model](../architecture/domain/mvp-domain-model.md); a screenshot may carry the game's
@@ -1098,13 +1101,13 @@ their own room.
 ### Destacados indie
 
 Post-MVP (#613, implemented for owner review). **Destacados indie** follows the general
-selection in **Semana** and **Mes**. The heading identifies the period. Show at most four
+selection in **Semana**, **Mes** and **Año**. The heading identifies the period. Show at most four
 games. The first reuses the general featured hero with the period G, landscape art, title,
 release metadata with platform marks, scores and wishlist action. The badge reads
-**Indie de la semana** or **Indie del mes**. Keep the hero's wide and narrow layouts, its
+**Indie de la semana**, **Indie del mes** or **Indie de [año]**. Keep the hero's wide and narrow layouts, its
 keyboard focus treatment and the existing art fallback. The section uses its own stage
 so its art stays below the general selection. If both selections have the same lead by game
-identity, replace the Indie hero with a short line naming it Indie of the week or month.
+identity, replace the Indie hero with a short line naming it Indie of the period.
 Up to three existing artwork cards follow in either case.
 Loading, empty and retry notices stay inside the section. The
 [use case](../architecture/application/mvp-use-cases.md#catalogue) owns selection and scope.

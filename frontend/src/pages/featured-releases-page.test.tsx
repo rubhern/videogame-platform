@@ -6,6 +6,7 @@ import type { components } from "../shared/api/generated/schema";
 import { renderApp } from "../test/render-app";
 
 type FeaturedReleases = components["schemas"]["FeaturedReleases"];
+type CurrentYear = components["schemas"]["CurrentYearFeaturedReleases"];
 type FeaturedReleaseItem = components["schemas"]["FeaturedReleaseItem"];
 type Problem = components["schemas"]["Problem"];
 
@@ -143,8 +144,8 @@ function urlOf(input: Parameters<typeof fetch>[0]): URL {
 
 /** Answers the general and Indie reads independently; the shell's session stays anonymous. */
 function stubFeaturedReads(
-  responses: Array<FeaturedReleases | Response>,
-  indieResponses: Array<FeaturedReleases | Response> = [],
+  responses: Array<FeaturedReleases | CurrentYear | Response>,
+  indieResponses: Array<FeaturedReleases | CurrentYear | Response> = [],
 ) {
   const queue = [...responses];
   const indieQueue = [...indieResponses];
@@ -153,7 +154,7 @@ function stubFeaturedReads(
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = urlOf(input);
     if (url.pathname.startsWith("/api/v1/games/")) return Response.json({ code: "GAME_NOT_FOUND" }, { status: 404 });
-    if (!url.pathname.endsWith("/featured-releases")) {
+    if (!url.pathname.endsWith("/featured-releases") && !url.pathname.endsWith("/featured-releases/current-year")) {
       return Response.json({ authenticated: false }, { status: 200 });
     }
     const indie = url.searchParams.get("indieOnly") === "true";
@@ -170,7 +171,7 @@ function stubFeaturedReads(
   return { featuredCalls, indieCalls };
 }
 
-function stubFeatured(...responses: Array<FeaturedReleases | Response>) {
+function stubFeatured(...responses: Array<FeaturedReleases | CurrentYear | Response>) {
   return stubFeaturedReads(responses).featuredCalls;
 }
 
@@ -555,6 +556,36 @@ describe("featured releases page", () => {
       ),
     ).toBeInTheDocument();
     expect(within(hero).getByText("septiembre de 2026")).toBeInTheDocument();
+  });
+
+  it("rolls a sparse annual selection to the new Madrid year without changing the address", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-31T22:59:00Z"));
+    const before: CurrentYear = {
+      evaluatedOn: "2026-12-31",
+      window: { from: "2026-01-01", to: "2026-12-31" },
+      selection: featured().selection,
+      items: [item("one", "Único juego", "2026-12-31")],
+    };
+    const after: CurrentYear = {
+      evaluatedOn: "2027-01-01",
+      window: { from: "2027-01-01", to: "2027-12-31" },
+      selection: { status: "no_qualifying_releases" },
+      items: [],
+    };
+    const { featuredCalls, indieCalls } = stubFeaturedReads([before, after], [before, after]);
+    const { router } = renderApp("/lanzamientos/destacados?granularity=year");
+    await screen.findByRole("heading", { name: "Destacados de 2026" });
+    expect(screen.getByRole("article", { name: "Único juego" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Más lanzamientos destacados" })).toBeNull();
+    expect(requestedUrl(featuredCalls).pathname).toBe("/api/v1/featured-releases/current-year");
+    expect(requestedUrl(featuredCalls).search).toBe("");
+    await screen.findByText(/también es el indie de 2026/);
+    expect(requestedUrl(indieCalls).search).toBe("?indieOnly=true");
+    await vi.advanceTimersByTimeAsync(70_000);
+    await screen.findByRole("heading", { name: "Destacados de 2027" });
+    expect(screen.getByRole("heading", { name: "No hay lanzamientos en 2027" })).toBeVisible();
+    expect(router.state.location.search).toBe("?granularity=year");
   });
 
   it("reads the month again when the day changes in Madrid, so the scale follows the API's day", async () => {

@@ -7,8 +7,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Public application contract for UC-010: the automatic featured releases of a calendar week or
- * month.
+ * Public application contract for UC-010: the automatic featured releases of a calendar week,
+ * month or current year.
  */
 public interface BrowseFeaturedReleasesUseCase {
 
@@ -20,16 +20,17 @@ public interface BrowseFeaturedReleasesUseCase {
      */
     FeaturedReleasesResult browse(Query query);
 
-    /** The calendar period a selection represents: an ISO week (Monday to Sunday) or a month. */
+    /** The calendar period a selection represents: an ISO week, a month or the current year. */
     enum Granularity {
         WEEK,
-        MONTH
+        MONTH,
+        YEAR
     }
 
     /**
      * The period to feature, named by its first day: a Monday for a week, the first of the month
-     * for a month. Empty means the current week or month at the trusted evaluation date; a
-     * visitor never supplies the evaluation date itself. {@code platformIds} restricts the
+     * for a month. The year is always current. Empty means the current period at the trusted
+     * evaluation date. A visitor never supplies the evaluation date itself. {@code platformIds} restricts the
      * candidates before ranking, combining its values with OR; empty means every platform.
      * {@code indieOnly} restricts the period selection to the local Indie genre before ranking.
      */
@@ -47,6 +48,10 @@ public interface BrowseFeaturedReleasesUseCase {
                         if (start.getYear() < 1 || start.getYear() > 9999) {
                             throw new IllegalArgumentException(
                                     "A featured period must start in years 1 through 9999");
+                        }
+                        if (granularity == Granularity.YEAR) {
+                            throw new IllegalArgumentException(
+                                    "Only the current year is selectable");
                         }
                         boolean aligned =
                                 Granularity.WEEK.equals(granularity)
