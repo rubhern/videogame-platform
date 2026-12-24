@@ -8,6 +8,7 @@ export function HomeIntro() {
   return (
     <header className="home-intro">
       <HeroTitle id="home-title" title="Descubre tu próximo juego" />
+      <p className="home-section-lead">En Gameómetro puedes ver qué juegos llegan a tu plataforma y puntuarlos.</p>
     </header>
   );
 }

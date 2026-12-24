@@ -16,6 +16,7 @@ const siteData = {
     },
     {
       "@type": "WebSite",
+      alternateName: "Gameometro",
       name: "Gameómetro",
       url: siteUrl,
       publisher: { "@id": organizationId },

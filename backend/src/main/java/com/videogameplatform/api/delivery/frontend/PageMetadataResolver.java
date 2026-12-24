@@ -58,7 +58,7 @@ final class PageMetadataResolver {
     enum PublicPage {
         HOME(
                 "/",
-                "Gameómetro",
+                "Gameómetro – Lanzamientos y ranking de videojuegos",
                 "Lanzamientos de videojuegos por plataforma y puntuaciones de la comunidad, en un"
                         + " solo sitio."),
         TOPOMETRO(

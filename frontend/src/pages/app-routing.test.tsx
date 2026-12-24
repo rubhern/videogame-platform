@@ -91,7 +91,8 @@ describe("application routing", () => {
       await screen.findByRole("heading", { level: 1, name: "Descubre tu próximo juego" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 2, name: "Pragmata" })).toBeInTheDocument();
-    expect(document.title).toBe("Gameómetro");
+    expect(document.title).toBe("Gameómetro – Lanzamientos y ranking de videojuegos");
+    expect(screen.getByText("En Gameómetro puedes ver qué juegos llegan a tu plataforma y puntuarlos.")).toBeVisible();
     const primary = screen.getByRole("navigation", { name: "Principal" });
     expect(within(primary).getByRole("button", { name: "Lanzamientos" })).not.toHaveAttribute("aria-current");
   });

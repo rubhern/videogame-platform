@@ -268,6 +268,7 @@ for (const width of [320, 390, 834, 1320]) {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1, name: "Descubre tu próximo juego" })).toBeVisible();
+    await expect(page).toHaveTitle("Gameómetro – Lanzamientos y ranking de videojuegos");
     const lead = page.getByRole("article", { name: LEAD });
     await expect(lead.getByRole("heading", { level: 2 })).toHaveAccessibleName(LEAD);
     for (const region of ["Lanzamientos", "TOPómetro", "Explora por plataforma", "Tu criterio. Tu historia.", "Pulso de la semana"]) {
@@ -347,7 +348,7 @@ for (const width of [320, 390, 834, 1320]) {
           logo: "https://gameometro.com/apple-touch-icon.png",
           sameAs: await social.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
         },
-        { "@type": "WebSite", name: "Gameómetro", url: "https://gameometro.com/" },
+        { "@type": "WebSite", name: "Gameómetro", alternateName: "Gameometro", url: "https://gameometro.com/" },
       ],
     });
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
