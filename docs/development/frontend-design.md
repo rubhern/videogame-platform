@@ -864,7 +864,8 @@ Post-MVP, the interactive home is implemented on the redesign branch for owner r
 It revisits the 2026-10-28 decision to share Destacados's hero. Former landing links
 still resolve to their original features.
 
-**Opening.** **Descubre tu próximo juego** leads into **Semana | Mes**, the API's adjacent
+**Opening.** **Descubre tu próximo juego** and a short introduction to Gameómetro’s
+platform releases and player ratings lead into **Semana | Mes**, the API's adjacent
 periods and a **Plataforma** selector. The home opens on the current month (owner decision,
 2026-12-23), the default Destacados shares. The timeline shows
 seven days for a week and Monday-to-Sunday groups clipped to the selected month for a month.

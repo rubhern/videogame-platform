@@ -254,7 +254,7 @@ class FrontendRouteControllerTest {
     void publicPagesDescribeThemselvesWithTheDefaultImage() throws Exception {
         Map<String, String> titles =
                 Map.ofEntries(
-                        Map.entry("/", "Gameómetro"),
+                        Map.entry("/", "Gameómetro – Lanzamientos y ranking de videojuegos"),
                         Map.entry("/topometro", "TOPómetro · Gameómetro"),
                         Map.entry(
                                 "/topometro/mejores-del-ano",

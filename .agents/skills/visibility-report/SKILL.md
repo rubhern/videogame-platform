@@ -37,7 +37,10 @@ redefines them.
    older file only for sections without them (sitemaps, inspections, PageSpeed, edge).
 3. **Compare** the week with the previous one per section:
    - Search Console: clicks, impressions, CTR and position in total and by group;
-     queries and pages that entered or left the top lists.
+     queries and pages that entered or left the top lists. Compare each spelling in
+     `brand_queries` separately. A missing or null result means no reported data.
+     Track the four legal pages by last crawl and indexing state. Their exclusion
+     by `noindex` is expected and is not a rendering failure.
    - GA4: sessions and users, channel mix, social and campaign sources, page groups,
      dictionary events. Always state the consent bias.
    - Sitemaps and URL inspection: submitted count, errors, and any sampled page whose

@@ -36,6 +36,7 @@ DEFAULT_SITE = "sc-domain:gameometro.com"
 DEFAULT_ORIGIN = "https://gameometro.com"
 DEFAULT_REPORT_DIR = Path.home() / ".local/share/gameometro/visibility-report"
 FIXED_PATHS = ("/", "/lanzamientos", "/topometro", "/plataformas")
+LEGAL_PATHS = ("/condiciones", "/aviso-legal", "/privacidad", "/cookies")
 PAGESPEED_PATHS = ("/", "/lanzamientos", "/topometro")
 GAME_SAMPLE = 3
 TOP_QUERIES = 50
@@ -262,7 +263,9 @@ def _section(name: str, function: Callable[[], dict]) -> dict:
 # Search Console
 
 
-def _search_rows(client: Client, site: str, week: Week, dimensions: list[str], limit: int) -> list[dict]:
+def _search_rows(
+    client: Client, site: str, week: Week, dimensions: list[str], limit: int, *, query_pattern: str | None = None
+) -> list[dict]:
     url = f"https://searchconsole.googleapis.com/webmasters/v3/sites/{urllib.parse.quote(site, safe='')}/searchAnalytics/query"
     payload = {
         "startDate": week.start.isoformat(),
@@ -271,7 +274,18 @@ def _search_rows(client: Client, site: str, week: Week, dimensions: list[str], l
         "rowLimit": limit,
         "dataState": "final",
     }
+    if query_pattern:
+        payload["dimensionFilterGroups"] = [
+            {"filters": [{"dimension": "query", "operator": "includingRegex", "expression": query_pattern}]}
+        ]
     return client.call("POST", url, payload=payload).get("rows", [])
+
+
+def _brand_queries(client: Client, site: str, week: Week) -> dict:
+    # Search Console can omit low-volume queries. Keep missing values distinct from zero clicks.
+    rows = _search_rows(client, site, week, ["query"], 2, query_pattern="^game[oó]metro$")
+    reported = {row["keys"][0]: _totals([row]) for row in rows}
+    return {name: reported.get(name) for name in ("gameometro", "gameómetro")}
 
 
 def _totals(rows: list[dict]) -> dict:
@@ -309,6 +323,10 @@ def search_console(client: Client, site: str, week: Week) -> dict:
         "totals": {"current": _totals(current_total), "previous": _totals(previous_total)},
         "by_group": {"current": _by_group(current_pages), "previous": _by_group(previous_pages)},
         "pages_truncated": len(current_pages) >= SEARCH_PAGE_ROWS or len(previous_pages) >= SEARCH_PAGE_ROWS,
+        "brand_queries": {
+            "current": _brand_queries(client, site, week),
+            "previous": _brand_queries(client, site, week.previous),
+        },
         "top_queries": [
             {"query": row["keys"][0], **_totals([row])} for row in queries
         ],
@@ -593,7 +611,8 @@ def collect(settings: Settings, transport: Transport, token: str | None, now: dt
 
     def run_inspection() -> dict:
         requires_token()
-        return url_inspection(authed, settings.site, [settings.origin + path for path in sample])
+        urls = [settings.origin + path for path in (*sample, *LEGAL_PATHS)]
+        return url_inspection(authed, settings.site, urls)
 
     def run_ga4() -> dict:
         requires_token()

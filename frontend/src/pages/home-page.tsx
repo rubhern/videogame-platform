@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { legacyHomeRedirect } from "../features/home/home-path";
@@ -10,18 +9,13 @@ import { HomeTopometroPreview } from "../features/home/home-topometro-preview";
 import { HomeWeeklyRankings } from "../features/home/home-weekly-rankings";
 import { HomeReleaseDiscovery } from "../features/home/home-release-discovery";
 import { SiteStructuredData } from "../features/home/site-structured-data";
+import { useDocumentTitle } from "../shared/browser/use-document-title";
 
 export function HomePage() {
   const location = useLocation();
   const legacy = legacyHomeRedirect(new URLSearchParams(location.search));
 
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Gameómetro";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
+  useDocumentTitle("Gameómetro – Lanzamientos y ranking de videojuegos");
 
   if (legacy !== null) {
     return <Navigate replace state={location.state} to={`${legacy}${location.hash}`} />;

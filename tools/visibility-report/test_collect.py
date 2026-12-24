@@ -131,6 +131,25 @@ class SearchConsoleTest(unittest.TestCase):
         self.assertFalse(data["pages_truncated"])
         self.assertEqual(data["top_queries"][0]["query"], "gameometro")
 
+    def test_brand_queries_are_separate_from_top_queries_and_missing_is_not_zero(self):
+        def handler(url, payload):
+            if "dimensionFilterGroups" not in payload:
+                return search_handler(url, payload)
+            self.assertEqual(payload["rowLimit"], 2)
+            self.assertEqual(payload["dimensions"], ["query"])
+            self.assertEqual(payload["dimensionFilterGroups"], [
+                {"filters": [{"dimension": "query", "operator": "includingRegex", "expression": "^game[oó]metro$"}]}
+            ])
+            name = "gameómetro" if payload["startDate"] == WEEK.start.isoformat() else "gameometro"
+            return json_response({"rows": [{"keys": [name], "clicks": 0, "impressions": 3, "position": 2.5}]})
+
+        client = collect.Client(FakeTransport([("searchAnalytics", handler)]), "token")
+        brand = collect.search_console(client, collect.DEFAULT_SITE, WEEK)["brand_queries"]
+        self.assertIsNone(brand["current"]["gameometro"])
+        self.assertEqual(brand["current"]["gameómetro"]["position"], 2.5)
+        self.assertEqual(brand["previous"]["gameometro"]["clicks"], 0)
+        self.assertIsNone(brand["previous"]["gameómetro"])
+
     def test_requests_final_data_for_the_week(self):
         transport = FakeTransport([("searchAnalytics", search_handler)])
         collect.search_console(collect.Client(transport, "token"), collect.DEFAULT_SITE, WEEK)
@@ -273,6 +292,15 @@ class CollectTest(unittest.TestCase):
                                     "ga4": "skipped", "pagespeed": "skipped", "edge": "ok"})
         self.assertEqual(report["week"]["label"], "2026-W47")
         self.assertEqual(report["schema"], collect.SCHEMA)
+
+    def test_legal_pages_are_inspected_even_when_absent_from_the_sitemap(self):
+        inspection = json_response({"inspectionResult": {"indexStatusResult": {"indexingState": "BLOCKED_BY_META_TAG"}}})
+        transport = FakeTransport([("urlInspection", inspection), *edge_routes()])
+        report = collect.collect(self.settings(), transport, "token", dt.datetime(2026, 12, 1))
+        pages = [body["inspectionUrl"] for _, url, _, body in transport.calls if "urlInspection" in url]
+        for path in ("/condiciones", "/aviso-legal", "/privacidad", "/cookies"):
+            self.assertEqual(pages.count(ORIGIN + path), 1)
+        self.assertEqual(report["sections"]["url_inspection"]["status"], "ok")
 
     def test_an_api_failure_marks_only_its_section(self):
         routes = [("searchAnalytics", json_response({"error": {"message": "User does not have sufficient permission"}}, 403))]

@@ -10,9 +10,9 @@ installation.
 
 | Section | Source | Content |
 |---|---|---|
-| `search_console` | Search Console API | Clicks, impressions, CTR and position for the week and the week before, in total and by page group; top queries and listable top pages |
+| `search_console` | Search Console API | Clicks, impressions, CTR and position for the week and the week before, in total and by page group; top queries and listable top pages, plus exact brand queries with and without the accent for both weeks (null when unreported) |
 | `sitemaps` | Search Console API | Submitted sitemaps, their submitted URL count, errors and warnings |
-| `url_inspection` | Search Console URL Inspection API | Index verdict, coverage, fetch state and canonicals for a fixed sample: `/`, `/lanzamientos`, `/topometro`, `/plataformas` and up to three game pages |
+| `url_inspection` | Search Console URL Inspection API | Index verdict, coverage, fetch state and canonicals for a fixed sample: `/`, `/lanzamientos`, `/topometro`, `/plataformas` and up to three game pages, plus the four legal pages to monitor their exclusion |
 | `ga4` | Google Analytics Data API | Sessions, users, channels, top sources, page groups and events for both weeks |
 | `pagespeed` | PageSpeed Insights API | Lab performance and, when available, field Core Web Vitals for the home, Lanzamientos, TOPómetro and one game page, on mobile and desktop |
 | `edge` | Anonymous requests | `robots.txt`, the sitemap index, status and canonical of the sampled pages, and the `http` apex and `www` hosts |
