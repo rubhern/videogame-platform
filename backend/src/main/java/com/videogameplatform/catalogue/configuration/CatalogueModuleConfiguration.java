@@ -277,10 +277,9 @@ class CatalogueModuleConfiguration {
                                     .PlatformGamesReadPort
                             readPort,
                     CatalogueCoverPolicy coverPolicy,
-                    Clock clock,
-                    CurrentProductSettings settings) {
+                    Clock clock) {
         return new com.videogameplatform.catalogue.application.platformgames.internal
-                .PlatformGamesService(readPort, coverPolicy, clock, settings);
+                .PlatformGamesService(readPort, coverPolicy, clock);
     }
 
     @Bean

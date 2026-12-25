@@ -99,9 +99,12 @@ public final class JdbcPlatformGamesReadAdapter implements PlatformGamesReadPort
                         platforms.stream().map(Taxonomy::id).toList(),
                         List.copyOf(genreIdsByCode.values()));
 
-        // JIT compilation adds latency to broad counts and facets. SET LOCAL ends with this
-        // read-only transaction.
-        jdbcOperations.getJdbcOperations().execute("SET LOCAL jit = off");
+        // JIT compilation adds latency to broad counts and facets, and parallel workers take the
+        // database's few cores from other visitors and can exhaust its shared memory. SET LOCAL
+        // ends with this read-only transaction.
+        jdbcOperations
+                .getJdbcOperations()
+                .execute("SET LOCAL jit = off; SET LOCAL max_parallel_workers_per_gather = 0");
         Page read =
                 jdbcOperations.query(
                         PlatformGamesSql.read(criteria),

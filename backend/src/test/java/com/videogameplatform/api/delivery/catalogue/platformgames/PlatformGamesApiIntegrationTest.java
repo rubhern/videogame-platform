@@ -5,6 +5,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.videogameplatform.api.delivery.OpenApiResponseContract;
+import com.videogameplatform.catalogue.application.attention.ReconcileStoredAttentionUseCase;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.net.URI;
@@ -58,6 +59,7 @@ class PlatformGamesApiIntegrationTest {
 
     @LocalServerPort private int port;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ReconcileStoredAttentionUseCase storedAttention;
     @MockitoSpyBean private CatalogueProviderPort provider;
     private int releaseSequence;
 
@@ -176,6 +178,7 @@ class PlatformGamesApiIntegrationTest {
                     """,
                     listId,
                     RELEASED);
+            storedAttention.reconcile();
             var first = get(PATH + "&sort=interest&pageSize=1", null);
             CONTRACT.assertJsonResponse(first, 200, "PlatformGamesPage");
             assertThat(ids(JSON.readTree(first.body()))).containsExactly(RELEASED);

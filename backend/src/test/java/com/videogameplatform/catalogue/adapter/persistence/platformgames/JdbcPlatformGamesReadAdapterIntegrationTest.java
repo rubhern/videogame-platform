@@ -194,7 +194,8 @@ class JdbcPlatformGamesReadAdapterIntegrationTest {
                                 SELECT publication_id, platform_id, game_id, daterange(NULL, NULL),
                                        release_id, occurrence, precedence, region_code, period_end,
                                        precision_rank, known_year, normalized_title, genre_ids,
-                                       community_mean, community_rating_count, player_score, player_score_count
+                                       community_mean, community_rating_count, player_score, player_score_count,
+                                       attention, '-infinity', 'infinity'
                                 FROM catalogue.platform_game_presentation
                                 WHERE publication_id = ?::uuid AND platform_id = ?::uuid
                                 LIMIT 1
@@ -203,6 +204,54 @@ class JdbcPlatformGamesReadAdapterIntegrationTest {
                                         SWITCH))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("platform_game_presentation_pkey");
+    }
+
+    @Test
+    void presentsEachGameAcrossPlatformsByTheBestOfItsPlatformWinnersOnAnyDate() {
+        for (String day :
+                List.of("2018-01-01", "2020-06-01", "2025-02-01", "2026-08-13", "2030-01-01")) {
+            assertThat(
+                            admin.queryForList(
+                                    """
+                                    SELECT game_id::text || release_id || occurrence
+                                    FROM catalogue.catalogue_game_presentation
+                                    WHERE valid_from <= ?::date AND valid_until > ?::date
+                                    ORDER BY game_id
+                                    """,
+                                    String.class,
+                                    day,
+                                    day))
+                    .as(day)
+                    .isNotEmpty()
+                    .isEqualTo(
+                            admin.queryForList(
+                                    """
+                                    SELECT DISTINCT ON (game_id) game_id::text || release_id || occurrence
+                                    FROM catalogue.platform_game_presentation
+                                    WHERE valid_from <= ?::date AND valid_until > ?::date
+                                    ORDER BY game_id, occurrence, precedence,
+                                        coalesce(period_end, 'infinity'), region_code, release_id
+                                    """,
+                                    String.class,
+                                    day,
+                                    day));
+        }
+    }
+
+    @Test
+    void countsAndFiltersTheWholeCatalogueAsTheUnionOfItsPlatforms() {
+        for (ReleaseState state :
+                new ReleaseState[] {null, ReleaseState.RELEASED, ReleaseState.UPCOMING}) {
+            var everything = read(criteria().platforms().state(state).build());
+            var union =
+                    read(criteria().platforms(SWITCH, SWITCH_VARIANT, OTHER).state(state).build());
+
+            assertThat(titles(everything)).isNotEmpty().isEqualTo(titles(union));
+            assertThat(everything.totalItems()).isEqualTo(union.totalItems());
+            assertThat(everything.genres()).isEqualTo(union.genres());
+            assertThat(everything.earliestYear()).isEqualTo(union.earliestYear());
+            assertThat(everything.latestYear()).isEqualTo(union.latestYear());
+        }
     }
 
     @Test

@@ -38,6 +38,7 @@ export const groups = [
   ]],
   ['Decisions', [
     ['docs/decisions/README.md', 'Decision register'],
+    ['docs/decisions/0056-store-release-attention-on-one-catalogue-wide-scale.md', 'Stored catalogue interest · proposed'],
     ['docs/decisions/0054-publish-social-posts-through-buffer-free.md', 'Social publishing through Buffer · accepted'],
     ['docs/decisions/0053-publish-revocable-player-profiles-by-alias.md', 'Opt-in public profiles · proposed'],
     ['docs/decisions/0052-roll-back-compatible-production-releases-by-owner-triggered-reverse-handover.md', 'Production release rollback · proposed'],
