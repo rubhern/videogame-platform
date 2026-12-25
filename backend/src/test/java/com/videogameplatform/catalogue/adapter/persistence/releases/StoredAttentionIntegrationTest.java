@@ -141,12 +141,13 @@ class StoredAttentionIntegrationTest {
     void skipsAGameAnotherWriterHoldsAndSettlesItLater() throws Exception {
         store.replace(store.scale(), WEIGHTS, store.scale().levels());
         try (var connection = PostgreSqlTestDatabase.adminConnection(databaseName());
-                var statement = connection.createStatement()) {
+                var statement =
+                        connection.prepareStatement(
+                                "SELECT 1 FROM catalogue.platform_game_presentation_revision"
+                                        + " WHERE game_id = ?::uuid FOR UPDATE")) {
             connection.setAutoCommit(false);
-            statement.executeQuery(
-                    "SELECT 1 FROM catalogue.platform_game_presentation_revision WHERE game_id = '"
-                            + games.get("strongest")
-                            + "' FOR UPDATE");
+            statement.setString(1, games.get("strongest"));
+            statement.executeQuery();
 
             settle();
 
