@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.configuration;
 
 import com.videogameplatform.catalogue.adapter.provider.igdb.IgdbCoverReferenceResolver;
 import com.videogameplatform.catalogue.application.administration.GameOfTheYearEditions;
+import com.videogameplatform.catalogue.application.administration.SpanishOriginEvidence;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore;
 import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.awards.internal.GameOfTheYearEditionService;
@@ -15,6 +16,8 @@ import com.videogameplatform.catalogue.application.details.GetGameDetailsUseCase
 import com.videogameplatform.catalogue.application.details.internal.GameDetailsService;
 import com.videogameplatform.catalogue.application.details.port.GameDetailsReadPort;
 import com.videogameplatform.catalogue.application.internal.CatalogueFreshnessPolicy;
+import com.videogameplatform.catalogue.application.origin.internal.SpanishOriginService;
+import com.videogameplatform.catalogue.application.origin.port.SpanishOriginStore;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseNextYearHighlightsUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleaseCalendarUseCase;
@@ -169,6 +172,12 @@ class CatalogueModuleConfiguration {
         return new GameOfTheYearEditionService(store, catalogue, clock);
     }
 
+    /** The operator's evidence about Spanish-developed games (UC-031). */
+    @Bean
+    SpanishOriginEvidence spanishOriginEvidence(SpanishOriginStore store, Clock clock) {
+        return new SpanishOriginService(store, clock);
+    }
+
     /** The public Game of the Year section (UC-029). */
     @Bean
     GetGameOfTheYearUseCase getGameOfTheYearUseCase(
@@ -277,9 +286,10 @@ class CatalogueModuleConfiguration {
                                     .PlatformGamesReadPort
                             readPort,
                     CatalogueCoverPolicy coverPolicy,
-                    Clock clock) {
+                    Clock clock,
+                    CurrentProductSettings settings) {
         return new com.videogameplatform.catalogue.application.platformgames.internal
-                .PlatformGamesService(readPort, coverPolicy, clock);
+                .PlatformGamesService(readPort, coverPolicy, clock, settings);
     }
 
     @Bean

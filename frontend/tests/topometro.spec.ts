@@ -155,7 +155,7 @@ for (const width of [320, 390, 619, 620, 834, 1320]) {
     // TOPómetro is the current page inside Lo mejor: in the Menú sheet on phones (#358), in its
     // own dropdown from tablet width.
     await page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" }).click();
-    await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "TOPómetro" }))
+    await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "TOPómetro", exact: true }))
       .toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
@@ -466,9 +466,9 @@ for (const width of [320, 1320]) {
     const trigger = page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" });
     await trigger.click();
     const menu = page.getByRole("navigation", { name: "Principal" });
-    await expect(menu.getByRole("link", { name: "TOPómetro" })).toHaveAttribute("href", "/topometro");
+    await expect(menu.getByRole("link", { name: "TOPómetro", exact: true })).toHaveAttribute("href", "/topometro");
     const annual = menu.getByRole("link", { name: /^Mejores juegos de \d{4}$/ });
-    await expect(menu.getByRole("link", { name: /TOPómetro/ })).toHaveCount(1);
+    await expect(menu.getByRole("link", { name: "TOPómetro", exact: true })).toHaveCount(1);
     await expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
     await expect(annual).toBeInViewport();
     await annual.focus();

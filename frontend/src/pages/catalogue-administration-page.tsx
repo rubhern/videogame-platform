@@ -11,6 +11,7 @@ import { GameOfTheYearEditions } from "../features/catalogue-administration/game
 import { HistoricalSynchronization } from "../features/catalogue-administration/historical-synchronization";
 import { ProductSettings } from "../features/catalogue-administration/product-settings";
 import { CoverageExplorer, MAX_YEAR, MIN_YEAR } from "../features/catalogue-administration/coverage-explorer";
+import { SpanishOrigin } from "../features/catalogue-administration/spanish-origin";
 import { RunControls } from "../features/catalogue-administration/synchronization-control";
 import { SynchronizationRequest } from "../features/catalogue-administration/synchronization-request";
 import {
@@ -32,7 +33,9 @@ const ADMIN_GROUPS = [
   { label: "Interés editorial", sections: [
     { id: "interes", label: "Destacados por periodo" },
     { id: "anual", label: "Lo mejor del año" },
+    { id: "espanoles-anual", label: "Españoles del año" },
     { id: "goty", label: "GOTY" },
+    { id: "espanoles", label: "Videojuegos españoles" },
   ] },
   { label: "Configuración", sections: [
     { id: "ajustes", label: "Ajustes" },
@@ -196,10 +199,11 @@ export function CatalogueAdministrationPage() {
                       <RecentRuns status={status.data} />
                     </section>
                     </> : active.id === "traducciones" && csrfToken ? <CatalogueTranslations csrfToken={csrfToken} />
-                      : (active.id === "interes" || active.id === "anual") && csrfToken
+                      : (active.id === "interes" || active.id === "anual" || active.id === "espanoles-anual") && csrfToken
                       ? <EditorialAttention key={active.id} section={active.id} csrfToken={csrfToken} now={now} />
                       : (active.id === "ajustes" || active.id === "topometro") && csrfToken ? <ProductSettings key={active.id} rankings={active.id === "topometro"} csrfToken={csrfToken} />
                       : active.id === "goty" && csrfToken ? <GameOfTheYearEditions csrfToken={csrfToken} now={now} />
+                      : active.id === "espanoles" && csrfToken ? <SpanishOrigin csrfToken={csrfToken} />
                       : active.id === "redes" ? <SocialCarousel />
                       : active.id === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
                       <h2 id="admin-coverage-title">Cobertura histórica</h2>

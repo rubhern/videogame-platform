@@ -18,6 +18,10 @@ package com.videogameplatform.catalogue.domain;
  * or nothing. A missing signal adds nothing and is never stored as zero; a Game without any signal
  * and without an editorial score has no attention and follows every Game with one.
  *
+ * <p>Reads restricted to Spanish-developed Games rank them differently (ATT-009): a Game an annual
+ * list scores takes the upper half of the scale, by that score, and any other Game the lower half,
+ * by the provider block alone. So a list always leads, and what it leaves out is still ordered.
+ *
  * <p>The ranking runs in PostgreSQL over the range's candidates; this type names its constants so
  * that every reader shares one definition. The weights and shares below are the approved defaults;
  * the catalogue operator may tune them as product settings ({@link AttentionWeights}, #450)
@@ -46,6 +50,9 @@ public final class ReleaseAttentionPolicy {
      */
     public static final java.util.List<ReleaseStage> LAUNCH_STAGES =
             java.util.List.of(ReleaseStage.FULL_RELEASE, ReleaseStage.UNKNOWN);
+
+    /** Where the upper half of the scale starts, which only scored Spanish Games reach (ATT-009). */
+    public static final int SPANISH_EDITORIAL_FLOOR = 50;
 
     /** Attention is compared at this many decimals of its 0–100 scale. */
     public static final int SCALE = 4;

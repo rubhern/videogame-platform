@@ -246,6 +246,14 @@ class CatalogueModuleConfigurationTest {
         }
 
         @Bean
+        com.videogameplatform.catalogue.application.origin.port.SpanishOriginStore
+                spanishOriginStore() {
+            return org.mockito.Mockito.mock(
+                    com.videogameplatform.catalogue.application.origin.port.SpanishOriginStore
+                            .class);
+        }
+
+        @Bean
         com.videogameplatform.catalogue.application.awards.port.GameOfTheYearStore
                 gameOfTheYearStore() {
             return org.mockito.Mockito.mock(

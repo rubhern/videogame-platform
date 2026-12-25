@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.6.1
+  version: 6.7.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -11,8 +11,8 @@ info:
     session discovery, the authenticated user's ratings, rating statistics and preferred
     platforms, and the catalogue operator's synchronization status, coverage, bounded and
     historical synchronization requests, the stop or abandonment of one run, catalogue
-    translation coverage and execution controls, editorial anticipation lists and the Game of
-    the Year editions. It contains
+    translation coverage and execution controls, editorial anticipation lists, the Game of
+    the Year editions and the editorial evidence of Spanish-developed games. It contains
     the approved method/path operations, including private profile, data export and deletion.
 
     Authentication navigation under `/auth` and the management-port synchronization, repair
@@ -93,6 +93,12 @@ tags:
       The catalogue operator's Game of the Year editions (`UC-029`): the prompt a language model
       answers with an editions file, its preview against the catalogue, and the loaded editions
       the public section shows.
+  - name: Spanish origin
+    description: |
+      The catalogue operator's evidence about which games are developed in Spain (`UC-031`): the
+      studios with the country the provider reports, the operator's correction of a studio's
+      country, and the decision that includes or excludes one game. Public reads use the
+      resulting classification through `spanishOnly`.
   - name: Product settings
     description: |
       The catalogue operator's product settings (`UC-024`): the closed, typed list of
@@ -573,6 +579,9 @@ paths:
         Since 6.2.0, `includeFeaturedMedia=true` adds each game's `featuredImage` and `logo`, so a
         range can be presented with the media Destacados uses. It never changes which games are
         returned or their order.
+
+        Since 6.7.0, `genreId` and `spanishOnly` narrow the releases before facets, order, count and
+        page; both combine with every other filter.
       security: []
       parameters:
         - $ref: '#/components/parameters/ReleaseFrom'
@@ -584,6 +593,8 @@ paths:
         - $ref: '#/components/parameters/RegionIdsQuery'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/ScopeGenreId'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -809,12 +820,17 @@ paths:
         counts. PostgreSQL applies the filters, groups and counts; the response holds at most 31
         days, and no game page is read. No provider is called, and the
         representation never varies on a session.
+
+        Since 6.7.0, `genreId` and `spanishOnly` narrow the counted releases and the facets as in
+        `GET /releases`.
       security: []
       parameters:
         - $ref: '#/components/parameters/ReleaseCalendarMonth'
         - $ref: '#/components/parameters/ReleaseCalendarIncludePast'
         - $ref: '#/components/parameters/PlatformIdsQuery'
         - $ref: '#/components/parameters/RegionIdsQuery'
+        - $ref: '#/components/parameters/ScopeGenreId'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -940,6 +956,10 @@ paths:
         The first item carries the same hero media and summary as a general lead. The selection status describes
         only the restricted candidates. Omit the parameter or send false for the general
         selection.
+
+        Since 6.7.0, `genreId` and `spanishOnly` restrict the candidates in the same way, before
+        attention is calculated and before the limit. `genreId` and `indieOnly=true` are mutually
+        exclusive.
       security: []
       parameters:
         - $ref: '#/components/parameters/FeaturedGranularity'
@@ -947,6 +967,8 @@ paths:
         - $ref: '#/components/parameters/FeaturedMonth'
         - $ref: '#/components/parameters/FeaturedPlatformIdsQuery'
         - $ref: '#/components/parameters/FeaturedIndieOnly'
+        - $ref: '#/components/parameters/ScopeGenreId'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1223,6 +1245,11 @@ paths:
         spelling. The lowest of the applicable base and explicit source-specific platform
         and genre minimums applies. Unknown genres, out-of-window years and conflicting
         selectors return 422 FILTER_INVALID.
+
+        Since 6.7.0, `spanishOnly=true` ranks only Spanish-developed games, before counting or
+        limiting. The Spanish rankings have their own base minimum per source, one for the ranking
+        of every year and one for a single launch year (`UC-024`), with the same defaults. The
+        annual Spanish minimum also applies when `genreId` names the Indie genre.
       security: []
       parameters:
         - $ref: '#/components/parameters/RankingSourceQuery'
@@ -1243,6 +1270,7 @@ paths:
         - $ref: '#/components/parameters/FeaturedIndieOnly'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1412,11 +1440,15 @@ paths:
         with that release as its editorial period, on one scale for the whole catalogue. Filters
         therefore select games and never change the interest of one. The score is computed ahead
         of the request, so it follows a change of signals, editorial lists or operator weights
-        shortly after the change.
+        shortly after the change. With `spanishOnly=true` that order uses its own interest instead,
+        scored on each request among the games the filters admit.
         Genres and the matched alias are read for the returned page only.
         The total counts games, not releases, and makes no claim of
         exhaustive historical coverage. It never varies on the session or preferred platforms and
         never calls a provider.
+
+        Since 6.7.0, `spanishOnly=true` restricts the scope, its facets and its total to
+        Spanish-developed games.
       security: []
       parameters:
         - $ref: '#/components/parameters/PlatformScopeQuery'
@@ -1428,6 +1460,7 @@ paths:
         - $ref: '#/components/parameters/PlatformGamesSortQuery'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1532,10 +1565,16 @@ paths:
         games scored by that list rank, using the configured editorial and provider
         weights. Without it only provider interest ranks games. Period lists never
         contribute. Ties use release order, title and unique gameId.
+
+        Since 6.7.0, `genreId` and `spanishOnly` restrict the candidates before the limit. With
+        `spanishOnly=true` the order is the one the `spanishOnly` parameter states, and every
+        qualifying Spanish game can rank, whether or not a list scores it.
       security: []
       parameters:
         - $ref: '#/components/parameters/FeaturedPlatformIdsQuery'
         - $ref: '#/components/parameters/FeaturedIndieOnly'
+        - $ref: '#/components/parameters/ScopeGenreId'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1693,10 +1732,14 @@ paths:
         deduplicates, ranks and limits the games and presents their release before anything
         reaches the application. It never varies on the session or preferred platforms and never
         calls a provider.
+
+        Since 6.7.0, `spanishOnly=true` admits only Spanish-developed games as candidates, before
+        suggestions, attention and the limit.
       security: []
       parameters:
         - $ref: '#/components/parameters/PlatformScopeQuery'
         - $ref: '#/components/parameters/GenreIdsQuery'
+        - $ref: '#/components/parameters/SpanishOnly'
         - $ref: '#/components/parameters/PublicIfNoneMatch'
       responses:
         '200':
@@ -1955,6 +1998,7 @@ paths:
                     gameId: game_example
                     slug: juego-de-ejemplo
                     canonicalTitle: Juego de ejemplo
+                    spanishOrigin: false
                     aliases: [Example Game]
                     summary:
                       kind: editorial
@@ -2033,6 +2077,7 @@ paths:
                     gameId: game_regional
                     slug: juego-regional
                     canonicalTitle: Juego regional
+                    spanishOrigin: false
                     aliases: []
                     summary:
                       kind: editorial
@@ -2109,6 +2154,7 @@ paths:
                     gameId: game_no_ratings
                     slug: juego-sin-puntuaciones
                     canonicalTitle: Juego sin puntuaciones
+                    spanishOrigin: false
                     aliases: []
                     summary:
                       kind: sourced
@@ -2163,6 +2209,7 @@ paths:
                     gameId: game_degraded
                     slug: juego-degradado
                     canonicalTitle: Juego degradado
+                    spanishOrigin: false
                     aliases: []
                     summary:
                       kind: editorial
@@ -3935,12 +3982,15 @@ paths:
         In both templates the client substitutes `{{FROM}}` and `{{TO}}` with the inclusive
         ISO days. Period lists cannot overlap other period lists. One annual list can
         coexist with them in each year. Nothing here reads the provider.
+
+        Since 6.7.0, the Spanish section provides the prompt, window and lists that order
+        Spanish-developed games, one per calendar year. Its window defaults to the current year.
       security:
         - sessionCookie: []
       parameters:
         - name: year
           in: query
-          description: Calendar year of the annual editorial prompt and list.
+          description: Calendar year of the annual and Spanish prompts and lists.
           schema: { type: integer, format: int32, minimum: 1, maximum: 9999 }
       responses:
         '200':
@@ -3974,6 +4024,10 @@ paths:
         its own scope. An annual preview checks first launches in the file year against the current
         catalogue, and a title without one receives `no_release_in_range`. Nothing
         is stored.
+
+        Since 6.7.0, `section=spanish` previews the annual list of Spanish-developed games: a game
+        the catalogue does not classify as Spanish receives `not_spanish`. A file whose prompt
+        belongs to the other section yields 422.
       security:
         - sessionCookie: []
       parameters:
@@ -4020,6 +4074,11 @@ paths:
         calendar year (1–9999). Only first launches in that year qualify, including games
         already released during the year, even when assigned by hand. A file with
         no eligible games yields 422 and does not replace the existing list.
+
+        Since 6.7.0, `section=spanish` loads the annual list of Spanish-developed games. It
+        replaces only the Spanish list of that year and orders only reads with
+        `spanishOnly=true`. It never excludes a game. An entry whose game is not classified as
+        Spanish is kept and starts to count when the classification changes.
       security:
         - sessionCookie: []
       parameters:
@@ -4084,7 +4143,7 @@ paths:
       description: |
         Requires the catalogue operator authority and session-bound CSRF proof. Deletes the list
         and its entries; from the next read on, the release attention of its range is computed
-        from the provider signals alone.
+        without it.
       security:
         - sessionCookie: []
       parameters:
@@ -4256,6 +4315,290 @@ paths:
         '401': { $ref: '#/components/responses/AuthenticationRequired' }
         '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
         '404': { $ref: '#/components/responses/GameOfTheYearEditionNotFound' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/spanish-origin:
+    get:
+      tags: [Spanish origin]
+      operationId: getSpanishOriginOverview
+      summary: Read how much of the catalogue has evidence about Spanish origin
+      description: |
+        Requires an authenticated session holding the catalogue operator authority (`UC-031`).
+        Counts the games classified as Spanish-developed, the studios credited as developers with
+        and without a country, and the editorial corrections and game decisions in force.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current counts.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpanishOriginOverview' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/spanish-origin/games:
+    get:
+      tags: [Spanish origin]
+      operationId: listSpanishOriginDecisions
+      summary: List the games with an editorial origin decision
+      description: |
+        Requires the catalogue operator authority. A bounded page, latest decision first, then by
+        `gameId`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of decided games, possibly empty.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpanishOriginDecisionPage' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationPageRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/studios:
+    get:
+      tags: [Spanish origin]
+      operationId: listStudios
+      summary: Search the studios credited as developers
+      description: |
+        Requires the catalogue operator authority. A studio is a company credited with developing
+        at least one catalogued game. Each one states the country the provider reports, the
+        operator's correction and the resulting effective country as separate values. PostgreSQL
+        orders by the highest Hypes of a studio's games, then by number of games, name and
+        `studioId`, so the studios whose evidence matters most come first.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/StudioQuery'
+        - $ref: '#/components/parameters/StudioFilterQuery'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of studios, possibly empty.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudioPage' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/StudioListRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/studios/{studioId}:
+    parameters:
+      - $ref: '#/components/parameters/StudioIdPath'
+    get:
+      tags: [Spanish origin]
+      operationId: getStudio
+      summary: Read one studio and a page of the games it develops
+      description: |
+        Requires the catalogue operator authority. Games are ordered by Hypes, then title and
+        `gameId`, and each states its current classification and what decided it.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The studio and one page of its games.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudioDetail' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '404': { $ref: '#/components/responses/StudioNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationPageRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/studios/{studioId}/country-correction:
+    parameters:
+      - $ref: '#/components/parameters/StudioIdPath'
+    put:
+      tags: [Spanish origin]
+      operationId: correctStudioCountry
+      summary: Set or replace the editorial country of a studio
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. The correction
+        prevails over the provider's country for every game the studio develops, now and after
+        later synchronizations, which never write it. The provider's own value stays visible.
+        Repeating the command replaces the correction.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudioCountryCorrectionWrite' }
+      responses:
+        '200':
+          description: The studio with its correction in force.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Studio' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/StudioNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/SpanishOriginEvidenceRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    delete:
+      tags: [Spanish origin]
+      operationId: removeStudioCountryCorrection
+      summary: Return a studio to the country the provider reports
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. Idempotent: a
+        studio without a correction also returns `204`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: The provider's country is in force.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/StudioNotFound' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/games/{gameId}/spanish-origin:
+    parameters:
+      - $ref: '#/components/parameters/CataloguedGameIdPath'
+    get:
+      tags: [Spanish origin]
+      operationId: getGameSpanishOrigin
+      summary: Explain the origin classification of one game
+      description: |
+        Requires the catalogue operator authority. States the classification, the evidence that
+        decided it, the operator's decision when there is one, and every credited developer with
+        its provider and editorial country.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The game's classification and its evidence.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameSpanishOrigin' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '404': { $ref: '#/components/responses/GameNotFoundAdministration' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    put:
+      tags: [Spanish origin]
+      operationId: decideGameSpanishOrigin
+      summary: Include or exclude one game as Spanish-developed
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. The decision
+        prevails over every developer's country until it is removed; synchronization never writes
+        it. Repeating the command replaces the decision.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GameSpanishOriginDecisionWrite' }
+      responses:
+        '200':
+          description: The game with its decision in force.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameSpanishOrigin' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/GameNotFoundAdministration' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/SpanishOriginEvidenceRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    delete:
+      tags: [Spanish origin]
+      operationId: removeGameSpanishOriginDecision
+      summary: Return one game to the automatic classification
+      description: |
+        Requires the catalogue operator authority and session-bound CSRF proof. Idempotent: a game
+        without a decision also returns `204`.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: The automatic classification is in force.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/GameNotFoundAdministration' }
         '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -4498,6 +4841,30 @@ components:
         before computing interest or ranking by player ratings. Missing tags are excluded.
         On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
       schema: { type: boolean, default: false }
+    SpanishOnly:
+      name: spanishOnly
+      in: query
+      required: false
+      description: |
+        Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+        the game, else at least one credited developer whose country is Spain, after the operator's
+        correction of that studio. A publisher, a language, a title or a release region never counts.
+        Games whose origin is unknown are not admitted. Omit the parameter or send false for
+        every game.
+
+        Orders by release attention change with it (`ATT-009`): games scored by the operator's
+        annual list of Spanish games come first, highest score first, and the rest follow by
+        provider-observed interest. A year without that list uses the general annual list. Period
+        lists and the configured editorial weight never apply.
+      schema: { type: boolean, default: false }
+    ScopeGenreId:
+      name: genreId
+      in: query
+      required: false
+      description: |
+        Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+      schema: { $ref: '#/components/schemas/GenreId' }
+      example: adventure
     FeaturedPlatformIdsQuery:
       name: platformIds
       in: query
@@ -4713,6 +5080,36 @@ components:
       description: The calendar year of the edition to act on.
       schema: { $ref: '#/components/schemas/GameOfTheYearYear' }
       example: 2026
+    StudioIdPath:
+      name: studioId
+      in: path
+      required: true
+      description: The studio to act on, as the studio list names it.
+      schema: { $ref: '#/components/schemas/StudioId' }
+      example: 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+    CataloguedGameIdPath:
+      name: gameId
+      in: path
+      required: true
+      description: The catalogued game to act on.
+      schema: { type: string, format: uuid }
+      example: 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+    StudioQuery:
+      name: q
+      in: query
+      required: false
+      description: |
+        Studio name, matched by normalized word prefixes in any order. Text without a letter or
+        digit yields 422 `SEARCH_QUERY_INVALID`.
+      schema: { type: string, minLength: 1, maxLength: 100 }
+      example: beluga
+    StudioFilterQuery:
+      name: filter
+      in: query
+      required: false
+      description: Which studios to list; every studio by default.
+      schema: { $ref: '#/components/schemas/StudioFilter' }
+      example: missing_country
     SynchronizationRunIdPath:
       name: runId
       in: path
@@ -6336,11 +6733,16 @@ components:
         - $ref: '#/components/schemas/UnavailableRatingStatistics'
     GameDetails:
       type: object
-      required: [gameId, slug, canonicalTitle, aliases, summary, developers, publishers, genres, gameModes, primaryCover, releases, ratingEligibility, ratingStatistics]
+      required: [gameId, slug, canonicalTitle, aliases, summary, developers, publishers, spanishOrigin, genres, gameModes, primaryCover, releases, ratingEligibility, ratingStatistics]
       properties:
         gameId: { $ref: '#/components/schemas/GameId' }
         slug: { type: string, minLength: 1 }
         canonicalTitle: { type: string, minLength: 1 }
+        spanishOrigin:
+          type: boolean
+          description: |
+            Whether the game is classified as developed in Spain, exactly as `spanishOnly`
+            selects it. False also covers an unknown origin; it never states another country.
         aliases:
           type: array
           uniqueItems: true
@@ -6970,6 +7372,24 @@ components:
           maxLength: 20000
           description: The prompt text; `{{FROM}}` and `{{TO}}` stand for the range's ISO days.
       additionalProperties: false
+    EditorialAttentionSection:
+      type: string
+      enum: [general, spanish]
+      default: general
+      description: |
+        The reads a list orders: `general` for every read of all games, `spanish` for the reads
+        restricted to Spanish-developed games.
+    EditorialAttentionAnnual:
+      type: object
+      required: [window, prompt, lists]
+      properties:
+        window: { $ref: '#/components/schemas/ReleaseWindow' }
+        prompt: { $ref: '#/components/schemas/EditorialAttentionPrompt' }
+        lists:
+          type: array
+          maxItems: 36
+          items: { $ref: '#/components/schemas/EditorialAttentionListSummary' }
+      additionalProperties: false
     EditorialAttentionListSummary:
       type: object
       required: [listId, from, to, promptVersion, loadedAt, entryCount]
@@ -6991,16 +7411,10 @@ components:
       required: [prompt, lists]
       properties:
         prompt: { $ref: '#/components/schemas/EditorialAttentionPrompt' }
-        annual:
-          type: object
-          required: [window, prompt, lists]
-          properties:
-            window: { $ref: '#/components/schemas/ReleaseWindow' }
-            prompt: { $ref: '#/components/schemas/EditorialAttentionPrompt' }
-            lists:
-              type: array
-              maxItems: 36
-              items: { $ref: '#/components/schemas/EditorialAttentionListSummary' }
+        annual: { $ref: '#/components/schemas/EditorialAttentionAnnual' }
+        spanish:
+          $ref: '#/components/schemas/EditorialAttentionAnnual'
+          description: The annual lists of Spanish-developed games, since 6.7.0.
         lists:
           type: array
           maxItems: 36
@@ -7023,6 +7437,7 @@ components:
             with a unique `rank` (1–50, or 1–25 for an annual file), `igdbSlug` (or null), `title`, `releaseDate` (or null),
             an integer `score` (1–100), `rationale` (at most 500 characters) and at most 10
             `sources`. The prompt template states it in full.
+        section: { $ref: '#/components/schemas/EditorialAttentionSection' }
       additionalProperties: false
     EditorialAttentionAssignment:
       type: object
@@ -7045,6 +7460,7 @@ components:
           type: array
           maxItems: 50
           items: { $ref: '#/components/schemas/EditorialAttentionAssignment' }
+        section: { $ref: '#/components/schemas/EditorialAttentionSection' }
       additionalProperties: false
     EditorialAttentionGameMatch:
       type: object
@@ -7063,13 +7479,15 @@ components:
       additionalProperties: false
     EditorialAttentionWarning:
       type: string
-      enum: [unmatched, ambiguous_title, no_release_in_range, release_date_differs, duplicate_game]
+      enum: [unmatched, ambiguous_title, no_release_in_range, release_date_differs, duplicate_game, not_spanish]
       description: |
         `unmatched`: no catalogued game carries the slug or exactly the title.
         `ambiguous_title`: several catalogued games carry exactly the title.
         `no_release_in_range`: the game has no release in the range, so the entry ranks nothing.
         `release_date_differs`: the game's exact release days in the range exclude the file's date.
         `duplicate_game`: an earlier entry names the same game; the highest score is kept.
+        `not_spanish`: in the Spanish section, the catalogue does not classify the game as Spanish,
+        so the entry orders nothing until it does. Since 6.7.0.
     EditorialAttentionPreviewEntry:
       type: object
       required: [rank, title, score, warnings]
@@ -7083,7 +7501,7 @@ components:
         match: { $ref: '#/components/schemas/EditorialAttentionGameMatch' }
         warnings:
           type: array
-          maxItems: 5
+          maxItems: 6
           items: { $ref: '#/components/schemas/EditorialAttentionWarning' }
       additionalProperties: false
     EditorialAttentionPreview:
@@ -7122,6 +7540,9 @@ components:
           type: array
           maxItems: 10
           items: { type: string, minLength: 1, maxLength: 500 }
+        spanish:
+          type: boolean
+          description: Whether the catalogue classifies the game as Spanish-developed now. Since 6.7.0.
       additionalProperties: false
     EditorialAttentionListDetail:
       type: object
@@ -7397,7 +7818,8 @@ components:
         The stable key of a registered product setting. In 6.0.0, clients reading settings
         must handle two new annual Indie keys. Existing annual keys now govern only the
         general annual ranking. The upgrade copies existing annual overrides to the Indie
-        keys once. Subsequent updates and resets affect only the named keys.
+        keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
+        the Spanish keys are the base minimums of the rankings of Spanish-developed games.
       enum:
         - featured.weeks-back
         - featured.weeks-forward
@@ -7416,6 +7838,10 @@ components:
         - rankings.annual-community-minimum-ratings
         - rankings.annual-indie-igdb-minimum-ratings
         - rankings.annual-indie-community-minimum-ratings
+        - rankings.spanish-igdb-minimum-ratings
+        - rankings.spanish-community-minimum-ratings
+        - rankings.annual-spanish-igdb-minimum-ratings
+        - rankings.annual-spanish-community-minimum-ratings
         - calendar.minimum-hypes
         - calendar.day-preview-size
         - calendar.low-interest-hypes
@@ -7549,6 +7975,207 @@ components:
           type: number
           description: The new value; absent restores the default.
       additionalProperties: false
+    StudioId: { type: string, format: uuid }
+    CountryNumericCode:
+      type: integer
+      minimum: 1
+      maximum: 999
+      description: ISO 3166-1 numeric country code; Spain is 724.
+    StudioFilter:
+      type: string
+      enum: [all, missing_country, corrected, spanish]
+      description: |
+        `missing_country` lists studios without a provider or editorial country, `corrected` those
+        with an editorial country and `spanish` those whose effective country is Spain.
+    OriginStatus:
+      type: string
+      enum: [spanish, not_spanish, unknown]
+      description: |
+        `unknown` means no developer is Spanish and at least one, or every credit, lacks a country.
+        Public reads treat it like `not_spanish`.
+    OriginBasis:
+      type: string
+      enum: [game_exception, studio_correction, provider, insufficient_evidence]
+      description: What decided the status, from the highest precedence to the lowest.
+    OriginClassification:
+      type: object
+      additionalProperties: false
+      required: [status, basis]
+      properties:
+        status: { $ref: '#/components/schemas/OriginStatus' }
+        basis: { $ref: '#/components/schemas/OriginBasis' }
+    StudioCountryCorrection:
+      type: object
+      additionalProperties: false
+      required: [country, justification, correctedAt]
+      properties:
+        country: { $ref: '#/components/schemas/CountryNumericCode' }
+        justification: { type: string, minLength: 1 }
+        evidenceUrl: { type: string, format: uri }
+        correctedAt: { type: string, format: date-time }
+    StudioCountryCorrectionWrite:
+      type: object
+      additionalProperties: false
+      required: [country, justification]
+      properties:
+        country: { $ref: '#/components/schemas/CountryNumericCode' }
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '^[\s\S]*\S[\s\S]*$'
+          description: Why the evidence supports it; never shown publicly.
+        evidenceUrl:
+          type: string
+          maxLength: 500
+          pattern: '^https://[^\s]+$'
+          description: Public https page that supports it.
+      example:
+        country: 724
+        justification: Estudio con sede en Valencia según su página oficial.
+        evidenceUrl: https://example.com/estudio
+    Studio:
+      type: object
+      additionalProperties: false
+      required: [studioId, name, developedGames]
+      properties:
+        studioId: { $ref: '#/components/schemas/StudioId' }
+        name: { type: string, minLength: 1 }
+        providerCountry:
+          $ref: '#/components/schemas/CountryNumericCode'
+          description: What the provider reports; absent when it reports none.
+        providerObservedAt:
+          type: string
+          format: date-time
+          description: Last valid provider answer about the country; absent until the first one.
+        correction: { $ref: '#/components/schemas/StudioCountryCorrection' }
+        effectiveCountry:
+          $ref: '#/components/schemas/CountryNumericCode'
+          description: The correction, else the provider's country; absent when neither exists.
+        developedGames: { type: integer, format: int32, minimum: 0 }
+    StudioPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Studio' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    OriginGame:
+      type: object
+      additionalProperties: false
+      required: [gameId, slug, canonicalTitle, classification]
+      properties:
+        gameId: { type: string, format: uuid }
+        slug: { type: string, minLength: 1 }
+        canonicalTitle: { type: string, minLength: 1 }
+        firstReleaseYear:
+          type: integer
+          format: int32
+          description: Year of the earliest known release date; absent when none is known.
+        classification: { $ref: '#/components/schemas/OriginClassification' }
+    StudioDetail:
+      type: object
+      additionalProperties: false
+      required: [studio, games, page]
+      properties:
+        studio: { $ref: '#/components/schemas/Studio' }
+        games:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OriginGame' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    GameSpanishOriginDecisionKind:
+      type: string
+      enum: [include, exclude]
+    GameSpanishOriginDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, justification, decidedAt]
+      properties:
+        decision: { $ref: '#/components/schemas/GameSpanishOriginDecisionKind' }
+        justification: { type: string, minLength: 1 }
+        evidenceUrl: { type: string, format: uri }
+        decidedAt: { type: string, format: date-time }
+    GameSpanishOriginDecisionWrite:
+      type: object
+      additionalProperties: false
+      required: [decision, justification]
+      properties:
+        decision: { $ref: '#/components/schemas/GameSpanishOriginDecisionKind' }
+        justification:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '^[\s\S]*\S[\s\S]*$'
+          description: Why the evidence supports it; never shown publicly.
+        evidenceUrl:
+          type: string
+          maxLength: 500
+          pattern: '^https://[^\s]+$'
+          description: Public https page that supports it.
+      example:
+        decision: include
+        justification: La división española del estudio participa en el desarrollo.
+        evidenceUrl: https://example.com/anuncio
+    GameSpanishOrigin:
+      type: object
+      additionalProperties: false
+      required: [game, developers]
+      properties:
+        game: { $ref: '#/components/schemas/OriginGame' }
+        decision: { $ref: '#/components/schemas/GameSpanishOriginDecision' }
+        developers:
+          type: array
+          maxItems: 100
+          description: Every credited developer, ordered by name and `studioId`.
+          items: { $ref: '#/components/schemas/Studio' }
+    SpanishOriginDecisionItem:
+      type: object
+      additionalProperties: false
+      required: [game, decision]
+      properties:
+        game: { $ref: '#/components/schemas/OriginGame' }
+        decision: { $ref: '#/components/schemas/GameSpanishOriginDecision' }
+    SpanishOriginDecisionPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/SpanishOriginDecisionItem' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    SpanishOriginOverview:
+      type: object
+      additionalProperties: false
+      required: [spanishGames, studios, studiosWithoutCountry, studiosPendingObservation, correctedStudios, decidedGames]
+      properties:
+        spanishGames:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Games `spanishOnly` admits.
+        studios:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Companies credited as developers.
+        studiosWithoutCountry:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Studios without a provider or editorial country.
+        studiosPendingObservation:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Studios whose country the provider has not been asked for yet.
+        correctedStudios: { type: integer, format: int64, minimum: 0 }
+        decidedGames: { type: integer, format: int64, minimum: 0 }
     ProblemCode:
       type: string
       enum:
@@ -7617,6 +8244,8 @@ components:
         - GAME_OF_THE_YEAR_EDITION_NOT_FOUND
         - PRODUCT_SETTING_INVALID
         - PRODUCT_SETTINGS_REVISION_CONFLICT
+        - STUDIO_NOT_FOUND
+        - SPANISH_ORIGIN_EVIDENCE_INVALID
     ErrorCategory:
       type: string
       enum: [validation, authentication, authorization, not_found, business_rule, conflict, dependency, technical]
@@ -7915,6 +8544,58 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             gameOfTheYearEditionNotFound: { $ref: '#/components/examples/GameOfTheYearEditionNotFound' }
+    StudioNotFound:
+      description: No company credited as a developer has this identity.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            studioNotFound: { $ref: '#/components/examples/StudioNotFound' }
+    GameNotFoundAdministration:
+      description: No catalogued game has this identity.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            gameNotFound: { $ref: '#/components/examples/GameNotFound' }
+    StudioListRejected:
+      description: The name, filter or page is not valid, or a query parameter is not declared.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            searchQueryInvalid: { $ref: '#/components/examples/SearchQueryInvalid' }
+            requestParameterUnknown: { $ref: '#/components/examples/RequestParameterUnknown' }
+    AdministrationPageRejected:
+      description: The page is not valid, or a query parameter is not declared.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            requestParameterUnknown: { $ref: '#/components/examples/RequestParameterUnknown' }
+    SpanishOriginEvidenceRejected:
+      description: The country, decision, justification or evidence page is not valid; nothing changed.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            spanishOriginEvidenceInvalid: { $ref: '#/components/examples/SpanishOriginEvidenceInvalid' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
     ProductSettingRejected:
       description: |
         A change names an unknown setting or one already named, a value is outside its
@@ -8569,6 +9250,30 @@ components:
         code: GAME_OF_THE_YEAR_EDITION_NOT_FOUND
         category: not_found
         correlationId: correlation-opaque
+    StudioNotFound:
+      value:
+        type: urn:videogame-platform:problem:studio-not-found
+        title: Studio was not found
+        status: 404
+        detail: No studio of the catalogue has this identity.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: STUDIO_NOT_FOUND
+        category: not_found
+        correlationId: correlation-opaque
+    SpanishOriginEvidenceInvalid:
+      value:
+        type: urn:videogame-platform:problem:spanish-origin-evidence-invalid
+        title: Spanish origin evidence rejected
+        status: 422
+        detail: Correct the indicated member, then save again.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: SPANISH_ORIGIN_EVIDENCE_INVALID
+        category: validation
+        correlationId: correlation-opaque
+        violations:
+          - pointer: /justification
+            code: SPANISH_ORIGIN_EVIDENCE_INVALID
+            message: State a country or decision, a justification and, optionally, an https page.
     ProductSettingInvalid:
       value:
         type: urn:videogame-platform:problem:product-setting-invalid

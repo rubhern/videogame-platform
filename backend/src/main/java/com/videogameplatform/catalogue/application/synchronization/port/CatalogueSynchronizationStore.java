@@ -9,6 +9,7 @@ import com.videogameplatform.catalogue.application.synchronization.CatalogueSync
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderGameDetails;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderPlatform;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderRegion;
+import com.videogameplatform.catalogue.domain.CountryCode;
 import com.videogameplatform.catalogue.domain.ExternalScore;
 import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
@@ -77,6 +78,25 @@ public interface CatalogueSynchronizationStore {
     void saveAttention(
             UUID runId,
             java.util.Map<String, CatalogueProviderPort.ProviderAttention> attention,
+            Instant observedAt);
+
+    /**
+     * Provider references of at most {@code limit} companies whose country was never observed, or
+     * last observed before {@code observedBefore}; the longest unobserved first. The stored
+     * observation is the only cursor, so an interrupted catch-up resumes where it ended.
+     */
+    List<String> companiesPendingOrigin(Instant observedBefore, int limit);
+
+    /**
+     * Records one complete provider answer about {@code requested} companies in one fenced
+     * transaction and returns how many countries changed. A company answered without a country, or
+     * absent from {@code origins}, keeps its last valid one: missing evidence never erases evidence.
+     * Editorial corrections are never written here.
+     */
+    int saveCompanyOrigins(
+            UUID runId,
+            List<String> requested,
+            java.util.Map<String, Optional<CountryCode>> origins,
             Instant observedAt);
 
     /** Exercise the identical transaction and constraints, rolling everything back. */

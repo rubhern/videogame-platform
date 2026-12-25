@@ -8,13 +8,14 @@ import { PlatformShortcuts } from "./platform-shortcuts";
 import { GOTY_PATH, PLATFORMS_PATH, usePrimaryDestinations } from "./primary-destinations";
 
 /**
- * The visible primary navigation from tablet width: three disclosures in the same interaction and
+ * The visible primary navigation from tablet width: four disclosures in the same interaction and
  * surface language. **Lanzamientos** holds Destacados, Más esperados, Explorar and Calendario; **Lo mejor**
- * holds TOPómetro (#386), the general and Indie annual rankings and GOTY; **Plataformas** holds the four catalogue shortcuts and the index.
+ * holds TOPómetro (#386), the general and Indie annual rankings and GOTY; **Plataformas** holds the four catalogue shortcuts and the index;
+ * **Videojuegos españoles** (#614) holds that section's five views.
  * Narrower screens carry the same sections in the compact `NavigationMenu` (#358).
  */
 export function ReleasesNavigation() {
-  const { releases, releasesActive, bestActive, rankings, current } = usePrimaryDestinations();
+  const { releases, releasesActive, bestActive, rankings, spanishGames, spanishGamesActive, current } = usePrimaryDestinations();
 
   return (
     <nav aria-label="Principal" className="primary-nav">
@@ -39,6 +40,13 @@ export function ReleasesNavigation() {
       </NavigationDisclosure>
       <NavigationDisclosure label="Plataformas" current={current(PLATFORMS_PATH)} panelClassName="platforms-panel">
         <PlatformShortcuts />
+      </NavigationDisclosure>
+      <NavigationDisclosure label="Videojuegos españoles" current={spanishGamesActive ? "true" : undefined}>
+        {spanishGames.map(({ path, label }) => (
+          <Link className="account-option" key={path} to={path} aria-current={current(path)}>
+            {label}{" "}<span className="sr-only">de videojuegos españoles</span>
+          </Link>
+        ))}
       </NavigationDisclosure>
     </nav>
   );

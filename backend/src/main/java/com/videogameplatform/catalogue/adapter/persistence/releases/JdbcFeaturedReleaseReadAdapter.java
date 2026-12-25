@@ -5,6 +5,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CatalogueGenresReader
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueSummaryRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
 import com.videogameplatform.catalogue.adapter.persistence.IndieGenreSql;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
@@ -51,19 +52,8 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // identifiers were validated to exist before they reach the cast.
     private static final String PLATFORM_PREDICATE = " AND " + ReleaseRangeSql.PLATFORM_PREDICATE;
 
-    private static final String INDIE_PREDICATE =
-            QUALIFYING_PREDICATE + IndieGenreSql.forGame("rs");
-
     private static final String NEXT_YEAR_PREDICATE =
             ReleaseRangeSql.PUBLICATION_PREDICATE + " AND " + AnnualUpcomingReleaseSql.PREDICATE;
-
-    private static final String QUALIFYING_EXISTS_SQL = qualifyingExistsSql(QUALIFYING_PREDICATE);
-    private static final String RESTRICTED_QUALIFYING_EXISTS_SQL =
-            qualifyingExistsSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE);
-
-    private static final String INDIE_EXISTS_SQL = qualifyingExistsSql(INDIE_PREDICATE);
-    private static final String RESTRICTED_INDIE_EXISTS_SQL =
-            qualifyingExistsSql(INDIE_PREDICATE + PLATFORM_PREDICATE);
 
     // Only a launch qualifies a period (ATT-007): a period holding early access alone has no
     // qualifying releases rather than releases without attention.
@@ -79,28 +69,49 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     private static final String ANNUAL_LIST_PREDICATE =
             " AND (gt.editorial_annual OR NOT EXISTS (SELECT 1 FROM annual_list))";
 
-    private static final String PAGE_SQL = pageSql(QUALIFYING_PREDICATE, true);
-    private static final String RESTRICTED_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, true);
-    private static final String INDIE_PAGE_SQL = pageSql(INDIE_PREDICATE, true);
-    private static final String RESTRICTED_INDIE_PAGE_SQL =
-            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, true);
-    private static final String YEAR_PAGE_SQL = pageSql(QUALIFYING_PREDICATE, false);
-    private static final String RESTRICTED_YEAR_PAGE_SQL =
-            pageSql(QUALIFYING_PREDICATE + PLATFORM_PREDICATE, false);
-    private static final String INDIE_YEAR_PAGE_SQL = pageSql(INDIE_PREDICATE, false);
-    private static final String RESTRICTED_INDIE_YEAR_PAGE_SQL =
-            pageSql(INDIE_PREDICATE + PLATFORM_PREDICATE, false);
-    private static final String INDIE_ANNUAL_PREDICATE =
-            NEXT_YEAR_PREDICATE + IndieGenreSql.forGame("rs");
-    private static final String INDIE_NEXT_YEAR_PAGE_SQL = pageSql(INDIE_ANNUAL_PREDICATE, false);
-    private static final String INDIE_NEXT_YEAR_EXISTS_SQL =
-            qualifyingExistsSql(INDIE_ANNUAL_PREDICATE);
-    private static final String NEXT_YEAR_PAGE_SQL = pageSql(NEXT_YEAR_PREDICATE, false);
-    private static final String NEXT_YEAR_EXISTS_SQL =
-            "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
-                    + NEXT_YEAR_PREDICATE
-                    + ")";
+    /**
+     * The statements of one selection. Every condition is a trusted constant; the values stay
+     * bound. A platform, genre or origin restriction narrows the qualifying releases themselves.
+     */
+    static String pageSql(Criteria criteria) {
+        boolean year = fullYear(criteria);
+        // Spanish games rank by their own order (ATT-009), and no list excludes one of them.
+        if (criteria.discovery().spanishOnly()) {
+            return pageSql(
+                    predicate(criteria), ReleaseAttentionSql.signals("game_top", true), false, "");
+        }
+        return pageSql(
+                predicate(criteria),
+                year
+                        ? ReleaseAttentionSql.annualSignals("game_top")
+                        : ReleaseAttentionSql.periodSignals("game_top"),
+                !year,
+                year ? ANNUAL_LIST_PREDICATE : "");
+    }
+
+    static String existsSql(Criteria criteria) {
+        return criteria.scope() == Scope.NEXT_YEAR
+                ? "SELECT EXISTS (SELECT 1 FROM catalogue.release_snapshot rs WHERE "
+                        + predicate(criteria)
+                        + ")"
+                : qualifyingExistsSql(predicate(criteria));
+    }
+
+    private static String predicate(Criteria criteria) {
+        boolean nextYear =
+                criteria.scope() == Scope.NEXT_YEAR || criteria.scope() == Scope.INDIE_NEXT_YEAR;
+        boolean indie =
+                criteria.scope() == Scope.INDIE_PERIOD || criteria.scope() == Scope.INDIE_NEXT_YEAR;
+        return (nextYear ? NEXT_YEAR_PREDICATE : QUALIFYING_PREDICATE)
+                + (indie ? IndieGenreSql.forGame("rs") : "")
+                + DiscoveryScopeSql.conditions(criteria.discovery(), "rs")
+                + (criteria.platformIds().isEmpty() ? "" : PLATFORM_PREDICATE);
+    }
+
+    private static boolean fullYear(Criteria criteria) {
+        return criteria.periodStart().getDayOfYear() == 1
+                && criteria.periodEnd().equals(criteria.periodStart().plusYears(1).minusDays(1));
+    }
 
     private static String featuredOrder(String alias, boolean editorialPriority) {
         if (!editorialPriority) {
@@ -118,7 +129,11 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
     // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
     // keeps the planner from hashing a whole evidence table, so the work follows the period's
     // games.
-    private static String pageSql(String qualifyingPredicate, boolean editorialPriority) {
+    private static String pageSql(
+            String qualifyingPredicate,
+            String signals,
+            boolean editorialPriority,
+            String listPredicate) {
         return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
                 + """
                 ,
@@ -176,10 +191,8 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                 ReleaseRangeGameSql.releaseOrder("p"),
                                 featuredOrder("rg", editorialPriority),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                (editorialPriority
-                                        ? ReleaseAttentionSql.periodSignals("game_top")
-                                        : ReleaseAttentionSql.annualSignals("game_top")),
-                                editorialPriority ? "" : ANNUAL_LIST_PREDICATE);
+                                signals,
+                                listPredicate);
     }
 
     private static final String SUMMARY_SQL =
@@ -223,7 +236,9 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
             return Optional.of(
                     new Result(publication.orElseThrow().version(), false, List.of(), false));
         }
-        Map<String, Object> parameters = new LinkedHashMap<>();
+        DiscoveryScopeSql.requireSupported(jdbcOperations, criteria.discovery());
+        Map<String, Object> parameters =
+                new LinkedHashMap<>(DiscoveryScopeSql.parameters(criteria.discovery()));
         parameters.put("publicationId", publication.orElseThrow().id());
         if (restricted) {
             parameters.put("platformIds", "{" + String.join(",", platformIds) + "}");
@@ -241,40 +256,17 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         parameters.put("limit", criteria.limit());
         parameters.put("releaseGroupLimit", criteria.releaseGroupLimit());
 
-        boolean year =
-                criteria.periodStart().getDayOfYear() == 1
-                        && criteria.periodEnd()
-                                .equals(criteria.periodStart().plusYears(1).minusDays(1));
-        String pageSql;
-        String existsSql;
-        if (criteria.scope() == Scope.NEXT_YEAR) {
-            pageSql = NEXT_YEAR_PAGE_SQL;
-            existsSql = NEXT_YEAR_EXISTS_SQL;
-        } else if (criteria.scope() == Scope.INDIE_NEXT_YEAR) {
-            pageSql = INDIE_NEXT_YEAR_PAGE_SQL;
-            existsSql = INDIE_NEXT_YEAR_EXISTS_SQL;
-        } else if (criteria.scope() == Scope.INDIE_PERIOD) {
-            pageSql =
-                    year
-                            ? (restricted ? RESTRICTED_INDIE_YEAR_PAGE_SQL : INDIE_YEAR_PAGE_SQL)
-                            : (restricted ? RESTRICTED_INDIE_PAGE_SQL : INDIE_PAGE_SQL);
-            existsSql = restricted ? RESTRICTED_INDIE_EXISTS_SQL : INDIE_EXISTS_SQL;
-        } else {
-            pageSql =
-                    year
-                            ? (restricted ? RESTRICTED_YEAR_PAGE_SQL : YEAR_PAGE_SQL)
-                            : (restricted ? RESTRICTED_PAGE_SQL : PAGE_SQL);
-            existsSql = restricted ? RESTRICTED_QUALIFYING_EXISTS_SQL : QUALIFYING_EXISTS_SQL;
-        }
         List<Item> items =
-                enrich(jdbcOperations.query(pageSql, parameters, this::mapPage), parameters);
+                enrich(
+                        jdbcOperations.query(pageSql(criteria), parameters, this::mapPage),
+                        parameters);
         // A ranked game proves the period qualifies; only an empty ranking needs the cheap probe
         // that tells an unranked period apart from a period without qualifying releases.
         boolean qualifying =
                 !items.isEmpty()
                         || Boolean.TRUE.equals(
                                 jdbcOperations.queryForObject(
-                                        existsSql, parameters, Boolean.class));
+                                        existsSql(criteria), parameters, Boolean.class));
         return Optional.of(new Result(publication.orElseThrow().version(), qualifying, items));
     }
 

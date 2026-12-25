@@ -173,6 +173,12 @@ class SearchIndexingControllerTest {
         assertThat(SearchIndexingController.PAGE_PATHS)
                 // FrontendRouteControllerTest proves each one is served with its own metadata.
                 .contains("/", "/lanzamientos", "/topometro", "/lanzamientos/calendario")
+                .contains(
+                        "/videojuegos-espanoles",
+                        "/videojuegos-espanoles/proximos",
+                        "/videojuegos-espanoles/lanzamientos",
+                        "/videojuegos-espanoles/catalogo",
+                        "/videojuegos-espanoles/topometro")
                 .doesNotContain("/privacidad", "/condiciones", "/aviso-legal", "/cookies")
                 .noneMatch(path -> path.contains("?") || path.contains("{"))
                 .noneMatch(

@@ -250,14 +250,15 @@ work never brings them back.
   separate account sheet and grouped Menú follow an owner decision of 2026-11-26, as does the
   **Lo mejor** section that holds TOPómetro on every width. The visible header's dropdowns carry
   the sheets' language from tablet width at the owner's request of the same day; their desktop
-  treatment was delegated and awaits owner review.
+  treatment was delegated and awaits owner review. The fourth section, **Videojuegos españoles**
+  (#614), moved the single row from 1024px to 1160px; it awaits owner review.
 
 **Surface.** The header floats over the page's stage on a soft scrim rather than a solid bar, in
 the [brand identity](#brand-identity): the current section carries a short fire rule, and search
 and account sit on night with ice edges. Its labels keep their size at every width; when space
 runs out the layout changes, never the type.
 
-**Sections.** The primary navigation holds three sections, in this order on every width and named
+**Sections.** The primary navigation holds four sections, in this order on every width and named
 in the [product glossary](../product/glossary.md#user-facing-terms):
 
 1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Próximos destacados**, **Más esperados**,
@@ -284,6 +285,10 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
    The dropdown offers one destination per platform; switching experiences belongs to the
    [shared platform navigation](#shared-platform-navigation). Escape restores trigger focus;
    blur, outside press and navigation close it.
+4. **Videojuegos españoles** (#614), a disclosure in the same language with the section's five
+   views: **Destacados**, **Próximos**, **Lanzamientos**, **Catálogo** and **TOPómetro**.
+   Assistive technology hears each one with "de videojuegos españoles", because the other
+   sections hold links with the same names.
 
 A section whose page is shown carries the fire rule and `aria-current="page"`; **Plataformas** also
 carries the rule, as `aria-current="true"`, on a platform's destination such as
@@ -306,14 +311,14 @@ titles (**Mis juegos**, **Tus estadísticas**, …). Post-MVP (#162), anonymous 
 BFF/OIDC navigation directly to the hosted Gameómetro identity screens; discovery stays anonymous
 and the inline rating authentication boundary remains available.
 
-**Desktop, from 1024px.** One row: identity, the three sections, search and account. Search
-gives way first, from 680px down to 200px, before the sections lose anything; the compact mark
-replaces the lockup until 1180px so the row keeps that minimum.
+**Desktop, from 1160px.** One row: identity, the four sections, search and account. Search
+gives way first, before the sections lose anything; the compact mark replaces the lockup until
+1280px so the row keeps the search usable.
 
-**Tablet, 720–1023px.** Two rows: the lockup and the account control above, the sections and
-search below, where search takes the remaining width. The anonymous entry links stay visible.
+**Tablet, 720–1159px.** Two rows: the lockup, search and the account control above, the sections
+below. Search takes the width the first row leaves. The anonymous entry links stay visible.
 
-**The dropdowns, from 720px.** Lanzamientos, Lo mejor, Plataformas and `Mi cuenta` open panels anchored
+**The dropdowns, from 720px.** Lanzamientos, Lo mejor, Plataformas, Videojuegos españoles and `Mi cuenta` open panels anchored
 under their buttons, without a scrim, in the language of the compact sheets below at desktop
 scale: an opaque night panel with an ice top edge, uniform rows of at least 44px, the
 condensed group labels and hairlines, and the current page's fire rule at its row's edge. With a
@@ -344,8 +349,8 @@ only one shows at a time.
   avatar and every destination with the menu's trailing chevron. With a session, logout is reached without scrolling down to 320×760; while the consent notice
   is open the sheet scrolls to it.
 - **Menú** follows it. Its glyph is three bars that cross into a close mark while open. Its sheet
-  holds the `Principal` navigation only: **Lanzamientos**, **Lo mejor** and **Plataformas**, each
-  a small heading (`h2`) in the instrument's condensed uppercase voice over uniform rows of at
+  holds the `Principal` navigation only: **Lanzamientos**, **Lo mejor**, **Plataformas** and
+  **Videojuegos españoles**, each a small heading (`h2`) in the instrument's condensed uppercase voice over uniform rows of at
   least 48px. Lanzamientos and Lo mejor keep their desktop labels and trailing readouts.
   Plataformas keeps its four logo/name catalogue tiles in a two-column grid, without the lead,
   then **Ver todas las plataformas** as a row. The current page carries the fire rule at its row's edge. All destinations are visible
@@ -899,6 +904,11 @@ to the home.
 current annual selection with the same artwork fallbacks. Each image and title opens its game.
 **Ver la lista completa** opens the annual edition. The year comes from that edition and the
 strip appears when there is a selection to show.
+
+**Videojuegos españoles** (#614). The same strip follows with the first three Spanish games of the
+current year, under **Videojuegos españoles de [año]**. **Ver videojuegos españoles** opens the
+[section](#videojuegos-españoles). It appears only with a selection to show, and a failed read
+leaves the rest of the home as it is.
 
 **TOPómetro.** Under the lockup, **Jugadores IGDB** and **Comunidad Gameómetro** each show
 their own first three places, source mark and link to the full ranking. The podiums sit side
@@ -1514,6 +1524,45 @@ public and never varies on the session or `Mis plataformas`.
 motion shows the settled page. Forced colours draw the numerals filled in system text and keep the
 line, needles and bands in system colours.
 
+## Videojuegos españoles
+
+- **Status:** Post-MVP (#614, implemented; awaiting owner review).
+
+The section presents [existing screens](../../frontend/src/features/spanish-games/spanish-games-section.tsx)
+through one scope. Destacados, Próximos destacados, Explorar lanzamientos, Explorar catálogo and
+TOPómetro keep their own rules, and this section owns only what the scope adds. It has no flags,
+national colours or country motifs: the games' artwork carries it.
+
+**Views.** One row of native links opens every view, under the header and in the form of the
+[shared platform navigation](#shared-platform-navigation): **Destacados**, **Próximos**,
+**Lanzamientos**, **Catálogo** and **TOPómetro**. The current one has `aria-current="page"` and the ice
+underline. Where five do not fit, the row scrolls sideways within itself and brings the current link into
+view. Each link opens the view's plain address, so filters do not travel between views.
+Each view keeps one `h1` that names Spanish games.
+
+**Addresses.** `/videojuegos-espanoles` is Destacados, with `/proximos`, `/lanzamientos`, `/catalogo` and
+`/topometro` beneath it. Periods, filters, search, order and page live in the query and are
+restored by a direct visit, refresh and browser history.
+
+- **Destacados** opens on the current year and offers **Mes | Año**. There is no week and no Indie
+  block. **Plataforma** and **Género** filter both periods, with **Limpiar filtros** beside them.
+- **Próximos** offers **Plataforma** and **Género**.
+- **Lanzamientos** opens on the current month. A year selector, its twelve months and the whole year
+  are links, with steps to the previous and next one, from the first year with a Spanish game to
+  the last.
+- **Catálogo** offers the title search, filters, orders and pages of Explorar catálogo.
+- **TOPómetro** chooses between the general ranking and one launch year. A ranking with few games shows
+  the places it has, and an empty one says so and offers a way on.
+
+**The criterion.** A closed disclosure ends every view: **¿Qué es un videojuego español para
+Gameómetro?** It states the rule in two short paragraphs, says that some games may be missing and links to
+**Contacto**.
+
+**Elsewhere.** A Spanish game's page states **Origen: Videojuego español** in **Información del juego**, with
+a link to the section. Other games show no origin. [Preferred platforms](#preferred-platforms) apply to
+this section's Destacados and Lanzamientos as they do to the general ones, and the platform control sets
+them aside. The other three views open on every platform.
+
 ## Public game details
 
 The game page is a premium, editorial game hub built only from the contract's data (#233), set
@@ -1901,7 +1950,7 @@ announcements. Both rows wrap on narrow screens.
 | Group | Sections in order |
 |---|---|
 | Sincronización y cobertura | Ejecuciones, Cobertura, Sincronización histórica, Traducciones |
-| Interés editorial | Destacados por periodo, Lo mejor del año, GOTY |
+| Interés editorial | Destacados por periodo, Lo mejor del año, Españoles del año, GOTY, Videojuegos españoles |
 | Configuración | Ajustes, Redes sociales |
 
 The console opens on **Ejecuciones**. A different group opens on its first section.
@@ -2012,6 +2061,12 @@ and preview, and shows the selected year's list. Explain which years feed **Dest
 and **Más esperados**. Reuse the ordinary copy, upload, matching and replacement controls.
 A preview for a different year or section explains the mismatch and prevents saving.
 
+**Españoles del año** (#614, implemented; awaiting owner review) is the same screen for the list that
+orders **Videojuegos españoles**, and opens on the current year. Its lead says that the list orders
+without leaving any game out. An entry whose game is not classified as Spanish says so in words,
+in the preview and in **Ver juegos**, and offers **Revisar origen**, which opens that game's origin
+panel below without losing the preview.
+
 **GOTY** (#615, implemented; awaiting owner review) under **Interés editorial** manages the
 [Game of the Year](#game-of-the-year) editions with the same controls. **Prompt para el modelo**
 takes a first and a last year. **Cargar ediciones** takes a file or pasted content with one or more
@@ -2021,7 +2076,7 @@ enlace** or **Deshacer**. **Ediciones cargadas** lists the years, newest first, 
 show only their title, and offers **Ver nominados** and **Eliminar** with an inline confirmation.
 
 **TOPómetro** (#625, implemented for owner review) under **Configuración** groups the base
-source minimums by historical, annual and annual Indie list. A second form selects a
+source minimums by historical, annual, annual Indie, Spanish and annual Spanish list. A second form selects a
 platform or genre and saves independent source exceptions. An empty field restores inheritance.
 The lead illustrates the lowest applicable minimum with a platform and genre example.
 
@@ -2078,6 +2133,22 @@ the top right in IBM Plex Mono.
 
 Each slide carries the IGDB credit. Provider images follow the [ADR-0001](../decisions/0001-reference-igdb-cover-images.md#amendment-2026-12-07)
 amendment for this export.
+
+Post-MVP (#614, implemented; awaiting owner review), **Videojuegos españoles** sits under
+**Interés editorial** and has three parts:
+
+- An overview with the figures of the classification, and **Ver la sección**.
+- **Estudios**: a search by name and a filter (all, **Sin país**, **Españoles**, **Corregidos**). Each
+  row keeps **País según IGDB** and **País corregido** in separate columns, and never shows the
+  correction as if IGDB had stated it. Opening a studio adds **País que se aplica**, the
+  correction form and its developed games, each with its result and the evidence behind it.
+- **Juegos con decisión propia**: the exceptions in force, newest first. A game offers
+  **Automático**, **Incluir como videojuego español** and **Excluir como videojuego español**.
+
+Both forms require a justification and accept one https source. The action that returns to the
+automatic result names what it does (**Quitar la corrección y usar IGDB**, **Volver a la clasificación
+automática**). On phones the tables become labelled rows. Focus moves to the panel that opens and returns
+to the control that opened it. See the [operator procedure](operations-runbook.md#spanish-games).
 
 **Traducciones** sits under **Sincronización y cobertura**. **Cobertura de traducción** shows a dated
 breakdown for **Resúmenes**, **Géneros** and **Modos de juego** in reading order.

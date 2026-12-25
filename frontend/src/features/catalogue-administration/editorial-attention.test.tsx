@@ -28,7 +28,9 @@ const loaded: EditorialAttentionListDetail = {
   entries: [],
 };
 
-function stub(annual?: NonNullable<EditorialAttentionOverview["annual"]>) {
+type AnnualOverview = NonNullable<EditorialAttentionOverview["annual"]>;
+
+function stub(annual?: AnnualOverview, spanish?: AnnualOverview) {
   const posts: { path: string; body: unknown; csrf: string | null }[] = [];
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const request = input instanceof Request ? input : new Request(input);
@@ -37,7 +39,7 @@ function stub(annual?: NonNullable<EditorialAttentionOverview["annual"]>) {
     if (url.pathname === "/api/v1/admin/catalogue/synchronization") return Response.json({ recentRuns: [] });
     if (url.pathname === "/api/v1/admin/catalogue/editorial-attention") {
       const year = url.searchParams.get("year");
-      return Response.json({ ...overview, annual: year && annual
+      return Response.json({ ...overview, spanish, annual: year && annual
         ? { ...annual, window: { from: year + "-01-01", to: year + "-12-31" } } : annual });
     }
     if (url.pathname === "/api/v1/games") {
@@ -78,6 +80,46 @@ describe("editorial attention administration", () => {
     await user.click(await annual.findByRole("button", { name: "Cargar lista" }));
     expect(await annual.findByText(/Se ha actualizado la selección anual/)).toBeVisible();
     expect(posts).toHaveLength(2);
+  });
+
+  it("loads the Spanish list of the year in its own section and reviews a game that is not Spanish yet", async () => {
+    const user = userEvent.setup();
+    const window = { from: "2026-01-01", to: "2026-12-31" };
+    const prompt = { version: "editorial-spanish-anticipation@1", template: "Spanish games from {{FROM}} to {{TO}}." };
+    const general = { window: { from: "2027-01-01", to: "2027-12-31" }, prompt: { version: "editorial-annual-anticipation@4", template: "General" }, lists: [] };
+    const posts = stub(general, { window, prompt, lists: [] });
+    const outsider = { gameId: "30000000-0000-4000-8000-000000000009", title: "Duskfade" };
+    const answers = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const request = input instanceof Request ? input : new Request(input);
+      const response = await answers(request);
+      if (request.url.endsWith("/previews")) return Response.json({ ...window, promptVersion: prompt.version, entries: [
+        { rank: 1, title: "Duskfade", score: 90, warnings: ["not_spanish"], match: { ...outsider, slug: "duskfade", matchedBy: "title" } },
+      ] });
+      if (request.method === "POST") return Response.json({
+        list: { ...loaded.list, ...window },
+        entries: [{ rank: 1, score: 90, ...outsider, slug: "duskfade", fileTitle: "Duskfade", sources: [], spanish: false }],
+      }, { status: 201 });
+      if (request.url.endsWith(`/games/${outsider.gameId}/spanish-origin`)) return Response.json({
+        game: { gameId: outsider.gameId, slug: "duskfade", canonicalTitle: "Duskfade", classification: { status: "unknown", basis: "insufficient_evidence" } },
+        developers: [],
+      });
+      return response;
+    }));
+
+    renderApp("/administracion/catalogo?tab=espanoles-anual");
+    const list = within(await screen.findByRole("region", { name: "Españoles del año" }));
+    expect(await list.findByLabelText("Prompt")).toHaveValue("Spanish games from 2026-01-01 to 2026-12-31.");
+    expect(list.getByLabelText("Año de la lista")).toHaveValue(2026);
+    await user.click(list.getByLabelText("Respuesta del modelo"));
+    await user.paste("{\"schemaVersion\":1}");
+    await user.click(list.getByRole("button", { name: "Previsualizar" }));
+    expect(await list.findByText("No consta como español: no contará hasta que se clasifique")).toBeVisible();
+    await user.click(list.getByRole("button", { name: "Revisar origen de Duskfade" }));
+    expect(await list.findByRole("region", { name: "Origen de Duskfade" })).toHaveFocus();
+    await user.click(list.getByRole("button", { name: "Cargar lista" }));
+    expect(await list.findByText(/Un juego no consta como español y todavía no cuenta\./)).toBeVisible();
+    expect(posts.map(({ body }) => (body as { section: string }).section)).toEqual(["spanish", "spanish"]);
   });
 
   it("changes the annual prompt, clears the previous preview and rejects a different year", async () => {
@@ -153,7 +195,7 @@ describe("editorial attention administration", () => {
     expect(await screen.findByText(/cargada con 2 juegos/)).toBeVisible();
     expect(posts.at(-1)).toEqual({
       path: "/api/v1/admin/catalogue/editorial-attention/lists",
-      body: { content: "{\"schemaVersion\":1}", assignments: [{ rank: 2, gameId: "30000000-0000-4000-8000-000000000003" }] },
+      body: { section: "general", content: "{\"schemaVersion\":1}", assignments: [{ rank: 2, gameId: "30000000-0000-4000-8000-000000000003" }] },
       csrf: "csrf-proof",
     });
   });

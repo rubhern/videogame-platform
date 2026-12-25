@@ -1,4 +1,5 @@
-import { PLATFORMS_PATH, type PlatformContext } from "../platforms/platform-context";
+import { PLATFORM_PARAM, PLATFORMS_PATH, type PlatformContext } from "../platforms/platform-context";
+import { SPANISH_CATALOGUE_PATH } from "../spanish-games/spanish-games-path";
 import type { PlatformGamesQuery, PlatformGamesSort } from "./platform-games-api";
 
 /** The destination's own segment under a platform (#389). */
@@ -30,6 +31,8 @@ export type PlatformCatalogueSearch = {
   toYear: number | null;
   genreIds: string[];
   page: number;
+  /** Catálogo of **Videojuegos españoles** (#614), whose platform travels in the query. */
+  spanish?: true;
 };
 
 export const defaultPlatformCatalogueSearch: PlatformCatalogueSearch = {
@@ -89,7 +92,7 @@ function readGenres(values: string[]): string[] {
   return [...seen].slice(0, MAX_GENRES);
 }
 
-export function readPlatformCatalogueSearch(params: URLSearchParams): PlatformCatalogueSearch {
+export function readPlatformCatalogueSearch(params: URLSearchParams, spanish = false): PlatformCatalogueSearch {
   const state = params.get("releaseState");
   const sort = params.get("sort");
   let fromYear = readYear(params.get("fromYear"));
@@ -106,6 +109,7 @@ export function readPlatformCatalogueSearch(params: URLSearchParams): PlatformCa
     toYear,
     genreIds: readGenres(params.getAll("genreIds")),
     page: readPage(params.get("page")),
+    ...(spanish ? { spanish: true } : {}),
   };
 }
 
@@ -131,7 +135,12 @@ export function platformCataloguePath(
   change: Partial<PlatformCatalogueSearch> = {},
 ): string {
   const next = { ...search, ...change };
-  const query = writePlatformCatalogueSearch(next).toString();
+  const params = writePlatformCatalogueSearch(next);
+  if (next.spanish) {
+    if (platformKey) params.set(PLATFORM_PARAM, platformKey);
+    return params.size ? `${SPANISH_CATALOGUE_PATH}?${params}` : SPANISH_CATALOGUE_PATH;
+  }
+  const query = params.toString();
   const path = !platformKey ? GLOBAL_CATALOGUE_PATH : `${PLATFORMS_PATH}/${encodeURIComponent(platformKey)}/${CATALOGUE_SEGMENT}`;
   return query === "" ? path : `${path}?${query}`;
 }
@@ -169,6 +178,7 @@ export function toPlatformGamesQuery(
 ): PlatformGamesQuery {
   return {
     ...(context.platformIds.length ? { platformIds: [...context.platformIds] } : {}),
+    ...(search.spanish ? { spanishOnly: true } : {}),
     ...(search.q === null ? {} : { q: search.q }),
     ...(search.state === "all" ? {} : { releaseState: search.state }),
     ...(search.fromYear === null ? {} : { fromYear: search.fromYear }),

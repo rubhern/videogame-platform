@@ -72,6 +72,10 @@ test("after JavaScript the public pages keep the titles the server wrote", async
     ["/privacidad", "Política de privacidad · Gameómetro"],
     ["/topometro", "TOPómetro · Gameómetro"],
     ["/lanzamientos/catalogo", "Explorar catálogo · Gameómetro"],
+    ["/videojuegos-espanoles/proximos", "Próximos videojuegos españoles · Gameómetro"],
+    ["/videojuegos-espanoles/lanzamientos", "Lanzamientos de videojuegos españoles · Gameómetro"],
+    ["/videojuegos-espanoles/catalogo", "Catálogo de videojuegos españoles · Gameómetro"],
+    ["/videojuegos-espanoles/topometro", "Mejores videojuegos españoles · Gameómetro"],
     ["/plataformas/playstation-5/catalogo", "Juegos de PlayStation 5 · Explorar catálogo · Gameómetro"],
     ["/plataformas/playstation-5/proximos", "Juegos más esperados de PlayStation 5 · Próximos destacados · Gameómetro"],
   ] as const) {

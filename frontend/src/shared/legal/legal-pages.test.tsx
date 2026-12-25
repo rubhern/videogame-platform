@@ -47,6 +47,7 @@ describe("legal publication boundary", () => {
       ["Calendario de lanzamientos", "/lanzamientos/calendario"],
       ["Próximos destacados", "/lanzamientos/proximos"],
       ["TOPómetro", "/topometro"],
+      ["Videojuegos españoles", "/videojuegos-espanoles"],
       ["Sobre Gameómetro", "/sobre-gameometro"], ["Contacto y sugerencias", "/contacto"],
     ]);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();

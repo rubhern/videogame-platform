@@ -318,6 +318,19 @@ describe("public game details", () => {
     expect(screen.getAllByText("Adventure")).toHaveLength(1);
     expect(screen.getAllByText(/Studio B/)).toHaveLength(1);
   });
+  it("states the Spanish origin with its way into the section, and only for a Spanish game (#614)", async () => {
+    serve({ ...credited(), spanishOrigin: true });
+    const { unmount } = renderApp(path);
+    const information = await screen.findByRole("region", { name: "Información del juego" });
+    expect(within(information).getByText("Origen", { selector: "dt" })).toBeVisible();
+    expect(within(information).getByRole("link", { name: "Videojuego español" })).toHaveAttribute("href", "/videojuegos-espanoles");
+    unmount();
+
+    serve(credited());
+    renderApp(path);
+    await screen.findByRole("region", { name: "Información del juego" });
+    expect(screen.queryByText("Origen", { selector: "dt" })).not.toBeInTheDocument();
+  });
   it("keeps developer and publisher roles distinct when companies match", async () => {
     const game = credited();
     game.publishers = [...game.developers];

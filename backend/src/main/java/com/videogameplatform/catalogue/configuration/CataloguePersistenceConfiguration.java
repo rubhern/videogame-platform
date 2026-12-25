@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.configuration;
 
 import com.videogameplatform.catalogue.adapter.persistence.awards.JdbcGameOfTheYearReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.awards.JdbcGameOfTheYearStore;
+import com.videogameplatform.catalogue.adapter.persistence.origin.JdbcSpanishOriginStore;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcFeaturedMediaReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcFeaturedReleaseReadAdapter;
 import com.videogameplatform.catalogue.adapter.persistence.releases.JdbcReleaseBrowseReadAdapter;
@@ -11,6 +12,7 @@ import com.videogameplatform.catalogue.adapter.persistence.search.JdbcGameSearch
 import com.videogameplatform.catalogue.application.awards.port.GameOfTheYearReadPort;
 import com.videogameplatform.catalogue.application.awards.port.GameOfTheYearStore;
 import com.videogameplatform.catalogue.application.details.port.GameDetailsReadPort;
+import com.videogameplatform.catalogue.application.origin.port.SpanishOriginStore;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedMediaReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
@@ -63,6 +65,21 @@ class CataloguePersistenceConfiguration {
         writeTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         writeTransaction.setTimeout(properties.readTimeoutSeconds());
         return new JdbcGameOfTheYearStore(
+                new NamedParameterJdbcTemplate(jdbcTemplate), writeTransaction);
+    }
+
+    /** The operator's evidence about Spanish-developed games (UC-031). */
+    @Bean
+    SpanishOriginStore spanishOriginStore(
+            DataSource dataSource,
+            PlatformTransactionManager transactionManager,
+            CatalogueJdbcProperties properties) {
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        jdbcTemplate.setQueryTimeout(properties.readTimeoutSeconds());
+        TransactionTemplate writeTransaction = new TransactionTemplate(transactionManager);
+        writeTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        writeTransaction.setTimeout(properties.readTimeoutSeconds());
+        return new JdbcSpanishOriginStore(
                 new NamedParameterJdbcTemplate(jdbcTemplate), writeTransaction);
     }
 

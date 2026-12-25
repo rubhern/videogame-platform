@@ -39,6 +39,38 @@ describe("home page (#382)", () => {
     expect(router.state.location.pathname).toBe("/lanzamientos/destacados/mas-esperados");
   });
 
+  it("previews three games of Videojuegos españoles and links to the section (#614)", async () => {
+    const user = userEvent.setup();
+    const requested: URL[] = [];
+    stubHomeApi({ spanish: (url) => {
+      requested.push(url);
+      return Response.json({
+        window: { from: "2026-01-01", to: "2026-12-31" },
+        evaluatedOn: homeFeatured.evaluatedOn,
+        selection: homeFeatured.selection,
+        items: homeFeatured.items.map((item, index) => ({ ...item, canonicalTitle: `Juego español ${index + 1}` })),
+      });
+    } });
+    const { router } = renderApp();
+
+    const preview = within(await screen.findByRole("region", { name: "Videojuegos españoles de 2026" }));
+    expect(within(preview.getByRole("list")).getAllByRole("link").map((game) => game.textContent))
+      .toEqual(["Juego español 1", "Juego español 2", "Juego español 3"]);
+    expect(requested[0]?.searchParams.get("spanishOnly")).toBe("true");
+    await user.click(preview.getByRole("link", { name: "Ver videojuegos españoles" }));
+    expect(router.state.location.pathname).toBe("/videojuegos-espanoles");
+    // The section opens on the same read the home already made.
+    expect(await screen.findByRole("heading", { level: 1, name: "Videojuegos españoles de 2026" })).toBeVisible();
+    expect(requested).toHaveLength(1);
+  });
+
+  it("shows no Spanish games block without games to show", async () => {
+    stubHomeApi();
+    renderApp();
+    await within(screen.getByRole("main")).findByRole("region", { name: "Tu criterio. Tu historia." });
+    expect(screen.queryByRole("region", { name: /Videojuegos españoles/ })).not.toBeInTheDocument();
+  });
+
   it("ends the home content with the weekly rankings", async () => {
     stubHomeApi();
     renderApp();

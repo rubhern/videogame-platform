@@ -56,13 +56,15 @@ describe("compact navigation menu", () => {
     await within(nav).findByText("2027");
     expect(panel).toContainElement(nav);
     expect(within(nav).getAllByRole("heading", { level: 2 }).map(heading => heading.textContent))
-      .toEqual(["Lanzamientos", "Lo mejor", "Plataformas"]);
+      .toEqual(["Lanzamientos", "Lo mejor", "Plataformas", "Videojuegos españoles"]);
     const links = within(nav).getAllByRole("link");
     expect(links.map(link => link.textContent)).toEqual([
       "Destacados", "Próximos destacados", "Más esperados 2027", "Explorar", "Calendario", "TOPómetro", expect.stringMatching(/^Mejores juegos de \d{4}$/), expect.stringMatching(/^Mejores indies de \d{4}$/), "GOTY", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →",
+      ...["Destacados", "Próximos", "Lanzamientos", "Catálogo", "TOPómetro"].map(view => `${view} de videojuegos españoles`),
     ]);
     expect(links.map(link => link.getAttribute("href"))).toEqual([
       "/lanzamientos/destacados", "/lanzamientos/proximos", "/lanzamientos/destacados/mas-esperados", "/lanzamientos", "/lanzamientos/calendario", "/topometro", "/topometro/mejores-del-ano", "/topometro/mejores-del-ano?indie=true", "/goty", "/plataformas/nintendo-switch-2/catalogo", "/plataformas/playstation-5/catalogo", "/plataformas/xbox-series-x-s/catalogo", "/plataformas/windows-pc/catalogo", "/plataformas",
+      "/videojuegos-espanoles", "/videojuegos-espanoles/proximos", "/videojuegos-espanoles/lanzamientos", "/videojuegos-espanoles/catalogo", "/videojuegos-espanoles/topometro",
     ]);
     expect(within(nav).getByRole("list", { name: "Lanzamientos" })).toBeInTheDocument();
     expect(within(within(nav).getByRole("list", { name: "Lo mejor" })).getByRole("link", { name: "TOPómetro" })).toHaveTextContent("TOPómetro");

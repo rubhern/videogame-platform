@@ -24,6 +24,7 @@ guidance, and nothing here is maintained to reflect the current system.
 | [Browser session lifetime and remember-me](browser-session-lifetime.md) | #361 lifetime evidence; #374 native-mapper limits, owner-approved narrow SPI, reproducible signed-claim probe and all-environment implementation boundary; nothing deployed |
 | [Search-engine discoverability](search-engine-discoverability.md) | #537 production baseline, route inventory, proposed canonical game URL, robots/sitemap design, partition query plans, page metadata, JSON-LD and the rendering evaluation (no rendering stack); Search Console and Core Web Vitals not yet measured |
 | [Product analytics evaluation](product-analytics.md) | #330 product questions, minimum event dictionary, GA4 vs Umami comparison and owner decision to adopt GA4 (2026-11-09); nothing installed |
+| [Spanish-developed games](spanish-games-coverage.md) | #614 IGDB country coverage of local companies, acceptance sample, games per year before and after, rating samples, and the sourced initial corrections awaiting owner review |
 | [Social publishing routes](social-publishing-routes.md) | #692 comparison of routes beyond Metricool's free cap of 20 published posts a month: native schedulers, a second free scheduler, an own publisher and the paid Metricool reference; owner chose Buffer's free plan (ADR-0054) |
 
 ## Point-in-time reviews

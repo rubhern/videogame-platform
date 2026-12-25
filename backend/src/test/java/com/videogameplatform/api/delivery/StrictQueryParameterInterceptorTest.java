@@ -179,6 +179,8 @@ class StrictQueryParameterInterceptorTest {
                             Set.class,
                             Integer.class,
                             Integer.class,
+                            String.class,
+                            Boolean.class,
                             String.class));
         } catch (NoSuchMethodException exception) {
             throw new AssertionError(exception);

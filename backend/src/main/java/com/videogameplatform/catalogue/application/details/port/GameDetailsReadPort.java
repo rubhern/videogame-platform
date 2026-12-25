@@ -35,6 +35,7 @@ public interface GameDetailsReadPort {
             GameDetailsResult.Summary summary,
             List<GameDetailsResult.Company> developers,
             List<GameDetailsResult.Company> publishers,
+            boolean spanishOrigin,
             List<GameDetailsResult.Term> genres,
             List<GameDetailsResult.Term> gameModes,
             CatalogueCoverReference cover,

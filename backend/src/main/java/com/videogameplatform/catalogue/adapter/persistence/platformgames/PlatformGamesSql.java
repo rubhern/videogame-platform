@@ -1,5 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.platformgames;
 
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
+import com.videogameplatform.catalogue.adapter.persistence.releases.ReleaseAttentionSql;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.ReleaseState;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.Sort;
 import com.videogameplatform.catalogue.application.platformgames.port.PlatformGamesReadPort.Criteria;
@@ -26,6 +28,16 @@ final class PlatformGamesSql {
             """
             p.game_id, p.attention, p.period_end, p.precision_rank, p.normalized_title,
                    p.community_mean, p.community_rating_count, p.player_score, p.player_score_count
+            """;
+
+    /**
+     * What the interest order of Spanish-developed games scores and compares. The stored attention
+     * stays out: it is the general interest, and this order has its own (ATT-009).
+     */
+    private static final String SPANISH_INTEREST_KEYS =
+            """
+            p.publication_id, p.platform_id, p.release_id,
+                   p.game_id, p.period_end, p.precision_rank, p.normalized_title
             """;
 
     static final String PLATFORMS =
@@ -85,6 +97,7 @@ final class PlatformGamesSql {
         boolean searching = criteria.search() != null;
         boolean global = criteria.platformIds().isEmpty();
         boolean family = criteria.platformIds().size() > 1;
+        boolean spanishInterest = spanishInterest(criteria);
         String presentation = global ? CATALOGUE_PRESENTATION : PLATFORM_PRESENTATION;
         String yearMatch = yearMatch(criteria);
         String genreMatch =
@@ -106,27 +119,44 @@ final class PlatformGamesSql {
                         + " AND "
                         + evaluated("p")
                         + releaseState(criteria)
+                        + (criteria.spanishOnly() ? DiscoveryScopeSql.spanish("p") : "")
                         + (family ? FAMILY_WINNER : "");
-        // A search or a family must resolve its games first, and few games are still to come, so
-        // one pass answers their facets and page. Any other scope is a prefix of the year index.
-        boolean scanned = searching || family || criteria.releaseState() == ReleaseState.UPCOMING;
+        // A search or a family must resolve its games first, and few games are still to come or
+        // Spanish-developed, so one pass answers their facets and page. Any other scope is a
+        // prefix of the year index, which would cross the catalogue before it found those few.
+        boolean scanned =
+                searching
+                        || family
+                        || criteria.releaseState() == ReleaseState.UPCOMING
+                        || criteria.spanishOnly();
         return "WITH "
                 + (searching
                         ? "matching_games AS MATERIALIZED (\n" + MATCHING_GAME_IDS + "),\n"
                         : "")
                 + (scanned
-                        ? scannedFacets(games, family, yearMatch, genreMatch)
+                        ? scannedFacets(
+                                games,
+                                spanishInterest
+                                        ? SPANISH_INTEREST_KEYS
+                                        : (family ? "p.platform_id, " : "") + ORDER_KEYS,
+                                yearMatch,
+                                genreMatch)
                         : probedFacets(games, yearMatch, genreMatch))
+                + (spanishInterest ? spanishSignals(yearMatch, genreMatch) : "")
                 + "page AS MATERIALIZED (\n"
-                + page(
-                        criteria,
-                        presentation,
-                        scanned
-                                ? "SELECT * FROM scope_games p WHERE "
-                                        + yearMatch
-                                        + " AND "
-                                        + genreMatch
-                                : candidates(criteria, games, yearMatch, genreMatch))
+                + (spanishInterest
+                        ? "SELECT p.* FROM game_signal p\nORDER BY "
+                                + order(criteria.sort(), "p")
+                                + "\nLIMIT :pageSize OFFSET :offset\n"
+                        : page(
+                                criteria,
+                                presentation,
+                                scanned
+                                        ? "SELECT * FROM scope_games p WHERE "
+                                                + yearMatch
+                                                + " AND "
+                                                + genreMatch
+                                        : candidates(criteria, games, yearMatch, genreMatch)))
                 + """
                 )
                 SELECT summary.total_items, summary.earliest_year, summary.latest_year,
@@ -157,6 +187,27 @@ final class PlatformGamesSql {
                 + order(criteria.sort(), "page");
     }
 
+    /** Only the order by interest of Spanish-developed games is scored on request (ATT-009). */
+    private static boolean spanishInterest(Criteria criteria) {
+        return criteria.spanishOnly() && criteria.sort() == Sort.INTEREST;
+    }
+
+    /** Scores the Spanish-developed games left by every filter, each on its presented release. */
+    private static String spanishSignals(String years, String genres) {
+        return """
+                spanish_candidates AS (
+                    SELECT p.*, rs.period_start AS attention_from, rs.period_end AS attention_to,
+                           rs.release_stage IN %s AS full_launch
+                    FROM scope_games p
+                    JOIN catalogue.release_snapshot rs USING (publication_id, release_id)
+                    WHERE %s AND %s
+                ),
+                """
+                        .formatted(ReleaseAttentionSql.LAUNCH_STAGES, years, genres)
+                + ReleaseAttentionSql.platformSignals("spanish_candidates", true)
+                + ",\n";
+    }
+
     /**
      * Counts from the year index and stops at the first year and at one game per genre.
      * {@code ANY} keeps each probe off the inverted index, which would first collect every game of
@@ -183,10 +234,10 @@ final class PlatformGamesSql {
                 .formatted(games, years, genres, GENRES_ARRAY);
     }
 
-    private static String scannedFacets(String games, boolean family, String years, String genres) {
+    private static String scannedFacets(String games, String keys, String years, String genres) {
         return """
                 scope_games AS MATERIALIZED (
-                    SELECT %5$s p.known_year, p.genre_ids, %6$s %1$s
+                    SELECT p.known_year, p.genre_ids, %5$s %1$s
                 ),
                 summary AS (
                     SELECT count(*) FILTER (WHERE %2$s AND %3$s) AS total_items,
@@ -205,13 +256,7 @@ final class PlatformGamesSql {
                     JOIN catalogue.genre g USING (genre_id)
                 ),
                 """
-                .formatted(
-                        games,
-                        years,
-                        genres,
-                        GENRES_ARRAY,
-                        family ? "p.platform_id," : "",
-                        ORDER_KEYS);
+                .formatted(games, years, genres, GENRES_ARRAY, keys);
     }
 
     /**
@@ -324,7 +369,10 @@ final class PlatformGamesSql {
                 + ".game_id";
     }
 
-    /** Orders end in the unique game. Attention is stored on one catalogue-wide scale (ATT-010). */
+    /**
+     * Orders end in the unique game. Attention is stored on one catalogue-wide scale (ATT-010),
+     * except for Spanish-developed games (ATT-009).
+     */
     static String order(Sort sort, String alias) {
         return switch (sort) {
             case INTEREST -> alias + ".attention DESC NULLS LAST, " + datesFirst(alias, "DESC");
@@ -373,6 +421,9 @@ final class PlatformGamesSql {
         }
         parameters.put("pageSize", criteria.pagination().pageSize());
         parameters.put("offset", criteria.pagination().offset());
+        if (spanishInterest(criteria)) {
+            parameters.putAll(ReleaseAttentionSql.weightParameters(criteria.attention()));
+        }
         return parameters;
     }
 

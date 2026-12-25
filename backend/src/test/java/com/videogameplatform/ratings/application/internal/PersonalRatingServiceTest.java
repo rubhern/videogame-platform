@@ -336,6 +336,7 @@ class PersonalRatingServiceTest {
                 new GameDetailsResult.Summary("editorial", "Summary", "en", null),
                 List.of(),
                 List.of(),
+                false,
                 List.of(),
                 List.of(),
                 new CatalogueCover.Product("/cover.svg", "Cover"),

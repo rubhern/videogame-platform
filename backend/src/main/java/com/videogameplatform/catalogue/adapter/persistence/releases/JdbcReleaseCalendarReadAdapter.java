@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.adapter.persistence.releases;
 
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Taxonomy;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendarReadPort;
 import java.time.LocalDate;
@@ -59,6 +60,7 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
             return Optional.empty();
         }
         String publicationId = currentPublication.orElseThrow().id();
+        DiscoveryScopeSql.requireSupported(jdbcOperations, criteria.scope());
 
         List<String> validPlatformIds =
                 ReleaseRangeSql.existing(
@@ -73,10 +75,14 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
                 ReleaseRangeSql.range(
                         criteria.from(), criteria.to(), criteria.evaluatedOn(), false);
         ReleaseRangeSql.RangePredicate range =
-                new ReleaseRangeSql.RangePredicate(
-                                "(" + explorerRange.predicate() + ") AND rs.date_precision = 'day'",
-                                explorerRange.parameters())
-                        .forWishlist(criteria.wishlistOwner());
+                ReleaseRangeSql.within(
+                        new ReleaseRangeSql.RangePredicate(
+                                        "("
+                                                + explorerRange.predicate()
+                                                + ") AND rs.date_precision = 'day'",
+                                        explorerRange.parameters())
+                                .forWishlist(criteria.wishlistOwner()),
+                        criteria.scope());
         List<Taxonomy> platforms =
                 ReleaseRangeSql.facet(
                         jdbcOperations,
@@ -128,7 +134,8 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
                         DAY_COUNTS.formatted(
                                 ReleaseAttentionSql.LAUNCH_STAGES,
                                 where,
-                                ReleaseAttentionSql.dailySignals("day_game")),
+                                ReleaseAttentionSql.dailySignals(
+                                        "day_game", criteria.scope().spanishOnly())),
                         parameters,
                         (resultSet, rowNumber) ->
                                 new DayCount(

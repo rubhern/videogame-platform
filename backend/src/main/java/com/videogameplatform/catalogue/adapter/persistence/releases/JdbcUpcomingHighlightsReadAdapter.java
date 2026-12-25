@@ -4,6 +4,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CatalogueCoverReferen
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueGenresReader;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
 import com.videogameplatform.catalogue.adapter.persistence.ReleaseDateRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.ReleasePresentationOrder;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
@@ -61,13 +62,16 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
      * rather than a distinct product is never a candidate; a game without evidence stays one, so it
      * reads as unranked rather than absent.
      */
-    static final String READ =
-            """
+    static final String READ = read(false);
+
+    static String read(boolean spanishOnly) {
+        return """
             WITH qualifying_release AS MATERIALIZED (
                 SELECT rs.*
                 FROM catalogue.release_snapshot rs
                 WHERE rs.publication_id = CAST(:publicationId AS uuid)
                   AND (:global OR rs.platform_id = ANY(CAST(:platformIds AS uuid[])))
+                  %4$s
                   AND rs.release_status NOT IN ('cancelled', 'delayed')
                   AND rs.review_status <> 'required'
                   AND rs.release_stage IN %3$s
@@ -187,11 +191,14 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
             LEFT JOIN page ON true
             ORDER BY page.attention DESC, page.game_id
             """
-                    .formatted(
-                            ReleasePresentationOrder.of(
-                                    "qr", "release_region", "qr.period_end ASC"),
-                            ReleaseAttentionSql.signals("eligible_candidate"),
-                            ReleaseAttentionSql.LAUNCH_STAGES);
+                .formatted(
+                        ReleasePresentationOrder.of("qr", "release_region", "qr.period_end ASC"),
+                        ReleaseAttentionSql.signals("eligible_candidate", spanishOnly),
+                        ReleaseAttentionSql.LAUNCH_STAGES,
+                        spanishOnly ? DiscoveryScopeSql.spanish("rs") : "");
+    }
+
+    private static final String SPANISH_READ = read(true);
 
     private final NamedParameterJdbcOperations jdbcOperations;
     private final TransactionOperations readTransaction;
@@ -242,7 +249,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
         }
         Page page =
                 jdbcOperations.query(
-                        READ,
+                        criteria.spanishOnly() ? SPANISH_READ : READ,
                         parameters(publicationId, criteria, platforms),
                         (ResultSetExtractor<Page>) JdbcUpcomingHighlightsReadAdapter::page);
         var genres =

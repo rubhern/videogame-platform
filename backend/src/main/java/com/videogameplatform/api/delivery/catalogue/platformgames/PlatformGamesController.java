@@ -58,6 +58,7 @@ public class PlatformGamesController implements PlatformCatalogueApi {
             PlatformGamesSort sort,
             Integer page,
             Integer pageSize,
+            Boolean spanishOnly,
             String ifNoneMatch) {
         PlatformGamesSort requested = sort == null ? PlatformGamesSort.release_date_desc : sort;
         PlatformGames result =
@@ -71,7 +72,8 @@ public class PlatformGamesController implements PlatformCatalogueApi {
                                 normalized(genreIds),
                                 PlatformGamesApiMapper.toSort(requested),
                                 page,
-                                pageSize));
+                                pageSize,
+                                Boolean.TRUE.equals(spanishOnly)));
         // Scores enrich only the returned page, after selection, ordering and paging.
         var scoreBatch =
                 scores.read(

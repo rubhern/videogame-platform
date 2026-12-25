@@ -281,7 +281,7 @@
     text-transform: uppercase;
   }
 
-  .admin-field :is(input, select) {
+  .admin-field :is(input, select, textarea) {
     min-height: 44px;
     min-width: 0;
     border: 1px solid var(--color-line);
@@ -295,11 +295,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .admin-field :is(input, select):hover {
+  .admin-field :is(input, select, textarea):hover {
     border-color: color-mix(in srgb, var(--color-ink) 24%, transparent);
   }
 
-  .admin-field :is(input, select):focus-visible {
+  .admin-field :is(input, select, textarea):focus-visible {
     border-color: var(--color-ice);
     outline: none;
     box-shadow:
@@ -764,5 +764,37 @@
 
   .admin-section[aria-labelledby="ranking-scopes"] .admin-control-actions {
     margin-top: 16px;
+  }
+}
+
+/* Videojuegos españoles (#614): the reason and source each editorial change records. */
+@layer components {
+  .admin-evidence-form {
+    display: grid;
+    max-width: 640px;
+    gap: 14px;
+    margin-block: 14px;
+  }
+
+  .admin-evidence-form textarea {
+    padding-block: 10px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .admin-choices {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .admin-choices label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
   }
 }

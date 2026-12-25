@@ -1,0 +1,417 @@
+{
+  "info": {
+    "_postman_id": "b1f9e7a4-6c0d-5f38-9f0e-614000000614",
+    "name": "VideoGame Platform Backend - Spanish Games",
+    "description": "Executable examples of the `spanishOnly` scope (UC-030, Videojuegos españoles) over the shared discovery reads. Runs against the local database, whatever it classifies; no provider is called. The operator's evidence is covered by catalogue-administration.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Spanish catalogue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/platform-games?spanishOnly=true&pageSize=24",
+        "description": "UC-030, Catálogo: every game classified as Spanish, undated ones included. A fresh seeded database classifies none, and an empty page is a valid outcome. Stores one Spanish game for the reads below."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test(\"The page is bounded and counted\", () => {",
+              "    pm.expect(body.items.length).to.be.at.most(24);",
+              "    pm.expect(body.page.totalItems).to.be.at.least(body.items.length);",
+              "});",
+              "pm.collectionVariables.set(\"spanishTotal\", String(body.page.totalItems));",
+              "pm.collectionVariables.set(\"spanishGameId\", body.items.length === 0 ? \"\" : body.items[0].gameId);",
+              "pm.test(\"No internal origin evidence or attention value is exposed\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.match(/\"(attention|hypes|country|justification)\"/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Whole catalogue holds at least the Spanish one",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/platform-games?spanishOnly=false&pageSize=1",
+        "description": "`spanishOnly=false` is the default: the scope only narrows."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"The scope never adds a game\", () => pm.expect(pm.response.json().page.totalItems).to.be.at.least(Number(pm.collectionVariables.get(\"spanishTotal\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Second page of the Spanish catalogue by title",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/platform-games?spanishOnly=true&sort=title_asc&page=2&pageSize=5",
+        "description": "Pagination and order work inside the scope."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"The total does not depend on the order\", () => pm.expect(pm.response.json().page.totalItems).to.eql(Number(pm.collectionVariables.get(\"spanishTotal\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish highlights of the current year",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/featured-releases/current-year?spanishOnly=true",
+        "description": "UC-030, Destacados: the shared attention order over the Spanish games of the Madrid year."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"One whole calendar year\", () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.window.from).to.match(/^\\d{4}-01-01$/);",
+              "    pm.expect(body.window.to).to.eql(body.window.from.slice(0, 4) + \"-12-31\");",
+              "});",
+              "pm.test(\"No internal origin evidence or attention value is exposed\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.match(/\"(attention|hypes|country|justification)\"/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish highlights of the current month",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/featured-releases?granularity=month&spanishOnly=true",
+        "description": "The month view of Destacados inside the scope."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"A month period\", () => pm.expect(pm.response.json().granularity).to.eql(\"month\"));",
+              "pm.test(\"No internal origin evidence or attention value is exposed\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.match(/\"(attention|hypes|country|justification)\"/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upcoming Spanish highlights",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/platform-upcoming-highlights?spanishOnly=true",
+        "description": "UC-030, Próximos: at most ten Spanish games still to come, in one order of interest."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"At most ten consecutive positions\", () => {",
+              "    const items = pm.response.json().items;",
+              "    pm.expect(items.length).to.be.at.most(10);",
+              "    items.forEach((item, index) => pm.expect(item.position).to.eql(index + 1));",
+              "});",
+              "pm.test(\"No internal origin evidence or attention value is exposed\", () => pm.expect(JSON.stringify(pm.response.json())).to.not.match(/\"(attention|hypes|country|justification)\"/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish releases of one year",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/releases?spanishOnly=true&from=2025-01-01&to=2025-12-31&sort=releaseDate&includeApproximateDates=true&pageSize=24",
+        "description": "UC-030, Lanzamientos: the shared explorer over a past year of the scope."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"The requested window\", () => pm.expect(pm.response.json().window).to.eql({ from: \"2025-01-01\", to: \"2025-12-31\" }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish release calendar of the current month",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/release-calendar?spanishOnly=true",
+        "description": "Per-day counts restricted to the scope."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Public representation with a validator\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"public\");",
+              "    pm.expect(pm.response.headers.get(\"ETag\")).to.not.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish ranking",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-rankings?spanishOnly=true&source=igdb_players",
+        "description": "UC-030, TOPómetro: the scope's own ranking and its own minimum of ratings, the general one unless the operator set another."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"One source and its minimum\", () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.source).to.eql(\"igdb_players\");",
+              "    pm.expect(body.minimumRatings).to.be.at.least(1);",
+              "    body.items.forEach((item) => pm.expect(item.score.count).to.be.at.least(body.minimumRatings));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spanish community ranking of one year and genre",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/game-rankings?spanishOnly=true&source=gameometro_community&year=2025&genreId=adventure",
+        "description": "The scope combines with the year and genre filters; few games or none is a valid ranking."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Each game appears once\", () => {",
+              "    const ids = pm.response.json().items.map((item) => item.gameId);",
+              "    pm.expect(new Set(ids).size).to.eql(ids.length);",
+              "});",
+              "pm.test(\"The community source\", () => pm.expect(pm.response.json().source).to.eql(\"gameometro_community\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Page of a Spanish game",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/games/{{spanishGameId}}",
+        "description": "The game page states the origin as one boolean, never the evidence behind it. Skipped in effect when the database classifies no game."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.collectionVariables.get(\"spanishGameId\") !== \"\") {",
+              "    pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "    pm.test(\"The game is Spanish\", () => pm.expect(pm.response.json().spanishOrigin).to.eql(true));",
+              "    pm.test(\"Developers expose no country\", () => pm.response.json().developers.forEach((company) => pm.expect(company).to.have.all.keys(\"companyId\", \"name\")));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a malformed scope",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/platform-games?spanishOnly=quizas",
+        "description": "Only `true` and `false` are values of the scope."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "pm.test(\"Problem Details are correlated\", () => {",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+              "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+              "});",
+              "pm.test(\"Stable code FILTER_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"FILTER_INVALID\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "spanishGameId",
+      "value": ""
+    },
+    {
+      "key": "spanishTotal",
+      "value": "0"
+    }
+  ]
+}

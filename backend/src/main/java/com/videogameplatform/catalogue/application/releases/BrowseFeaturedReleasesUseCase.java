@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
@@ -32,14 +33,17 @@ public interface BrowseFeaturedReleasesUseCase {
      * for a month. The year is always current. Empty means the current period at the trusted
      * evaluation date. A visitor never supplies the evaluation date itself. {@code platformIds} restricts the
      * candidates before ranking, combining its values with OR; empty means every platform.
-     * {@code indieOnly} restricts the period selection to the local Indie genre before ranking.
+     * {@code indieOnly} restricts the period selection to the local Indie genre before ranking, and
+     * {@code scope} to Spanish-developed games or any other genre.
      */
     record Query(
             Granularity granularity,
             Optional<LocalDate> periodStart,
             List<String> platformIds,
-            boolean indieOnly) {
+            boolean indieOnly,
+            DiscoveryScope scope) {
         public Query {
+            scope = scope == null ? DiscoveryScope.ALL : scope;
             Objects.requireNonNull(granularity, "granularity");
             Objects.requireNonNull(periodStart, "periodStart");
             platformIds = platformIds == null ? List.of() : List.copyOf(platformIds);
@@ -62,6 +66,14 @@ public interface BrowseFeaturedReleasesUseCase {
                                     "A featured period starts on a Monday or a first of month");
                         }
                     });
+        }
+
+        public Query(
+                Granularity granularity,
+                Optional<LocalDate> periodStart,
+                List<String> platformIds,
+                boolean indieOnly) {
+            this(granularity, periodStart, platformIds, indieOnly, DiscoveryScope.ALL);
         }
 
         public Query(

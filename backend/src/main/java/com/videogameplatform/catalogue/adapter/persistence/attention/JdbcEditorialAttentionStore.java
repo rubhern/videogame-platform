@@ -5,6 +5,7 @@ import com.videogameplatform.catalogue.application.administration.EditorialAtten
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListDetail;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListEntry;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListSummary;
+import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Section;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -173,7 +174,17 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
     }
 
     @Override
-    public List<ListSummary> overlapping(LocalDate from, LocalDate to) {
+    public Set<String> spanishGames(Set<String> gameIds) {
+        return Set.copyOf(
+                jdbc.queryForList(
+                        "SELECT game_id::text FROM catalogue.spanish_game"
+                                + " WHERE game_id = ANY(CAST(:ids AS uuid[]))",
+                        Map.of("ids", uuids(gameIds)),
+                        String.class));
+    }
+
+    @Override
+    public List<ListSummary> overlapping(Section section, LocalDate from, LocalDate to) {
         return jdbc.query(
                 "SELECT "
                         + SUMMARY_COLUMNS
@@ -182,19 +193,23 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                                 ? " WHERE l.annual AND l.range_from = CAST(:from AS date)"
                                 : " WHERE NOT l.annual AND daterange(l.range_from, l.range_to, '[]')"
                                         + " && daterange(CAST(:from AS date), CAST(:to AS date), '[]')")
-                        + " ORDER BY l.range_from, l.list_id",
-                new MapSqlParameterSource().addValue("from", from).addValue("to", to),
+                        + " AND l.spanish = :spanish ORDER BY l.range_from, l.list_id",
+                new MapSqlParameterSource()
+                        .addValue("from", from)
+                        .addValue("to", to)
+                        .addValue("spanish", section == Section.SPANISH),
                 (rs, row) -> summary(rs));
     }
 
     @Override
-    public List<ListSummary> lists(int limit, boolean annual) {
+    public List<ListSummary> lists(Section section, int limit, boolean annual) {
         return jdbc.query(
                 "SELECT "
                         + SUMMARY_COLUMNS
                         + " FROM catalogue.editorial_attention_list l"
-                        + " WHERE l.annual = :annual ORDER BY l.range_from DESC, l.list_id LIMIT :limit",
-                Map.of("limit", limit, "annual", annual),
+                        + " WHERE l.annual = :annual AND l.spanish = :spanish"
+                        + " ORDER BY l.range_from DESC, l.list_id LIMIT :limit",
+                Map.of("limit", limit, "annual", annual, "spanish", section == Section.SPANISH),
                 (rs, row) -> summary(rs));
     }
 
@@ -215,7 +230,9 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                 jdbc.query(
                         """
                         SELECT e.entry_rank, e.game_id::text AS game_id, gs.canonical_title,
-                               gs.slug, e.file_title, e.score, e.rationale, e.sources
+                               gs.slug, e.file_title, e.score, e.rationale, e.sources,
+                               EXISTS (SELECT 1 FROM catalogue.spanish_game origin
+                                       WHERE origin.game_id = e.game_id) AS spanish_game
                         FROM catalogue.editorial_attention_entry e
                         JOIN catalogue.game_snapshot gs ON gs.game_id = e.game_id
                         JOIN catalogue.catalogue_publication publication
@@ -234,7 +251,8 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                                         rs.getString("file_title"),
                                         rs.getInt("score"),
                                         Optional.ofNullable(rs.getString("rationale")),
-                                        sources(rs.getArray("sources"))));
+                                        sources(rs.getArray("sources")),
+                                        rs.getBoolean("spanish_game")));
         return Optional.of(new ListDetail(summaries.getFirst(), entries));
     }
 
@@ -253,8 +271,9 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                                 """
                                 INSERT INTO catalogue.editorial_attention_list(
                                     list_id, range_from, range_to, prompt_version,
-                                    generator_model, generated_at, loaded_at)
-                                VALUES (:id, :from, :to, :prompt, :model, :generatedAt, :loadedAt)
+                                    generator_model, generated_at, loaded_at, spanish)
+                                VALUES (:id, :from, :to, :prompt, :model, :generatedAt, :loadedAt,
+                                    :spanish)
                                 """,
                                 new MapSqlParameterSource()
                                         .addValue("id", list.listId())
@@ -267,7 +286,8 @@ public final class JdbcEditorialAttentionStore implements EditorialAttentionStor
                                                 list.generatedAt()
                                                         .map(this::timestamp)
                                                         .orElse(null))
-                                        .addValue("loadedAt", timestamp(list.loadedAt())));
+                                        .addValue("loadedAt", timestamp(list.loadedAt()))
+                                        .addValue("spanish", list.section() == Section.SPANISH));
                         jdbc.batchUpdate(
                                 """
                                 INSERT INTO catalogue.editorial_attention_entry(

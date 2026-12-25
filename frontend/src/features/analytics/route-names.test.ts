@@ -7,6 +7,11 @@ describe("reportedRoute", () => {
     expect(reportedRoute("/")).toEqual({ name: "home", path: "/" });
     expect(reportedRoute("/lanzamientos/destacados")).toEqual({ name: "featured", path: "/lanzamientos/destacados" });
     expect(reportedRoute("/topometro/")).toEqual({ name: "topometro", path: "/topometro" });
+    expect(reportedRoute("/videojuegos-espanoles")).toEqual({ name: "spanish_games", path: "/videojuegos-espanoles" });
+    expect(reportedRoute("/videojuegos-espanoles/topometro")).toEqual({
+      name: "spanish_games_topometro", path: "/videojuegos-espanoles/topometro",
+    });
+    expect(reportedRoute("/videojuegos-espanoles/otra")).toMatchObject({ name: "not_found" });
     expect(reportedRoute("/cookies")).toEqual({ name: "legal", path: "/cookies" });
     expect(reportedRoute("/sobre-gameometro")).toEqual({ name: "about", path: "/sobre-gameometro" });
     expect(reportedRoute("/contacto")).toEqual({ name: "contact", path: "/contacto" });

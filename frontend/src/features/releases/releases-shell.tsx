@@ -25,6 +25,9 @@ import { ReleasesSort } from "./releases-sort";
 import { calendarFromExplorerPath } from "./release-calendar-search";
 import { ReleaseViewSwitch } from "./release-view-switch";
 import { RELEASES_TITLE, type ReleasesViewModel } from "./releases-view-model";
+import { SpanishReleaseGenre } from "../spanish-games/spanish-release-genre";
+import { SpanishReleasePeriods } from "../spanish-games/spanish-release-periods";
+import { monthOfRange, yearOfRange, yearRange } from "../spanish-games/release-period";
 
 export type ReleasesShellState =
   | { status: "loading" }
@@ -75,7 +78,8 @@ function controlsSummary(
   platformFilter: PlatformFilter,
 ): string {
   const interestsOn = platformFilter.mode === "on";
-  const filters = (interestsOn ? 0 : platformFilter.platformIds.length) + search.regionIds.length;
+  const filters = (interestsOn ? 0 : platformFilter.platformIds.length) + search.regionIds.length +
+    (search.genreId === undefined ? 0 : 1);
   return [
     releaseSortLabels[search.sort],
     ...(interestsOn ? ["Mis plataformas"] : []),
@@ -175,8 +179,14 @@ export function ReleasesShell({
     });
   }
 
-  /** Every platform and region, with preferences kept but set aside. */
-  const clearedPath = releasesSearchPath(search, { platformIds: [], regionIds: [], page: 1 });
+  const spanish = search.spanish === true;
+  const title = spanish ? "Lanzamientos de videojuegos españoles" : RELEASES_TITLE;
+  const { genreId, ...withoutGenre } = search;
+  const filtered = genreId !== undefined || hasEffectiveFilters(search, platformFilter);
+  /** Every platform, region and genre, with preferences kept but set aside. */
+  const clearedPath = releasesSearchPath(withoutGenre, { platformIds: [], regionIds: [], page: 1 });
+  // A month without Spanish releases still has a year to offer.
+  const month = spanish && search.from !== null && search.to !== null ? monthOfRange(search.from, search.to) : null;
   function setAsideInterests() {
     const cleared = clearedPlatforms(interests);
     if (cleared.interestsEnabled !== null) interestsSwitch.set(cleared.interestsEnabled);
@@ -190,12 +200,12 @@ export function ReleasesShell({
   }
 
   return (
-    <section aria-labelledby="releases-title" className="hero-page releases-page">
+    <section aria-labelledby="releases-title" className={`hero-page releases-page${spanish ? " spanish-releases" : ""}`}>
       <div className="page-container releases-section">
         <header className="page-head releases-heading">
           <div className="page-head-row">
-            <HeroTitle id="releases-title" title={RELEASES_TITLE} />
-            {shown === null ? (
+            <HeroTitle id="releases-title" title={title} />
+            {spanish ? null : shown === null ? (
               waiting ? <span aria-hidden="true" className="release-period release-period-pending" /> : null
             ) : (
               <p className="release-period">
@@ -203,18 +213,22 @@ export function ReleasesShell({
                 <span className="sr-only">{shown.windowDescription}</span>
               </p>
             )}
-            <ReleaseViewSwitch
-              calendarPath={calendarFromExplorerPath(
-                search,
-                search.from ?? model?.window.from ?? null,
-                evaluatedOn,
-              )}
-              current="list"
-              listPath={releasesSearchPath(search, {})}
-            />
+            {spanish ? null : (
+              <ReleaseViewSwitch
+                calendarPath={calendarFromExplorerPath(
+                  search,
+                  search.from ?? model?.window.from ?? null,
+                  evaluatedOn,
+                )}
+                current="list"
+                listPath={releasesSearchPath(search, {})}
+              />
+            )}
           </div>
+          {spanish ? <SpanishReleasePeriods search={search} /> : null}
           {bar === null ? (
-            waiting ? <div aria-hidden="true" className="window-scale window-scale-pending" /> : null
+            waiting && !(spanish && yearOfRange(search.from ?? "", search.to ?? "") !== null)
+              ? <div aria-hidden="true" className="window-scale window-scale-pending" /> : null
           ) : (
             <ReleaseDayBar
               activeDay={activeDay}
@@ -261,12 +275,14 @@ export function ReleasesShell({
           id={controlsId}
         >
           <div className="releases-range-row">
-            <ReleasesRange
-              evaluated={shown?.window ?? null}
-              key={`${search.from ?? ""}|${search.to ?? ""}|${shown?.window.from ?? ""}|${shown?.window.to ?? ""}`}
-              onApply={(from, to) => exploreRange(from, to)}
-              search={search}
-            />
+            {spanish ? null : (
+              <ReleasesRange
+                evaluated={shown?.window ?? null}
+                key={`${search.from ?? ""}|${search.to ?? ""}|${shown?.window.from ?? ""}|${shown?.window.to ?? ""}`}
+                onApply={(from, to) => exploreRange(from, to)}
+                search={search}
+              />
+            )}
             {canFilterWishlist ? (
               <WishlistFilter checked={Boolean(search.wishedOnly)}
                 onChange={(wishedOnly) => explore({ wishedOnly }, frameState)} />
@@ -280,6 +296,16 @@ export function ReleasesShell({
           </div>
           <div className="releases-toolbar">
             <ReleasesSort onChange={(sort) => explore({ sort }, frameState)} sort={search.sort} />
+            {spanish ? (
+              <SpanishReleaseGenre
+                genreId={genreId}
+                pathFor={(genre) => releasesSearchPath(withoutGenre, {
+                  ...(genre === "" ? {} : { genreId: genre }),
+                  page: 1,
+                })}
+                state={frameState}
+              />
+            ) : null}
             {/* Filter choices come from the response, so a failed read shows none rather than
                 empty placeholders that look like broken controls. */}
             {state.status === "loading" ? <LoadingFilters /> : null}
@@ -356,12 +382,16 @@ export function ReleasesShell({
                     ? "Esta página ya no está disponible"
                     : platformFilter.mode === "on"
                       ? "Sin lanzamientos para tus plataformas"
-                      : "Sin lanzamientos para esta selección"}
+                      : spanish
+                        ? "Sin lanzamientos de videojuegos españoles en este periodo"
+                        : "Sin lanzamientos para esta selección"}
                 </h3>
                 <p>
                   {isBeyondLastPage
                     ? "Ay, esta página ya no está disponible"
-                    : emptyExplanation()}
+                    : spanish && !filtered
+                      ? "Gameómetro no conoce ninguno en estas fechas."
+                      : emptyExplanation()}
                 </p>
                 {platformFilter.mode === "on" && state.model.page.totalItems === 0 ? (
                   <button
@@ -371,8 +401,7 @@ export function ReleasesShell({
                   >
                     Ver todas las plataformas
                   </button>
-                ) : hasEffectiveFilters(search, platformFilter) &&
-                  state.model.page.totalItems === 0 ? (
+                ) : filtered && state.model.page.totalItems === 0 ? (
                   <Link
                     className="button button-primary"
                     onClick={setAsideInterests}
@@ -381,10 +410,17 @@ export function ReleasesShell({
                   >
                     Quitar filtros
                   </Link>
+                ) : month !== null && state.model.page.totalItems === 0 ? (
+                  <Link
+                    className="button button-primary"
+                    to={releasesSearchPath(search, { ...yearRange(month.slice(0, 4)), page: 1 })}
+                  >
+                    Ver todo {month.slice(0, 4)}
+                  </Link>
                 ) : null}
               </div>
             ) : (
-              <ul aria-label={RELEASES_TITLE} className="release-grid">
+              <ul aria-label={title} className="release-grid">
                 {state.model.items.map((item, index) => (
                   <li className="release-grid-cell" key={item.gameId}>
                     <ReleaseCard

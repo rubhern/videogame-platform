@@ -1,0 +1,305 @@
+/* Videojuegos españoles (#614): the frame its five views share and the months of its releases. */
+@layer components {
+  .spanish-games-head {
+    position: relative;
+    z-index: 2;
+    padding-block-start: 8px;
+  }
+
+  /* The shared platform links, scrolling sideways where five do not fit. */
+  .spanish-games-navigation {
+    position: relative;
+    margin-top: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .spanish-games-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .spanish-games-navigation a {
+    flex: none;
+  }
+
+  /* The scroller clips an outer ring, so focus is drawn inside each link. */
+  .spanish-games-navigation a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .spanish-games-criteria {
+    margin-block: 32px 8px;
+    border-block-start: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .spanish-games-criteria > summary {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    cursor: pointer;
+    font-weight: 650;
+    list-style: none;
+  }
+
+  .spanish-games-criteria > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .spanish-games-criteria > summary::after {
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    content: "";
+  }
+
+  .spanish-games-criteria[open] > summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  .spanish-games-criteria > summary:hover {
+    color: var(--color-ink);
+  }
+
+  .spanish-games-criteria > summary:focus-visible {
+    outline: 2px solid var(--color-ice);
+    outline-offset: 3px;
+  }
+
+  .spanish-games-criteria-body {
+    display: grid;
+    gap: 10px;
+    max-width: 68ch;
+    padding-block-end: 16px;
+  }
+
+  .spanish-games-criteria-body p {
+    margin: 0;
+  }
+
+  /* Destacados: platform and genre in the TOPómetro's own controls. */
+  .spanish-games-filters {
+    position: relative;
+    z-index: 10;
+    grid-row: auto;
+    align-items: center;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .spanish-games-filters .platform-switcher-trigger .app-select-icon {
+    max-width: 34px;
+    transform: none;
+  }
+
+  .spanish-games-filters .app-select-options {
+    width: min(280px, 85vw);
+    inset-inline: auto 0;
+  }
+
+  .spanish-games-filters .text-link {
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 720px) {
+    .spanish-games-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) 120px;
+    }
+  }
+
+  /* The section's links stand over Destacados, so its art begins below the header: it fades in
+     there instead of showing its upper edge. */
+  @media (min-width: 720px) {
+    .spanish-games .featured-hero-light {
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 58%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 58%, transparent 100%);
+    }
+
+    .spanish-games .featured-hero-visual {
+      --art-rise: linear-gradient(180deg, transparent 0%, #000 20%, #000 70%, transparent 100%);
+
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 12%, rgb(0 0 0 / 0.6) 26%, #000 46%),
+        var(--art-rise);
+      mask-image:
+        linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 12%, rgb(0 0 0 / 0.6) 26%, #000 46%),
+        var(--art-rise);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .spanish-games .featured-hero-visual:has([data-art-shape="panorama"]) {
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.3) 16%, rgb(0 0 0 / 0.8) 32%, #000 42%),
+        var(--art-rise);
+      mask-image:
+        linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.3) 16%, rgb(0 0 0 / 0.8) 32%, #000 42%),
+        var(--art-rise);
+    }
+  }
+
+  /* Lanzamientos: the period's name between its steps, then the year and its twelve months. */
+  .spanish-release-periods {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    margin-block-start: 10px;
+  }
+
+  .spanish-release-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .spanish-release-period-name {
+    min-width: 9.5em;
+    margin: 0;
+    color: var(--color-ice-light);
+    font-size: 1.0625rem;
+    font-weight: 750;
+    text-align: center;
+  }
+
+  .spanish-release-period-name::first-letter {
+    text-transform: uppercase;
+  }
+
+  .spanish-release-year {
+    margin-inline-start: 8px;
+  }
+
+  .spanish-release-months {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    list-style: none;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .spanish-release-months::-webkit-scrollbar {
+    display: none;
+  }
+
+  .spanish-release-months li {
+    flex: none;
+  }
+
+  .spanish-releases .releases-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spanish-releases .releases-range-row {
+    flex: 0 1 auto;
+    order: 1;
+  }
+
+  /* The releases' period and months share one line where both fit. */
+  @media (min-width: 1240px) {
+    .spanish-release-periods {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .spanish-release-months {
+      justify-self: end;
+    }
+
+    .spanish-release-period {
+      flex-wrap: nowrap;
+    }
+
+    .spanish-releases .releases-controls {
+      gap: 8px;
+    }
+
+    .spanish-releases .releases-toolbar {
+      gap: 8px;
+    }
+  }
+
+  /* Catálogo: the platform joins the order and the filters, each in its own column. */
+  .spanish-catalogue-row {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .spanish-catalogue-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 620px) {
+    .spanish-catalogue-row {
+      grid-template-columns: minmax(0, 320px) minmax(0, 300px) auto;
+      justify-content: start;
+    }
+
+    .spanish-catalogue-row > :first-child {
+      grid-column: auto;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .catalogue-controls:has(> .spanish-catalogue-row) {
+      grid-template-columns: auto minmax(240px, 1fr);
+    }
+  }
+
+  /* The ranking names its section under the lockup, which the document title repeats. */
+  .topometro-scope {
+    display: block;
+    margin-block-start: 8px;
+    color: var(--color-muted);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 559px) {
+    .spanish-games-navigation {
+      gap: 20px;
+      margin-block-end: 8px;
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+
+    .spanish-release-period-name {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .spanish-release-year {
+      flex: 1 1 100%;
+      margin-inline-start: 0;
+    }
+
+    .spanish-release-months {
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .spanish-games-navigation a[aria-current] {
+      border-bottom-color: Highlight;
+    }
+
+    .spanish-games-criteria {
+      border-color: ButtonText;
+    }
+  }
+}

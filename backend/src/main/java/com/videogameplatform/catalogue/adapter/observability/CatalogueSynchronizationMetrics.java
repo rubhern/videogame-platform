@@ -17,6 +17,7 @@ public final class CatalogueSynchronizationMetrics {
     public static final String OPERATION_RELEASE_DATES = "release_dates";
     public static final String OPERATION_LOGOS = "logos";
     public static final String OPERATION_ATTENTION = "attention";
+    public static final String OPERATION_COMPANIES = "companies";
 
     /** Finished runs by whether they need an operator; the attention value is what alerts. */
     public static final String ASSESSMENT = "catalogue.synchronization.run.assessment";
@@ -42,7 +43,8 @@ public final class CatalogueSynchronizationMetrics {
                         OPERATION_WORKS,
                         OPERATION_RELEASE_DATES,
                         OPERATION_LOGOS,
-                        OPERATION_ATTENTION)) {
+                        OPERATION_ATTENTION,
+                        OPERATION_COMPANIES)) {
             registry.timer(
                     "catalogue.synchronization.provider.request.duration", "operation", operation);
             registry.counter("catalogue.synchronization.provider.retry", "operation", operation);

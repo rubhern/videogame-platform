@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases.port;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
 import com.videogameplatform.catalogue.application.details.GameDetailsResult;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
@@ -35,7 +36,33 @@ public interface ReleaseBrowseReadPort {
             boolean includeApproximateDates,
             int releaseGroupLimit,
             com.videogameplatform.catalogue.domain.AttentionWeights attention,
-            String wishlistOwner) {
+            String wishlistOwner,
+            DiscoveryScope scope) {
+
+        public Criteria(
+                Window window,
+                LocalDate evaluatedOn,
+                BrowseReleasesUseCase.Sort sort,
+                List<String> platformIds,
+                List<String> regionIds,
+                Pagination pagination,
+                boolean includeApproximateDates,
+                int releaseGroupLimit,
+                com.videogameplatform.catalogue.domain.AttentionWeights attention,
+                String wishlistOwner) {
+            this(
+                    window,
+                    evaluatedOn,
+                    sort,
+                    platformIds,
+                    regionIds,
+                    pagination,
+                    includeApproximateDates,
+                    releaseGroupLimit,
+                    attention,
+                    wishlistOwner,
+                    DiscoveryScope.ALL);
+        }
 
         public Criteria(
                 Window window,
@@ -83,6 +110,7 @@ public interface ReleaseBrowseReadPort {
         }
 
         public Criteria {
+            scope = scope == null ? DiscoveryScope.ALL : scope;
             attention =
                     attention == null
                             ? com.videogameplatform.catalogue.domain.AttentionWeights.DEFAULT

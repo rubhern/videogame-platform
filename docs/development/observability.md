@@ -110,8 +110,8 @@ with a dedicated short statement timeout; health details remain hidden.
   refuses every record of it.
 - Provider meters use `catalogue.synchronization.provider.request{operation,outcome}`,
   `.request.duration{operation}`, `.retry{operation}` and `.mapping.failure{reason}`.
-  Operations are the closed `window`, `works`, `release_dates`, `logos`, `attention`
-  vocabulary (#458 added `attention`). A Want to Play or Visits value outside a provider share is
+  Operations are the closed `window`, `works`, `release_dates`, `logos`, `attention`,
+  `companies` vocabulary (#458 added `attention` and #614 `companies`). A Want to Play or Visits value outside a provider share is
   ignored and counted as `featured_evidence_invalid`. An artwork, screenshot or logo that does not satisfy ADR-0001 or states no
   usable dimensions is ignored and counted as `image_reference_invalid`. Incoherent game
   detail metadata is counted as `details_invalid` and an incoherent player score/count
@@ -120,6 +120,10 @@ with a dedicated short statement timeout; health details remain hidden.
   totals and aggregate counters. The synchronization log adds lifecycle, progress and
   per-Game failure stage/reason; it never contains titles, raw payloads or provider
   identities. Cursors are not metric labels.
+- A run that had company countries to read (#614) logs `Catalogue synchronization company
+  countries refreshed` once, with the companies asked for and the countries changed. A failed
+  request logs it at WARN with its reason (`provider_companies` or `persistence`), and the next run
+  continues. The operator's overview under **Videojuegos españoles** shows the companies still pending.
 - No process-local publication-age gauge claims durable catalogue freshness.
   Unchanged evidence is not rewritten merely to change its timestamp.
 - Never use user, game, release, request, correlation, URL, search, provider, or raw

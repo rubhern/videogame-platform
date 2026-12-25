@@ -11,6 +11,7 @@ final class IgdbQueries {
     static final String GAMES_ENDPOINT = "games";
     static final String RELEASE_DATES_ENDPOINT = "release_dates";
     static final String LOGOS_ENDPOINT = "logos";
+    static final String COMPANIES_ENDPOINT = "companies";
     static final String POPULARITY_PRIMITIVES_ENDPOINT = "popularity_primitives";
 
     /** IGDB popularity type 1: Visits to the game's provider page. */
@@ -39,7 +40,9 @@ final class IgdbQueries {
                     + ","
                     + nested("screenshots", IMAGE_FIELDS)
                     + ",summary,"
-                    + nested("involved_companies", "developer,publisher,company.id,company.name")
+                    + nested(
+                            "involved_companies",
+                            "developer,publisher,company.id,company.name,company.country")
                     + ","
                     + nested("genres", TERM_FIELDS)
                     + ","
@@ -131,6 +134,17 @@ final class IgdbQueries {
                 + ";";
     }
 
+    /** The country of the given companies; one row per company. */
+    static String companyCountries(List<String> providerIds) {
+        return "fields id,country;"
+                + " where id = ("
+                + identifierList(providerIds)
+                + ");"
+                + " sort id asc; limit "
+                + providerIds.size()
+                + ";";
+    }
+
     private static String nested(String field, String fields) {
         return String.join(
                 ",", java.util.Arrays.stream(fields.split(",")).map(f -> field + "." + f).toList());
@@ -146,7 +160,7 @@ final class IgdbQueries {
     /** A provider identifier is always numeric; anything else never reaches a query. */
     private static String numeric(String providerId) {
         if (providerId == null || !PROVIDER_ID.matcher(providerId).matches()) {
-            throw new IllegalArgumentException("Unsupported IGDB game identifier");
+            throw new IllegalArgumentException("Unsupported IGDB identifier");
         }
         return providerId;
     }

@@ -9,6 +9,7 @@ import com.videogameplatform.catalogue.application.synchronization.Synchronizati
 import com.videogameplatform.catalogue.application.synchronization.SynchronizeCatalogueUseCase;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.AttentionBatch;
+import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.CompanyOriginBatch;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.LogoBatch;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderAttention;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderImage;
@@ -42,6 +43,7 @@ import com.videogameplatform.catalogue.application.synchronization.port.Synchron
 import com.videogameplatform.catalogue.domain.CatalogueSlug;
 import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -75,6 +77,12 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
      * so it is returned to the trigger and its telemetry only, never stored.
      */
     static final String OWNERSHIP_LOST = "SYNCHRONIZATION_OWNERSHIP_LOST";
+
+    /** How long a provider answer about a company's country stands before it is read again. */
+    static final Duration COMPANY_ORIGIN_VALIDITY = Duration.ofDays(30);
+
+    /** With 500 companies per request, one run catches up a catalogue of 50,000 companies. */
+    static final int MAX_COMPANY_REQUESTS_PER_RUN = 100;
 
     private static final Set<ProviderMappingFailure> BLOCKING_MAPPING_FAILURES =
             Set.of(
@@ -289,6 +297,9 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                 run.finished(result);
                 return result;
             }
+            if (intervalRead) {
+                refreshCompanyOrigins(runId, run, counts);
+            }
             SynchronizationOutcome outcome = outcome(counts);
             CatalogueSynchronizationReport result =
                     report(
@@ -497,6 +508,44 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                     providerIds.size(),
                     Failure.of(Stage.PERSISTENCE, failure.reason().name()),
                     counters(counts));
+        }
+    }
+
+    /**
+     * Reads the country of companies no Game of the window brought up to date, so older Games are
+     * classified too. It is bounded per run and resumes from the stored observations: the first run
+     * catches the existing catalogue up, later ones only revisit answers older than {@link
+     * #COMPANY_ORIGIN_VALIDITY}. The window is already read, so a failure or an operator's stop ends
+     * the catch-up alone and never changes the run's outcome.
+     */
+    private void refreshCompanyOrigins(UUID runId, Run run, Counts counts) {
+        Instant now = clock.instant();
+        int companies = 0;
+        int changed = 0;
+        Optional<Failure> failure = Optional.empty();
+        try {
+            for (int request = 0; request < MAX_COMPANY_REQUESTS_PER_RUN; request++) {
+                List<String> pending =
+                        store.companiesPendingOrigin(
+                                now.minus(COMPANY_ORIGIN_VALIDITY),
+                                CatalogueProviderPort.MAX_COMPANIES_PER_REQUEST);
+                if (pending.isEmpty() || stopRequested(runId)) {
+                    break;
+                }
+                CompanyOriginBatch batch = provider.companyOrigins(pending);
+                counts.statistics = counts.statistics.plus(batch.statistics());
+                changed += store.saveCompanyOrigins(runId, pending, batch.origins(), now);
+                companies += pending.size();
+            }
+        } catch (ProviderRequestException unavailable) {
+            counts.statistics = counts.statistics.plus(unavailable.statistics());
+            failure = Optional.of(Failure.of(Stage.PROVIDER_COMPANIES, unavailable.code().name()));
+        } catch (SynchronizationWriteException unwritten) {
+            rethrowIfOwnershipLost(unwritten);
+            failure = Optional.of(Failure.of(Stage.PERSISTENCE, unwritten.reason().name()));
+        }
+        if (companies > 0 || failure.isPresent()) {
+            run.companyOriginsRefreshed(companies, changed, failure);
         }
     }
 

@@ -4,6 +4,7 @@ import { legacyHomeRedirect } from "../features/home/home-path";
 import { HomeNextYearHighlights } from "../features/home/home-next-year-highlights";
 import { HomePersonal } from "../features/home/home-personal";
 import { HomePlatforms } from "../features/home/home-platforms";
+import { HomeSpanishGames } from "../features/home/home-spanish-games";
 import { HomeIntro, PreviewBoundary } from "../features/home/home-section";
 import { HomeTopometroPreview } from "../features/home/home-topometro-preview";
 import { HomeWeeklyRankings } from "../features/home/home-weekly-rankings";
@@ -41,6 +42,9 @@ export function HomePage() {
         </PreviewBoundary>
         <PreviewBoundary name="Plataformas">
           <HomePlatforms />
+        </PreviewBoundary>
+        <PreviewBoundary name="Videojuegos españoles">
+          <HomeSpanishGames />
         </PreviewBoundary>
         <PreviewBoundary name="Tu espacio">
           <HomePersonal />

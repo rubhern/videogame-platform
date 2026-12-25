@@ -67,7 +67,8 @@ public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCas
                                         regionIds,
                                         current.calendarMinimumHypes(),
                                         current.attention(),
-                                        query.wishlistOwner()))
+                                        query.wishlistOwner(),
+                                        query.scope()))
                         .orElseThrow(CatalogueNotReadyException::new);
         ReleaseFilters.validate(platformIds, regionIds, result.platforms(), result.regions());
 

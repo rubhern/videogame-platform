@@ -20,6 +20,7 @@ import com.videogameplatform.catalogue.application.synchronization.port.Provider
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderReleaseSignal;
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderRequestException;
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderWorkType;
+import com.videogameplatform.catalogue.domain.CountryCode;
 import com.videogameplatform.catalogue.domain.ExternalScore;
 import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy.ImageKind;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
@@ -688,10 +689,73 @@ class IgdbCatalogueProviderAdapterTest {
                 .contains(
                         ",summary,",
                         "involved_companies.developer,involved_companies.publisher,"
-                                + "involved_companies.company.id,involved_companies.company.name",
+                                + "involved_companies.company.id,involved_companies.company.name,"
+                                + "involved_companies.company.country",
                         "genres.id,genres.name,genres.slug",
                         "game_modes.id,game_modes.name,game_modes.slug")
                 .doesNotContain("themes", "franchise", "age_rating", "websites", "videos");
+    }
+
+    /** The country travels with the credit; anything but an ISO numeric code is no evidence. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"724,724", "208,208", "null,", "0,", "1000,"})
+    void readsTheCountryOfACreditedCompany(String country, Integer expected) {
+        ProviderWork work =
+                fetchInlineWork(
+                        "\"involved_companies\":[{\"id\":1,\"developer\":true,"
+                                + "\"company\":{\"id\":2,\"name\":\"Studio\",\"country\":"
+                                + country
+                                + "}}]");
+
+        assertThat(work.details().orElseThrow().developers())
+                .singleElement()
+                .extracting(ProviderCompany::country)
+                .isEqualTo(Optional.ofNullable(expected).map(CountryCode::new));
+    }
+
+    @Test
+    void asksForManyCompanyCountriesInOneRequest() {
+        companies("[{\"id\":7,\"country\":724},{\"id\":8},{\"id\":9,\"country\":208}]");
+
+        var batch = adapter().companyOrigins(List.of("7", "8", "9", "10", "7"));
+
+        // Company 10 no longer exists; it is simply not in the answer.
+        assertThat(batch.origins())
+                .containsOnly(
+                        Map.entry("7", Optional.of(CountryCode.SPAIN)),
+                        Map.entry("8", Optional.empty()),
+                        Map.entry("9", Optional.of(new CountryCode(208))));
+        assertThat(server.requests())
+                .filteredOn(request -> request.path().equals("/v4/companies"))
+                .singleElement()
+                .extracting(IgdbFixtureServer.RecordedRequest::body)
+                .isEqualTo("fields id,country; where id = (7,8,9,10); sort id asc; limit 4;");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "[{\"id\":99,\"country\":724}]",
+                "[{\"country\":724}]",
+                "[{\"id\":7},{\"id\":7}]"
+            })
+    void rejectsACompanyAnswerThatDoesNotMatchTheRequest(String payload) {
+        companies(payload);
+
+        assertThatThrownBy(() -> adapter().companyOrigins(List.of("7")))
+                .isInstanceOf(ProviderRequestException.class)
+                .hasMessage("PROVIDER_RESPONSE_INVALID");
+    }
+
+    private void companies(String payload) {
+        server =
+                IgdbFixtureServer.start(
+                        Map.of(
+                                "/oauth2/token",
+                                IgdbFixtureServer.always(
+                                        200, IgdbFixtureServer.fixture("token-response.json")),
+                                "/v4/companies",
+                                IgdbFixtureServer.always(200, payload)));
     }
 
     /**

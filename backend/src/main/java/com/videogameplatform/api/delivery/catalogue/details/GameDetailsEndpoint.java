@@ -73,6 +73,7 @@ public final class GameDetailsEndpoint {
                         game.gameId(),
                         game.slug(),
                         game.canonicalTitle(),
+                        game.spanishOrigin(),
                         new LinkedHashSet<>(game.aliases()),
                         CatalogueSummaryMapper.toResponse(game.summary()),
                         companies(game.developers()),

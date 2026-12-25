@@ -1100,6 +1100,12 @@
                 "    pm.expect(annual.prompt.version).to.eql('editorial-annual-anticipation@4');",
                 "    pm.expect(annual.lists.length).to.be.at.most(1);",
                 "    annual.lists.forEach(list => pm.expect(list.from).to.eql(annual.window.from));",
+                "});",
+                "pm.test('The Spanish list of the same year has its own prompt and history', () => {",
+                "    const spanish = pm.response.json().spanish;",
+                "    pm.expect(spanish.window).to.eql({from: '2026-01-01', to: '2026-12-31'});",
+                "    pm.expect(spanish.prompt.version).to.eql('editorial-spanish-anticipation@1');",
+                "    pm.expect(spanish.lists.length).to.be.at.most(1);",
                 "});"
               ]
             }
@@ -1133,6 +1139,90 @@
                   "    pm.expect(preview.to).to.eql(pm.collectionVariables.get('editorialAnnualTo'));",
                   "    pm.expect(preview).not.to.have.property('conflict');",
                   "    pm.expect(preview.entries[0].warnings).to.include('unmatched');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview the Spanish editorial file of a year",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention/previews",
+            "description": "Matches the file without storing it; the general annual list of the same year is no conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"section\": \"spanish\", \"content\": \"{\\\"schemaVersion\\\": 1, \\\"range\\\": {\\\"from\\\": \\\"2026-01-01\\\", \\\"to\\\": \\\"2026-12-31\\\"}, \\\"generator\\\": {\\\"prompt\\\": \\\"editorial-spanish-anticipation@1\\\"}, \\\"entries\\\": [{\\\"rank\\\": 1, \\\"title\\\": \\\"Fictitious Spanish preview fixture\\\", \\\"score\\\": 80}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The Spanish file can be previewed beside the general annual list', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const preview = pm.response.json();",
+                  "    pm.expect(preview.promptVersion).to.eql('editorial-spanish-anticipation@1');",
+                  "    pm.expect(preview).not.to.have.property('conflict');",
+                  "    pm.expect(preview.entries[0].warnings).to.include('unmatched');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a general annual file in the Spanish section",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/editorial-attention/previews",
+            "description": "A file requested with the prompt of the other section is refused, so it never replaces its list.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"section\": \"spanish\", \"content\": \"{\\\"schemaVersion\\\": 1, \\\"range\\\": {\\\"from\\\": \\\"2026-01-01\\\", \\\"to\\\": \\\"2026-12-31\\\"}, \\\"generator\\\": {\\\"prompt\\\": \\\"editorial-annual-anticipation@4\\\"}, \\\"entries\\\": [{\\\"rank\\\": 1, \\\"title\\\": \\\"Fictitious Spanish preview fixture\\\", \\\"score\\\": 80}]}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The file belongs to the other section', () => {",
+                  "    pm.response.to.have.status(422);",
+                  "    pm.expect(pm.response.json().code).to.eql('EDITORIAL_ATTENTION_FILE_INVALID');",
+                  "    pm.expect(pm.response.json().violations[0].pointer).to.eql('/content/generator/prompt');",
                   "});"
                 ]
               }
@@ -1681,8 +1771,8 @@
                   "pm.test(\"Operator settings are never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"productSettingsRevision\", String(body.revision));",
-                  "pm.test(\"The closed registry of 27 settings, each inside its range\", () => {",
-                  "    pm.expect(body.settings.length).to.eql(27);",
+                  "pm.test(\"The closed registry of 31 settings, each inside its range\", () => {",
+                  "    pm.expect(body.settings.length).to.eql(31);",
                   "    body.settings.forEach((setting) => {",
                   "        pm.expect(setting.value).to.be.within(setting.minimum, setting.maximum);",
                   "        pm.expect([\"default\", \"deployment\", \"operator\", \"invalid_override\"]).to.include(setting.origin);",
@@ -1694,13 +1784,22 @@
                   "    pm.expect(horizon.minimum).to.eql(1);",
                   "    pm.expect(horizon.maximum).to.eql(24);",
                   "});",
-                  "pm.test(\"Each source has separate general and Indie annual minimums\", () => {",
+                  "pm.test(\"Each source has separate general, Indie and Spanish annual minimums\", () => {",
                   "    const annual = body.settings.filter(setting => setting.key.startsWith(\"rankings.annual-\"));",
                   "    pm.expect(annual.map(setting => [setting.key, setting.group, setting.defaultValue])).to.eql([",
                   "        [\"rankings.annual-igdb-minimum-ratings\", \"rankings\", 50],",
                   "        [\"rankings.annual-community-minimum-ratings\", \"rankings\", 1],",
                   "        [\"rankings.annual-indie-igdb-minimum-ratings\", \"rankings\", 50],",
-                  "        [\"rankings.annual-indie-community-minimum-ratings\", \"rankings\", 1]",
+                  "        [\"rankings.annual-indie-community-minimum-ratings\", \"rankings\", 1],",
+                  "        [\"rankings.annual-spanish-igdb-minimum-ratings\", \"rankings\", 50],",
+                  "        [\"rankings.annual-spanish-community-minimum-ratings\", \"rankings\", 1]",
+                  "    ]);",
+                  "});",
+                  "pm.test(\"The Spanish ranking has its own minimum for each source\", () => {",
+                  "    const spanish = body.settings.filter(setting => setting.key.startsWith(\"rankings.spanish-\"));",
+                  "    pm.expect(spanish.map(setting => [setting.key, setting.group, setting.defaultValue])).to.eql([",
+                  "        [\"rankings.spanish-igdb-minimum-ratings\", \"rankings\", 50],",
+                  "        [\"rankings.spanish-community-minimum-ratings\", \"rankings\", 1]",
                   "    ]);",
                   "});",
                   "pm.test(\"No secret or infrastructure setting is editable\", () => {",
@@ -2009,9 +2108,425 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Spanish origin",
+      "item": [
+        {
+          "name": "Spanish origin overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/spanish-origin",
+            "description": "UC-031: how many games the classification admits and the evidence behind it."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.test(\"Counts are coherent\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.studiosWithoutCountry).to.be.at.most(body.studios);",
+                  "    pm.expect(body.studiosPendingObservation).to.be.at.most(body.studios);",
+                  "    pm.expect(body.correctedStudios).to.be.at.least(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Studios without a country",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios?filter=missing_country&pageSize=5",
+            "description": "Studios with neither a provider nor an editorial country, those with most games first. Stores one for the read below."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"No studio of the list has a country\", () => body.items.forEach((studio) => {",
+                  "    pm.expect(studio).to.not.have.property(\"providerCountry\");",
+                  "    pm.expect(studio).to.not.have.property(\"effectiveCountry\");",
+                  "}));",
+                  "pm.collectionVariables.set(\"originStudioId\", body.items.length === 0 ? \"00000000-0000-4000-8000-000000000000\" : body.items[0].studioId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spanish studios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios?filter=spanish&pageSize=5",
+            "description": "Studios whose effective country is Spain, corrected or not."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"The effective country is Spain\", () => pm.response.json().items.forEach((studio) => pm.expect(studio.effectiveCountry).to.eql(724)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Studio and its games",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios/{{originStudioId}}",
+            "description": "One studio's provider and editorial country apart, and the games it develops with their classification."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"A studio, or none in this database\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) pm.test(\"Every game states its status and basis\", () => pm.response.json().games.forEach((game) => pm.expect(game.classification).to.have.all.keys(\"status\", \"basis\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read a studio that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios/00000000-0000-4000-8000-000000000000",
+            "description": "Stable not-found answer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code STUDIO_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"STUDIO_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a country correction without CSRF",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios/00000000-0000-4000-8000-000000000000/country-correction",
+            "description": "Every correction needs the session-bound CSRF token; nothing changes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"country\": 724, \"justification\": \"Synthetic correction that names no studio.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code CSRF_VALIDATION_FAILED\", () => pm.expect(pm.response.json().code).to.eql(\"CSRF_VALIDATION_FAILED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Correct a studio that does not exist",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios/00000000-0000-4000-8000-000000000000/country-correction",
+            "description": "A synthetic identifier, so no real studio is touched.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"country\": 724, \"justification\": \"Synthetic correction that names no studio.\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code STUDIO_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"STUDIO_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a correction with an insecure source",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/studios/00000000-0000-4000-8000-000000000000/country-correction",
+            "description": "Evidence is a public https page.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"country\": 724, \"justification\": \"Synthetic correction.\", \"evidenceUrl\": \"http://example.com/estudio\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code SPANISH_ORIGIN_EVIDENCE_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"SPANISH_ORIGIN_EVIDENCE_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Games with an editorial decision",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/spanish-origin/games?pageSize=5",
+            "description": "The exceptions in force, most recent first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.test(\"A decided game rests on its exception\", () => pm.response.json().items.forEach((item) => {",
+                  "    pm.expect(item.game.classification.basis).to.eql(\"game_exception\");",
+                  "    pm.expect(item.decision.decision).to.be.oneOf([\"include\", \"exclude\"]);",
+                  "}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the origin of a game that does not exist",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/games/00000000-0000-4000-8000-000000000000/spanish-origin",
+            "description": "Stable not-found answer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code GAME_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"GAME_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a game exception without a justification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/games/00000000-0000-4000-8000-000000000000/spanish-origin",
+            "description": "Every exception states its reason.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\": \"exclude\", \"justification\": \"  \"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code SPANISH_ORIGIN_EVIDENCE_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"SPANISH_ORIGIN_EVIDENCE_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a game exception without CSRF",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/games/00000000-0000-4000-8000-000000000000/spanish-origin",
+            "description": "Nothing changes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Problem Details are correlated\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.json().correlationId).to.eql(pm.response.headers.get(\"X-Correlation-ID\"));",
+                  "});",
+                  "pm.test(\"Stable code CSRF_VALIDATION_FAILED\", () => pm.expect(pm.response.json().code).to.eql(\"CSRF_VALIDATION_FAILED\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
+    {
+      "key": "originStudioId",
+      "value": "00000000-0000-4000-8000-000000000000"
+    },
     {
       "key": "csrfToken",
       "value": ""

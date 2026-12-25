@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases.port;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
 import com.videogameplatform.catalogue.application.details.GameDetailsResult;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.ReleaseRow;
@@ -37,6 +38,9 @@ public interface FeaturedReleaseReadPort {
      * without approximate dates: up to and including {@code evaluatedOn} it must have happened,
      * and after it an exact day is expected. A non-empty {@code platformIds} admits only releases
      * on one of those platforms, before any game is ranked. {@code attention} weighs the ranking.
+     * {@code discovery} narrows the candidates the same way. A year of Spanish-developed games
+     * takes the annual editorial scores as a signal but, unlike the general year, ranks games the
+     * list does not name too: that list is chosen among every game (ORI-005).
      */
     record Criteria(
             LocalDate periodStart,
@@ -46,8 +50,31 @@ public interface FeaturedReleaseReadPort {
             int releaseGroupLimit,
             List<String> platformIds,
             AttentionWeights attention,
-            Scope scope) {
+            Scope scope,
+            DiscoveryScope discovery) {
+        public Criteria(
+                LocalDate periodStart,
+                LocalDate periodEnd,
+                LocalDate evaluatedOn,
+                int limit,
+                int releaseGroupLimit,
+                List<String> platformIds,
+                AttentionWeights attention,
+                Scope scope) {
+            this(
+                    periodStart,
+                    periodEnd,
+                    evaluatedOn,
+                    limit,
+                    releaseGroupLimit,
+                    platformIds,
+                    attention,
+                    scope,
+                    DiscoveryScope.ALL);
+        }
+
         public Criteria {
+            discovery = discovery == null ? DiscoveryScope.ALL : discovery;
             java.util.Objects.requireNonNull(scope, "scope");
             platformIds = platformIds == null ? List.of() : List.copyOf(platformIds);
             attention = attention == null ? AttentionWeights.DEFAULT : attention;

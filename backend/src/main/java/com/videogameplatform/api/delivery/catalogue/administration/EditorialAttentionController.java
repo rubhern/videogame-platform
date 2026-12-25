@@ -2,6 +2,7 @@ package com.videogameplatform.api.delivery.catalogue.administration;
 
 import com.videogameplatform.api.delivery.ApiRequestException;
 import com.videogameplatform.api.generated.EditorialAttentionApi;
+import com.videogameplatform.api.generated.model.EditorialAttentionAnnual;
 import com.videogameplatform.api.generated.model.EditorialAttentionAssignment;
 import com.videogameplatform.api.generated.model.EditorialAttentionGameMatch;
 import com.videogameplatform.api.generated.model.EditorialAttentionListDetail;
@@ -9,10 +10,10 @@ import com.videogameplatform.api.generated.model.EditorialAttentionListEntry;
 import com.videogameplatform.api.generated.model.EditorialAttentionListSummary;
 import com.videogameplatform.api.generated.model.EditorialAttentionLoad;
 import com.videogameplatform.api.generated.model.EditorialAttentionOverview;
-import com.videogameplatform.api.generated.model.EditorialAttentionOverviewAnnual;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreview;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreviewEntry;
 import com.videogameplatform.api.generated.model.EditorialAttentionPrompt;
+import com.videogameplatform.api.generated.model.EditorialAttentionSection;
 import com.videogameplatform.api.generated.model.EditorialAttentionUpload;
 import com.videogameplatform.api.generated.model.EditorialAttentionWarning;
 import com.videogameplatform.api.generated.model.ProblemCode;
@@ -22,8 +23,10 @@ import com.videogameplatform.catalogue.application.administration.EditorialAtten
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListDetail;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListSummary;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.LoadOutcome;
+import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Section;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.Year;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
@@ -55,29 +58,35 @@ public class EditorialAttentionController implements EditorialAttentionApi {
     @Override
     public ResponseEntity<EditorialAttentionOverview> getEditorialAttention(Integer year) {
         EditorialAttentionLists.Prompt prompt = lists.prompt();
-        var annual = lists.annual(Optional.ofNullable(year).map(java.time.Year::of));
+        Optional<Year> selected = Optional.ofNullable(year).map(Year::of);
         return ok(
                 new EditorialAttentionOverview(
                                 new EditorialAttentionPrompt(prompt.version(), prompt.template()),
                                 lists.lists().stream()
                                         .map(EditorialAttentionController::summary)
                                         .toList())
-                        .annual(
-                                new EditorialAttentionOverviewAnnual(
-                                        new ReleaseWindow(annual.from(), annual.to()),
-                                        new EditorialAttentionPrompt(
-                                                annual.prompt().version(),
-                                                annual.prompt().template()),
-                                        annual.lists().stream()
-                                                .map(EditorialAttentionController::summary)
-                                                .toList())));
+                        .annual(annual(lists.annual(Section.GENERAL, selected)))
+                        .spanish(annual(lists.annual(Section.SPANISH, selected))));
+    }
+
+    private static EditorialAttentionAnnual annual(EditorialAttentionLists.AnnualOverview annual) {
+        return new EditorialAttentionAnnual(
+                new ReleaseWindow(annual.from(), annual.to()),
+                new EditorialAttentionPrompt(annual.prompt().version(), annual.prompt().template()),
+                annual.lists().stream().map(EditorialAttentionController::summary).toList());
+    }
+
+    private static Section section(EditorialAttentionSection section) {
+        return section == EditorialAttentionSection.SPANISH ? Section.SPANISH : Section.GENERAL;
     }
 
     @Override
     public ResponseEntity<EditorialAttentionPreview> previewEditorialAttentionFile(
             String xCsrfToken, EditorialAttentionUpload upload) {
         EditorialAttentionLists.Preview preview =
-                lists.preview(EditorialAttentionFileReader.read(upload.getContent()));
+                lists.preview(
+                        EditorialAttentionFileReader.read(
+                                section(upload.getSection()), upload.getContent()));
         EditorialAttentionLists.EditorialFile file = preview.file();
         EditorialAttentionPreview body =
                 new EditorialAttentionPreview(
@@ -100,7 +109,7 @@ public class EditorialAttentionController implements EditorialAttentionApi {
     public ResponseEntity<EditorialAttentionListDetail> loadEditorialAttentionList(
             String xCsrfToken, EditorialAttentionLoad load) {
         EditorialAttentionLists.EditorialFile file =
-                EditorialAttentionFileReader.read(load.getContent());
+                EditorialAttentionFileReader.read(section(load.getSection()), load.getContent());
         List<Assignment> assignments =
                 load.getAssignments().stream()
                         .map(EditorialAttentionController::assignment)
@@ -190,6 +199,7 @@ public class EditorialAttentionController implements EditorialAttentionApi {
                                                     entry.fileTitle(),
                                                     entry.score(),
                                                     entry.sources());
+                                    body.setSpanish(entry.spanish());
                                     entry.rationale().ifPresent(body::setRationale);
                                     return body;
                                 })

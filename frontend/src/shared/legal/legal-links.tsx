@@ -25,6 +25,7 @@ export function LegalLinks({
         <li><NavLink end to="/lanzamientos/calendario">Calendario de lanzamientos</NavLink></li>
         <li><NavLink end to="/lanzamientos/proximos">Próximos destacados</NavLink></li>
         <li><NavLink end to="/topometro">TOPómetro</NavLink></li>
+        <li><NavLink end to="/videojuegos-espanoles">Videojuegos españoles</NavLink></li>
         <li><NavLink end to="/sobre-gameometro">Sobre Gameómetro</NavLink></li>
         <li><NavLink end to="/contacto">Contacto y sugerencias</NavLink></li>
         {productActions}

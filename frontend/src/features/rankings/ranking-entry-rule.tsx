@@ -13,12 +13,14 @@ export function RankingEntryRule({
   platformName,
   currentYear = false,
   year,
+  spanish = false,
 }: {
   source: RankingSource;
   minimumRatings: number;
   platformName?: string | undefined;
   currentYear?: boolean;
   year?: number | undefined;
+  spanish?: boolean;
 }) {
   const ratings =
     source === "gameometro"
@@ -26,7 +28,7 @@ export function RankingEntryRule({
       : minimumRatings === 1 ? "valoración" : "valoraciones";
   return (
     <p className="ranking-source-note">
-      Juegos ya lanzados{year ? ` en ${year}` : currentYear ? " este año" : ""}{platformName === undefined ? "" : ` en ${platformName}`} con al menos{" "}
+      {spanish ? "Videojuegos españoles" : "Juegos"} ya lanzados{year ? ` en ${year}` : currentYear ? " este año" : ""}{platformName === undefined ? "" : ` en ${platformName}`} con al menos{" "}
       <strong>
         {count.format(minimumRatings)} {ratings}
       </strong>{" "}

@@ -271,6 +271,21 @@ class FrontendRouteControllerTest {
                                 "/lanzamientos/calendario",
                                 "Calendario de lanzamientos · Gameómetro"),
                         Map.entry("/plataformas", "Plataformas · Gameómetro"),
+                        Map.entry(
+                                "/videojuegos-espanoles",
+                                "Videojuegos españoles del año · Gameómetro"),
+                        Map.entry(
+                                "/videojuegos-espanoles/proximos",
+                                "Próximos videojuegos españoles · Gameómetro"),
+                        Map.entry(
+                                "/videojuegos-espanoles/lanzamientos",
+                                "Lanzamientos de videojuegos españoles · Gameómetro"),
+                        Map.entry(
+                                "/videojuegos-espanoles/catalogo",
+                                "Catálogo de videojuegos españoles · Gameómetro"),
+                        Map.entry(
+                                "/videojuegos-espanoles/topometro",
+                                "Mejores videojuegos españoles · Gameómetro"),
                         Map.entry("/sobre-gameometro", "Sobre Gameómetro · Gameómetro"),
                         Map.entry("/contacto", "Contacto y sugerencias · Gameómetro"),
                         Map.entry("/privacidad", "Política de privacidad · Gameómetro"),

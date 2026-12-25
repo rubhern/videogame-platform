@@ -8,6 +8,7 @@ import com.videogameplatform.catalogue.domain.AttentionLevels;
 import com.videogameplatform.catalogue.domain.AttentionWeights;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -119,6 +121,32 @@ class StoredAttentionIntegrationTest {
         assertThat(stored()).containsEntry("both lists", null);
     }
 
+    /** The stored interest is the general one: a Spanish list orders only its own views (ATT-009). */
+    @Test
+    void aListOfSpanishGamesNeverChangesTheStoredAttention() throws Exception {
+        settle();
+        Map<String, BigDecimal> platform = stored();
+        Map<String, BigDecimal> catalogue = storedInCatalogue();
+
+        admin.update(
+                "INSERT INTO catalogue.editorial_attention_list (list_id, range_from, range_to, prompt_version, loaded_at, spanish) VALUES ('60000000-0000-4000-8000-0000000000c3', '2026-01-01', '2026-12-31', 'fixture', now(), true)");
+        entry("silent", 3, 90);
+        entry("same signals", 3, 100);
+        entry("both lists", 3, 100);
+        assertThat(stale()).isEqualTo(3);
+        settle();
+
+        assertThat(stored()).isEqualTo(platform);
+        assertThat(storedInCatalogue()).isEqualTo(catalogue);
+
+        // A catalogue that scored such a list before the function ignored it settles it again.
+        admin.execute(
+                new ClassPathResource(
+                                "db/migration/V20261225_210000__keep_spanish_lists_out_of_stored_attention.sql")
+                        .getContentAsString(StandardCharsets.UTF_8));
+        assertThat(stale()).isEqualTo(3);
+    }
+
     @Test
     void aNewScaleLeavesEveryGameToScoreAndAnOutdatedOneChangesNothing() {
         settle();
@@ -212,6 +240,16 @@ class StoredAttentionIntegrationTest {
                 """);
     }
 
+    /** What the presentations across every platform store on {@link #DAY}. */
+    private Map<String, BigDecimal> storedInCatalogue() {
+        return byName(
+                """
+                SELECT game_id, attention FROM catalogue.catalogue_game_presentation
+                WHERE valid_from <= CAST(:attentionFrom AS date)
+                  AND valid_until > CAST(:attentionFrom AS date)
+                """);
+    }
+
     /** What the views of one day compute for the same releases on every request. */
     private Map<String, BigDecimal> ranged() {
         return byName(
@@ -227,7 +265,7 @@ class StoredAttentionIntegrationTest {
                 """
                         .formatted(
                                 ReleaseAttentionSql.LAUNCH_STAGES,
-                                ReleaseAttentionSql.signals("candidates")));
+                                ReleaseAttentionSql.signals("candidates", false)));
     }
 
     private Map<String, BigDecimal> byName(String sql) {

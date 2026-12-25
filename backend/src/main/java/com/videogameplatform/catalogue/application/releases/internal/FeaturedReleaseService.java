@@ -87,7 +87,8 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
                                         current.attention(),
                                         query.indieOnly()
                                                 ? FeaturedReleaseReadPort.Scope.INDIE_PERIOD
-                                                : FeaturedReleaseReadPort.Scope.PERIOD))
+                                                : FeaturedReleaseReadPort.Scope.PERIOD,
+                                        query.scope()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(

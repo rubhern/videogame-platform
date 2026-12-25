@@ -138,6 +138,8 @@ final class StrictQueryParameterInterceptor implements HandlerInterceptor {
                         beanType)
                 || com.videogameplatform.api.generated.UpcomingHighlightsApi.class.isAssignableFrom(
                         beanType)
+                || com.videogameplatform.api.generated.SpanishOriginApi.class.isAssignableFrom(
+                        beanType)
                 || CatalogueApi.class.isAssignableFrom(beanType)
                 || RatingsApi.class.isAssignableFrom(beanType)
                 || PlatformPreferencesApi.class.isAssignableFrom(beanType)

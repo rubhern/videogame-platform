@@ -14,6 +14,7 @@ public record GameDetailsResult(
         Summary summary,
         List<Company> developers,
         List<Company> publishers,
+        boolean spanishOrigin,
         List<Term> genres,
         List<Term> gameModes,
         CatalogueCover primaryCover,

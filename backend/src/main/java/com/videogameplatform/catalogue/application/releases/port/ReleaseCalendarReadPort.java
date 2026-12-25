@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases.port;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Taxonomy;
 import com.videogameplatform.catalogue.domain.AttentionWeights;
 import java.time.LocalDate;
@@ -31,7 +32,29 @@ public interface ReleaseCalendarReadPort {
             List<String> regionIds,
             long minimumHypes,
             AttentionWeights attention,
-            String wishlistOwner) {
+            String wishlistOwner,
+            DiscoveryScope scope) {
+
+        public Criteria(
+                LocalDate from,
+                LocalDate to,
+                LocalDate evaluatedOn,
+                List<String> platformIds,
+                List<String> regionIds,
+                long minimumHypes,
+                AttentionWeights attention,
+                String wishlistOwner) {
+            this(
+                    from,
+                    to,
+                    evaluatedOn,
+                    platformIds,
+                    regionIds,
+                    minimumHypes,
+                    attention,
+                    wishlistOwner,
+                    DiscoveryScope.ALL);
+        }
 
         public Criteria(
                 LocalDate from,
@@ -62,6 +85,7 @@ public interface ReleaseCalendarReadPort {
         }
 
         public Criteria {
+            scope = scope == null ? DiscoveryScope.ALL : scope;
             if (minimumHypes < 1) {
                 throw new IllegalArgumentException("A highlight needs at least one Hype");
             }

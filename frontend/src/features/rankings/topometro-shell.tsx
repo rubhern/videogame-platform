@@ -9,8 +9,9 @@ import type { RankedGame, RankingView } from "./game-ranking-view-model";
 import { RankingEntryRule } from "./ranking-entry-rule";
 import { RankingPodium } from "./ranking-podium";
 import { RankingRow } from "./ranking-row";
-import { rankingPath, type RankingFilters, type RankingSource } from "./ranking-search";
+import { rankingDestination, rankingPath, type RankingFilters, type RankingSource } from "./ranking-search";
 import { RankingSourceSwitch } from "./ranking-source-switch";
+import { SPANISH_CATALOGUE_PATH } from "../spanish-games/spanish-games-path";
 
 export type TopometroState =
   | { status: "loading" }
@@ -129,6 +130,34 @@ function EmptyAnnualRanking({ source, annual }: { source: RankingSource; annual:
   );
 }
 
+/** The Spanish ranking is short by nature: say so, and leave the other source and the games open. */
+function EmptySpanishRanking({ source, filtered, resetPath, pathForSource }: {
+  source: RankingSource;
+  filtered: boolean;
+  resetPath: string;
+  pathForSource: (source: RankingSource) => string;
+}) {
+  const other: RankingSource = source === "gameometro" ? "igdb" : "gameometro";
+  return (
+    <div className="notice notice-empty ranking-notice" role="status">
+      <p className="notice-kicker">{source === "gameometro" ? "TOPómetro de la comunidad" : "TOPómetro de Jugadores IGDB"}</p>
+      <h2>{filtered ? "Ningún videojuego español cumple estos filtros" : "Todavía no hay videojuegos españoles clasificados"}</h2>
+      <p>
+        {source === "gameometro"
+          ? "Aún no tienen suficientes puntuaciones de la comunidad. Puntúa los que hayas jugado y ayúdales a entrar."
+          : "Aún no tienen suficientes valoraciones de jugadores en IGDB."}
+      </p>
+      <div className="ranking-notice-links">
+        <Link className="text-link" preventScrollReset to={pathForSource(other)}>
+          {other === "igdb" ? "Ver Jugadores IGDB" : "Ver Comunidad Gameómetro"}
+        </Link>
+        {filtered ? <Link className="text-link" to={resetPath}>Ver el histórico sin filtros</Link> : null}
+        <Link className="text-link" to={SPANISH_CATALOGUE_PATH}>Ver todos los videojuegos españoles</Link>
+      </div>
+    </div>
+  );
+}
+
 function RankingLoading() {
   return (
     <div className="ranking-loading">
@@ -197,7 +226,8 @@ export function TopometroShell({ resetPath, filters = {}, controls, preferred, p
   }, [rows.length]);
 
   const minimumRatings = ready?.view.minimumRatings ?? null;
-  const heading = annual?.title ?? (platform ? `TOPómetro de ${platform.name}` : "TOPómetro");
+  const spanish = filters.spanish === true;
+  const heading = annual?.title ?? (spanish ? "Mejores videojuegos españoles" : platform ? `TOPómetro de ${platform.name}` : "TOPómetro");
 
   // The stage is lit by the podium's own covers, never by a placeholder.
   const lights =
@@ -218,11 +248,12 @@ export function TopometroShell({ resetPath, filters = {}, controls, preferred, p
           <h1 className="topometro-title" id="topometro-title">
             <span className="sr-only">{heading}</span>
             <TopometroLogo className="topometro-logo" />
+            {spanish ? <span aria-hidden="true" className="topometro-scope">{heading}</span> : null}
           </h1>
           <RankingSourceSwitch source={source} pathForSource={pathForSource} />
           {controls}
           {minimumRatings !== null && <div className="ranking-entry">
-            <RankingEntryRule currentYear={annual !== undefined && !filters.year}
+            <RankingEntryRule spanish={spanish} currentYear={annual !== undefined && !filters.year}
               year={filters.year} minimumRatings={minimumRatings}
               platformName={preferred ? "tus plataformas" : platform?.name} source={source} />
             {tools}
@@ -258,7 +289,10 @@ export function TopometroShell({ resetPath, filters = {}, controls, preferred, p
         ) : null}
 
         {ready !== null && ready.view.loaded === 0 ? (
-          filters.genre || preferred ? <div className="notice notice-empty ranking-notice" role="status">
+          spanish ? <EmptySpanishRanking source={source} pathForSource={pathForSource}
+            filtered={annual !== undefined || filters.genre !== undefined || platform !== undefined || preferred === true}
+            resetPath={rankingDestination(source, undefined, false, { spanish: true })} />
+          : filters.genre || preferred ? <div className="notice notice-empty ranking-notice" role="status">
             <h2>Todavía no hay juegos clasificados</h2>
             <p>Ningún juego cumple los filtros y el mínimo de puntuaciones de esta fuente.</p>
             <Link className="text-link" to={resetPath ?? rankingPath(source)}>

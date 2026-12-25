@@ -25,6 +25,8 @@
 | `UC-024` | Manage product settings | Catalogue operator | Post-MVP (#450): read every registered product setting with its effective value, default, range and origin, how the presentation windows compare with the configured acquisition horizon and the recent audited changes; apply a set of changes prepared from the current settings revision all or nothing, refusing unknown keys, values outside their range or kind, broken cross-setting rules and a superseded revision; effective from the next public read, never a provider call; only a session holding the operator authority |
 | `UC-026` | Record a game's personal state (Mis juegos) | Signed-in player | Post-MVP (#591): set, change or clear one exclusive state per owned game (Deseado, Pendiente, Jugando, Completado, Abandonado); read the states of a bounded set of games and a page of the library, optionally one state, most recently changed first by game ID, with counts per state computed in PostgreSQL; see [the rules](#personal-game-states-uc-026-post-mvp-591) |
 | `UC-029` | Read the Game of the Year and load its editions | Visitor; catalogue operator | Post-MVP (#615): read one edition of The Game Awards' Game of the Year, the newest by default, among the ten latest loaded, with its winner first and each catalogued nominee's scores and rating eligibility; the operator previews a file of up to 20 yearly editions against the catalogue, corrects matches and loads it, replacing only the years it names; see [the rules](#game-of-the-year-uc-029-post-mvp-615) |
+| `UC-030` | Discover Spanish-developed games (Videojuegos españoles) | Visitor | Post-MVP (#614): the featured, upcoming, release, catalogue and ranking reads of `UC-001`, `UC-010`, `UC-016`, `UC-018`, `UC-019` and `UC-020` restricted to the games classified as Spanish-developed (`ORI-001`–`ORI-004`) before ranking, counting and paging; the game page states a Spanish origin; never a provider call |
+| `UC-031` | Review and correct the evidence of Spanish origin | Catalogue operator | Post-MVP (#614): read how much country evidence exists, find studios by name or evidence with the provider's country, the correction and the effective country kept apart, and read a studio's developed games; set, change or remove a studio's country and a game's inclusion or exclusion with a justification and an optional https source; every change reclassifies the affected games in its transaction |
 | `UC-022` | Send feedback | Visitor | Post-MVP (#383): send one categorized message and optional reply address to the configured receiving channel |
 | `UC-017` | Orchestrate historical catalogue synchronization | Catalogue operator | Post-MVP (#246): explicitly start, stop, resume and inspect one durable target through sequential calendar-month UC-009 runs; preserve completed months, separate data-quality completion from operational failures and yield to scheduled updates; see [historical guarantees](#historical-catalogue-synchronization-uc-017-post-mvp-246) |
 
@@ -941,6 +943,13 @@ It asks for confirmed launches in past years, released and forthcoming games thi
 and anticipated launches in future years. Preview and load use the file's year. A
 commercial launch before that year excludes a game. Future years require an upcoming
 launch. A file with no eligible games is rejected without replacing the stored list.
+
+A year may have a second list, of Spanish-developed games (#614), which orders only the views of
+`UC-030` (`ATT-009`). It has its own prompt (`editorial-spanish-anticipation@1`), which scores up to
+25 games against one another, and defaults to the current year. A file always covers a full calendar
+year, and a file requested with the prompt of the other section is refused, so neither list can
+replace the other. An entry whose game is not classified as Spanish is kept with a warning and counts
+from the moment it is classified (`UC-031`).
 [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)
 records the decision.
 
@@ -967,6 +976,47 @@ game carries, states its warnings and stores nothing. The operator may choose an
 a nominee without one. Loading repeats the validation, applies those choices and replaces each
 named year whole, in one transaction. Other years are untouched. Deleting an edition removes it
 from the section. No award is inferred from scores, attention or dates.
+
+### Spanish-developed games (UC-030 and UC-031, post-MVP #614)
+
+Post-MVP (#614, implemented; awaiting owner review), **Videojuegos españoles** is a permanent
+public section with five views. Each one is an existing read with one more restriction, so its
+ordering, dates, thresholds and limits are those of the read it reuses:
+
+| View | Reads | Particularities |
+|---|---|---|
+| Destacados | `UC-010` | The current year by default, or a month. Every qualifying Spanish game can rank, in the order below |
+| Próximos | `UC-020` | All platforms or one, and one genre |
+| Lanzamientos | `UC-001` | A month or a whole calendar year |
+| Catálogo | `UC-019` | Title search, platform, genre and the orders of the platform catalogue. Its interest is computed on each read, never the stored one (`ATT-010`) |
+| TOPómetro | `UC-018` | The general ranking or one launch year. It applies the Spanish minimum of each source (`RNK-007`, `UC-024`) |
+
+The views ordered by interest (Destacados, Próximos, and Lanzamientos and Catálogo when that order is
+chosen) follow `ATT-009`: first the games of the year's Spanish list by its score, then the rest by
+provider interest. Without a Spanish list, the scores of the year's general annual list are used.
+
+Platform and genre filters combine with the restriction before facets, counts, order and limits. The
+restriction probes one projection by game key, so each read keeps its bounded page. A scope with few
+or no games is a valid result and is never filled with other games. An unknown origin
+(`ORI-004`) leaves a game out of the section and is not stated on its page.
+
+Operators review the evidence under **Interés editorial › Videojuegos españoles**. The overview counts
+the classified games, the developer studios with and without a country, those never read from the
+provider, and the decisions in force. The studio search is paged and puts
+first the studios whose games gather the most Hypes, then those with more developed games, name and identity. A studio shows the provider's country, the
+correction and the effective country separately, and its developed games with the evidence that
+decided each one. Writing locks the catalogue publication, stores the decision, reclassifies the affected
+games and renews the catalogue revision in one transaction, so public validators change with the
+result. Repeating a decision is idempotent, and removing one that does not exist changes nothing.
+
+After an ordinary or historical run has read its whole interval, acquisition reads the countries of
+companies never read or read more than 30 days ago: at most 500 companies per request
+and 100 requests per run, oldest first. The stored time of the last answer is the only cursor. A
+failed request ends that step, keeps every stored country and leaves the rest for the next run; it
+never fails the run's games. No game or company causes a request of its own.
+[ADR-0055](../../decisions/0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md)
+records the decision, and the [runbook](../../development/operations-runbook.md#spanish-games) owns the
+operator procedure.
 
 ### Product settings (UC-024, post-MVP #450)
 
@@ -997,8 +1047,8 @@ revision, the previous and new effective values, the time and the session's deri
 
 Every affected public read (`UC-001`'s attention order, `UC-010`, `UC-016`, `UC-018`, `UC-020`)
 and each scheduled synchronization reads one snapshot of the settings when it starts, so a change
-applies from the next operation everywhere. The exception is `UC-019`: its attention is stored
-(`ATT-010`), and a background step scores the catalogue again after a weight changes. A missing or
+applies from the next operation everywhere. The exception is `UC-019` without the restriction of
+`UC-030`: its attention is stored (`ATT-010`), and a background step scores the catalogue again after a weight changes. A missing or
 invalid stored value never fails a read.
 The work is one primary-key read of a registry-bounded table per operation.
 

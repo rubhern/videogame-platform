@@ -4,6 +4,7 @@ import com.videogameplatform.catalogue.application.administration.EditorialAtten
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.EditorialFile;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.FileEntry;
+import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Section;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -26,7 +27,7 @@ final class EditorialAttentionFileReader {
 
     private EditorialAttentionFileReader() {}
 
-    static EditorialFile read(String content) {
+    static EditorialFile read(Section section, String content) {
         JsonNode root;
         try {
             root = JSON.readTree(unfenced(content));
@@ -56,6 +57,7 @@ final class EditorialAttentionFileReader {
             read.add(entry(entries.get(index), "/entries/" + index));
         }
         return new EditorialFile(
+                section,
                 date(range, "from", "/range/from").orElse(null),
                 date(range, "to", "/range/to").orElse(null),
                 text(generator, "prompt", "/generator/prompt").orElse(null),

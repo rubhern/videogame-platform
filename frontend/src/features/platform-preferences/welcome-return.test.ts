@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { safeWelcomeReturn, welcomePath } from "./welcome-return";
 
 describe("welcome destination", () => {
-  it.each(["/lanzamientos/destacados", "/lanzamientos/calendario?month=2026-11", "/", "/?week=2026-W42&interests=false", "/lanzamientos", "/lanzamientos?from=2026-10-01&to=2026-10-31"])(
+  it.each(["/lanzamientos/destacados", "/lanzamientos/calendario?month=2026-11", "/", "/?week=2026-W42&interests=false", "/lanzamientos", "/lanzamientos?from=2026-10-01&to=2026-10-31", "/videojuegos-espanoles?month=2026-06", "/videojuegos-espanoles/lanzamientos"])(
     "keeps the discovery destination %s",
     (path) => {
       expect(safeWelcomeReturn(path)).toBe(path);

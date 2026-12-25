@@ -1,3 +1,7 @@
+import {
+  currentReleaseMonth, isReleaseMonth, isReleaseYear, monthOfRange, monthRange, yearOfRange, yearRange,
+} from "../spanish-games/release-period";
+import { SPANISH_RELEASES_PATH } from "../spanish-games/spanish-games-path";
 import type { ReleasesQuery } from "./releases-api";
 
 export type ReleaseSort = NonNullable<ReleasesQuery["sort"]>;
@@ -46,6 +50,10 @@ export type ReleasesSearch = {
   wishedOnly?: boolean;
   /** Asks for each game's landscape media; a consumer sets it and the URL never carries it. */
   includeFeaturedMedia?: boolean;
+  /** One product genre; only the Spanish section offers it. */
+  genreId?: string;
+  /** Lanzamientos of **Videojuegos españoles** (#614), read month by month or a whole year. */
+  spanish?: true;
 };
 
 /** Six columns of two rows on wide desktop. */
@@ -66,6 +74,24 @@ export const defaultReleasesSearch: ReleasesSearch = {
   page: 1,
   pageSize: DEFAULT_PAGE_SIZE,
 };
+
+/**
+ * The Spanish section reads like a calendar: the current month, in date order and long enough to
+ * show most months whole.
+ */
+export function defaultSpanishReleasesSearch(): ReleasesSearch {
+  return {
+    ...defaultReleasesSearch,
+    ...monthRange(currentReleaseMonth()),
+    sort: "releaseDate",
+    pageSize: 24,
+    spanish: true,
+  };
+}
+
+function defaultsFor(spanish: boolean): ReleasesSearch {
+  return spanish ? defaultSpanishReleasesSearch() : defaultReleasesSearch;
+}
 
 /** Milliseconds of a real `YYYY-MM-DD` calendar day at UTC midnight, or null. */
 export function calendarDay(value: string | null): number | null {
@@ -99,8 +125,16 @@ export function rangeProblem(from: string, to: string): RangeProblem | null {
   return days > MAX_RANGE_DAYS && !calendarYear ? "too-long" : null;
 }
 
-function readSort(value: string | null): ReleaseSort {
-  return SORTS.find((sort) => sort === value) ?? defaultReleasesSearch.sort;
+function readSort(value: string | null, fallback: ReleaseSort): ReleaseSort {
+  return SORTS.find((sort) => sort === value) ?? fallback;
+}
+
+/** `month` and `year` name a whole period of the Spanish section; a chosen day stays a range. */
+function readSpanishPeriod(params: URLSearchParams) {
+  const month = params.get("month");
+  if (isReleaseMonth(month)) return monthRange(month);
+  const year = params.get("year");
+  return isReleaseYear(year) ? yearRange(year) : null;
 }
 
 /** Trims, drops blank and over-long values and de-duplicates while keeping first-seen order. */
@@ -126,32 +160,47 @@ function readBoundedInteger(value: string | null, fallback: number, maximum: num
   return parsed >= 1 && parsed <= maximum ? parsed : fallback;
 }
 
-export function readReleasesSearch(params: URLSearchParams): ReleasesSearch {
-  const from = params.get("from");
-  const to = params.get("to");
+export function readReleasesSearch(params: URLSearchParams, spanish = false): ReleasesSearch {
+  const defaults = defaultsFor(spanish);
+  const period = spanish ? readSpanishPeriod(params) : null;
+  const from = period?.from ?? params.get("from");
+  const to = period?.to ?? params.get("to");
+  const [genreId] = spanish ? readFilters(params.getAll("genreId")) : [];
   const validRange = from !== null && to !== null && rangeProblem(from, to) === null;
   return {
     ...(params.get("wishedOnly") === "true" ? { wishedOnly: true } : {}),
-    from: validRange ? from : null,
-    to: validRange ? to : null,
-    sort: readSort(params.get("sort")),
+    ...(genreId === undefined ? {} : { genreId }),
+    ...(spanish ? { spanish: true } : {}),
+    from: validRange ? from : defaults.from,
+    to: validRange ? to : defaults.to,
+    sort: readSort(params.get("sort"), defaults.sort),
     includeApproximateDates: params.get("includeApproximateDates") === "true",
     platformIds: readFilters(params.getAll("platformIds")),
     regionIds: readFilters(params.getAll("regionIds")),
     page: readBoundedInteger(params.get("page"), defaultReleasesSearch.page, Number.MAX_SAFE_INTEGER),
-    pageSize: readBoundedInteger(params.get("pageSize"), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE),
+    pageSize: readBoundedInteger(params.get("pageSize"), defaults.pageSize, MAX_PAGE_SIZE),
   };
 }
 
 /** Serializes navigable state, omitting defaults so shared URLs stay readable. */
 export function writeReleasesSearch(search: ReleasesSearch): URLSearchParams {
   const params = new URLSearchParams();
+  const defaults = defaultsFor(search.spanish === true);
   if (search.wishedOnly) params.set("wishedOnly", "true");
-  if (search.from !== null && search.to !== null) {
-    params.set("from", search.from);
-    params.set("to", search.to);
+  if (search.from !== null && search.to !== null && (search.from !== defaults.from || search.to !== defaults.to)) {
+    const month = search.spanish ? monthOfRange(search.from, search.to) : null;
+    const year = search.spanish ? yearOfRange(search.from, search.to) : null;
+    if (month !== null) {
+      params.set("month", month);
+    } else if (year !== null) {
+      params.set("year", year);
+    } else {
+      params.set("from", search.from);
+      params.set("to", search.to);
+    }
   }
-  if (search.sort !== defaultReleasesSearch.sort) {
+  if (search.genreId !== undefined) params.set("genreId", search.genreId);
+  if (search.sort !== defaults.sort) {
     params.set("sort", search.sort);
   }
   if (search.includeApproximateDates) {
@@ -166,7 +215,7 @@ export function writeReleasesSearch(search: ReleasesSearch): URLSearchParams {
   if (search.page !== defaultReleasesSearch.page) {
     params.set("page", String(search.page));
   }
-  if (search.pageSize !== DEFAULT_PAGE_SIZE) {
+  if (search.pageSize !== defaults.pageSize) {
     params.set("pageSize", String(search.pageSize));
   }
   return params;
@@ -174,8 +223,10 @@ export function writeReleasesSearch(search: ReleasesSearch): URLSearchParams {
 
 /** Builds the link target for a change that keeps the rest of the state intact. */
 export function releasesSearchPath(search: ReleasesSearch, change: Partial<ReleasesSearch>): string {
-  const query = writeReleasesSearch({ ...search, ...change }).toString();
-  return query === "" ? RELEASES_PATH : `${RELEASES_PATH}?${query}`;
+  const next = { ...search, ...change };
+  const path = next.spanish ? SPANISH_RELEASES_PATH : RELEASES_PATH;
+  const query = writeReleasesSearch(next).toString();
+  return query === "" ? path : `${path}?${query}`;
 }
 
 /** Explorar lanzamientos for one inclusive range, with every other choice at its default. */
@@ -212,6 +263,8 @@ export function toReleasesQuery(search: ReleasesSearch): ReleasesQuery {
     sort: search.sort,
     ...(search.includeApproximateDates ? { includeApproximateDates: true } : {}),
     ...(search.includeFeaturedMedia ? { includeFeaturedMedia: true } : {}),
+    ...(search.spanish ? { spanishOnly: true } : {}),
+    ...(search.genreId === undefined ? {} : { genreId: search.genreId }),
     ...(search.platformIds.length === 0 ? {} : { platformIds: search.platformIds }),
     ...(search.regionIds.length === 0 ? {} : { regionIds: search.regionIds }),
     page: search.page,

@@ -7,6 +7,7 @@ import com.videogameplatform.catalogue.application.synchronization.port.Catalogu
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderGameDetails;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderSummary;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort.ProviderTerm;
+import com.videogameplatform.catalogue.domain.CountryCode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,6 +68,11 @@ final class IgdbGameDetailsMapper {
 
     private record Credits(List<ProviderCompany> developers, List<ProviderCompany> publishers) {}
 
+    /** A value outside ISO 3166-1 numeric says nothing about the company and never fails its Game. */
+    static Optional<CountryCode> country(Integer value) {
+        return Optional.ofNullable(value).filter(CountryCode::isValid).map(CountryCode::new);
+    }
+
     private static Credits credits(List<IgdbInvolvedCompanyPayload> credits) {
         if (credits == null) {
             return new Credits(List.of(), List.of());
@@ -93,7 +99,8 @@ final class IgdbGameDetailsMapper {
             ProviderCompany company =
                     new ProviderCompany(
                             Long.toString(credit.company().id()),
-                            name(credit.company().name(), MAX_COMPANY_NAME));
+                            name(credit.company().name(), MAX_COMPANY_NAME),
+                            country(credit.company().country()));
             if (developer) {
                 developers.putIfAbsent(company.providerId(), company);
             }

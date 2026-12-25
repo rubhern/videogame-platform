@@ -34,6 +34,10 @@ function settings(horizon: number): Setting[] {
     integer("rankings.annual-community-minimum-ratings", "rankings", 1, 100000, 1),
     integer("rankings.annual-indie-igdb-minimum-ratings", "rankings", 50, 100000, 1),
     integer("rankings.annual-indie-community-minimum-ratings", "rankings", 1, 100000, 1),
+    integer("rankings.spanish-igdb-minimum-ratings", "rankings", 50, 100000, 1),
+    integer("rankings.spanish-community-minimum-ratings", "rankings", 1, 100000, 1),
+    integer("rankings.annual-spanish-igdb-minimum-ratings", "rankings", 50, 100000, 1),
+    integer("rankings.annual-spanish-community-minimum-ratings", "rankings", 1, 100000, 1),
     integer("calendar.minimum-hypes", "calendar", 10, 1000000, 1),
     integer("calendar.day-preview-size", "calendar", 3, 10, 1),
     integer("calendar.low-interest-hypes", "calendar", 10, 10000000, 1),
@@ -99,10 +103,15 @@ for (const width of [1320, 834, 390, 320]) {
     await expect(page.getByLabel("Mejores juegos del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
     await expect(page.getByLabel("Mejores indies del año: mínimo de valoraciones IGDB")).toHaveValue("50");
     await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+    await expect(page.getByLabel("TOPómetro español: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("TOPómetro español: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+    await expect(page.getByLabel("Mejores españoles del año: mínimo de valoraciones IGDB")).toHaveValue("50");
+    await expect(page.getByLabel("Mejores españoles del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
     await expect(page.getByLabel("Plataforma o género", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBeLessThanOrEqual(0);
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    await page.screenshot({ path: `test-results/ranking-minimums-${width}.png`, fullPage: true });
   });
 }
 
@@ -131,6 +140,26 @@ test("an operator can save different IGDB minimums for the two annual lists", as
   await expect(general).toHaveValue("125");
   await expect(indie).toHaveValue("12");
   await expect(page.getByLabel("Mejores indies del año: mínimo de puntuaciones Gameómetro")).toHaveValue("1");
+});
+
+test("the Spanish TOPómetro has its own minimums beside the general ones", async ({ page }) => {
+  const afterSave = overview(6);
+  afterSave.revision = 1;
+  for (const setting of afterSave.settings) {
+    if (setting.key === "rankings.spanish-igdb-minimum-ratings") {
+      setting.value = 30;
+      setting.origin = "operator";
+    }
+  }
+  const saved = await install(page, afterSave);
+  await page.goto("/administracion/catalogo?tab=topometro");
+  const spanish = page.getByLabel("TOPómetro español: mínimo de valoraciones IGDB");
+  await spanish.fill("30");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText(/Cambios guardados/)).toBeVisible();
+  expect(saved).toEqual([{ revision: 0, changes: [{ key: "rankings.spanish-igdb-minimum-ratings", value: 30 }] }]);
+  await expect(spanish).toHaveValue("30");
+  await expect(page.getByLabel("TOPómetro general y por plataforma: mínimo de valoraciones IGDB")).toHaveValue("50");
 });
 
 test("an operator changes the upcoming horizon by keyboard and reads the coverage warning", async ({ page }) => {
