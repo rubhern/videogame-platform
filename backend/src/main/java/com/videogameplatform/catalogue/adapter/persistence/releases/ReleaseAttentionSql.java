@@ -19,6 +19,10 @@ import java.util.Map;
  * same set, which the window maximum reads once over the candidates the order already sorts. The
  * operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement text
  * serves every setting and a change applies from the next read on.
+ *
+ * <p>Explorar catálogo stores its attention instead (ATT-010): the {@code game_presentations}
+ * migration function repeats this formula over the catalogue-wide scale. A change of shape changes
+ * both, which {@code StoredAttentionIntegrationTest} compares.
  */
 public final class ReleaseAttentionSql {
 
@@ -28,7 +32,7 @@ public final class ReleaseAttentionSql {
     static final String TO_PARAMETER = "attentionTo";
 
     /** The launch stages as an SQL list of trusted literals (ATT-007). */
-    public static final String LAUNCH_STAGES =
+    static final String LAUNCH_STAGES =
             ReleaseAttentionPolicy.LAUNCH_STAGES.stream()
                     .map(stage -> "'" + stage.value() + "'")
                     .collect(java.util.stream.Collectors.joining(", ", "(", ")"));
@@ -108,11 +112,6 @@ public final class ReleaseAttentionSql {
                 "src.exact_date",
                 "PARTITION BY ar.exact_date",
                 EditorialScope.ALL);
-    }
-
-    /** Scales the filtered platform scope and uses each candidate's presented release period. */
-    public static String platformSignals(String source) {
-        return signals(source, "src.attention_from", "src.attention_to", "", EditorialScope.ALL);
     }
 
     private static String signals(
@@ -253,7 +252,7 @@ public final class ReleaseAttentionSql {
         return parameters;
     }
 
-    public static Map<String, Object> weightParameters(AttentionWeights weights) {
+    static Map<String, Object> weightParameters(AttentionWeights weights) {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("attentionHypeWeight", numeric(weights.hypes()));
         parameters.put("attentionWantToPlayWeight", numeric(weights.wantToPlay()));

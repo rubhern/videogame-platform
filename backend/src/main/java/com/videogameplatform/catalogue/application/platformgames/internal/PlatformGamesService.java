@@ -9,8 +9,6 @@ import com.videogameplatform.catalogue.application.platformgames.PlatformGamesQu
 import com.videogameplatform.catalogue.application.platformgames.port.PlatformGamesReadPort;
 import com.videogameplatform.catalogue.application.search.SearchQueryInvalidException;
 import com.videogameplatform.catalogue.application.search.internal.CatalogueSearchPolicy;
-import com.videogameplatform.catalogue.application.settings.CurrentProductSettings;
-import com.videogameplatform.catalogue.domain.AttentionWeights;
 import com.videogameplatform.catalogue.domain.CatalogueSearchText;
 import com.videogameplatform.catalogue.domain.EffectiveReleaseStatusPolicy;
 import java.time.Clock;
@@ -27,17 +25,12 @@ public final class PlatformGamesService implements BrowsePlatformGamesUseCase {
     private final PlatformGamesReadPort readPort;
     private final CatalogueCoverPolicy coverPolicy;
     private final Clock clock;
-    private final CurrentProductSettings settings;
 
     public PlatformGamesService(
-            PlatformGamesReadPort readPort,
-            CatalogueCoverPolicy coverPolicy,
-            Clock clock,
-            CurrentProductSettings settings) {
+            PlatformGamesReadPort readPort, CatalogueCoverPolicy coverPolicy, Clock clock) {
         this.readPort = readPort;
         this.coverPolicy = coverPolicy;
         this.clock = clock;
-        this.settings = settings;
     }
 
     @Override
@@ -64,10 +57,7 @@ public final class PlatformGamesService implements BrowsePlatformGamesUseCase {
                                         query.sort(),
                                         evaluatedOn,
                                         new PlatformGamesReadPort.Pagination(
-                                                query.pageNumber(), query.pageSize(), offset),
-                                        query.sort() == Sort.INTEREST
-                                                ? settings.current().attention()
-                                                : AttentionWeights.DEFAULT))
+                                                query.pageNumber(), query.pageSize(), offset)))
                         .orElseThrow(CatalogueNotReadyException::new);
 
         if (result.platforms().size() != query.platformIds().size()) {

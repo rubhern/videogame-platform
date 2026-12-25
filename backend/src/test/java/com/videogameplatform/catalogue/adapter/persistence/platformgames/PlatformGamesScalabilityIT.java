@@ -11,6 +11,7 @@ import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.sql.DataSource;
@@ -72,7 +73,8 @@ class PlatformGamesScalabilityIT {
         TransactionTemplate transaction = readTransaction(runtime);
         var adapter = new JdbcPlatformGamesReadAdapter(jdbc, transaction);
 
-        Map<String, Criteria> cases =
+        Map<String, Criteria> cases = new LinkedHashMap<>();
+        cases.putAll(
                 Map.of(
                         "latest", criteria(Sort.RELEASE_DATE_DESC, null, null, List.of(), 1),
                         "latest-page-200",
@@ -92,7 +94,18 @@ class PlatformGamesScalabilityIT {
                                         List.of("scale-genre-3"),
                                         1),
                         "search-title", criteria(Sort.TITLE_ASC, null, "juego 12", List.of(), 1),
-                        "default-interest", criteria(Sort.INTEREST, null, null, List.of(), 1));
+                        "default-interest", criteria(Sort.INTEREST, null, null, List.of(), 1)));
+        // The best scored games of early years come after every later one.
+        cases.put(
+                "early-years-interest",
+                between(1996, 1997, criteria(Sort.INTEREST, null, null, List.of(), 1)));
+        // Without a platform every game of the catalogue is a candidate.
+        List.copyOf(cases.entrySet())
+                .forEach(
+                        entry ->
+                                cases.put(
+                                        "catalogue-" + entry.getKey(),
+                                        everyPlatform(entry.getValue())));
         for (var entry : cases.entrySet()) {
             Criteria criteria = entry.getValue();
             var result = adapter.findPlatformGames(criteria).orElseThrow();
@@ -113,12 +126,34 @@ class PlatformGamesScalabilityIT {
                                             String.class));
             Map<String, Object> parameters =
                     PlatformGamesSql.parameters(
-                            PUBLICATION_ID, criteria, List.of(LARGE_PLATFORM), genreIds);
+                            PUBLICATION_ID, criteria, criteria.platformIds(), genreIds);
             recordPlan(
                     games,
                     entry.getKey(),
                     explain(jdbc, transaction, PlatformGamesSql.read(criteria), parameters));
         }
+    }
+
+    private static Criteria everyPlatform(Criteria criteria) {
+        return scoped(List.of(), criteria.fromYear(), criteria.toYear(), criteria);
+    }
+
+    private static Criteria between(int fromYear, int toYear, Criteria criteria) {
+        return scoped(criteria.platformIds(), fromYear, toYear, criteria);
+    }
+
+    private static Criteria scoped(
+            List<String> platformIds, Integer fromYear, Integer toYear, Criteria criteria) {
+        return new Criteria(
+                platformIds,
+                criteria.search(),
+                criteria.releaseState(),
+                fromYear,
+                toYear,
+                criteria.genreIds(),
+                criteria.sort(),
+                criteria.evaluatedOn(),
+                criteria.pagination());
     }
 
     private static Criteria criteria(
@@ -232,11 +267,13 @@ class PlatformGamesScalabilityIT {
             TransactionTemplate transaction,
             String sql,
             Map<String, Object> parameters) {
-        // As the adapter reads it: inside its transaction, without JIT compilation.
+        // As the adapter reads it: inside its transaction, without JIT compilation or workers.
         String json =
                 transaction.execute(
                         status -> {
-                            jdbc.getJdbcOperations().execute("SET LOCAL jit = off");
+                            jdbc.getJdbcOperations()
+                                    .execute(
+                                            "SET LOCAL jit = off; SET LOCAL max_parallel_workers_per_gather = 0");
                             return jdbc.queryForObject(
                                     "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql,
                                     parameters,

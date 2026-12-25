@@ -5,7 +5,8 @@
 - **Owner:** Ruben Hernandez
 - **Issue:** [#577](https://github.com/rubhern/videogame-platform/issues/577)
 - **Related:** [ADR-0006](0006-use-postgresql-and-versioned-forward-migrations.md),
-  [ADR-0029](0029-project-community-scores-for-the-release-order.md)
+  [ADR-0029](0029-project-community-scores-for-the-release-order.md),
+  [ADR-0056](0056-store-release-attention-on-one-catalogue-wide-scale.md)
 
 ## Context
 
@@ -56,3 +57,9 @@ The release explorer still chooses representatives after applying a calendar ran
 and other release predicates. Its date window can change the winner, so the platform
 catalogue projection cannot answer that query. Its latency needs its own plan and
 evidence before changing the read model.
+
+## Amendment 2026-12-25
+
+[ADR-0056](0056-store-release-attention-on-one-catalogue-wide-scale.md) adds a projection of the
+whole catalogue's winner, so the scope without a platform no longer compares platform winners on
+each read, and stores the interest order with every presentation.

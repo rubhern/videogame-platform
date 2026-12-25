@@ -829,6 +829,17 @@ For base settings follow these steps.
    **Ejecuciones**. Showing a period never acquires it.
 3. Public pages use the new values from their next request; there is no restart. Each accepted
    save logs `Product settings changed` with the revision and the changed key families.
+4. The exception is the **Interés** order of Explorar catálogo, which is stored. After an
+   interest weight changes, the application logs `Release attention scale replaced` and scores the
+   catalogue again in the background, without IGDB. Until it finishes, the order mixes games
+   scored with the old and the new weights. This query, read-only, counts the games left:
+
+   ```sql
+   SELECT count(*) FROM catalogue.platform_game_presentation_revision
+   WHERE scale_revision < (SELECT revision FROM catalogue.attention_scale);
+   ```
+
+   The same step picks up the games whose signals a synchronization or an editorial list changed.
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

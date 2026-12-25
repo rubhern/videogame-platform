@@ -302,11 +302,13 @@ contextual facets: each leaves out its own dimension and keeps a selected genre 
 Scores are composed by API delivery for the returned page only, as on discovery pages. The
 score orders use Catalogue's score projections
 ([ADR-0029](../../decisions/0029-project-community-scores-for-the-release-order.md)).
-The platform explorer defaults to shared release attention (`ATT-005`) across the filtered
-scope. The presented release defines launch eligibility and the applicable editorial window.
+The platform explorer defaults to the stored release attention of each game's presented release
+(`ATT-010`), on one scale for the whole catalogue
+([ADR-0056](../../decisions/0056-store-release-attention-on-one-catalogue-wide-scale.md)).
 Post-MVP (#577, implemented; awaiting owner review), PostgreSQL reads the presented releases from
 the [platform catalogue projection](../../decisions/0048-project-presented-releases-for-platform-catalogue.md).
-A family chooses its winner across the member platforms before applying visitor filters. The
+A family chooses its winner across the member platforms before applying visitor filters, and the
+whole catalogue has a projection of its own. The
 page, exact total and contextual facets share a repeatable-read snapshot. Only the returned
 page loads game and release display data.
 
@@ -995,7 +997,9 @@ revision, the previous and new effective values, the time and the session's deri
 
 Every affected public read (`UC-001`'s attention order, `UC-010`, `UC-016`, `UC-018`, `UC-020`)
 and each scheduled synchronization reads one snapshot of the settings when it starts, so a change
-applies from the next operation everywhere. A missing or invalid stored value never fails a read.
+applies from the next operation everywhere. The exception is `UC-019`: its attention is stored
+(`ATT-010`), and a background step scores the catalogue again after a weight changes. A missing or
+invalid stored value never fails a read.
 The work is one primary-key read of a registry-bounded table per operation.
 
 ### Visitor feedback (UC-022, post-MVP #383)

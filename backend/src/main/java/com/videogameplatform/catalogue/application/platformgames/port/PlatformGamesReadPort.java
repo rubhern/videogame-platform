@@ -5,7 +5,6 @@ import com.videogameplatform.catalogue.application.details.GameDetailsResult;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.ReleaseState;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.Sort;
 import com.videogameplatform.catalogue.application.platformgames.PlatformGames.Taxonomy;
-import com.videogameplatform.catalogue.domain.AttentionWeights;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
 import com.videogameplatform.catalogue.domain.ReleaseStatus;
 import java.time.LocalDate;
@@ -37,38 +36,13 @@ public interface PlatformGamesReadPort {
             List<String> genreIds,
             Sort sort,
             LocalDate evaluatedOn,
-            Pagination pagination,
-            AttentionWeights attention) {
-        public Criteria(
-                List<String> platformIds,
-                Search search,
-                ReleaseState releaseState,
-                Integer fromYear,
-                Integer toYear,
-                List<String> genreIds,
-                Sort sort,
-                LocalDate evaluatedOn,
-                Pagination pagination) {
-            this(
-                    platformIds,
-                    search,
-                    releaseState,
-                    fromYear,
-                    toYear,
-                    genreIds,
-                    sort,
-                    evaluatedOn,
-                    pagination,
-                    AttentionWeights.DEFAULT);
-        }
-
+            Pagination pagination) {
         public Criteria {
             platformIds = List.copyOf(platformIds);
             genreIds = List.copyOf(genreIds);
             Objects.requireNonNull(sort, "sort");
             Objects.requireNonNull(evaluatedOn, "evaluatedOn");
             Objects.requireNonNull(pagination, "pagination");
-            Objects.requireNonNull(attention, "attention");
         }
     }
 

@@ -554,8 +554,11 @@ export interface paths {
          *
          *     PostgreSQL selects, deduplicates, presents, filters, counts, orders and pages the games
          *     before the page reaches the application. The explorer requests interest by default.
-         *     For that order, the shared release-attention policy uses the filtered platform scope as
-         *     its candidate set and each game's presented release as its editorial period.
+         *     For that order, the shared release-attention policy scores each game's presented release,
+         *     with that release as its editorial period, on one scale for the whole catalogue. Filters
+         *     therefore select games and never change the interest of one. The score is computed ahead
+         *     of the request, so it follows a change of signals, editorial lists or operator weights
+         *     shortly after the change.
          *     Genres and the matched alias are read for the returned page only.
          *     The total counts games, not releases, and makes no claim of
          *     exhaustive historical coverage. It never varies on the session or preferred platforms and

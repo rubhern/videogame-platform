@@ -1,6 +1,6 @@
 package com.videogameplatform.catalogue.adapter.persistence.platformgames;
 
-import com.videogameplatform.catalogue.adapter.persistence.releases.ReleaseAttentionSql;
+import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.ReleaseState;
 import com.videogameplatform.catalogue.application.platformgames.BrowsePlatformGamesUseCase.Sort;
 import com.videogameplatform.catalogue.application.platformgames.port.PlatformGamesReadPort.Criteria;
 import java.util.ArrayList;
@@ -18,6 +18,15 @@ final class PlatformGamesSql {
     private static final Pattern SAFE_TOKEN = Pattern.compile("[\\p{IsAlphabetic}\\p{IsDigit}]+");
     private static final String PLATFORMS_ARRAY = "CAST(:platformIds AS uuid[])";
     private static final String GENRES_ARRAY = "CAST(:genreIds AS uuid[])";
+    private static final String PLATFORM_PRESENTATION = "catalogue.platform_game_presentation";
+    private static final String CATALOGUE_PRESENTATION = "catalogue.catalogue_game_presentation";
+
+    /** What any order compares, all of it held by the filter index. */
+    private static final String ORDER_KEYS =
+            """
+            p.game_id, p.attention, p.period_end, p.precision_rank, p.normalized_title,
+                   p.community_mean, p.community_rating_count, p.player_score, p.player_score_count
+            """;
 
     static final String PLATFORMS =
             """
@@ -61,8 +70,9 @@ final class PlatformGamesSql {
                 WHERE other.publication_id = p.publication_id
                   AND other.game_id = p.game_id
                   AND other.platform_id <> p.platform_id
-                  AND (:global OR other.platform_id = ANY(CAST(:platformIds AS uuid[])))
-                  AND other.valid_on @> CAST(:evaluatedOn AS date)
+                  AND other.platform_id = ANY(CAST(:platformIds AS uuid[]))
+                  AND other.valid_from <= CAST(:evaluatedOn AS date)
+                  AND other.valid_until > CAST(:evaluatedOn AS date)
                   AND (other.occurrence, other.precedence,
                        coalesce(other.period_end, 'infinity'::date), other.region_code, other.release_id)
                       < (p.occurrence, p.precedence,
@@ -75,70 +85,48 @@ final class PlatformGamesSql {
         boolean searching = criteria.search() != null;
         boolean global = criteria.platformIds().isEmpty();
         boolean family = criteria.platformIds().size() > 1;
+        String presentation = global ? CATALOGUE_PRESENTATION : PLATFORM_PRESENTATION;
         String yearMatch = yearMatch(criteria);
         String genreMatch =
                 criteria.genreIds().isEmpty() ? "true" : "p.genre_ids && " + GENRES_ARRAY;
-        // A range-index scan followed by a full-scope sort was slower than walking the page's
-        // B-tree order and checking the date bounds as each candidate is visited.
-        String scope =
-                """
-                p.publication_id = CAST(:publicationId AS uuid)
-                  AND coalesce(lower(p.valid_on), '-infinity'::date) <= CAST(:evaluatedOn AS date)
-                  AND coalesce(upper(p.valid_on), 'infinity'::date) > CAST(:evaluatedOn AS date)
-                """
-                        + (searching
-                                ? " AND p.game_id IN (SELECT game_id FROM matching_games)\n"
-                                : "")
-                        + releaseState(criteria)
-                        + (global || family ? FAMILY_WINNER : "");
         String platformMatch =
                 global
                         ? "true"
                         : family
                                 ? "p.platform_id = ANY(" + PLATFORMS_ARRAY + ")"
-                                : "p.platform_id = (" + PLATFORMS_ARRAY + ")[1]";
+                                : singlePlatform("p");
+        // Joined, not probed with IN: the planner then knows how many games matched.
+        String games =
+                "FROM "
+                        + presentation
+                        + " p\n"
+                        + (searching ? "JOIN matching_games USING (game_id)\n" : "")
+                        + "WHERE "
+                        + platformMatch
+                        + " AND "
+                        + evaluated("p")
+                        + releaseState(criteria)
+                        + (family ? FAMILY_WINNER : "");
+        // A search or a family must resolve its games first, and few games are still to come, so
+        // one pass answers their facets and page. Any other scope is a prefix of the year index.
+        boolean scanned = searching || family || criteria.releaseState() == ReleaseState.UPCOMING;
         return "WITH "
                 + (searching
                         ? "matching_games AS MATERIALIZED (\n" + MATCHING_GAME_IDS + "),\n"
                         : "")
-                + """
-                summary AS (
-                    SELECT count(*) FILTER (WHERE %s AND %s) AS total_items,
-                           min(p.known_year) FILTER (WHERE %s) AS earliest_year,
-                           max(p.known_year) FILTER (WHERE %s) AS latest_year
-                    FROM catalogue.platform_game_presentation p
-                    WHERE %s AND %s
-                ),
-                genre_facet AS (
-                    SELECT array_agg(g.code ORDER BY lower(g.display_name), g.code) AS genre_codes,
-                           array_agg(g.display_name ORDER BY lower(g.display_name), g.code) AS genre_names
-                    FROM (
-                        SELECT term.genre_id
-                        FROM catalogue.platform_game_presentation p
-                        CROSS JOIN LATERAL unnest(p.genre_ids) term(genre_id)
-                        WHERE %s AND %s AND %s
-                        GROUP BY term.genre_id
-                        UNION
-                        SELECT unnest(CAST(:genreIds AS uuid[]))
-                    ) facet
-                    JOIN catalogue.genre g USING (genre_id)
-                ),
-                """
-                        .formatted(
-                                yearMatch,
-                                genreMatch,
-                                genreMatch,
-                                genreMatch,
-                                platformMatch,
-                                scope,
-                                platformMatch,
-                                yearMatch,
-                                scope)
-                + (criteria.sort() == Sort.INTEREST
-                        ? attentionCandidates(scope, platformMatch, yearMatch, genreMatch)
-                        : "")
+                + (scanned
+                        ? scannedFacets(games, family, yearMatch, genreMatch)
+                        : probedFacets(games, yearMatch, genreMatch))
                 + "page AS MATERIALIZED (\n"
-                + page(criteria.sort(), family, scope, platformMatch, yearMatch, genreMatch)
+                + page(
+                        criteria,
+                        presentation,
+                        scanned
+                                ? "SELECT * FROM scope_games p WHERE "
+                                        + yearMatch
+                                        + " AND "
+                                        + genreMatch
+                                : candidates(criteria, games, yearMatch, genreMatch))
                 + """
                 )
                 SELECT summary.total_items, summary.earliest_year, summary.latest_year,
@@ -169,71 +157,117 @@ final class PlatformGamesSql {
                 + order(criteria.sort(), "page");
     }
 
-    private static String page(
-            Sort sort,
-            boolean family,
-            String scope,
-            String platformMatch,
-            String years,
-            String genres) {
-        if (sort == Sort.INTEREST) {
-            return "SELECT p.* FROM game_signal p ORDER BY "
-                    + order(sort, "p")
-                    + "\nLIMIT :pageSize OFFSET :offset\n";
-        }
-        String candidates =
-                "SELECT p.* FROM catalogue.platform_game_presentation p\n"
-                        + "WHERE "
-                        + scope
-                        + " AND "
-                        + years
-                        + " AND "
-                        + genres
-                        + " AND ";
-        if (!family) {
-            return candidates
-                    + platformMatch
-                    + "\nORDER BY "
-                    + order(sort, "p")
-                    + "\nLIMIT :pageSize OFFSET :offset\n";
-        }
-        // Each platform contributes at most the requested prefix to the family merge.
-        return "SELECT candidate.* FROM unnest("
-                + PLATFORMS_ARRAY
-                + ") platform_scope(id)\n"
-                + "CROSS JOIN LATERAL (\n"
-                + candidates
-                + "p.platform_id = platform_scope.id\n"
-                + "ORDER BY "
-                + order(sort, "p")
-                + "\nLIMIT (:offset + :pageSize)\n"
-                + ") candidate\nORDER BY "
-                + order(sort, "candidate")
-                + "\nLIMIT :pageSize OFFSET :offset\n";
-    }
-
-    private static String attentionCandidates(
-            String scope, String platformMatch, String years, String genres) {
+    /**
+     * Counts from the year index and stops at the first year and at one game per genre.
+     * {@code ANY} keeps each probe off the inverted index, which would first collect every game of
+     * the genre.
+     */
+    private static String probedFacets(String games, String years, String genres) {
         return """
-                attention_candidates AS (
-                    SELECT p.publication_id, p.game_id, p.platform_id, p.release_id, p.period_end,
-                           p.precision_rank, p.normalized_title,
-                           rs.period_start AS attention_from, rs.period_end AS attention_to,
-                           rs.release_stage IN %s AS full_launch
-                    FROM catalogue.platform_game_presentation p
-                    JOIN catalogue.release_snapshot rs
-                        ON rs.publication_id = p.publication_id AND rs.release_id = p.release_id
-                    WHERE %s AND %s AND %s AND %s
+                summary AS (
+                    SELECT (SELECT count(*) %1$s AND %2$s AND %3$s) AS total_items,
+                           (SELECT p.known_year %1$s AND %3$s AND p.known_year IS NOT NULL
+                            ORDER BY p.known_year LIMIT 1) AS earliest_year,
+                           (SELECT p.known_year %1$s AND %3$s AND p.known_year IS NOT NULL
+                            ORDER BY p.known_year DESC LIMIT 1) AS latest_year
+                ),
+                genre_facet AS (
+                    SELECT array_agg(g.code ORDER BY lower(g.display_name), g.code) AS genre_codes,
+                           array_agg(g.display_name ORDER BY lower(g.display_name), g.code) AS genre_names
+                    FROM catalogue.genre g
+                    WHERE g.genre_id = ANY(%4$s)
+                       OR (SELECT true %1$s AND %2$s AND g.genre_id = ANY(p.genre_ids)
+                           ORDER BY p.known_year LIMIT 1)
                 ),
                 """
-                        .formatted(
-                                ReleaseAttentionSql.LAUNCH_STAGES,
-                                scope,
-                                platformMatch,
-                                years,
-                                genres)
-                + ReleaseAttentionSql.platformSignals("attention_candidates")
-                + ",\n";
+                .formatted(games, years, genres, GENRES_ARRAY);
+    }
+
+    private static String scannedFacets(String games, boolean family, String years, String genres) {
+        return """
+                scope_games AS MATERIALIZED (
+                    SELECT %5$s p.known_year, p.genre_ids, %6$s %1$s
+                ),
+                summary AS (
+                    SELECT count(*) FILTER (WHERE %2$s AND %3$s) AS total_items,
+                           min(p.known_year) FILTER (WHERE %3$s) AS earliest_year,
+                           max(p.known_year) FILTER (WHERE %3$s) AS latest_year
+                    FROM scope_games p
+                ),
+                genre_facet AS (
+                    SELECT array_agg(g.code ORDER BY lower(g.display_name), g.code) AS genre_codes,
+                           array_agg(g.display_name ORDER BY lower(g.display_name), g.code) AS genre_names
+                    FROM (
+                        SELECT unnest(p.genre_ids) AS genre_id FROM scope_games p WHERE %2$s
+                        UNION
+                        SELECT unnest(%4$s)
+                    ) facet
+                    JOIN catalogue.genre g USING (genre_id)
+                ),
+                """
+                .formatted(
+                        games,
+                        years,
+                        genres,
+                        GENRES_ARRAY,
+                        family ? "p.platform_id," : "",
+                        ORDER_KEYS);
+    }
+
+    /**
+     * Without filters the page is a prefix of its order's own index. With one, that prefix could
+     * hold almost the whole scope before it fills a page: the best scored games of an early year
+     * come after every later one. {@code OFFSET 0} makes the filters resolve first, on the index
+     * the count also reads.
+     */
+    private static String candidates(Criteria criteria, String games, String years, String genres) {
+        boolean filtered =
+                criteria.releaseState() != null
+                        || criteria.fromYear() != null
+                        || criteria.toYear() != null
+                        || !criteria.genreIds().isEmpty();
+        return "SELECT "
+                + ORDER_KEYS
+                + games
+                + " AND "
+                + years
+                + " AND "
+                + genres
+                + (filtered ? "\nOFFSET 0" : "");
+    }
+
+    /** Orders the candidates by their keys alone and reads the table for the page's games. */
+    private static String page(Criteria criteria, String presentation, String candidates) {
+        String platformMatch =
+                switch (criteria.platformIds().size()) {
+                    case 0 -> "true";
+                    case 1 -> singlePlatform("presented");
+                    default -> "presented.platform_id = chosen.platform_id";
+                };
+        return "SELECT presented.*\nFROM (\nSELECT p.*\nFROM (\n"
+                + candidates
+                + "\n) p\nORDER BY "
+                + order(criteria.sort(), "p")
+                + "\nLIMIT :pageSize OFFSET :offset\n) chosen\nJOIN "
+                + presentation
+                + " presented ON presented.game_id = chosen.game_id AND "
+                + platformMatch
+                + " AND "
+                + evaluated("presented");
+    }
+
+    /** The presentation in effect on the evaluation date: one per game, or per game and platform. */
+    private static String evaluated(String alias) {
+        return """
+                %1$s.publication_id = CAST(:publicationId AS uuid)
+                  AND %1$s.valid_from <= CAST(:evaluatedOn AS date)
+                  AND %1$s.valid_until > CAST(:evaluatedOn AS date)
+                """
+                .formatted(alias);
+    }
+
+    private static String singlePlatform(String alias) {
+        return alias + ".platform_id = (" + PLATFORMS_ARRAY + ")[1]";
     }
 
     /** The approved alias explaining a match the canonical title does not. */
@@ -290,7 +324,7 @@ final class PlatformGamesSql {
                 + ".game_id";
     }
 
-    /** Orders end in the unique game. Attention uses the scored candidates of the filtered scope. */
+    /** Orders end in the unique game. Attention is stored on one catalogue-wide scale (ATT-010). */
     static String order(Sort sort, String alias) {
         return switch (sort) {
             case INTEREST -> alias + ".attention DESC NULLS LAST, " + datesFirst(alias, "DESC");
@@ -324,7 +358,6 @@ final class PlatformGamesSql {
             List<String> genreIds) {
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("publicationId", publicationId);
-        parameters.put("global", platformIds.isEmpty());
         parameters.put("platformIds", arrayLiteral(platformIds));
         parameters.put("genreIds", arrayLiteral(genreIds));
         parameters.put("evaluatedOn", criteria.evaluatedOn());
@@ -340,9 +373,6 @@ final class PlatformGamesSql {
         }
         parameters.put("pageSize", criteria.pagination().pageSize());
         parameters.put("offset", criteria.pagination().offset());
-        if (criteria.sort() == Sort.INTEREST) {
-            parameters.putAll(ReleaseAttentionSql.weightParameters(criteria.attention()));
-        }
         return parameters;
     }
 

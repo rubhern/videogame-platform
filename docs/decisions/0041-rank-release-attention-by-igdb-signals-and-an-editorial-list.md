@@ -94,6 +94,12 @@ re-release keeps. The values decided above are the defaults. The shape of the fo
 scale, the launch rule and the editorial list are unchanged, so a tuned weight keeps the version
 `attention-v1`; a new signal or scale is still a new version.
 
+## Amendment 2026-12-25
+
+Explorar catálogo ranks the whole catalogue, not a range, and its candidates outgrew a scale read on
+each request. [ADR-0056](0056-store-release-attention-on-one-catalogue-wide-scale.md) stores its
+attention on one catalogue-wide scale. The formula and every other view are unchanged.
+
 ## Priority for weekly and monthly Destacados
 
 Owner decision (#613, implemented for review). A single editorial list covers a period across
