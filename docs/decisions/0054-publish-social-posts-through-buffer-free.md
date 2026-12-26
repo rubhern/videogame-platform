@@ -28,7 +28,8 @@ TikTok, YouTube), ten queued posts per channel at a time, and no monthly cap.
   channels it is meant for, through Buffer's official connector. Claude's Buffer
   connector is a fallback. Claude may use it only for an item the owner has approved,
   after the owner's "adelante" in that session. The [2026-12-13 amendment](#amendment-2026-12-13) adds
-  Claude's own approved videos.
+  Claude's own approved videos, and the [2026-12-26 amendment](#amendment-2026-12-26)
+  replaces this split.
 - **Approval does not change.** Every post is still approved under the
   [autonomy matrix](../marketing/growth-system.md#autonomy-matrix). Buffer removes the
   manual copying, not the approval.
@@ -59,6 +60,23 @@ connector is no longer only a fallback:
 - The same piece is never scheduled by both departments.
 
 The rest of the decision is unchanged.
+
+## Amendment 2026-12-26
+
+The owner decided that each department schedules in Buffer the pieces it produces, of any
+format, once the owner has approved them. This replaces who schedules in the original
+decision and in the 2026-12-13 amendment:
+
+- The ChatGPT department schedules its own pieces, no longer everything except Claude's
+  videos.
+- Claude schedules its own pieces, no longer only its videos, and stops being a fallback
+  for the other department's.
+- The same piece is never scheduled by both, and the shared calendar is checked before
+  scheduling.
+- Metricool stays for analytics and for the formats Buffer cannot publish.
+
+Approval, credentials and the stop action are unchanged. The
+[departments page](../marketing/departments.md#scheduling) owns the current split.
 
 ## Alternatives considered
 

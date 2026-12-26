@@ -70,7 +70,9 @@ These follow from the owners above and hold for every channel and every agent:
 
 Two growth [departments](departments.md), one run by a ChatGPT agent and one by Claude
 Code in this repository, work side by side under the same guardrails, voice and autonomy
-levels. Within each, deterministic scripts collect data and agents interpret it. Each
+levels. The owner also consults a claude.ai Project,
+[Gameometro Crecimiento](departments.md#gameometro-crecimiento-project), which only reads
+and advises. Within each department, deterministic scripts collect data and agents interpret it. Each
 kind of work has an autonomy level:
 
 | Level | Meaning | Applies to |

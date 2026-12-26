@@ -102,6 +102,7 @@ Owner decisions that change what an agent may do, for both [departments](departm
 | 2026-12-07 | A format qualifies for publishing without per-post approval after four consecutive approved weeks with no edits on a channel ([growth system D3](growth-system.md#owner-decisions)); each promotion is confirmed here | Publish recurring formats, per format and channel |
 | 2026-12-12 | Zero-cost items of the strategist's weekly action plan inside the guardrails are approved unless the owner vetoes them within 24 hours; spending, national or international media, a new place for the brand and legal, rights or privacy matters still need an explicit yes ([growth system D10](growth-system.md#owner-decisions)) | Unchanged levels; approval is by default and running still needs the owner's "adelante" |
 | 2026-12-15 | The Claude department may post a [community radar](departments.md#community-radar) reply in someone else's public thread from Gameómetro's own account on X, Instagram, TikTok or YouTube, once the owner approves that conversation in the daily digest session. Reddit, forums, Discord, groups and servers stay with the owner ([guardrail 5](README.md#guardrails)) | Draft and approve, per conversation |
+| 2026-12-26 | Each department [schedules in Buffer](departments.md#scheduling) every piece it produces, not only Claude's videos, once the owner has approved it | Unchanged: Draft and approve |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
 No format has qualified yet.

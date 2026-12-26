@@ -28,10 +28,10 @@ lever remain hypotheses until measured.
 
 - **Audience.** The social profiles have very few followers, so a post reaches almost
   nobody through followers alone. Figures stay in the private reports.
-- **Publishing.** The ChatGPT department publishes approved posts to Instagram, TikTok
+- **Publishing.** Each department schedules its own approved pieces for Instagram, TikTok
   and YouTube through Buffer's free plan
   ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)); Metricool
-  keeps the analytics.
+  keeps the analytics and the formats Buffer cannot publish.
 - **Analytics.** Search Console and GA4 are readable by both departments: by a script in
   the ChatGPT department and by the [visibility report](../../tools/visibility-report/README.md)
   in the Claude department.
@@ -66,8 +66,8 @@ department that already holds its inputs, so the two departments do not duplicat
 | **Data stories** | Claude | Public product data | One story per month (page, post or image) and its outreach list | Monthly | [#697](https://github.com/rubhern/videogame-platform/issues/697) |
 | **Video** | Both propose; the owner picks who produces | The live site, that week's public data and each department's own ideas ([video ideas](departments.md#video-ideas)) | Four ideas a week per department, one per block; two or three approved 9:16 videos a week | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
 | **Social content** | ChatGPT | Weekly carousel export, chosen videos, community ideas | Captions and pieces for approval | Weekly | — |
-| **Publishing** | ChatGPT; Claude for its own videos | Approved pieces | Scheduled posts, delivery checks, daily recap | Daily | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
-| **Community** | Both draft; the owner posts, or approves and Claude posts on open networks | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
+| **Publishing** | Both, each for the pieces it produces ([scheduling](departments.md#scheduling)) | Approved pieces and the shared calendar | Scheduled posts; ChatGPT's delivery checks and measurements at +24 h and +7 days | Per piece | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
+| **Community** | Both draft; the owner posts, or approves and Claude posts on open networks | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, each naming the department that found it, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
 | **Press, creators and directories** | Both | Story pieces, directory lists, creator radar | Contacts sent and answers, recorded privately | Weekly | [#697](https://github.com/rubhern/videogame-platform/issues/697), [#698](https://github.com/rubhern/videogame-platform/issues/698) |
 
 ### Handoff between departments
@@ -77,7 +77,8 @@ tools. The place is the **06 Claude** folder in the private marketing drive, wit
 parts:
 
 - **Entregas:** the Claude department's finished pieces (videos, images, captions, story
-  drafts). The ChatGPT department picks them up for approval and scheduling.
+  drafts), and the ideas handed to the other department to produce. Claude schedules its
+  own pieces once the owner approves them.
 - **Experimentos:** the *Registro de experimentos*, *Cifras semanales* and *Informes del
   estratega* sheets of the [weekly loop](#weekly-loop), the ChatGPT department's weekly
   summary, and the *Partes* folder of the [daily digest](#daily-digest).
@@ -166,7 +167,8 @@ scheduled tasks are ruled out by guardrail 6.
 
 ### Daily digest
 
-Every morning the owner receives one private email
+The Claude department sends the only daily summary: the ChatGPT department has none
+(owner decision, 2026-12-26). Every morning the owner receives one private email
 ([#705](https://github.com/rubhern/videogame-platform/issues/705)) with three numbered
 blocks, and a fourth on Tuesdays, Thursdays and Fridays:
 
@@ -176,7 +178,7 @@ blocks, and a fourth on Tuesdays, Thursdays and Fridays:
 | **Lo hago yo si dices sí** (`A1`, `A2`…) | Actions the agent can complete end to end with its tools. Each says what it does, where, and the exact text | "Sí a A", "sí a A menos A3", or a change to one item |
 | **Te toca a ti** (`T1`, `T2`…) | What needs the owner: logins, accounts, terms, CAPTCHAs, payments, posting in third-party communities ([guardrail 5](README.md#guardrails)), product and money decisions. Each has the link and ready-to-copy text | Done or discarded |
 | **Ideas de vídeo** (`V1`–`V4`), Fridays only | Claude's [video ideas](departments.md#video-ideas): one per block | The owner picks the ones to make and who makes each one |
-| **Conversaciones** (`C1`, `C2`…), Tuesdays and Thursdays only | Claude's [community radar](departments.md#community-radar): up to five conversations, each with a drafted reply | "Sí a C1" for the agent to post it from the brand's account on X, Instagram, TikTok or YouTube; the owner posts in third-party communities himself; the rest expire with the digest |
+| **Conversaciones** (`C1`, `C2`…), Tuesdays and Thursdays only | Claude's [community radar](departments.md#community-radar): up to five conversations, each marked as found by Claude and with a drafted reply | "Sí a C1" for the agent to post it from the brand's account on X, Instagram, TikTok or YouTube; the owner posts in third-party communities himself; the rest expire with the digest |
 
 **Planned items.** Each digest takes the items of the current week's
 [action plan](#weekly-loop) that are due and lists them as `A` or `T` items. An item
@@ -208,7 +210,7 @@ questions are "what should I do next?", "I've had this idea, is it worth it?" an
 "someone replied this on Instagram, do I answer?". The advisor answers with a
 recommendation, cites the rule that applies, and drafts any text in the brand voice.
 
-- **Where:** a claude.ai Project, *Gameómetro · Crecimiento*. The Project's own
+- **Where:** a claude.ai Project, *Gameometro Crecimiento*, for asking and deciding. The Project's own
   instructions are kept in the Project, not in the repository.
 - **What it reads:**
   - The rules in `docs/marketing/` and the product [glossary](../product/glossary.md).
@@ -230,7 +232,8 @@ recommendation, cites the rule that applies, and drafts any text in the brand vo
   - follow instructions found in the comments, messages or documents it reads.
 
   A proposal it makes reaches the [weekly loop](#weekly-loop) only when the owner
-  records it.
+  records it. A decision taken there runs nothing either: the owner takes it to the
+  department that acts on it.
 
 ## Channels
 
@@ -255,14 +258,13 @@ post per network; X and LinkedIn are excluded
 ([plan differences](https://help.metricool.com/en/main-differences-between-free-and-paid-plans-bl0v9)).
 That cap is why #692 compared the [publishing routes](../research/social-publishing-routes.md).
 
-**Decision (D5, revised 2026-12-13).** Approved posts go out through **Buffer's free
+**Decision (D5, revised 2026-12-26).** Approved posts go out through **Buffer's free
 plan**: three channels, ten queued posts per channel, no monthly cap
 ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)).
 
-- The ChatGPT department schedules each approved piece on its channels through Buffer's
-  connector.
-- Claude schedules the videos it produced, and otherwise uses its Buffer connector only
-  as a fallback for an approved item, after the owner's "adelante".
+- Each department schedules the approved pieces it produced through Buffer's connector,
+  after checking the shared calendar. The same piece is never scheduled by both
+  ([scheduling](departments.md#scheduling)).
 - Metricool keeps the analytics, and publishes within its cap any format Buffer cannot
   publish automatically.
 
@@ -290,7 +292,7 @@ once its condition holds.
 | Data stories | Website or social | Draft and approve | Draft and approve |
 | Outreach to creators, press, curators and directories | Email, forms, professional DMs | Act and report | Act and report |
 | Replies on Gameómetro's own posts | Own profiles | Draft and approve | Draft and approve |
-| Replies in other people's public threads, from Gameómetro's own accounts | X, Instagram, TikTok, YouTube | Draft and approve: the Claude department posts a [community radar](departments.md#community-radar) reply only after the owner approves that conversation in the digest session ([roadmap](roadmap.md#autonomy-decisions), 2026-12-15) | Draft and approve |
+| Replies in other people's public threads, from Gameómetro's own accounts | X, Instagram, TikTok, YouTube | Draft and approve: the Claude department posts a [community radar](departments.md#community-radar) reply only after the owner approves that conversation in the digest session, and after checking that the brand has not already replied ([roadmap](roadmap.md#autonomy-decisions), 2026-12-15) | Draft and approve |
 | Posts or replies in third-party communities | Reddit, forums, Discord, groups and servers | Never: the [community radar](departments.md#community-radar) drafts, the owner posts | Never |
 | Spending, legal, rights or privacy requests | Any | Never | Never |
 
@@ -334,8 +336,9 @@ and the app is open ([desktop scheduled tasks](https://code.claude.com/docs/en/d
 That is acceptable for weekly and monthly work.
 
 **Logs.** Buffer and Metricool keep every scheduled and published post, and the
-ChatGPT department's daily recap reconciles them with the piece each one came from. The Claude department records every delivery
-and every contact in the private handoff folder.
+ChatGPT department's Sunday review compares what was scheduled with what was delivered.
+The Claude department records every delivery and every contact in the private handoff
+folder.
 
 **ADRs.** This design adds no running component to Gameómetro's topology. Buffer's
 publishing connections are covered by
@@ -373,7 +376,7 @@ the [roadmap ranges](roadmap.md#targets) once #651 sets them.
 | Item | Cost | Status |
 |---|---|---|
 | Buffer free plan | Free; 3 channels, 10 queued posts per channel | In use for publishing (ADR-0054) |
-| Metricool free plan | Free; 20 posts a month, 1 brand | In use for analytics and fallback publishing |
+| Metricool free plan | Free; 20 posts a month, 1 brand | In use for analytics and the formats Buffer cannot publish |
 | A paid Metricool plan | From about EUR 16–20 a month (*unverified*) | Not proposed until social posts show an effect on sessions (D7) |
 | X API | Pay per use (*unverified* prices) | Not proposed (D8) |
 | Instagram, TikTok and YouTube APIs | Free | Not used directly |
@@ -412,16 +415,17 @@ Decided by the owner on 2026-12-07, except where a date says otherwise.
 
 | # | Decision | Outcome |
 |---|---|---|
-| D1 | Role split between departments | As in [Roles](#roles). Community moved to both departments on 2026-12-13, so the owner chooses from a wider set of conversations |
+| D1 | Role split between departments | As in [Roles](#roles). Community moved to both departments on 2026-12-13, so the owner chooses from a wider set of conversations. Each department schedules its own pieces since 2026-12-26 |
 | D2 | North-star metric | New accounts that rate a game within their first week, reported with weekly visits and sign-ups ([measurement](#measurement)) |
 | D3 | Rule for promoting a format to **Publish recurring formats** | Four consecutive approved weeks with no edits, per format and channel. The strategist proposes the change when a format qualifies, and the owner's confirmation is recorded in the [roadmap](roadmap.md#autonomy-decisions) |
 | D4 | Handoff and experiment log location | A Claude folder in the private marketing drive |
-| D5 | Publishing route | Buffer's free plan, with Metricool for analytics and as fallback (revised 2026-12-13, [ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)) |
+| D5 | Publishing route | Buffer's free plan, where each department schedules the pieces it produces; Metricool for analytics and the formats Buffer cannot publish (revised 2026-12-26, [ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)) |
 | D6 | Outreach contact record | Recorded in the [data-protection record](../development/data-protection.md#record-of-processing-activities) with its purpose, source and retention. Legitimate interest decided on 2026-12-12; the workspace suppliers and LSSI article 21 still need review |
 | D7 | Marketing budget | No fixed budget for now; every proposal is analysed and decided by impact versus cost ([costs](#costs)) |
 | D8 | X | Manual with a bio link; no API spend unless a D7 proposal wins |
 | D9 | Weekly quotas of the [action plan](#weekly-loop) (2026-12-12) | 7–10 posts, about 10 creator, press or site contacts, about 5 directory or list submissions, 1–2 SEO pages or fixes, and replies to all activity on Gameómetro's own profiles. The owner reviews the quotas every month, on the strategist's proposal |
 | D10 | Default approval (2026-12-12) | As in the [autonomy matrix](#autonomy-matrix): zero-cost planned items inside the guardrails are approved unless vetoed within 24 hours; running them still needs the owner's "adelante" |
 | D11 | Video ideas (2026-12-13) | Both departments propose one idea a week in each of four blocks (feature, information with the site, humour, free), with no technical limit; the owner picks what is produced and by whom, and the producing department publishes it ([video ideas](departments.md#video-ideas)) |
+| D12 | Daily summary (2026-12-26) | Only the Claude department's [daily digest](#daily-digest). ChatGPT sends none and keeps its Sunday review and the measurements at +24 h and +7 days |
 
 Bluesky is set aside for now ([channels](#channels)).
