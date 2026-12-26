@@ -1,6 +1,6 @@
 # ADR-0051 — Keep one exclusive personal state per library entry
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-22
 - **Owner:** Ruben Hernandez
 - **Issue:** [#591](https://github.com/rubhern/videogame-platform/issues/591)

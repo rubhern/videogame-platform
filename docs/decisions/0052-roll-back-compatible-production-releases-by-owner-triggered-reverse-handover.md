@@ -1,6 +1,6 @@
 # ADR-0052: Roll back compatible production releases by an owner-triggered reverse handover
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-19
 - **Owner:** Ruben Hernandez
 - **Scope:** Public production runtime on the single VPS

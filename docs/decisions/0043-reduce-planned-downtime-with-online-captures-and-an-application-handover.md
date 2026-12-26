@@ -1,6 +1,6 @@
 # ADR-0043: Reduce planned downtime with online captures and an application handover
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-14
 - **Owner:** Ruben Hernandez
 - **Scope:** Scheduled backups, the per-deployment restore proof, application-only releases and the

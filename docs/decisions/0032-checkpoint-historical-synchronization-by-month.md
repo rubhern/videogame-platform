@@ -1,6 +1,6 @@
 # ADR-0032: Checkpoint historical synchronization by calendar month
 
-- **Status:** Proposed for owner review; implementation prepared under #246
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-23
 - **Owner:** Ruben Hernandez
 
@@ -13,7 +13,7 @@ identity, reconciliation and fenced per-Game writes; #245 coverage and #368 asse
 remain authoritative. A decades-long request or a browser-held cursor cannot supply
 restart-safe orchestration.
 
-## Proposed decision
+## Decision
 
 Keep one explicit current historical target and its month checkpoint in Catalogue's
 PostgreSQL schema, independent of pruned ordinary run history. A completed target may be

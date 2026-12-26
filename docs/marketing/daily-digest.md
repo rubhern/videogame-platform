@@ -71,8 +71,8 @@ Parte <fecha>
    publicar en comunidades de terceros y decisiones de producto o dinero. Para cada
    una: enlace y texto listo para copiar.
 4. Conversaciones (C1, C2…), solo martes y jueves: hasta cinco del radar, ordenadas
-   por relevancia y después por lo recientes que sean. Para cada una: el enlace al
-   hilo, la pregunta resumida en una línea con tus palabras, la norma de
+   por relevancia y después por lo recientes que sean. Para cada una: el departamento
+   que la encontró (en este parte, siempre Claude), el enlace al hilo, la pregunta resumida en una línea con tus palabras, la norma de
    autopromoción de esa comunidad y un borrador de respuesta con la voz de marca, que
    primero responda a la pregunta y mencione Gameómetro solo si viene a cuento y la
    comunidad lo permite, con enlace sin parámetros UTM. Indica si menciona
@@ -117,13 +117,15 @@ Después:
 Cuando el propietario apruebe («sí a A», «sí a A menos A3», o «adelante» para todo
 lo listo para ejecutar), ejecuta solo lo aprobado, guarda «Parte <fecha> · ejecución» en Experimentos/Partes con lo hecho, lo
 descartado y lo que falló. Antes de publicar una conversación C aprobada, vuelve a
-abrir el hilo: si ya no admite respuestas, o lo dicho después hace inútil el borrador,
+abrir el hilo y comprueba que la marca no haya respondido ya, porque el departamento
+ChatGPT busca en las mismas redes: si ya respondió, descártala. Si ya no admite respuestas, o lo dicho después hace inútil el borrador,
 ajústalo sin cambiar los datos comprobados o descártalo, y anótalo. Anota también las
 conversaciones C que publicaste o que el propietario dice que publicó, solo con su
 número. Si elige ideas V, anota cuáles y quién las produce
 (Claude, ChatGPT o él). Una idea que produce ChatGPT va como documento a la carpeta
-Entregas. Un vídeo de Claude aprobado se programa en Buffer, después de mirar el
-calendario compartido. Incluye en ese documento cada contacto hecho, con los datos
+Entregas. Cada pieza de Claude aprobada, sea vídeo o no, la programas tú en Buffer,
+después de mirar el calendario compartido. No programes piezas que produce ChatGPT: las
+programa su departamento. Incluye en ese documento cada contacto hecho, con los datos
 que pide el Registro de contactos, para pasarlo a la hoja, y el P del plan de cada
 acción hecha, para que el estratega mida el plan.
 ```

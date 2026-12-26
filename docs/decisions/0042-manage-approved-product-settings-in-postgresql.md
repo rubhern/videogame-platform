@@ -1,6 +1,6 @@
 # ADR-0042: Manage approved product settings in PostgreSQL
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-12
 - **Owner:** Ruben Hernandez
 - **Scope:** Operator-editable presentation, ranking and acquisition-window values; the

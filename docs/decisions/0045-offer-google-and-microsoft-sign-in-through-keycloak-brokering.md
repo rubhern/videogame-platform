@@ -1,6 +1,6 @@
 # ADR-0045: Offer Google and Microsoft sign-in through Keycloak brokering
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-14
 - **Owner:** Ruben Hernandez
 - **Scope:** Which external identity providers Gameómetro accepts, how Keycloak brokers them, how a

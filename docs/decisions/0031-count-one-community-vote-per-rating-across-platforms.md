@@ -1,6 +1,6 @@
 # ADR-0031: Count one community vote per rating across platform scores
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-21
 - **Owner:** Ruben Hernandez
 - **Scope:** Personal ratings by platform and the Gameómetro community aggregate (`UC-003`, `UC-005` to `UC-008`, `UC-015`, #359)

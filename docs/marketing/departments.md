@@ -24,11 +24,22 @@ output works better, or both. They share one voice, so a follower never sees two
 
 | Department | Runs on | Strength |
 |---|---|---|
-| **ChatGPT department** | A ChatGPT agent with scheduled tasks and a private workspace | Daily operation: community, creator outreach, social scheduling and campaign measurement |
+| **ChatGPT department** | A ChatGPT agent with scheduled tasks and a private workspace | Day-to-day operation: community, creator outreach, its own social pieces and campaign measurement |
 | **Claude department** | Claude Code in this repository, with the growth skills ([AI assistance](../development/ai-assistance.md)) | Work that reads or changes the repository: the weekly visibility report, SEO, data from the product, and the agent-run growth system designed in [#689](https://github.com/rubhern/videogame-platform/issues/689) |
 
-To avoid collisions, the two share one publishing calendar in the scheduling tool. A
-department checks the calendar before it proposes a post for a slot that is already taken.
+The owner also has a claude.ai Project, [Gameometro Crecimiento](#gameometro-crecimiento-project),
+to ask questions and decide. It is not a third department: it produces and runs nothing.
+
+## Scheduling
+
+Each department schedules in Buffer the pieces it produces, once the owner has approved
+them ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md#amendment-2026-12-26),
+owner decision 2026-12-26). The two share one publishing calendar in the scheduling tool:
+
+- A department checks the shared calendar before it proposes a slot and again before it
+  schedules a piece.
+- The same piece is never scheduled by both departments.
+- Metricool is for analytics and for the formats Buffer cannot publish.
 
 ## ChatGPT department
 
@@ -46,11 +57,13 @@ All times are Europe/Madrid.
 
 | Routine | When | What it does | Output |
 |---|---|---|---|
-| Daily social and community recap | Daily, 22:30 | Reconciles what was actually published, sent or done, and by whom. It separates confirmed activity from drafts, scheduled posts and the owner's manual queue. It never acts on an account | A short private message to the owner |
 | Community and creator radar ([#696](https://github.com/rubhern/videogame-platform/issues/696)) | Tuesdays and Thursdays, 12:30 | Runs the department's [community radar](#community-radar). Keeps up to five conversations per run, at most ten a week, each with a drafted reply, plus one creator opportunity. It never posts | Entries in the private community page and a private message to the owner with that run's list |
-| Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices, and proposes its four [video ideas](#video-ideas). On the first Sunday of each month it also reads Search Console's **Pages** totals and crawl stats ([monthly reading](../development/operations-runbook.md#search-engine-indexing)) | Private dashboard update and summary, with at most three decisions for the owner |
+| Weekly operating review | Sundays, 17:00 | Compares delivered and scheduled posts, and separates confirmed activity from drafts and the owner's manual queue. Reviews community, creator, analytics and SEO work. Prepares the next week's releases and editorial choices, and proposes its four [video ideas](#video-ideas). On the first Sunday of each month it also reads Search Console's **Pages** totals and crawl stats ([monthly reading](../development/operations-runbook.md#search-engine-indexing)) | Private dashboard update and summary, with at most three decisions for the owner |
 | Analytics export | Daily, 13:00–14:00, Google Apps Script | Refreshes the last 14 complete GA4 reporting days through D−2, keeping older history | Aggregate tables in a private sheet; no notification |
 | Campaign controls | Around each scheduled post | Preflight before the slot, then a delivery check and measurement at +24 h and +7 days | Notes in the private analytics page; an alert only for an actionable incident |
+
+The department sends no daily summary. The only one is the Claude department's
+[daily digest](growth-system.md#daily-digest) (owner decision, 2026-12-26).
 
 The **Lanzamientos destacados** carousel on Mondays is an editorial slot, not unattended
 publishing. The department prepares the selection and the hook, checks the exported
@@ -80,7 +93,7 @@ and waits for approval before scheduling.
 | Directly | Handed off or approved first |
 |---|---|
 | Research, fact-checking, writing, design, asset preparation, the private dashboard and measurement | Every new original post, Reel or video needs the owner's approval. A draft is not an approval |
-| Sending approved posts to the scheduling tool, and editing a scheduled post when asked | Anything that needs the owner's own sign-in or a platform action only the owner can take |
+| [Scheduling](#scheduling) its own approved posts, and editing one of them when asked | Anything that needs the owner's own sign-in or a platform action only the owner can take |
 | Contacting creators, press and other people who can help growth, as the [roadmap](roadmap.md#autonomy-decisions) allows | A comment, follow or reply with no permitted automated route goes to the owner's manual queue with a link and exact wording |
 | Verifying publication and escalating failures. If the site is down, it may pause a pending approved post, as long as the copy, media and time are kept | No deleting, reposting or rescheduling on its own. No spending, contracts or changes to GitHub, production or the catalogue |
 
@@ -88,7 +101,7 @@ and waits for approval before scheduling.
 
 | Tool | Use and limits |
 |---|---|
-| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link. The Claude department schedules its own approved videos there too |
+| Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link. Only for the pieces this department produces ([scheduling](#scheduling)) |
 | Metricool (free plan) | Social analytics and delivery checks. Publishes, within its cap of 20 posts a month, only the formats Buffer cannot publish automatically. A paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
 | Gameómetro's official social accounts and a dedicated browser profile | Brand accounts only, never personal ones. Cloud tools and connectors come first, the browser profile second and manual work last. Credentials never appear in handoffs |
 | Catalogue operator account and the public site | Exporting the weekly carousel and verifying features. No catalogue, synchronization, configuration or administration changes |
@@ -108,6 +121,9 @@ runs:
   Search Console, GA4 and PageSpeed Insights ([#647](https://github.com/rubhern/videogame-platform/issues/647));
 - the [weekly growth loop](growth-system.md#weekly-loop) with the strategist and the
   private experiment log ([#690](https://github.com/rubhern/videogame-platform/issues/690));
+- the [daily digest](growth-system.md#daily-digest), the only daily summary the owner
+  receives ([#705](https://github.com/rubhern/videogame-platform/issues/705));
+- the [scheduling](#scheduling) in Buffer of the pieces it produces, once approved;
 - four [video ideas](#video-ideas) a week, in the Friday daily digest
   ([#693](https://github.com/rubhern/videogame-platform/issues/693));
 - the [community radar](#community-radar), in the Tuesday and Thursday daily digests
@@ -118,12 +134,20 @@ runs:
 The [growth system design](growth-system.md) sets its next roles and how work passes
 between the two departments.
 
+## Gameometro Crecimiento Project
+
+A claude.ai Project where the owner asks questions and decides, from the computer or the
+phone. It reads the rules in this folder, the private marketing drive and Metricool. It
+does not publish, schedule, use Buffer or write to Drive. The
+[growth advisor](growth-system.md#growth-advisor) section owns what it reads and its limits.
+
 ## Community radar
 
 Both departments look for conversations where Gameómetro can genuinely help, and draft
 a reply for each one ([#696](https://github.com/rubhern/videogame-platform/issues/696)).
-The owner wants a wide choice and picks the ones that fit (owner decision, 2026-12-13),
-so the two radars search the same networks and may propose the same conversation.
+The owner wants a wide and varied choice and picks the ones that fit (owner decision,
+2026-12-13), so the two radars search the same networks and may propose the same
+conversation. Each proposal says which department found it.
 In third-party communities, posting stays with the owner ([guardrail 5](README.md#guardrails)).
 On X, Instagram, TikTok and YouTube, the Claude department posts a reply from the
 brand's account once the owner approves that conversation
@@ -157,10 +181,14 @@ the same rules:
   [UTM convention](utm-convention.md) covers only the brand's own profiles, so such a
   visit appears as a referral.
 - **Entry.** Each conversation comes with:
+  - the department that found it;
   - the public thread link;
   - the question, paraphrased in one line;
   - the community's self-promotion rule;
   - the draft reply, and whether it mentions Gameómetro.
+- **Before posting.** Whoever posts the reply, agent or owner, opens the thread again
+  first and checks that the brand has not already replied, because the other department
+  may have proposed the same conversation. If it has, the reply is dropped.
 - **Personal data.** Only the thread link identifies anyone. No names, handles, profile
   details or copies of other people's posts are kept, as the
   [data-protection record](../development/data-protection.md#record-of-processing-activities)
@@ -201,9 +229,7 @@ Each department proposes **one idea per block** every week:
   produces each one: either department, or the owner. An idea handed to the other
   department goes to it through the *Entregas* folder.
 - **Publishing.** Every video is approved before it goes out. The department that
-  produced it schedules it through Buffer
-  ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md#amendment-2026-12-13)),
-  after checking the shared calendar. The same video is never scheduled by both.
+  produced it schedules it, as with any other piece ([scheduling](#scheduling)).
 - **Measurement.** Each published video carries its block and the department that
   proposed it. The weekly summary reports its views, non-follower reach and social
   sessions by [campaign](utm-convention.md). Experiment E5 compares the blocks and the

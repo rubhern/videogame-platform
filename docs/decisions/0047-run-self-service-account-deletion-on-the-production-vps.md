@@ -1,6 +1,6 @@
 # ADR-0047: Run self-service account deletion on the production VPS
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-15
 - **Owner:** Ruben Hernandez
 - **Scope:** Public production runtime
