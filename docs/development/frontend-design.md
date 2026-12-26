@@ -495,7 +495,7 @@ from Chromium and automated accessibility evidence.
 
 ## Link previews
 
-- **Status:** Proposed with [ADR-0049](../decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md) (#581); awaiting owner review.
+- **Status:** Accepted with [ADR-0049](../decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md) (#581).
 
 A shared link shows the page's own title and description. A game page shows its cover, and every
 other page shows the default share image: the canonical

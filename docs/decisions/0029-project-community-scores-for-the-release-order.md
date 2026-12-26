@@ -1,6 +1,6 @@
 # ADR-0029: Project community scores into Catalogue for the release order
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-20
 - **Owner:** Ruben Hernandez
 - **Scope:** The release explorer's community-score order (`UC-001`, #285)

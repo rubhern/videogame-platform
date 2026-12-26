@@ -1,9 +1,9 @@
 # ADR-0021: Collect private-dev logs with Alloy and Loki
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26); host acceptance remains separate
 - **Date:** 2026-10-04
 - **Owner:** Ruben Hernandez
-- **Scope:** Post-MVP private dev; implementation prepared for owner review in #159
+- **Scope:** Post-MVP private dev; implemented under #159
 
 ## Context
 
@@ -15,7 +15,7 @@ ADR-0009 keeps storage replaceable and permits a backend for a concrete diagnost
 need. The owner has requested this bounded logging slice; host rollout and acceptance
 remain separate from repository implementation.
 
-## Decision proposed for review
+## Decision
 
 Use one Grafana Alloy receiver and one monolithic Loki process with local filesystem
 storage, queried through the existing authenticated Grafana Explore/Logs Drilldown.
@@ -80,7 +80,7 @@ owner decision.
 The [platform design](../architecture/deployment/mvp-platform-and-delivery.md) owns
 current topology and storage policy; [observability](../development/observability.md#private-dev-log-exploration)
 owns interpretation; the [operator procedure](../../deploy/private-dev/README.md#log-aggregation-and-exploration)
-owns rollout and recovery. No deployment is implied by this proposed ADR.
+owns rollout and recovery. This ADR does not by itself imply a deployment.
 
 ## Technical references
 

@@ -1,6 +1,6 @@
 # ADR-0041: Rank release attention by IGDB signals and an editorial list
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-12
 - **Owner:** Ruben Hernandez
 - **Scope:** Release discovery ordering: Destacados, Explorar's `hype` order, the calendar's chosen-day preview and Próximos destacados

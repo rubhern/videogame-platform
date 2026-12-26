@@ -257,7 +257,7 @@ PostgreSQL ownership constraint and fencing remain the concurrency authority for
 callers and instances. At the #155 decision, the trade-off was delayed or missed scheduled
 work during long runs or downtime, rather than durable catch-up. Owner-requested #246
 replaces that admission trade-off with bounded deferral of the two existing policies;
-[ADR-0032](0032-checkpoint-historical-synchronization-by-month.md) records the proposal.
+[ADR-0032](0032-checkpoint-historical-synchronization-by-month.md) records the decision.
 Downtime still does not reconstruct arbitrary missed cron occurrences. Provider/trigger failure stays outside
 serving and health dependencies. The [solution architecture](../architecture/mvp-solution-architecture.md)
 owns current placement; configuration, policy rationale and acceptance evidence belong

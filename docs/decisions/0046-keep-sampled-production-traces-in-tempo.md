@@ -1,6 +1,6 @@
 # ADR-0046: Keep sampled production traces in Tempo
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-14
 - **Owner:** Ruben Hernandez
 - **Scope:** Public production runtime; private-dev trace persistence stays with

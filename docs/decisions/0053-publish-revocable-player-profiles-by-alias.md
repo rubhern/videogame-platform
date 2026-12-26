@@ -1,6 +1,6 @@
 # ADR-0053 — Publish revocable player profiles by alias
 
-- **Status:** Proposed for technical review and production acceptance
+- **Status:** Accepted (owner decision, 2026-12-26); production acceptance remains separate
 - **Date:** 2026-11-24
 - **Owner:** Ruben Hernandez
 - **Issue:** [#593](https://github.com/rubhern/videogame-platform/issues/593)

@@ -1,6 +1,6 @@
 # ADR-0049: Insert link-preview metadata into the served entry point
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-19
 - **Owner:** Ruben Hernandez
 - **Scope:** Product origin of every environment

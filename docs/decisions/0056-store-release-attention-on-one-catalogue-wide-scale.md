@@ -1,6 +1,6 @@
 # ADR-0056: Store release attention on one catalogue-wide scale
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-12-25
 - **Owner:** Ruben Hernandez
 - **Scope:** The interest order and the read cost of Explorar catálogo (`UC-019`)
