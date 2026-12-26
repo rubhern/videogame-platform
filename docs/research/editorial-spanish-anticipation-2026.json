@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "range": {
+    "from": "2026-01-01",
+    "to": "2026-12-31"
+  },
+  "generatedAt": "2026-12-25T19:57:54Z",
+  "generator": {
+    "prompt": "editorial-spanish-anticipation@1",
+    "model": "claude-opus-5-6"
+  },
+  "entries": [
+    {
+      "rank": 1,
+      "igdbSlug": "007-first-light",
+      "title": "007 First Light",
+      "releaseDate": "2026-05-27",
+      "score": 100,
+      "rationale": "IO Interactive Barcelona (Barcelona), one of the five IO studios that developed it; uVeJuegos calls it the main one. By far the widest reach on this list: 1.5 million copies in one day, over 5 million by December, and four nominations at The Game Awards 2026, including Game of the Year.",
+      "sources": [
+        "https://en.wikipedia.org/wiki/007_First_Light",
+        "https://uvejuegos.com/articulo/Los-mejores-videojuegos-espanoles-de-2026/2848",
+        "https://www.elsotanoperdido.com/noticias/entrevista-a-los-creadores-de-007-first-light-en-ioi-barcelona/2026051355638"
+      ]
+    },
+    {
+      "rank": 2,
+      "igdbSlug": "gothic-1-remake",
+      "title": "Gothic 1 Remake",
+      "releaseDate": "2026-06-05",
+      "score": 86,
+      "rationale": "Alkimia Interactive (Barcelona), a THQ Nordic studio. One million copies sold by December, among the best-selling Spanish games ever according to uVeJuegos, which also had it among its most anticipated of the year. Launch shown at Summer Game Fest.",
+      "sources": [
+        "https://metropoliabierta.elespanol.com/economia/20261221/estudio-barcelones-alkimia-interactive-firma-exito-internacional-remake-gothic-millon-copias-vendidas/1003742822526_0.html",
+        "https://uvejuegos.com/articulo/Los-mejores-videojuegos-espanoles-de-2026/2848",
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1"
+      ]
+    },
+    {
+      "rank": 3,
+      "igdbSlug": "denshattack",
+      "title": "Denshattack!",
+      "releaseDate": "2026-07-15",
+      "score": 73,
+      "rationale": "Undercoders (Barcelona). Best Independent Game nominee at The Game Awards 2026, Best Spanish Game at the 3DJuegos awards and one of Vandal's 26 games of the year. Over 150,000 copies sold and 300,000 players about a month and a half after launch.",
+      "sources": [
+        "https://www.anaitgames.com/entrevistas/denshattack-ha-superado-las-150-000-copias-vendidas-en-su-primer-mes-y-medio",
+        "https://vandal.elespanol.com/noticia/2026347006/los-26-del-26-denshattack-el-arcade-mas-loco-del-ano-se-ha-creado-en-espana/",
+        "https://www.3djuegos.com/juegos/grand-theft-auto-vi/noticias/estos-mejores-videojuegos-ano-todos-galardonados-premios-3djuegos-lenovo-2026",
+        "https://uvejuegos.com/articulo/Todos-los-juegos-espanoles-nominados-en-la-historia-de-los-Game-Awards/1844"
+      ]
+    },
+    {
+      "rank": 4,
+      "igdbSlug": "crisol-theater-of-idols",
+      "title": "Crisol: Theater of Idols",
+      "releaseDate": "2026-02-10",
+      "score": 67,
+      "rationale": "Vermila Studios (Madrid), published by Blumhouse Games. Described as one of the most talked-about Spanish games of the year, shown at Summer Game Fest 2024 and covered abroad by outlets such as Kotaku; finalist for Best Spanish Game at the 3DJuegos awards and on uVeJuegos' most anticipated list.",
+      "sources": [
+        "https://powerups.es/el-videojuego-madrileno-gana-musculo-tras-el-exito-de-crisol-theater-of-idols-y-consolida-su-proyeccion-internacional-en-2026/",
+        "https://en.wikipedia.org/wiki/Crisol:_Theater_of_Idols",
+        "https://www.3djuegos.com/juegos/grand-theft-auto-vi/noticias/estos-mejores-videojuegos-ano-todos-galardonados-premios-3djuegos-lenovo-2026",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1"
+      ]
+    },
+    {
+      "rank": 5,
+      "igdbSlug": "moonlighter-2-the-endless-vault",
+      "title": "Moonlighter 2: The Endless Vault",
+      "releaseDate": "2026-09-02",
+      "score": 58,
+      "rationale": "Digital Sun (Valencia), published by 11 bit studios. Sequel to a well-known Spanish indie hit; it left early access for its full launch on PC, consoles and Game Pass. Vandal led its GameSpain Direct coverage with it, and it has about 1,900 English-language Steam reviews.",
+      "sources": [
+        "https://www.elotrolado.net/noticias/juegos/moonlighter-2-trailer-lanzamiento",
+        "https://en.wikipedia.org/wiki/Moonlighter_2:_The_Endless_Vault",
+        "https://vandal.elespanol.com/noticia/1350790946/26-prometedores-juegos-espanoles-protagonizan-el-nuevo-gamespain-direct-de-verano/",
+        "https://store.steampowered.com/app/2350790/"
+      ]
+    },
+    {
+      "rank": 6,
+      "igdbSlug": "duskfade--1",
+      "title": "Duskfade",
+      "releaseDate": "2026-08-13",
+      "score": 50,
+      "rationale": "Weird Beluga (Madrid), published by Fireshine Games. Best game at Barcelona Game Fest 2025, with its launch window announced at the Future Game Show; uVeJuegos called it one of the summer's heavyweights. Covered internationally at launch, with about 1,000 Steam reviews.",
+      "sources": [
+        "https://www.techtimes.com/articles/324472/20260814/duskfade-launches-ps5-switch-2-pc-platforming-nails-ps2-combat-does-not.htm",
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://store.steampowered.com/app/2542020/"
+      ]
+    },
+    {
+      "rank": 7,
+      "igdbSlug": "call-of-the-elder-gods",
+      "title": "Call of the Elder Gods",
+      "releaseDate": "2026-05-12",
+      "score": 44,
+      "rationale": "Out of the Blue Games (Madrid), published by Kwalee. Sequel to Call of the Sea, launched on PC, consoles and Game Pass on day one. Finalist for Best Spanish Game at the 3DJuegos awards; about 390 Steam reviews, fewer than the games above.",
+      "sources": [
+        "https://noticiasvideojuegos.com/call-of-the-elder-gods-the-sequel-to-call-of-the-sea-will-go-on-sale-on-may-12/",
+        "https://www.3djuegos.com/juegos/grand-theft-auto-vi/noticias/estos-mejores-videojuegos-ano-todos-galardonados-premios-3djuegos-lenovo-2026",
+        "https://en.wikipedia.org/wiki/Call_of_the_Sea",
+        "https://store.steampowered.com/app/2174380/"
+      ]
+    },
+    {
+      "rank": 8,
+      "igdbSlug": "dice-a-million",
+      "title": "Dice a Million",
+      "releaseDate": "2026-02-25",
+      "score": 40,
+      "rationale": "countlessnights (Vigo, Galicia), a solo developer's first commercial game. 30,000 copies in its first week on Steam, day-one PC Game Pass, demo coverage by the streamer Northernlion and about 1,390 Steam reviews. Its reach was mostly among players; Spanish press coverage was thinner.",
+      "sources": [
+        "https://indiegames.wtf/interviews/dice-a-million/",
+        "https://play.google.com/store/apps/details?id=com.countlessnights.diceamillion&hl=en-US",
+        "https://store.steampowered.com/app/3430340/"
+      ]
+    },
+    {
+      "rank": 9,
+      "igdbSlug": "farlands--1",
+      "title": "Farlands",
+      "releaseDate": "2026-07-16",
+      "score": 38,
+      "rationale": "JanduSoft (Barcelona) with Eric Rodríguez. Space farming simulator that left early access for its full launch on PC and consoles, with its date covered by Vandal. About 1,700 Steam reviews, although many of them come from the early access period that began in 2024.",
+      "sources": [
+        "https://vandal.elespanol.com/noticia/1350791151/farlands-ya-tiene-fecha-para-su-version-10-que-debutara-en-consolas-donde-ya-puedes-probarlo-gratis/",
+        "https://gamespain.es/listing/jandusoft/",
+        "https://store.steampowered.com/app/2252680/"
+      ]
+    },
+    {
+      "rank": 10,
+      "igdbSlug": "wax-heads",
+      "title": "Wax Heads",
+      "releaseDate": "2026-05-05",
+      "score": 37,
+      "rationale": "Patattie Games (Madrid, according to the DeVuego database), a two-person team's first game, published by Curve Games. Interviewed by Gamereactor and Pocket Tactics and reviewed by ten critics on Metacritic; about 650 Steam reviews.",
+      "sources": [
+        "https://www.metacritic.com/game/wax-heads/",
+        "https://www.pockettactics.com/wax-heads/interview",
+        "https://www.gamereactor.es/wax-heads-es-un-encantador-store-sim-sobre-la-relacion-de-la-gente-con-la-musica-no-se-habla-mucho-de-la-cultura-musical-en-videojuegos-1246043/",
+        "https://store.steampowered.com/app/2769240/"
+      ]
+    },
+    {
+      "rank": 11,
+      "igdbSlug": "aeterna-lucis",
+      "title": "Aeterna Lucis",
+      "releaseDate": "2026-12-03",
+      "score": 36,
+      "rationale": "Aeternum Game Studios (Talavera de la Reina, Toledo). Sequel to Aeterna Noctis, called one of the most anticipated Spanish games of 2026 by Kotaku en Español and uVeJuegos, and the subject of an EFE report at launch. About 360 Steam reviews in its first three weeks.",
+      "sources": [
+        "https://mundour.com/2026/12/05/videojuegos-creados-en-espana-para-conquistar-japon-y-estados-unidos/",
+        "https://es.kotaku.com/uno-de-los-videojuegos-espanoles-mas-esperados-de-2026-podra-probarse-gratis-y-sus-creadores-prometen-grandes-cambios-2000054777",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://store.steampowered.com/app/2710920/"
+      ]
+    },
+    {
+      "rank": 12,
+      "igdbSlug": "virtue-and-a-sledgehammer",
+      "title": "Virtue and a Sledgehammer",
+      "releaseDate": "2026-10-27",
+      "score": 34,
+      "rationale": "Deconstructeam (Valencia) with Selkie Harbour. New game from one of Spain's best-known narrative studios, shown at the PC Gaming Show, on uVeJuegos' most anticipated list and reviewed by Screen Rant. About 590 Steam reviews in two months.",
+      "sources": [
+        "https://screenrant.com/virtue-and-a-sledgehammer-review/",
+        "https://en.wikipedia.org/wiki/Deconstructeam",
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://store.steampowered.com/app/3743260/"
+      ]
+    },
+    {
+      "rank": 13,
+      "igdbSlug": "super-woden-rally-edge",
+      "title": "Super Woden: Rally Edge",
+      "releaseDate": "2026-01-15",
+      "score": 33,
+      "rationale": "ViJuDa (Vigo, Galicia), the one-person studio of Víctor Justo Dacruz. The best player peak of its series at launch, over 1,000 Steam reviews in about two weeks and about 1,700 since; console versions followed later in the year.",
+      "sources": [
+        "https://simracer.es/super-woden-rally-edge-firma-casi-1-000-resenas-positivas-ya-en-steam/",
+        "https://en.wikipedia.org/wiki/Super_Woden_GP",
+        "https://store.steampowered.com/app/3218630/"
+      ]
+    },
+    {
+      "rank": 14,
+      "igdbSlug": "the-occultist",
+      "title": "The Occultist",
+      "releaseDate": "2026-04-08",
+      "score": 31,
+      "rationale": "DALOAR (Valladolid), published by Daedalic Entertainment. A five-year, two-million-euro horror project covered by EFE as a Spanish game aiming to compete with the genre's biggest; on uVeJuegos' most anticipated list. About 270 Steam reviews show a smaller audience after launch.",
+      "sources": [
+        "https://www.infobae.com/espana/agencias/2026/04/10/the-occultist-el-videojuego-espanol-que-busca-competir-con-los-grandes-del-terror/",
+        "https://daloar.com/presskit-en",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://store.steampowered.com/app/2092840/"
+      ]
+    },
+    {
+      "rank": 15,
+      "igdbSlug": "elementallis",
+      "title": "Elementallis",
+      "releaseDate": "2026-04-28",
+      "score": 29,
+      "rationale": "AnKae Games (Barcelona), led by Iván Ruiz, published by Top Hat Studios. Followed by the Spanish press for years as a Zelda-like, on uVeJuegos' most anticipated list and shown at the GameSpain Direct. About 290 Steam reviews.",
+      "sources": [
+        "https://www.revogamers.net/analisis-w/analisis-de-elementallis-89810/",
+        "https://gamespain.es/listing/ankae-games/",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://uvejuegos.com/noticia/Todos-los-juegos-anunciados-en-la-GameSpain-Direct-Winter-2026/51429",
+        "https://store.steampowered.com/app/1304280/"
+      ]
+    },
+    {
+      "rank": 16,
+      "igdbSlug": "the-dark-rites-of-arkham",
+      "title": "The Dark Rites of Arkham",
+      "releaseDate": "2026-02-03",
+      "score": 27,
+      "rationale": "Postmodern Adventures (Barcelona), the studio of José María Meléndez. On uVeJuegos' most anticipated list and one of the year's most noticed Spanish graphic adventures, with critic reviews on Metacritic and about 740 Steam reviews, high for its niche.",
+      "sources": [
+        "https://www.gamepressure.com/games/the-dark-rites-of-arkham/zd714a",
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://www.metacritic.com/game/the-dark-rites-of-arkham/",
+        "https://store.steampowered.com/app/3566870/"
+      ]
+    },
+    {
+      "rank": 17,
+      "igdbSlug": "mythic-love-iberian-legends--1",
+      "title": "Mythic Love: Iberian Legends",
+      "releaseDate": "2026-06-23",
+      "score": 25,
+      "rationale": "Platonic Games (Madrid), its first PC game. Went viral on social media and reached Steam's top 15 sellers at launch, with coverage by Vandal and industry analysis of its international reach. Interest was intense but brief: about 270 Steam reviews.",
+      "sources": [
+        "https://vandal.elespanol.com/noticia/1350791097/este-juego-de-ligar-con-monstruos-del-folclore-espanol-esta-triunfando-en-steam-y-se-cuela-entre-lo-mas-vendido/",
+        "https://dev.org.es/platonic-games-nuevo-socio-adherido-de-dev/",
+        "https://devsfromspain.es/analisis-semanal-de-la-industria-del-videojuego-en-espana-semana-del-22-al-28-de-junio-de-2026-transicion-estival-y-fracturas-estructurales/",
+        "https://store.steampowered.com/app/2654990/"
+      ]
+    },
+    {
+      "rank": 18,
+      "igdbSlug": "an-eggstremely-hard-game",
+      "title": "An Eggstremely Hard Game",
+      "releaseDate": "2026-07-24",
+      "score": 22,
+      "rationale": "BBear Studio (Elche, Alicante), a small team. Co-op physics game given a slot in the main Summer Game Fest show, rare for a Spanish indie of its size, and shown at the GameSpain Direct. About 330 Steam reviews.",
+      "sources": [
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://gamespain.es/listing/bbear-studio/",
+        "https://uvejuegos.com/noticia/Todos-los-juegos-anunciados-en-la-GameSpain-Direct-Winter-2026/51429",
+        "https://store.steampowered.com/app/4112070/"
+      ]
+    },
+    {
+      "rank": 19,
+      "igdbSlug": "blightstone",
+      "title": "Blightstone",
+      "releaseDate": null,
+      "score": 19,
+      "rationale": "Unfinished Pixel (Barcelona). Turn-based roguelike covered by CBR and the Spanish press; about 575 Steam reviews. It left early access on 16 October 2026 according to Steam; IGDB only shows the early access date of 20 January, so no date is given here.",
+      "sources": [
+        "https://www.cbr.com/new-turn-based-roguelite-rpg-dark-fantasy-twist/",
+        "https://theartofgaming.es/primeras-impresiones-blighstone/",
+        "https://store.steampowered.com/app/2832280/"
+      ]
+    },
+    {
+      "rank": 20,
+      "igdbSlug": "international-football-manager-27",
+      "title": "International Football Manager 27",
+      "releaseDate": "2026-12-10",
+      "score": 16,
+      "rationale": "UPLAY Online (Barcelona), with La Media Inglesa. Presented as the heir to PC Fútbol, which earned it repeated coverage in Vandal and in general press abroad before launch. Only about 40 Steam reviews in its first two weeks.",
+      "sources": [
+        "https://vandal.elespanol.com/noticia/2026338027/mientras-seguimos-esperando-pc-futbol-8-su-sucesor-espanol-international-football-manager-27-llega-en-unos-dias/",
+        "https://www.eldestapeweb.com/tecnologia/llega-heredero-pc-futbol-fecha-lanzamiento-simulador-estafas-egos-dramas-amorosos-20261028181444",
+        "https://store.steampowered.com/app/4540240/"
+      ]
+    },
+    {
+      "rank": 21,
+      "igdbSlug": "future-knight--1",
+      "title": "Future Knight",
+      "releaseDate": "2026-08-13",
+      "score": 14,
+      "rationale": "Studio Koba (Barcelona), makers of Narita Boy, with Aeternum Game Studios of Talavera de la Reina. Reviewed by Nintendo Life, featured in the summer GameSpain Direct and a near miss in uVeJuegos' best of the year. About 150 Steam reviews.",
+      "sources": [
+        "https://gamespain.es/listing/studio-koba/",
+        "https://www.nintendolife.com/games/switch-eshop/future_knight",
+        "https://uvejuegos.com/articulo/Los-mejores-videojuegos-espanoles-de-2026/2848",
+        "https://vandal.elespanol.com/noticia/1350790946/26-prometedores-juegos-espanoles-protagonizan-el-nuevo-gamespain-direct-de-verano/",
+        "https://store.steampowered.com/app/4235410/"
+      ]
+    },
+    {
+      "rank": 22,
+      "igdbSlug": "shadows-of-the-afterland",
+      "title": "Shadows of the Afterland",
+      "releaseDate": "2026-02-10",
+      "score": 12,
+      "rationale": "Aruma Studios (A Coruña, Galicia). Graphic adventure set in the Madrid of 1960, covered by Galician and Spanish specialist outlets. About 145 Steam reviews.",
+      "sources": [
+        "https://codigocero.com/2026/02/10/aruma-studio-estrea-a-sua-nova-aventura-grafica/",
+        "https://www.gameit.es/analisis-shadows-of-the-afterland-una-encantadora-historia-para-iniciados/",
+        "https://store.steampowered.com/app/2506100/"
+      ]
+    },
+    {
+      "rank": 23,
+      "igdbSlug": "emery-hearts",
+      "title": "Emery Hearts",
+      "releaseDate": "2026-12-01",
+      "score": 10,
+      "rationale": "Haishō Interactive (Ponferrada, León). Voxel action RPG noted by Kotaku en Español for its Kingdom Hearts and Minecraft look, and shown at the GameSpain Direct and Indie Quest after several date changes. Under 20 Steam reviews so far.",
+      "sources": [
+        "https://gamespain.es/listing/haisho-interactive/",
+        "https://es.kotaku.com/un-nuevo-rpg-que-combina-el-estilo-de-kingdom-hearts-y-minecraft-llegara-a-steam-el-11-de-noviembre-2000054310",
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://store.steampowered.com/app/2732480/"
+      ]
+    },
+    {
+      "rank": 24,
+      "igdbSlug": "midnight-scenes-among-graves",
+      "title": "Midnight Scenes: Among Graves",
+      "releaseDate": "2026-03-17",
+      "score": 9,
+      "rationale": "White Blanket Games (Barcelona, according to the DeVuego database), the studio of Octavi Navarro. Sixth entry in a cult pixel-art horror series and one of uVeJuegos' ten most anticipated Spanish games of 2026. About 55 Steam reviews.",
+      "sources": [
+        "https://uvejuegos.com/articulo/Los-videojuegos-espanoles-mas-esperados-de-2026/1782/1",
+        "https://store.steampowered.com/app/4113480/"
+      ]
+    },
+    {
+      "rank": 25,
+      "igdbSlug": "barbarian-saga-the-beastmaster",
+      "title": "Barbarian Saga: The Beastmaster",
+      "releaseDate": "2026-09-09",
+      "score": 7,
+      "rationale": "Dormidin Studio (Madrid according to XboxManiac; DeVuego lists Málaga), a very small team. Hand-drawn metroidvania that announced its date at the Future Game Show, with a physical edition and Spanish coverage at launch. Only about a dozen Steam reviews.",
+      "sources": [
+        "https://xboxmaniac.es/analisis/barbarian-saga-un-metroidvania-barbaro-57471",
+        "https://uvejuegos.com/articulo/Los-juegos-espanoles-del-No-E3-2026/1814",
+        "https://blansi.es/noticias/barbarian-saga-beastmaster-llega-hoy-consolas-pc-p919",
+        "https://store.steampowered.com/app/2459840/"
+      ]
+    }
+  ]
+}
