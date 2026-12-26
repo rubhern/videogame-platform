@@ -10,10 +10,10 @@ import { PlatformNavigation } from "../platforms/platform-navigation";
 import { formatCalendarDay } from "../../shared/catalogue/release-date";
 import { useGameLinkState } from "../../shared/navigation/use-game-link-state";
 import { StageLight } from "../../shared/ui/stage-light";
-import { platformCataloguePath } from "../platform-catalogue/platform-catalogue-search";
+import { defaultPlatformCatalogueSearch, platformCataloguePath } from "../platform-catalogue/platform-catalogue-search";
 import { PLATFORMS_PATH, type PlatformContext } from "../platforms/platform-context";
 import { FeaturedArtFrame } from "../releases/featured-art";
-import { platformUpcomingPath } from "./upcoming-highlights-path";
+import { platformUpcomingPath, spanishUpcomingPath } from "./upcoming-highlights-path";
 import type { UpcomingHighlight, UpcomingHighlightsViewModel } from "./upcoming-highlights-view-model";
 import { UpcomingHorizon } from "./upcoming-horizon";
 
@@ -31,6 +31,8 @@ type UpcomingHighlightsShellProps = {
   invalidGenre: boolean;
   state: UpcomingHighlightsState;
   onRetry: () => void;
+  /** Próximos of **Videojuegos españoles** (#614), where a platform only filters. */
+  spanish?: boolean;
 };
 
 
@@ -186,41 +188,52 @@ function EmptyHorizon({
   model,
   genreId,
   catalogue,
+  spanish,
 }: {
+  spanish: boolean;
   genreId: string;
   catalogue: string;
   context: PlatformContext;
   model: UpcomingHighlightsViewModel;
 }) {
   const unranked = model.selection === "popularity-unavailable";
+  const pathTo = spanish ? spanishUpcomingPath : platformUpcomingPath;
+  // Without a platform the Spanish section names its games alone, never "todas las plataformas".
+  const games = `${spanish ? "videojuegos españoles" : "juegos"}${spanish && !context.key ? "" : ` de ${context.name}`}`;
   return (
     <div className={`notice ${unranked ? "notice-info" : "notice-empty"} upcoming-notice`} role="status">
       <p className="notice-kicker">{unranked ? "Sin datos de interés" : model.periodLabel}</p>
       <h2>
         {unranked
-          ? `Aún no hay datos de interés para los próximos juegos de ${context.name}`
-          : `No conocemos próximos lanzamientos de ${context.name} con fecha en este periodo`}
+          ? `Aún no hay datos de interés para los próximos ${games}`
+          : spanish
+            ? `No conocemos próximos ${games} con fecha en este periodo`
+            : `No conocemos próximos lanzamientos de ${context.name} con fecha en este periodo`}
       </h2>
       <p>
         {unranked
-          ? `Gameómetro conoce juegos que llegan a ${context.name} antes del ${formatCalendarDay(model.window.to)}, pero aún no hay datos de interés para ninguno.`
+          ? `Gameómetro conoce ${spanish ? "videojuegos españoles" : "juegos"} que llegan${spanish && !context.key ? "" : ` a ${context.name}`} antes del ${formatCalendarDay(model.window.to)}, pero aún no hay datos de interés para ninguno.`
           : "Puede que aún no tengan fecha o que Gameómetro todavía no los conozca."}
       </p>
       <div className="upcoming-notice-links">
         <Link className="button button-primary" to={catalogue}>
           Ver todos los próximos juegos
         </Link>
-        {genreId && <Link className="text-link" to={platformUpcomingPath(context.key)}>Ver todos los géneros</Link>}
-        <Link className="text-link" to={context.key ? platformUpcomingPath("", genreId) : PLATFORMS_PATH}>
-          Ver todas las plataformas
-        </Link>
+        {genreId && <Link className="text-link" to={pathTo(context.key)}>Ver todos los géneros</Link>}
+        {spanish && !context.key ? null : (
+          <Link className="text-link" to={context.key ? pathTo("", genreId) : PLATFORMS_PATH}>
+            Ver todas las plataformas
+          </Link>
+        )}
       </div>
     </div>
   );
 }
 
 /** One rolling attention ranking across all platforms or a selected scope (#388, #626). */
-export function UpcomingHighlightsShell({ context, others, state, onRetry, genreId, invalidGenre }: UpcomingHighlightsShellProps) {
+export function UpcomingHighlightsShell({ context, others, state, onRetry, genreId, invalidGenre, spanish = false }: UpcomingHighlightsShellProps) {
+  const pathTo = spanish ? spanishUpcomingPath : platformUpcomingPath;
+  const heading = spanish ? "Próximos videojuegos españoles" : "Próximos destacados";
   const [active, setActive] = useState<number | null>(null);
   const model = state.status === "ready" ? state.model : null;
   const family = context.platformIds.length !== 1;
@@ -229,8 +242,8 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
   const genres = model?.suggestedGenres ?? [];
   const selected = directory.data?.genres?.find((genre) => genre.genreId === genreId);
   const genreLabel = selected?.name ?? (genreId === "indie" ? "Indie" : genreId);
-  const changePlatform = (platform: PlatformContext) => platformUpcomingPath(platform.key, genreId);
-  const upcomingCatalogue = platformCataloguePath(context.key, undefined, { state: "upcoming", genreIds: genreId ? [genreId] : [] });
+  const changePlatform = (platform: PlatformContext) => pathTo(platform.key, genreId);
+  const upcomingCatalogue = platformCataloguePath(context.key, spanish ? { ...defaultPlatformCatalogueSearch, spanish } : undefined, { state: "upcoming", genreIds: genreId ? [genreId] : [] });
   const ranked = model !== null && model.lead !== null;
 
   return (
@@ -238,18 +251,18 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
       <StageLight images={model?.lights ?? []} />
       <div className="page-container upcoming">
         <header className="upcoming-head platform-identity-box" data-logo={context.logo}>
-          {context.key && <PlatformNavigation context={context} active="upcoming" others={others}
+          {context.key && !spanish && <PlatformNavigation context={context} active="upcoming" others={others}
             pathForPlatform={changePlatform} />}
           <h1 className="upcoming-title" id="upcoming-title">
-            <span className="sr-only">{context.key ? `Próximos destacados de ${context.name}` : "Próximos destacados"}</span>
+            <span className="sr-only">{context.key ? `${heading} de ${context.name}` : heading}</span>
             <span aria-hidden="true" className="upcoming-title-words">
-              Próximos destacados
+              {heading}
             </span>
           </h1>
-          <div className="ranking-filter-bar upcoming-filters" role="group" aria-label="Filtros de próximos destacados">
+          <div className="ranking-filter-bar upcoming-filters" role="group" aria-label={`Filtros de ${heading.toLocaleLowerCase("es")}`}>
             <PlatformSwitcher showMark current={context.key ? context : null} others={others}
               pathFor={changePlatform} filters={{ current: context.key ? null : "all", preferredAvailable: false,
-                onChange: () => { void navigate(platformUpcomingPath("", genreId)); } }} />
+                onChange: () => { void navigate(pathTo("", genreId)); } }} />
             {model && <AppSelect inlineLabel label="Género" icon="title" value={genreId}
               renderIcon={(value) => <RankingIcon kind={value || "genre"} />}
               options={[
@@ -258,8 +271,8 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
                   ? [{ value: genreId, label: genreLabel }] : []),
                 ...genres.map((genre) => ({ value: genre.genreId, label: genre.name })),
               ]}
-              onChange={(value) => { void navigate(platformUpcomingPath(context.key, value)); }} />}
-            {(genreId || context.key) && <Link className="text-link" to={platformUpcomingPath("")}>Limpiar filtros</Link>}
+              onChange={(value) => { void navigate(pathTo(context.key, value)); }} />}
+            {(genreId || context.key) && <Link className="text-link" to={pathTo("")}>Limpiar filtros</Link>}
           </div>
         </header>
 
@@ -279,7 +292,7 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
         {invalidGenre ? (
           <div className="notice notice-warning upcoming-notice" role="alert">
             <h2>Este género no está disponible</h2>
-            <Link className="text-link" to={platformUpcomingPath(context.key)}>Ver todos los géneros</Link>
+            <Link className="text-link" to={pathTo(context.key)}>Ver todos los géneros</Link>
           </div>
         ) : state.status === "error" ? (
           <div className="notice notice-danger upcoming-notice" role="alert">
@@ -297,7 +310,7 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
 
         {model === null ? null : (
           <>
-            <p className="sr-only" role="status">{`${model.lead ? model.others.length + 1 : 0} juegos destacados en ${context.name}${genreId ? ", " + genreLabel : ""}`}</p>
+            <p className="sr-only" role="status">{`${model.lead ? model.others.length + 1 : 0} ${spanish ? "videojuegos españoles destacados" : "juegos destacados"} en ${context.name}${genreId ? ", " + genreLabel : ""}`}</p>
             <div className="upcoming-horizon">
               <p className="upcoming-window">
                 <span className="upcoming-window-label">{model.periodLabel}</span>
@@ -312,11 +325,11 @@ export function UpcomingHighlightsShell({ context, others, state, onRetry, genre
             </div>
 
             {model.lead === null ? (
-              <EmptyHorizon context={context} model={model} genreId={genreId} catalogue={upcomingCatalogue} />
+              <EmptyHorizon context={context} model={model} genreId={genreId} catalogue={upcomingCatalogue} spanish={spanish} />
             ) : (
               <section aria-labelledby="upcoming-ranking-title" className="upcoming-ranking">
                 <h2 className="sr-only" id="upcoming-ranking-title">
-                  {`Los más esperados en ${context.name}`}
+                  {spanish && !context.key ? "Los más esperados" : `Los más esperados en ${context.name}`}
                 </h2>
                 <ol aria-labelledby="upcoming-ranking-title" className="upcoming-list">
                   <LeadEntry family={family} item={model.lead} onActive={setActive} />

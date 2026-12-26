@@ -1,5 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.releases;
 
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Taxonomy;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -76,6 +78,16 @@ final class ReleaseRangeSql {
                     """,
                     bindings);
         }
+    }
+
+    /** The range narrowed to a discovery scope, for its releases and its facets alike. */
+    static RangePredicate within(RangePredicate range, DiscoveryScope scope) {
+        if (DiscoveryScope.ALL.equals(scope)) return range;
+        var bindings = new LinkedHashMap<>(range.parameters());
+        bindings.putAll(DiscoveryScopeSql.parameters(scope));
+        return new RangePredicate(
+                "(" + range.predicate() + ")" + DiscoveryScopeSql.conditions(scope, "rs"),
+                bindings);
     }
 
     static RangePredicate range(

@@ -15,9 +15,15 @@ public interface BrowseUpcomingHighlightsUseCase {
 
     /**
      * Empty lists mean all. Values within a dimension combine with OR, dimensions with AND.
-     * The visitor never supplies the evaluation date or the horizon.
+     * The visitor never supplies the evaluation date or the horizon. {@code spanishOnly} admits
+     * only the games classified as Spanish-developed (ORI-001), before anything is ranked.
      */
-    record Query(List<String> platformIds, List<String> genreIds) {
+    record Query(List<String> platformIds, List<String> genreIds, boolean spanishOnly) {
+        /** Games of every origin. */
+        public Query(List<String> platformIds, List<String> genreIds) {
+            this(platformIds, genreIds, false);
+        }
+
         public Query(List<String> platformIds) {
             this(platformIds, List.of());
         }

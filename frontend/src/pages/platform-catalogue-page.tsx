@@ -15,6 +15,7 @@ import {
   featuredPlatforms,
   otherPlatforms,
   PLATFORMS_PATH,
+  readDiscoveryPlatformKey,
   resolvePlatformContext,
 } from "../features/platforms/platform-context";
 import { CatalogueLoading } from "../shared/ui/catalogue-loading";
@@ -22,16 +23,19 @@ import { CatalogueLoading } from "../shared/ui/catalogue-loading";
 /**
  * **Explorar catálogo** of one platform (#389). A featured family resolves at once by its key; any
  * other platform is resolved against the public directory, so a stale or invented key never
- * becomes a platform and reads as not on offer instead.
+ * becomes a platform and reads as not on offer instead. With `spanish` it lists the games of
+ * **Videojuegos españoles** (#614), whose platform is a filter in the query.
  */
-export function PlatformCataloguePage() {
-  const { platformKey = "" } = useParams();
+export function PlatformCataloguePage({ spanish = false }: { spanish?: boolean }) {
+  const route = useParams();
   const location = useLocation();
   const navigation = useNavigation();
   // The route prefetches a choice's page before it commits; while it does, the page already
   // reads that choice, so the next one builds on it rather than on the selection it replaces.
   const pending = navigation.location?.pathname === location.pathname ? navigation.location : null;
-  const search = readPlatformCatalogueSearch(new URLSearchParams((pending ?? location).search));
+  const params = new URLSearchParams((pending ?? location).search);
+  const search = readPlatformCatalogueSearch(params, spanish);
+  const platformKey = (spanish ? readDiscoveryPlatformKey(params) : route.platformKey) ?? "";
   const directory = usePlatformList();
   const featured = featuredPlatforms.find(
     (platform) => platform.key === platformKey || platform.platformIds.includes(platformKey),
@@ -43,14 +47,15 @@ export function PlatformCataloguePage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title =
-      !context?.key
+    document.title = spanish
+      ? "Catálogo de videojuegos españoles · Gameómetro"
+      : !context?.key
         ? "Explorar catálogo · Gameómetro"
         : `Juegos de ${context.name} · Explorar catálogo · Gameómetro`;
     return () => {
       document.title = previousTitle;
     };
-  }, [context]);
+  }, [context, spanish]);
 
   if (context === undefined) {
     if (directory.isError) {

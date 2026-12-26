@@ -1768,6 +1768,11 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
         }
 
         @Override
+        public CompanyOriginBatch companyOrigins(List<String> ids) {
+            return new CompanyOriginBatch(java.util.Map.of(), ProviderCallStatistics.none());
+        }
+
+        @Override
         public AttentionBatch attention(List<String> ids) {
             if (attentionFailure != null) {
                 throw attentionFailure;

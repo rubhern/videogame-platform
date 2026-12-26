@@ -100,7 +100,7 @@ export function FeaturedPeriodSelector({ search, model, includeYear = false, pat
     <div className="featured-period">
       <nav aria-label={navigationLabel} className="featured-granularity">
         <ul>
-          {granularities.filter(({ value }) => includeYear || value !== "year").map((option) => (
+          {granularities.filter(({ value }) => value === "month" || (value === "year" ? includeYear : !search.spanish)).map((option) => (
             <li key={option.value}>
               <Link
                 preventScrollReset

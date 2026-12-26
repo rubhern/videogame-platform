@@ -1,6 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { redirect, replace, type LoaderFunctionArgs } from "react-router-dom";
 
+import {
+  SPANISH_CATALOGUE_PATH, SPANISH_GAMES_PATH, SPANISH_RELEASES_PATH, SPANISH_TOPOMETRO_PATH, SPANISH_UPCOMING_PATH,
+} from "../features/spanish-games/spanish-games-path";
 import { gameDetailsQueryOptions } from "../features/game-details/game-details-api";
 import { gameOfTheYearQueryOptions } from "../features/game-of-the-year/game-of-the-year-api";
 import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
@@ -29,6 +32,8 @@ import {
   ANNUAL_PREFERRED_PLATFORM,
   ANNUAL_RANKING_PATH,
   readRankingSource,
+  readSpanishRankingFilters,
+  readsSpanishYear,
   TOPOMETRO_PATH,
 } from "../features/rankings/ranking-search";
 import { annualRankingDay } from "../features/rankings/annual-ranking-date";
@@ -113,15 +118,16 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       ]);
     } else if (url.pathname === NEXT_YEAR_HIGHLIGHTS_PATH) {
       await queryClient.prefetchQuery(nextYearHighlightsQueryOptions);
-    } else if (url.pathname === FEATURED_PATH || url.pathname === RELEASES_PATH || url.pathname === CALENDAR_PATH) {
+    } else if (url.pathname === FEATURED_PATH || url.pathname === RELEASES_PATH || url.pathname === CALENDAR_PATH ||
+      url.pathname === SPANISH_GAMES_PATH || url.pathname === SPANISH_RELEASES_PATH) {
       const interests = await loadInterests(queryClient);
       const preferences = queryClient.getQueryData<PlatformPreferences>(PLATFORM_PREFERENCES_QUERY_KEY);
       if (!welcomeOffered && preferences?.configured === false) {
         welcomeOffered = true;
         return redirect(welcomePath(url.pathname + url.search));
       }
-      if (url.pathname === FEATURED_PATH) {
-        const search = readFeaturedSearch(url.searchParams);
+      if (url.pathname === FEATURED_PATH || url.pathname === SPANISH_GAMES_PATH) {
+        const search = readFeaturedSearch(url.searchParams, url.pathname === SPANISH_GAMES_PATH);
         const platform = search.platform === undefined ? null : await readPlatformContext(queryClient, search.platform);
         await queryClient.prefetchQuery(
           featuredReleasesQueryOptions(
@@ -144,18 +150,19 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
           await queryClient.prefetchQuery(releaseCalendarQueryOptions(toCalendarQuery(search, platformIds)));
         }
       } else {
-        const search = readReleasesSearch(url.searchParams);
+        const search = readReleasesSearch(url.searchParams, url.pathname === SPANISH_RELEASES_PATH);
         if (!search.wishedOnly) {
           await queryClient.prefetchQuery(
             releasesQueryOptions(explorerRequestSearch(search, interestsSwitch.enabled(), interests)),
           );
         }
       }
-    } else if (url.pathname === ANNUAL_RANKING_PATH || url.pathname === TOPOMETRO_PATH) {
-      const annual = url.pathname === ANNUAL_RANKING_PATH;
+    } else if (url.pathname === ANNUAL_RANKING_PATH || url.pathname === TOPOMETRO_PATH || url.pathname === SPANISH_TOPOMETRO_PATH) {
+      const spanish = url.pathname === SPANISH_TOPOMETRO_PATH;
+      const annual = spanish ? readsSpanishYear(url.searchParams) : url.pathname === ANNUAL_RANKING_PATH;
       const key = readDiscoveryPlatformKey(url.searchParams);
       const source = readRankingSource(url.searchParams);
-      const filters = readRankingFilters(url.searchParams, annual);
+      const filters = spanish ? readSpanishRankingFilters(url.searchParams) : readRankingFilters(url.searchParams, annual);
       const prefetch = (ids: readonly string[]) =>
         queryClient.ensureInfiniteQueryData(
           gameRankingQueryOptions(source, ids, annual ? annualRankingDay() : undefined, filters),
@@ -170,6 +177,20 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       } else {
         const platform = await readPlatformContext(queryClient, key);
         if (platform !== null) await prefetch(platform.platformIds);
+      }
+    } else if (url.pathname === SPANISH_CATALOGUE_PATH) {
+      const context = await readPlatformContext(queryClient, readDiscoveryPlatformKey(url.searchParams) ?? "");
+      if (context !== null) {
+        await queryClient.prefetchQuery(
+          platformGamesQueryOptions(readPlatformCatalogueSearch(url.searchParams, true), context),
+        );
+      }
+    } else if (url.pathname === SPANISH_UPCOMING_PATH) {
+      const context = await readPlatformContext(queryClient, readDiscoveryPlatformKey(url.searchParams) ?? "");
+      if (context !== null) {
+        await queryClient.prefetchQuery(
+          upcomingHighlightsQueryOptions(context, url.searchParams.get("genreId") ?? "", true),
+        );
       }
     } else if (readPlatformCatalogueKey(url.pathname) !== null) {
       // A platform's catalogue (#389) reads the directory to resolve a platform outside the

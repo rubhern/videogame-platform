@@ -73,7 +73,8 @@ public final class UpcomingHighlightsService implements BrowseUpcomingHighlights
                                         horizonEnd,
                                         UPCOMING_HIGHLIGHTS_LIMIT,
                                         current.attention(),
-                                        query.genreIds()))
+                                        query.genreIds(),
+                                        query.spanishOnly()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (result.platforms().size() != platformIds.size()) {
             throw new ReleaseQueryValidationException(

@@ -75,7 +75,12 @@ public final class JdbcGameRankingReadAdapter implements GameRankingReadPort {
 
         List<Item> items =
                 jdbcOperations.query(
-                        GameRankingSql.page(criteria.source(), scoped, criteria.annual(), filtered),
+                        GameRankingSql.page(
+                                criteria.source(),
+                                scoped,
+                                criteria.annual(),
+                                filtered,
+                                criteria.spanishOnly()),
                         parameters,
                         (resultSet, row) -> item(resultSet, criteria.source(), scoped));
         var genres =
@@ -107,7 +112,8 @@ public final class JdbcGameRankingReadAdapter implements GameRankingReadPort {
         }
         Long totalItems =
                 jdbcOperations.queryForObject(
-                        GameRankingSql.count(criteria.source(), scoped, filtered),
+                        GameRankingSql.count(
+                                criteria.source(), scoped, filtered, criteria.spanishOnly()),
                         parameters,
                         Long.class);
         return Optional.of(

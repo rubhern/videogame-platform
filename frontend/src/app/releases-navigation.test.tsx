@@ -18,12 +18,12 @@ function renderNavigation(path: string) {
   return { router };
 }
 
-it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that order", async () => {
+it("exposes Lanzamientos, Lo mejor, Plataformas and Videojuegos españoles as disclosures in that order", async () => {
   const user = userEvent.setup();
   renderNavigation("/lanzamientos/destacados");
   const nav = screen.getByRole("navigation", { name: "Principal" });
   const sections = within(nav).getAllByRole("button");
-  expect(sections.map(section => section.textContent?.trim())).toEqual(["Lanzamientos", "Lo mejor", "Plataformas"]);
+  expect(sections.map(section => section.textContent?.trim())).toEqual(["Lanzamientos", "Lo mejor", "Plataformas", "Videojuegos españoles"]);
   for (const section of sections) expect(section).toHaveAttribute("aria-expanded", "false");
   const releases = within(nav).getByRole("button", { name: "Lanzamientos" });
   const best = within(nav).getByRole("button", { name: "Lo mejor" });
@@ -54,6 +54,16 @@ it("exposes Lanzamientos, Lo mejor and Plataformas as three disclosures in that 
   expect(annual).toHaveAttribute("href", "/topometro/mejores-del-ano");
   expect(topometro).toHaveAttribute("href", "/topometro");
   expect(topometro).not.toHaveAttribute("aria-current");
+
+  // The section's five views (#614), each at its own plain address.
+  await user.click(within(nav).getByRole("button", { name: "Videojuegos españoles" }));
+  expect(within(nav).getAllByRole("link").map(link => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
+    ["Destacados de videojuegos españoles", "/videojuegos-espanoles"],
+    ["Próximos de videojuegos españoles", "/videojuegos-espanoles/proximos"],
+    ["Lanzamientos de videojuegos españoles", "/videojuegos-espanoles/lanzamientos"],
+    ["Catálogo de videojuegos españoles", "/videojuegos-espanoles/catalogo"],
+    ["TOPómetro de videojuegos españoles", "/videojuegos-espanoles/topometro"],
+  ]);
 });
 
 it.each([
@@ -64,6 +74,8 @@ it.each([
   ["/plataformas", "Plataformas", "Ver todas las plataformas"],
   ["/lanzamientos/destacados?month=2026-10#indies", "Lanzamientos", "Destacados"],
   ["/lanzamientos/destacados/mas-esperados", "Lanzamientos", /Más esperados.*2027/],
+  ["/videojuegos-espanoles?month=2026-06", "Videojuegos españoles", "Destacados de videojuegos españoles"],
+  ["/videojuegos-espanoles/catalogo?q=neva", "Videojuegos españoles", "Catálogo de videojuegos españoles"],
 ] as const)("marks %s current in its own section only", async (path, section, destination) => {
   const user = userEvent.setup();
   renderNavigation(path);

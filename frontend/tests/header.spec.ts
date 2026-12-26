@@ -90,8 +90,8 @@ for (const width of [320, 360, 390]) {
     await page.keyboard.press("Enter");
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     const nav = page.getByRole("navigation", { name: "Principal" });
-    await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas"]);
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "GOTY", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →"]);
+    await expect(nav.getByRole("heading")).toHaveText(["Lanzamientos", "Lo mejor", "Plataformas", "Videojuegos españoles"]);
+    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario", "TOPómetro", /Mejores juegos de\s*\d{4}/, /Mejores indies de\s*\d{4}/, "GOTY", "Nintendo Switch 2", "PlayStation 5", "Xbox Series X|S", "Windows PC", "Ver todas las plataformas →", ...["Destacados", "Próximos", "Lanzamientos", "Catálogo", "TOPómetro"].map(view => `${view} de videojuegos españoles`)]);
     await expect(nav.getByRole("link", { name: "Explorar", exact: true })).toHaveAttribute("aria-current", "page");
     // Menú holds the navigation only; the account keeps its own sheet.
     await expect(page.getByRole("group", { name: "Mi cuenta" })).toHaveCount(0);
@@ -240,7 +240,7 @@ for (const width of [620, 680]) {
   });
 }
 
-for (const width of [720, 834, 1024, 1180, 1320]) {
+for (const width of [720, 834, 1024, 1159, 1160, 1320]) {
   for (const authenticated of [false, true]) {
     test(`visible navigation keeps its type and the account its row at ${width}px, ${authenticated ? "signed in" : "anonymous"}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
@@ -251,6 +251,7 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
       const releases = nav.getByRole("button", { name: "Lanzamientos", exact: true });
       const best = nav.getByRole("button", { name: "Lo mejor" });
       const platforms = nav.getByRole("button", { name: "Plataformas" });
+      const spanish = nav.getByRole("button", { name: "Videojuegos españoles" });
       const account = authenticated
         ? page.getByRole("button", { name: "Mi cuenta" })
         : page.getByRole("link", { name: "Iniciar sesión", exact: true });
@@ -258,16 +259,18 @@ for (const width of [720, 834, 1024, 1180, 1320]) {
       await expect(account).toBeVisible();
       await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
       await expectSameRow(brand(page), [account, ...(authenticated ? [] : [page.getByRole("link", { name: "Crear cuenta", exact: true })])]);
-      // Tablet sets the sections and search on a second row; desktop keeps one row.
-      if (width < 1024) {
+      // Search always sits beside the account. Tablet gives the four sections a second row;
+      // desktop keeps one row.
+      await expectSameRow(brand(page), [searchField]);
+      if (width < 1160) {
         expect(await rowCentre(releases)).toBeGreaterThan(await rowCentre(account) + 20);
-        await expectSameRow(releases, [best, platforms, searchField]);
+        await expectSameRow(releases, [best, platforms, spanish]);
       } else {
-        await expectSameRow(brand(page), [releases, best, platforms, searchField]);
+        await expectSameRow(brand(page), [releases, best, platforms, spanish]);
       }
       // Search gives way first, never below its minimum.
-      expect((await searchField.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(width < 1024 ? 240 : 200);
-      for (const section of [releases, best, platforms]) {
+      expect((await searchField.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(width < 1160 ? 240 : 200);
+      for (const section of [releases, best, platforms, spanish]) {
         expect(Number.parseFloat(await section.evaluate(element => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
       }
       await expectNoPageOverflow(page);

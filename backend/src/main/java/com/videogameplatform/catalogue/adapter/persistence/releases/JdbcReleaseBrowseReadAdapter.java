@@ -3,6 +3,7 @@ package com.videogameplatform.catalogue.adapter.persistence.releases;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueGenresReader;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase.Sort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import java.util.ArrayList;
@@ -52,6 +53,7 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
         }
         CurrentPublicationReader.Publication publication = currentPublication.orElseThrow();
 
+        DiscoveryScopeSql.requireSupported(jdbcOperations, criteria.scope());
         List<String> requestedPlatformIds = criteria.platformIds();
         List<String> requestedRegionIds = criteria.regionIds();
         // Only ids that exist in the product taxonomy are safe to cast to uuid[] and are eligible
@@ -138,12 +140,14 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
     }
 
     private static ReleaseRangeSql.RangePredicate rangePredicate(Criteria criteria) {
-        return ReleaseRangeSql.range(
-                        criteria.window().from(),
-                        criteria.window().to(),
-                        criteria.evaluatedOn(),
-                        criteria.includeApproximateDates())
-                .forWishlist(criteria.wishlistOwner());
+        return ReleaseRangeSql.within(
+                ReleaseRangeSql.range(
+                                criteria.window().from(),
+                                criteria.window().to(),
+                                criteria.evaluatedOn(),
+                                criteria.includeApproximateDates())
+                        .forWishlist(criteria.wishlistOwner()),
+                criteria.scope());
     }
 
     private static Query query(
@@ -169,16 +173,16 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
             builder.where(ReleaseRangeSql.REGION_PREDICATE)
                     .bind("regionIds", ReleaseRangeSql.arrayLiteral(regionIds));
         }
-        return builder.build(criteria.sort());
+        return builder.build(criteria.sort(), criteria.scope().spanishOnly());
     }
 
     // The order's signals join Catalogue-owned tables only: the attention evidence and editorial
     // lists (ADR-0041), the stored external player score and the community score projection Ratings
     // maintains through a Catalogue contract (ADR-0029).
-    private static String pageSql(Sort sort, String where) {
+    private static String pageSql(Sort sort, boolean spanishOnly, String where) {
         return ReleaseRangeGameSql.presentedGames(where)
                 + ",\n"
-                + signalSql(sort)
+                + signalSql(sort, spanishOnly)
                 + ",\n"
                 + "game_page AS (\n"
                 + "    SELECT * FROM game_signal gt\n"
@@ -224,10 +228,10 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
      * The {@code game_signal} common table expressions: each game's first presented release with
      * the one signal the chosen order needs.
      */
-    private static String signalSql(Sort sort) {
+    private static String signalSql(Sort sort, boolean spanishOnly) {
         return switch (sort) {
             case RELEASE_DATE -> "game_signal AS (\n    SELECT gt.* FROM game_top gt\n)";
-            case HYPE -> ReleaseAttentionSql.signals("game_top");
+            case HYPE -> ReleaseAttentionSql.signals("game_top", spanishOnly);
             case RATING ->
                     "game_signal AS (\n"
                             + "    SELECT gt.*, cs.mean AS community_mean,"
@@ -268,12 +272,12 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
             return this;
         }
 
-        private Query build(Sort sort) {
+        private Query build(Sort sort, boolean spanishOnly) {
             if (predicates.isEmpty()) {
                 throw new IllegalStateException("Release browse query is incomplete");
             }
             String where = " WHERE " + String.join(" AND ", predicates);
-            Sql sql = new Sql(COUNT_SELECT + where, pageSql(sort, where));
+            Sql sql = new Sql(COUNT_SELECT + where, pageSql(sort, spanishOnly, where));
             return new Query(sql, Map.copyOf(parameters));
         }
     }

@@ -163,6 +163,25 @@ public final class CatalogueSynchronizationLog implements SynchronizationProgres
             checkpointIfDue(counters, PROGRESS_INTERVAL);
         }
 
+        /** One line per run that had company countries to read: INFO, or WARN when it ended early. */
+        @Override
+        public void companyOriginsRefreshed(int companies, int changed, Optional<Failure> failure) {
+            failure.ifPresent(cause -> failures.merge(key(cause), 1L, Long::sum));
+            (failure.isPresent() ? LOGGER.atWarn() : LOGGER.atInfo())
+                    .addKeyValue(RUN_ID, runId)
+                    .addKeyValue("sync.companies", companies)
+                    .addKeyValue("sync.company_countries_changed", changed)
+                    .addKeyValue("sync.failure.reason", failure.map(Failure::reason).orElse("none"))
+                    .log(
+                            "Catalogue synchronization company countries refreshed: run={}"
+                                    + " companies={} changed={} failure={}",
+                            runId,
+                            companies,
+                            changed,
+                            failure.map(cause -> stage(cause) + "/" + cause.reason())
+                                    .orElse("none"));
+        }
+
         @Override
         public void gameSucceeded(int page, int position, GameResult result, Counters counters) {
             this.position = position;

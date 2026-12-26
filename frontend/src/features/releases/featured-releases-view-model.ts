@@ -123,7 +123,12 @@ const titles: Record<FeaturedGranularity, string> = {
   month: "Destacados del mes",
 };
 
-export function featuredTitle(granularity: FeaturedGranularity, model: FeaturedReleasesViewModel | null) {
+export function featuredTitle(
+  granularity: FeaturedGranularity,
+  model: FeaturedReleasesViewModel | null,
+  spanish = false,
+) {
+  if (spanish) return model ? `Videojuegos españoles de ${model.periodPhrase}` : "Videojuegos españoles";
   return granularity === "year" && model ? `Destacados de ${model.period}` : titles[granularity];
 }
 

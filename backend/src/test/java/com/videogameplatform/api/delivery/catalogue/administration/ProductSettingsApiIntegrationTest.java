@@ -113,7 +113,7 @@ class ProductSettingsApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.revision").value(0))
-                        .andExpect(jsonPath("$.settings.length()").value(27))
+                        .andExpect(jsonPath("$.settings.length()").value(31))
                         .andExpect(
                                 jsonPath("$.settings[4].key")
                                         .value("upcoming-highlights.horizon-months"))
@@ -135,7 +135,15 @@ class ProductSettingsApiIntegrationTest {
                                 jsonPath("$.settings[16].key")
                                         .value("rankings.annual-indie-community-minimum-ratings"))
                         .andExpect(jsonPath("$.settings[16].value").value(1))
-                        .andExpect(jsonPath("$.settings[26].origin").value("deployment"))
+                        .andExpect(
+                                jsonPath("$.settings[17].key")
+                                        .value("rankings.spanish-igdb-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[17].value").value(50))
+                        .andExpect(
+                                jsonPath("$.settings[20].key")
+                                        .value("rankings.annual-spanish-community-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[20].value").value(1))
+                        .andExpect(jsonPath("$.settings[30].origin").value("deployment"))
                         .andExpect(jsonPath("$.recentChanges").isEmpty())
                         .andReturn()
                         .getResponse();

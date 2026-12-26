@@ -69,6 +69,12 @@ public final class HistoricalSynchronizationProgress implements SynchronizationP
             }
 
             @Override
+            public void companyOriginsRefreshed(
+                    int companies, int changed, Optional<Failure> failure) {
+                delegateRun.companyOriginsRefreshed(companies, changed, failure);
+            }
+
+            @Override
             public void gameSucceeded(
                     int page, int position, GameResult result, Counters counters) {
                 delegateRun.gameSucceeded(page, position, result, counters);

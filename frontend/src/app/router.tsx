@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { ComponentType } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 
 import { GLOBAL_CATALOGUE_PATH, PLATFORM_CATALOGUE_ROUTE } from "../features/platform-catalogue/platform-catalogue-search";
@@ -13,6 +14,23 @@ import { RouteLoading } from "./route-loading";
 import { AppShell } from "./app-shell";
 import { MemoryScrollRestoration } from "./memory-scroll-restoration";
 import { navigationLoadingDemoRoutes } from "./navigation-loading-demo";
+import {
+  SPANISH_CATALOGUE_PATH, SPANISH_GAMES_PATH, SPANISH_RELEASES_PATH, SPANISH_TOPOMETRO_PATH, SPANISH_UPCOMING_PATH,
+  type SpanishGamesView,
+} from "../features/spanish-games/spanish-games-path";
+
+/** A view of **Videojuegos españoles** (#614): an existing page read through the section's scope. */
+function spanishGames(
+  view: SpanishGamesView,
+  load: () => Promise<ComponentType<{ spanish?: boolean }>>,
+): NonNullable<RouteObject["lazy"]> {
+  return async () => {
+    const [{ SpanishGamesSection }, Page] = await Promise.all([
+      import("../features/spanish-games/spanish-games-section"), load(),
+    ]);
+    return { Component: () => <SpanishGamesSection view={view}><Page spanish /></SpanishGamesSection> };
+  };
+}
 
 // #656: each destination is its own chunk. A first visit downloads only the shell and the page it
 // opens, and React Router fetches that chunk in parallel with the route's data read.
@@ -35,6 +53,11 @@ export const appRoutes: RouteObject[] = [
       { path: PLATFORM_TOPOMETRO_ROUTE, lazy: async () => ({ Component: (await import("../pages/topometro-page")).TopometroPage }) },
       { path: GLOBAL_UPCOMING_PATH, lazy: async () => ({ Component: (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage }) },
       { path: PLATFORM_UPCOMING_ROUTE, lazy: async () => ({ Component: (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage }) },
+      { path: SPANISH_GAMES_PATH, lazy: spanishGames("featured", async () => (await import("../pages/featured-releases-page")).FeaturedReleasesPage) },
+      { path: SPANISH_UPCOMING_PATH, lazy: spanishGames("upcoming", async () => (await import("../pages/platform-upcoming-page")).PlatformUpcomingPage) },
+      { path: SPANISH_RELEASES_PATH, lazy: spanishGames("releases", async () => (await import("../pages/releases-page")).ReleasesPage) },
+      { path: SPANISH_CATALOGUE_PATH, lazy: spanishGames("catalogue", async () => (await import("../pages/platform-catalogue-page")).PlatformCataloguePage) },
+      { path: SPANISH_TOPOMETRO_PATH, lazy: spanishGames("topometro", async () => (await import("../pages/topometro-page")).TopometroPage) },
       { path: "search", lazy: async () => ({ Component: (await import("../pages/search-page")).SearchPage }) },
       { path: "mis-deseados", lazy: async () => ({ Component: (await import("../pages/my-wishlist-page")).MyWishlistPage }) },
       { path: "mis-juegos", lazy: async () => ({ Component: (await import("../pages/my-library-page")).MyLibraryPage }) },

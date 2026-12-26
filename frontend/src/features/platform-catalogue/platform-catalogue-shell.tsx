@@ -13,6 +13,7 @@ import {
 } from "./platform-catalogue-controls";
 import {
   advancedFilterCount,
+  defaultPlatformCatalogueSearch,
   effectiveSort,
   hasNarrowingFilters,
   platformCataloguePath,
@@ -24,6 +25,7 @@ import type { PlatformCatalogueState } from "./platform-catalogue-state";
 import type { PlatformGamesSort } from "./platform-games-api";
 import { PlatformGameCard } from "./platform-game-card";
 import { PlatformNavigation } from "../platforms/platform-navigation";
+import { PlatformSwitcher } from "./platform-switcher";
 
 const SORT_ICONS: Record<PlatformGamesSort, SelectIconName> = {
   release_date_desc: "descending",
@@ -119,6 +121,12 @@ export function PlatformCatalogueShell({
   const isBeyondLastPage =
     shown !== null && shown.page.totalPages > 0 && shown.page.number > shown.page.totalPages;
   const sort = effectiveSort(search);
+  const spanish = search.spanish === true;
+  // Without a platform the Spanish section names its games alone, never "todas las plataformas".
+  const scopeName = spanish
+    ? `videojuegos españoles${context.key ? ` de ${context.name}` : ""}`
+    : `juegos de ${context.name}`;
+  const gamesTitle = `${scopeName.charAt(0).toUpperCase()}${scopeName.slice(1)}`;
 
   function closeFilters() {
     setFiltersOpen(false);
@@ -130,12 +138,16 @@ export function PlatformCatalogueShell({
     <section aria-labelledby="platform-catalogue-title" className="platform-catalogue-page">
       <div className="page-container platform-catalogue">
         <header className="platform-catalogue-head platform-identity-box" data-logo={context.logo}>
-          <PlatformNavigation context={context} active="catalogue" others={otherPlatforms}
-            pathForPlatform={(platform) => platformCataloguePath(platform.key, search, {
-              page: 1,
-            })} />
+          {spanish ? null : (
+            <PlatformNavigation context={context} active="catalogue" others={otherPlatforms}
+              pathForPlatform={(platform) => platformCataloguePath(platform.key, search, {
+                page: 1,
+              })} />
+          )}
           <h1 className="page-title platform-catalogue-title" id="platform-catalogue-title">
-            Explorar catálogo <span className="sr-only">{`de ${context.name}`}</span>
+            {spanish ? "Catálogo de videojuegos españoles" : (
+              <>Explorar catálogo <span className="sr-only">{`de ${context.name}`}</span></>
+            )}
           </h1>
         </header>
 
@@ -147,10 +159,25 @@ export function PlatformCatalogueShell({
           <CatalogueSearchField
             key={search.q ?? ""}
             onSearch={(q) => explore({ q })}
-            platformName={context.name}
+            platformName={spanish ? "videojuegos españoles" : context.name}
             query={search.q}
           />
-          <div className="catalogue-controls-row">
+          <div className={`catalogue-controls-row${spanish ? " ranking-filter-bar spanish-catalogue-row" : ""}`}>
+            {spanish ? (
+              <PlatformSwitcher
+                current={context.key ? context : null}
+                filters={{
+                  current: context.key ? null : "all",
+                  preferredAvailable: false,
+                  onChange: () => {
+                    void navigate(platformCataloguePath("", search, { page: 1 }), { preventScrollReset: true });
+                  },
+                }}
+                others={otherPlatforms}
+                pathFor={(platform) => platformCataloguePath(platform.key, search, { page: 1 })}
+                showMark
+              />
+            ) : null}
             <AppSelect
               className="catalogue-sort"
               icon={SORT_ICONS[sort]}
@@ -200,7 +227,7 @@ export function PlatformCatalogueShell({
 
         <div className="catalogue-results-head">
           <h2 className="sr-only" ref={resultsHeadingRef} tabIndex={-1}>
-            Juegos de {context.name}
+            {gamesTitle}
           </h2>
           {shown === null ? (
             <p className="catalogue-total catalogue-total-pending" aria-hidden="true" />
@@ -260,7 +287,7 @@ export function PlatformCatalogueShell({
             <p>Filtros inválidos, o al menos Gameómetro no los entiende</p>
             <Link
               className="button button-primary"
-              to={platformCataloguePath(context.key)}
+              to={platformCataloguePath(spanish ? "" : context.key, spanish ? { ...defaultPlatformCatalogueSearch, spanish } : undefined)}
             >
               Quitar filtros
             </Link>
@@ -311,8 +338,10 @@ export function PlatformCatalogueShell({
               <>
                 <h3>
                   {search.state === "upcoming"
-                    ? `Sin próximos juegos de ${context.name}`
-                    : `Sin juegos ya lanzados de ${context.name}`}
+                    ? `Sin próximos ${scopeName}`
+                    : spanish
+                      ? `Sin ${scopeName} ya lanzados`
+                      : `Sin juegos ya lanzados de ${context.name}`}
                 </h3>
                 <p>Gameómetro no tiene ninguno ahora mismo</p>
                 <Link className="button button-primary" preventScrollReset to={pathFor({ state: "all" })}>
@@ -321,16 +350,18 @@ export function PlatformCatalogueShell({
               </>
             ) : (
               <>
-                <h3>Aún sin juegos de {context.name} en Gameómetro</h3>
+                <h3>Aún sin {scopeName} en Gameómetro</h3>
                 <p>Cuando lleguen, aparecerán aquí</p>
-                <Link className="button button-primary" to="/plataformas">
-                  Ver todas las plataformas
-                </Link>
+                {spanish && !context.key ? null : (
+                  <Link className="button button-primary" to={spanish ? platformCataloguePath("", search) : "/plataformas"}>
+                    Ver todas las plataformas
+                  </Link>
+                )}
               </>
             )}
           </div>
         ) : (
-          <ul aria-label={`Juegos de ${context.name}`} className="release-grid platform-games-grid">
+          <ul aria-label={gamesTitle} className="release-grid platform-games-grid">
             {shown.items.map((game) => (
               <li className="release-grid-cell" key={game.gameId}>
                 <PlatformGameCard game={game} showPlatform={showPlatform} />

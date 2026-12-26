@@ -18,11 +18,12 @@ import { WishlistActions } from "../features/wishlist/wishlist-controls";
 import { useSession } from "../features/session/use-session";
 import { useDocumentTitle } from "../shared/browser/use-document-title";
 
-export function ReleasesPage() {
-  useDocumentTitle("Lanzamientos · Gameómetro");
+/** The explorer or, with `spanish`, the months of **Videojuegos españoles** (#614). */
+export function ReleasesPage({ spanish = false }: { spanish?: boolean }) {
+  useDocumentTitle(spanish ? "Lanzamientos de videojuegos españoles · Gameómetro" : "Lanzamientos · Gameómetro");
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const search = readReleasesSearch(searchParams);
+  const search = readReleasesSearch(searchParams, spanish);
   // Preferred platforms resolve in the browser into the explicit filter the public read carries,
   // and the read waits for them, so a first view never shows every platform and then narrows.
   const interests = useInterests();

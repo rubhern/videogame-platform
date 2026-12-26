@@ -19,18 +19,19 @@ export function gameRankingQueryOptions(
 ) {
   const scoped = platformIds.length > 0;
   const currentYear = annualDay !== undefined;
-  const { year, genre } = filters;
+  const { year, genre, spanish = false } = filters;
   const indieOnly = currentYear && year === undefined && genre === "indie";
-  const filterKey = { platformIds: [...platformIds], genre, year };
+  const filterKey = { platformIds: [...platformIds], genre, year, ...(spanish ? { spanish } : {}) };
   return infiniteQueryOptions({
     queryKey: currentYear
       ? [...GAME_RANKING_KEY, "annual", annualDay, source, filterKey]
-      : scoped || genre ? [...GAME_RANKING_KEY, source, filterKey] : [...GAME_RANKING_KEY, source],
+      : scoped || genre || spanish ? [...GAME_RANKING_KEY, source, filterKey] : [...GAME_RANKING_KEY, source],
     queryFn: ({ pageParam, signal }) =>
       rankGames(
         {
           source: API_RANKING_SOURCE[source],
           ...(scoped ? { platformIds: [...platformIds] } : {}),
+          ...(spanish ? { spanishOnly: true } : {}),
           ...(currentYear ? year === undefined ? { currentYear: true } : { year } : { page: pageParam, pageSize: RANKING_PAGE_SIZE }),
           ...(indieOnly ? { indieOnly } : genre ? { genreId: genre } : {}),
         },

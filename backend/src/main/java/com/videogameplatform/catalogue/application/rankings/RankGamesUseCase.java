@@ -48,7 +48,8 @@ public interface RankGamesUseCase {
 
     /**
      * {@code platformIds} scopes the ranking to games released on those product platforms
-     * (RNK-005), combining its values with OR; empty ranks every platform.
+     * (RNK-005), combining its values with OR; empty ranks every platform. {@code spanishOnly}
+     * ranks only the games classified as Spanish-developed (ORI-001).
      */
     record Query(
             Source source,
@@ -57,7 +58,20 @@ public interface RankGamesUseCase {
             int pageSize,
             boolean currentYear,
             Integer year,
-            String genreId) {
+            String genreId,
+            boolean spanishOnly) {
+        /** Every origin. */
+        public Query(
+                Source source,
+                List<String> platformIds,
+                int pageNumber,
+                int pageSize,
+                boolean currentYear,
+                Integer year,
+                String genreId) {
+            this(source, platformIds, pageNumber, pageSize, currentYear, year, genreId, false);
+        }
+
         public Query(
                 Source source,
                 List<String> platformIds,

@@ -44,7 +44,32 @@ public interface BrowsePlatformGamesUseCase {
             List<String> genreIds,
             Sort sort,
             int pageNumber,
-            int pageSize) {
+            int pageSize,
+            boolean spanishOnly) {
+        /** Games of every origin. */
+        public Query(
+                List<String> platformIds,
+                String text,
+                ReleaseState releaseState,
+                Integer fromYear,
+                Integer toYear,
+                List<String> genreIds,
+                Sort sort,
+                int pageNumber,
+                int pageSize) {
+            this(
+                    platformIds,
+                    text,
+                    releaseState,
+                    fromYear,
+                    toYear,
+                    genreIds,
+                    sort,
+                    pageNumber,
+                    pageSize,
+                    false);
+        }
+
         public Query {
             platformIds = List.copyOf(platformIds);
             genreIds = List.copyOf(genreIds);

@@ -18,8 +18,10 @@ Destacados, the release explorer and the calendar), the post-MVP `UC-016` releas
 `/topometro` with an optional platform filter, the post-MVP `UC-029` **GOTY** at
 `/goty` and `/goty/<year>`, the post-MVP `UC-020`
 ranking **Próximos destacados** at `/lanzamientos/proximos` and `/plataformas/<plataforma>/proximos`,
-with **Explorar catálogo** at `/lanzamientos/catalogo` and `/plataformas/<plataforma>/catalogo`, and
-the operator-only `UC-011`–`UC-013` and historical `UC-017` `/administracion/catalogo`. Behaviour is specified by the
+with **Explorar catálogo** at `/lanzamientos/catalogo` and `/plataformas/<plataforma>/catalogo`, the
+post-MVP `UC-030` section **Videojuegos españoles** at `/videojuegos-espanoles`, with `/proximos`,
+`/lanzamientos`, `/catalogo` and `/topometro` beneath it, and
+the operator-only `UC-011`–`UC-013`, `UC-031` and historical `UC-017` `/administracion/catalogo`. Behaviour is specified by the
 [use cases](../docs/architecture/application/mvp-use-cases.md) and the
 [frontend design guidelines](../docs/development/frontend-design.md); this README
 owns only how to build, run, and organise it.

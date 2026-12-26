@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type ChangeEvent } from "react";
 
-import { nextYearHighlightsQueryOptions } from "../releases/featured-releases-api";
 import {
+  ADMINISTRATION_KEY,
   AdministrationError,
   deleteEditorialAttentionList,
   EDITORIAL_ATTENTION_KEY,
@@ -14,14 +14,36 @@ import {
   type EditorialAttentionListSummary,
   type EditorialAttentionPreview,
   type EditorialAttentionPreviewEntry,
+  type EditorialAttentionSection,
   type EditorialAttentionWarning,
 } from "./administration-api";
 import { CopyPrompt } from "./copy-prompt";
 import { GamePicker } from "./game-picker";
+import { GamePanel } from "./spanish-origin";
 
 /** The longest range one list may cover, as the server enforces it. */
 const MAX_RANGE_DAYS = 92;
-type AnnualWindow = { from: string; to: string };
+/** One year's list and the section of the site it belongs to; without it, a list covers a period. */
+type AnnualList = { from: string; to: string; section: EditorialAttentionSection };
+
+const ANNUAL_COPY: Record<EditorialAttentionSection, {
+  title: string; lead: string; use: string; loaded: string; removal: string;
+}> = {
+  general: {
+    title: "Lo mejor del año",
+    lead: "Elige hasta 25 juegos por año. La lista del año actual se usa en Destacados y la del próximo en Más esperados.",
+    use: "Solo los juegos de la lista con un lanzamiento válido pueden aparecer en la selección anual. Sin lista, se usa el interés de IGDB.",
+    loaded: "Se ha actualizado la selección anual.",
+    removal: "La selección de ese año volverá a usar solo el interés de IGDB.",
+  },
+  spanish: {
+    title: "Españoles del año",
+    lead: "Elige hasta 25 videojuegos españoles por año, puntuados entre ellos. La lista solo ordena la sección Videojuegos españoles: sus juegos van primero y los demás siguen por el interés de IGDB. Ninguno queda fuera por no estar en ella.",
+    use: "Si un año no tiene lista propia, la sección usa las notas de Lo mejor del año. Un juego que no conste como español no cuenta hasta que se clasifique.",
+    loaded: "Ya ordena la sección Videojuegos españoles.",
+    removal: "La sección Videojuegos españoles volverá a ordenar ese año con las notas de Lo mejor del año, si existen, y el interés de IGDB.",
+  },
+};
 
 const WARNINGS: Record<EditorialAttentionWarning, string> = {
   unmatched: "Sin coincidencia en el catálogo",
@@ -29,6 +51,7 @@ const WARNINGS: Record<EditorialAttentionWarning, string> = {
   no_release_in_range: "Sin lanzamiento en el periodo: no cuenta",
   release_date_differs: "La fecha del fichero no coincide con el catálogo",
   duplicate_game: "Juego repetido: se conserva la puntuación más alta",
+  not_spanish: "No consta como español: no contará hasta que se clasifique",
 };
 
 const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone: "UTC" });
@@ -61,12 +84,21 @@ function period(list: { from: string; to: string }): string {
   return `${formatDay(list.from)} – ${formatDay(list.to)}`;
 }
 
+/** A list can move games in every public view, so nothing public stays cached. */
+function refresh(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
+  void client.invalidateQueries({ predicate: ({ queryKey }) => queryKey[0] !== ADMINISTRATION_KEY[0], refetchType: "none" });
+}
+
 /** The operator's choice for one entry: the automatic match, another game, or leaving it out. */
 type Choice = { kind: "match" } | { kind: "game"; gameId: string; title: string } | { kind: "exclude" };
 
 function failureMessage(error: AdministrationError): { tone: "warning" | "danger"; text: string } {
   switch (error.code) {
     case "EDITORIAL_ATTENTION_FILE_INVALID":
+      if (error.pointer === "/content/generator/prompt") {
+        return { tone: "warning", text: "El fichero no se pidió con el prompt de esta pestaña. Cárgalo en la suya o pide uno con este prompt; no se ha guardado nada." };
+      }
       return {
         tone: "warning",
         text: `El fichero no es válido${error.pointer ? ` (${error.pointer})` : ""}. Corrígelo o pide al modelo una respuesta nueva; no se ha guardado nada.`,
@@ -96,7 +128,7 @@ function Failure({ error }: { error: unknown }) {
 }
 
 function PromptSection({ version, template, now, annual }: {
-  version: string; template: string; now: Date; annual?: AnnualWindow;
+  version: string; template: string; now: Date; annual?: AnnualList;
 }) {
   const initial = nextMonth(now);
   const [from, setFrom] = useState(initial.from);
@@ -136,10 +168,11 @@ function PromptSection({ version, template, now, annual }: {
   </section>;
 }
 
-function PreviewTable({ preview, choices, onChoose, annual }: {
+function PreviewTable({ preview, choices, onChoose, onReview, annual }: {
   preview: EditorialAttentionPreview;
   choices: Record<number, Choice>;
   onChoose: (rank: number, choice: Choice) => void;
+  onReview: (gameId: string) => void;
   annual: boolean;
 }) {
   const [picking, setPicking] = useState<number | null>(null);
@@ -169,6 +202,7 @@ function PreviewTable({ preview, choices, onChoose, annual }: {
         <tbody>
           {preview.entries.map((entry) => {
             const choice = choices[entry.rank] ?? { kind: "match" };
+            const unclassified = choice.kind === "match" && entry.warnings.includes("not_spanish") ? entry.match : undefined;
             return <tr key={entry.rank}>
               <td>{entry.rank}</td>
               <td>{entry.title}{entry.releaseDate ? <><br /><span className="admin-quiet">Fichero: {formatDay(entry.releaseDate)}</span></> : null}</td>
@@ -182,6 +216,9 @@ function PreviewTable({ preview, choices, onChoose, annual }: {
                     : WARNINGS[warning]}</li>)}
                 </ul> : null}
                 <div className="admin-control-actions">
+                  {unclassified ? <button className="button" type="button" onClick={() => onReview(unclassified.gameId)}>
+                    Revisar origen <span className="sr-only">de {unclassified.title}</span>
+                  </button> : null}
                   <button className="button" type="button" onClick={() => setPicking(entry.rank)}>Elegir juego</button>
                   {choice.kind === "exclude" || choice.kind === "game"
                     ? <button className="button" type="button" onClick={() => onChoose(entry.rank, { kind: "match" })}>Deshacer</button>
@@ -204,25 +241,25 @@ function assignments(choices: Record<number, Choice>): EditorialAttentionAssignm
       : choice.kind === "exclude" ? [{ rank: Number(rank) }] : []);
 }
 
-function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: AnnualWindow }) {
+function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: AnnualList }) {
   const queryClient = useQueryClient();
   const id = useId();
   const [content, setContent] = useState("");
   const [choices, setChoices] = useState<Record<number, Choice>>({});
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const section = annual?.section ?? "general";
   const feedback = useRef<HTMLDivElement>(null);
   const preview = useMutation<EditorialAttentionPreview, AdministrationError, string>({
-    mutationFn: (text) => previewEditorialAttention(text, csrfToken),
-    onSuccess: () => setChoices({}),
+    mutationFn: (text) => previewEditorialAttention(section, text, csrfToken),
+    onSuccess: () => { setChoices({}); setReviewing(null); },
   });
   const load = useMutation({
-    mutationFn: () => loadEditorialAttention(content, assignments(choices), csrfToken),
+    mutationFn: () => loadEditorialAttention(section, content, assignments(choices), csrfToken),
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
-      void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
-      void queryClient.invalidateQueries({ queryKey: ["featured-releases"] });
+      refresh(queryClient);
       feedback.current?.focus();
     },
-    onSuccess: () => { preview.reset(); setContent(""); setChoices({}); },
+    onSuccess: () => { preview.reset(); setContent(""); setChoices({}); setReviewing(null); },
   });
 
   function readFile(event: ChangeEvent<HTMLInputElement>) {
@@ -235,6 +272,7 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
   const wrongSection = current !== undefined && (annual
     ? current.from !== annual.from || current.to !== annual.to
     : rangeError(current.from, current.to) !== null);
+  const outsiders = section === "spanish" ? load.data?.entries.filter((entry) => !entry.spanish).length ?? 0 : 0;
   const Heading = annual ? "h3" : "h2";
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Cargar lista</Heading>
@@ -271,8 +309,10 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
       </p> : current.replaces ? <p className="notice" role="status">
         Sustituirá la lista cargada para este periodo ({current.replaces.entryCount} entradas).
       </p> : null}
-      <PreviewTable preview={current} choices={choices} annual={annual !== undefined}
+      <PreviewTable preview={current} choices={choices} annual={annual !== undefined} onReview={setReviewing}
         onChoose={(rank, choice) => setChoices((previous) => ({ ...previous, [rank]: choice }))} />
+      {reviewing === null ? null
+        : <GamePanel csrfToken={csrfToken} gameId={reviewing} key={reviewing} onClose={() => setReviewing(null)} />}
       <div className="admin-control-actions">
         <button className="button button-primary" type="button"
           disabled={current.conflict !== undefined || load.isPending} onClick={() => load.mutate()}>
@@ -283,29 +323,43 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
     <div className="admin-request-feedback" ref={feedback} tabIndex={-1}>
       {load.isError ? <Failure error={load.error} />
         : load.isSuccess ? <p className="notice" role="status">
-          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. {annual ? "Se ha actualizado la selección anual." : "Ya ordena Destacados y Explorar."}
+          Lista del {period(load.data.list)} cargada con {load.data.list.entryCount} juegos. {annual ? ANNUAL_COPY[section].loaded : "Ya ordena Destacados y Explorar."}
+          {outsiders > 0 ? ` ${outsiders === 1 ? "Un juego no consta" : `${outsiders} juegos no constan`} como español${outsiders === 1 ? "" : "es"} y todavía no cuenta${outsiders === 1 ? "" : "n"}.` : ""}
         </p> : null}
     </div>
   </section>;
 }
 
-function ListDetail({ listId }: { listId: string }) {
+function ListDetail({ listId, csrfToken, spanish }: { listId: string; csrfToken: string; spanish: boolean }) {
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const detail = useQuery({
     queryKey: [...EDITORIAL_ATTENTION_KEY, "list", listId],
     queryFn: ({ signal }) => getEditorialAttentionList(listId, signal),
   });
   if (detail.isPending) return <p className="admin-quiet" role="status">Cargando entradas…</p>;
   if (detail.isError) return <Failure error={detail.error} />;
-  return <ol className="admin-facts">
-    {detail.data.entries.map((entry) => <li key={entry.gameId}>
-      <strong>{entry.score}</strong> · {entry.title}
-      {entry.fileTitle !== entry.title ? <span className="admin-quiet"> (fichero: {entry.fileTitle})</span> : null}
-      {entry.rationale ? <><br /><span className="admin-quiet">{entry.rationale}</span></> : null}
-    </li>)}
-  </ol>;
+  return <>
+    <ol className="admin-facts">
+      {detail.data.entries.map((entry) => <li key={entry.gameId}>
+        <strong>{entry.score}</strong> · {entry.title}
+        {entry.fileTitle !== entry.title ? <span className="admin-quiet"> (fichero: {entry.fileTitle})</span> : null}
+        {entry.rationale ? <><br /><span className="admin-quiet">{entry.rationale}</span></> : null}
+        {spanish && !entry.spanish ? <div className="admin-control-actions">
+          <span className="admin-warning">No consta como español: no cuenta</span>
+          <button className="button" type="button" onClick={() => setReviewing(entry.gameId)}>
+            Revisar origen <span className="sr-only">de {entry.title}</span>
+          </button>
+        </div> : null}
+      </li>)}
+    </ol>
+    {reviewing === null ? null
+      : <GamePanel csrfToken={csrfToken} gameId={reviewing} key={reviewing} onClose={() => setReviewing(null)} />}
+  </>;
 }
 
-function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAttentionListSummary[]; csrfToken: string; annual?: boolean }) {
+function LoadedLists({ lists, csrfToken, annual }: {
+  lists: EditorialAttentionListSummary[]; csrfToken: string; annual?: EditorialAttentionSection;
+}) {
   const id = useId();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
@@ -314,9 +368,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
     mutationFn: (listId: string) => deleteEditorialAttentionList(listId, csrfToken),
     onSettled: () => {
       setConfirming(null);
-      void queryClient.invalidateQueries({ queryKey: EDITORIAL_ATTENTION_KEY });
-      void queryClient.invalidateQueries({ queryKey: nextYearHighlightsQueryOptions.queryKey });
-      void queryClient.invalidateQueries({ queryKey: ["featured-releases"] });
+      refresh(queryClient);
     },
   });
 
@@ -325,7 +377,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Listas cargadas</Heading>
     <p className="admin-lead">
-      {annual ? "Solo los juegos de la lista con un lanzamiento válido pueden aparecer en la selección anual. Sin lista, se usa el interés de IGDB." : <>En Destacados de la semana y del mes, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
+      {annual ? ANNUAL_COPY[annual].use : <>En Destacados de la semana y del mes, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
       Explorar, el calendario y Próximos destacados combinan ambas señales según el peso editorial de Ajustes.</>}
     </p>
     {remove.isError ? <Failure error={remove.error} /> : null}
@@ -346,7 +398,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
           </div>
           {confirming === list.listId ? <div className="admin-confirm" role="group" aria-label={`Eliminar la lista del ${period(list)}`}>
             <p>¿Eliminar la lista del {period(list)}? {annual
-              ? "La selección de ese año volverá a usar solo el interés de IGDB."
+              ? ANNUAL_COPY[annual].removal
               : "Su periodo se ordenará solo con las señales de IGDB."}</p>
             <div className="admin-confirm-actions">
               <button className="button" type="button" autoFocus onClick={() => setConfirming(null)}>Conservar lista</button>
@@ -354,7 +406,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
                 onClick={() => remove.mutate(list.listId)}>Sí, eliminar</button>
             </div>
           </div> : null}
-          {open === list.listId ? <ListDetail listId={list.listId} /> : null}
+          {open === list.listId ? <ListDetail csrfToken={csrfToken} listId={list.listId} spanish={annual === "spanish"} /> : null}
         </li>)}
       </ul>}
   </section>;
@@ -365,7 +417,7 @@ function LoadedLists({ lists, csrfToken, annual = false }: { lists: EditorialAtt
  * answer, and the loaded lists. The server validates, matches and stores.
  */
 export function EditorialAttention({ csrfToken, now, section }: {
-  csrfToken: string; now: Date; section: "interes" | "anual";
+  csrfToken: string; now: Date; section: "interes" | "anual" | "espanoles-anual";
 }) {
   const annualTitle = useId();
   const yearId = useId();
@@ -388,11 +440,14 @@ export function EditorialAttention({ csrfToken, now, section }: {
       <LoadedLists lists={overview.data.lists} csrfToken={csrfToken} />
     </>;
   }
-  const annual = overview.data?.annual;
+  const scope: EditorialAttentionSection = section === "anual" ? "general" : "spanish";
+  const annual = scope === "general" ? overview.data?.annual : overview.data?.spanish;
+  const list = annual && { ...annual.window, section: scope };
+  const copy = ANNUAL_COPY[scope];
   const selected = year ?? (annual && Number(annual.window.from.slice(0, 4)));
   return <section className="admin-section" aria-labelledby={annualTitle}>
-    <h2 id={annualTitle}>Lo mejor del año</h2>
-    <p className="admin-lead">Elige hasta 25 juegos por año. La lista del año actual se usa en Destacados y la del próximo en Más esperados.</p>
+    <h2 id={annualTitle}>{copy.title}</h2>
+    <p className="admin-lead">{copy.lead}</p>
     {selected !== undefined && <form className="admin-request-fields" onSubmit={(event) => {
       event.preventDefault();
       setYear(Number(new FormData(event.currentTarget).get("year")));
@@ -403,11 +458,11 @@ export function EditorialAttention({ csrfToken, now, section }: {
       </div>
       <button className="button" type="submit">Ver año</button>
     </form>}
-    {notice ?? (annual ? <div className="admin-section" key={annual.window.from}>
+    {notice ?? (annual && list ? <div className="admin-section" key={annual.window.from}>
       <p className="admin-lead" role="status">Lista de {selected}</p>
-      <PromptSection {...annual.prompt} now={now} annual={annual.window} />
-      <LoadSection csrfToken={csrfToken} annual={annual.window} />
-      <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual />
+      <PromptSection {...annual.prompt} now={now} annual={list} />
+      <LoadSection csrfToken={csrfToken} annual={list} />
+      <LoadedLists lists={annual.lists} csrfToken={csrfToken} annual={scope} />
     </div> : <p className="notice notice-info" role="status">La lista anual todavía no está disponible.</p>)}
   </section>;
 }

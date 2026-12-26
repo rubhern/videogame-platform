@@ -44,7 +44,23 @@ public final class GameRankingService implements RankGamesUseCase {
         this.settings = settings;
     }
 
+    /** The base minimum of the ranked list; Spanish rankings have their own, Indie included. */
     private static int minimumRatings(ProductSettings settings, Query query) {
+        if (query.spanishOnly()) {
+            return settings.integer(
+                    switch (query.source()) {
+                        case IGDB_PLAYERS ->
+                                query.annual()
+                                        ? ProductSetting
+                                                .RANKINGS_ANNUAL_SPANISH_IGDB_MINIMUM_RATINGS
+                                        : ProductSetting.RANKINGS_SPANISH_IGDB_MINIMUM_RATINGS;
+                        case GAMEOMETRO_COMMUNITY ->
+                                query.annual()
+                                        ? ProductSetting
+                                                .RANKINGS_ANNUAL_SPANISH_COMMUNITY_MINIMUM_RATINGS
+                                        : ProductSetting.RANKINGS_SPANISH_COMMUNITY_MINIMUM_RATINGS;
+                    });
+        }
         if (query.annual() && "indie".equals(query.genreId())) {
             return settings.integer(
                     switch (query.source()) {
@@ -104,7 +120,8 @@ public final class GameRankingService implements RankGamesUseCase {
                                         minimumRatings,
                                         query.annual(),
                                         query.genreId(),
-                                        today))
+                                        today,
+                                        query.spanishOnly()))
                         .orElseThrow(CatalogueNotReadyException::new);
         if (!result.platformsSupported()) {
             throw new ReleaseQueryValidationException(

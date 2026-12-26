@@ -18,6 +18,11 @@ export type RouteName =
   | "platform_catalogue"
   | "platform_topometro"
   | "platform_upcoming"
+  | "spanish_games"
+  | "spanish_games_upcoming"
+  | "spanish_games_releases"
+  | "spanish_games_catalogue"
+  | "spanish_games_topometro"
   | "search"
   | "game_detail"
   | "my_wishlist"
@@ -46,6 +51,11 @@ const FIXED: Readonly<Record<string, RouteName>> = {
   "/topometro": "topometro",
   "/topometro/mejores-del-ano": "topometro",
   "/plataformas": "platforms",
+  "/videojuegos-espanoles": "spanish_games",
+  "/videojuegos-espanoles/proximos": "spanish_games_upcoming",
+  "/videojuegos-espanoles/lanzamientos": "spanish_games_releases",
+  "/videojuegos-espanoles/catalogo": "spanish_games_catalogue",
+  "/videojuegos-espanoles/topometro": "spanish_games_topometro",
   "/search": "search",
   "/mis-deseados": "my_wishlist",
   "/mis-juegos": "my_library",

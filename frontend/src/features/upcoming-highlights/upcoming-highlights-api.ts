@@ -33,11 +33,13 @@ export async function getPlatformUpcomingHighlights(
   client: ProductApiClient = productApiClient,
   signal?: AbortSignal,
   genreId = "",
+  spanish = false,
 ) {
   const { data, error, response } = await client.GET("/platform-upcoming-highlights", {
     params: { query: {
       ...(platformIds.length ? { platformIds: [...platformIds] } : {}),
       ...(genreId ? { genreIds: [genreId] } : {}),
+      ...(spanish ? { spanishOnly: true } : {}),
     } },
     ...(signal === undefined ? {} : { signal }),
   });

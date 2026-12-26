@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.adapter.provider.igdb;
 
 import com.videogameplatform.catalogue.adapter.observability.CatalogueSynchronizationMetrics;
 import com.videogameplatform.catalogue.adapter.provider.igdb.model.IgdbAttentionGamePayload;
+import com.videogameplatform.catalogue.adapter.provider.igdb.model.IgdbCompanyPayload;
 import com.videogameplatform.catalogue.adapter.provider.igdb.model.IgdbGamePayload;
 import com.videogameplatform.catalogue.adapter.provider.igdb.model.IgdbImagePayload;
 import com.videogameplatform.catalogue.adapter.provider.igdb.model.IgdbPopularityPrimitivePayload;
@@ -11,6 +12,7 @@ import com.videogameplatform.catalogue.application.synchronization.port.Provider
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderFailureCode;
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderMappingFailure;
 import com.videogameplatform.catalogue.application.synchronization.port.ProviderRequestException;
+import com.videogameplatform.catalogue.domain.CountryCode;
 import com.videogameplatform.catalogue.domain.ExternalScore;
 import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy.ImageKind;
 import java.time.Instant;
@@ -74,6 +76,8 @@ public final class IgdbCatalogueProviderAdapter implements CatalogueProviderPort
     private static final TypeReference<List<IgdbImagePayload>> IMAGE_LIST =
             new TypeReference<>() {};
     private static final TypeReference<List<IgdbAttentionGamePayload>> ATTENTION_GAME_LIST =
+            new TypeReference<>() {};
+    private static final TypeReference<List<IgdbCompanyPayload>> COMPANY_LIST =
             new TypeReference<>() {};
     private static final TypeReference<List<IgdbPopularityPrimitivePayload>> PRIMITIVE_LIST =
             new TypeReference<>() {};
@@ -406,6 +410,37 @@ public final class IgdbCatalogueProviderAdapter implements CatalogueProviderPort
                     List.of(ProviderMappingFailure.FEATURED_EVIDENCE_INVALID));
         }
         return new AttentionBatch(attention, statistics);
+    }
+
+    @Override
+    public CompanyOriginBatch companyOrigins(List<String> companyProviderIds) {
+        if (companyProviderIds.size() > MAX_COMPANIES_PER_REQUEST) {
+            throw new IllegalArgumentException("Too many provider company IDs");
+        }
+        List<String> distinct = List.copyOf(new java.util.LinkedHashSet<>(companyProviderIds));
+        if (distinct.isEmpty()) {
+            return new CompanyOriginBatch(Map.of(), ProviderCallStatistics.none());
+        }
+        IgdbApiClient.ApiResponse response =
+                query(
+                        CatalogueSynchronizationMetrics.OPERATION_COMPANIES,
+                        IgdbQueries.COMPANIES_ENDPOINT,
+                        IgdbQueries.companyCountries(distinct));
+        java.util.Set<String> requested = java.util.Set.copyOf(distinct);
+        Map<String, Optional<CountryCode>> origins = new LinkedHashMap<>();
+        for (IgdbCompanyPayload company :
+                read(response.body(), COMPANY_LIST, response.statistics())) {
+            if (company == null
+                    || company.id() == null
+                    || !requested.contains(Long.toString(company.id()))
+                    || origins.containsKey(Long.toString(company.id()))) {
+                throw new ProviderRequestException(
+                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, response.statistics());
+            }
+            origins.put(
+                    Long.toString(company.id()), IgdbGameDetailsMapper.country(company.country()));
+        }
+        return new CompanyOriginBatch(origins, response.statistics());
     }
 
     /**

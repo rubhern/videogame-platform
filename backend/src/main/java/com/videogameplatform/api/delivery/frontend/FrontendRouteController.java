@@ -128,6 +128,20 @@ class FrontendRouteController {
         return serve(pages.publicPage(PublicPage.PLATFORMS), request);
     }
 
+    /** The five views of Videojuegos españoles (#614), each with its own title and address. */
+    @GetMapping("/videojuegos-espanoles")
+    ResponseEntity<String> spanishGames(HttpServletRequest request) {
+        return serve(pages.publicPage(PublicPage.SPANISH_GAMES), request);
+    }
+
+    @GetMapping("/videojuegos-espanoles/{view:proximos|lanzamientos|catalogo|topometro}")
+    ResponseEntity<String> spanishGamesView(@PathVariable String view, HttpServletRequest request) {
+        PublicPage publicPage =
+                PublicPage.ofPath(PublicPage.SPANISH_GAMES.path() + "/" + view)
+                        .orElseThrow(() -> new IllegalStateException(view));
+        return serve(pages.publicPage(publicPage), request);
+    }
+
     /** The information and legal pages: their own title, description and canonical path. */
     @GetMapping("/{page:sobre-gameometro|contacto|privacidad|condiciones|aviso-legal|cookies}")
     ResponseEntity<String> informationPage(@PathVariable String page, HttpServletRequest request) {

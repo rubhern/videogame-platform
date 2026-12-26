@@ -1,7 +1,10 @@
+import { Link } from "react-router-dom";
+
+import { SPANISH_GAMES_PATH } from "../spanish-games/spanish-games-path";
 import type { GameDetails } from "./game-details-api";
 import { GameReleaseList } from "./game-release-list";
 
-type Fact = "credits" | "publishers" | "genres" | "modes";
+type Fact = "credits" | "publishers" | "origin" | "genres" | "modes";
 
 /** Decorative marks for each fact, drawn in the stroke of the shared selector icons. */
 function FactIcon({ fact }: { fact: Fact }) {
@@ -16,6 +19,11 @@ function FactIcon({ fact }: { fact: Fact }) {
         <>
           <path d="M3.5 16.5h13M5 16.5V7.2L10 4l5 3.2v9.3" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
           <path d="M8 9.5h4M8 12.5h4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
+        </>
+      ) : fact === "origin" ? (
+        <>
+          <path d="M10 17s5.2-4.6 5.2-8.8a5.2 5.2 0 0 0-10.4 0C4.8 12.4 10 17 10 17Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
+          <circle cx="10" cy="8.2" r="1.8" stroke="currentColor" strokeWidth="1.5" />
         </>
       ) : fact === "genres" ? (
         <>
@@ -69,7 +77,7 @@ export function GameInformation({ game }: { game: GameDetails }) {
         Información del juego
       </h2>
       <div className="game-information-body">
-        {credits.length > 0 || groups.length > 0 ? (
+        {credits.length > 0 || groups.length > 0 || game.spanishOrigin ? (
           <dl className="game-facts">
             {credits.map((credit) => (
               <div className="game-fact game-fact-credit" key={credit.label}>
@@ -80,6 +88,17 @@ export function GameInformation({ game }: { game: GameDetails }) {
                 <dd>{names.format(credit.companies.map((company) => company.name))}</dd>
               </div>
             ))}
+            {game.spanishOrigin ? (
+              <div className="game-fact game-fact-credit">
+                <dt>
+                  <FactIcon fact="origin" />
+                  Origen
+                </dt>
+                <dd>
+                  <Link className="text-link" to={SPANISH_GAMES_PATH}>Videojuego español</Link>
+                </dd>
+              </div>
+            ) : null}
             {groups.map((group) => (
               <div className="game-fact" key={group.label}>
                 <dt>

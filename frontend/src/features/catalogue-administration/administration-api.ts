@@ -30,7 +30,7 @@ export class AdministrationError extends Error {
 
 type ProblemBody = Partial<Pick<components["schemas"]["Problem"], "code" | "correlationId" | "violations">>;
 
-function failure(response: Response, error: ProblemBody | undefined) {
+export function failure(response: Response, error: ProblemBody | undefined) {
   return new AdministrationError(
     error?.code ?? (response.status === 401 ? "AUTHENTICATION_REQUIRED" : response.status === 403 ? "ACCESS_DENIED" : null),
     error?.correlationId ?? response.headers.get("X-Correlation-ID"),
@@ -163,6 +163,8 @@ export type EditorialAttentionWarning = components["schemas"]["EditorialAttentio
 export type EditorialAttentionListDetail = components["schemas"]["EditorialAttentionListDetail"];
 export type EditorialAttentionListSummary = components["schemas"]["EditorialAttentionListSummary"];
 export type EditorialAttentionAssignment = components["schemas"]["EditorialAttentionAssignment"];
+/** Which reads a list orders: the general ones, or those of the Spanish games section. */
+export type EditorialAttentionSection = components["schemas"]["EditorialAttentionSection"];
 export const EDITORIAL_ATTENTION_KEY = [...ADMINISTRATION_KEY, "editorial-attention"] as const;
 
 /** The prompt for a language model and the loaded editorial lists, latest range first. */
@@ -176,19 +178,20 @@ export async function getEditorialAttention(signal: AbortSignal, year?: number):
 }
 
 /** How the file would load: each entry's catalogue match and warnings. Nothing is stored. */
-export async function previewEditorialAttention(content: string, csrfToken: string): Promise<EditorialAttentionPreview> {
+export async function previewEditorialAttention(section: EditorialAttentionSection, content: string,
+  csrfToken: string): Promise<EditorialAttentionPreview> {
   const { data, error, response } = await productApiClient.POST("/admin/catalogue/editorial-attention/previews", {
-    params: { header: { "X-CSRF-Token": csrfToken } }, body: { content }, cache: "no-store",
+    params: { header: { "X-CSRF-Token": csrfToken } }, body: { section, content }, cache: "no-store",
   }).catch(() => { throw new AdministrationError(null, null); });
   if (data !== undefined) return data;
   throw failure(response, error);
 }
 
 /** Loads the file as its range's list, with the operator's assignments by rank. */
-export async function loadEditorialAttention(content: string, assignments: EditorialAttentionAssignment[],
-  csrfToken: string): Promise<EditorialAttentionListDetail> {
+export async function loadEditorialAttention(section: EditorialAttentionSection, content: string,
+  assignments: EditorialAttentionAssignment[], csrfToken: string): Promise<EditorialAttentionListDetail> {
   const { data, error, response } = await productApiClient.POST("/admin/catalogue/editorial-attention/lists", {
-    params: { header: { "X-CSRF-Token": csrfToken } }, body: { content, assignments }, cache: "no-store",
+    params: { header: { "X-CSRF-Token": csrfToken } }, body: { section, content, assignments }, cache: "no-store",
   }).catch(() => { throw new AdministrationError(null, null); });
   if (data !== undefined) return data;
   throw failure(response, error);

@@ -28,6 +28,9 @@ describe("game page return context", () => {
     ["/plataformas/ps4-id/topometro?source=gameometro", "Volver al TOPómetro"],
     ["/plataformas/xbox-series-x-s/proximos", "Volver a Próximos destacados"],
     ["/plataformas/ps4-id/proximos", "Volver a Próximos destacados"],
+    ["/videojuegos-espanoles?month=2026-06", "Volver a videojuegos españoles"],
+    ["/videojuegos-espanoles/catalogo?q=neva&page=2", "Volver a videojuegos españoles"],
+    ["/videojuegos-espanoles/topometro?year=2024", "Volver a videojuegos españoles"],
   ])("names and keeps the whole origin %s", (path, label) => {
     const context = readReturnContext(gameLinkState(at(path)));
 

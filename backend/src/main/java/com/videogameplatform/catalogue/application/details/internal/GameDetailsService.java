@@ -36,6 +36,7 @@ public final class GameDetailsService implements GetGameDetailsUseCase {
                 game.summary(),
                 game.developers(),
                 game.publishers(),
+                game.spanishOrigin(),
                 game.genres(),
                 game.gameModes(),
                 covers.resolve(game.cover()),

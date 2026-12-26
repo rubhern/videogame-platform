@@ -80,7 +80,8 @@ public final class ReleaseCatalogueService implements BrowseReleasesUseCase {
                                         query.sort() == Sort.HYPE
                                                 ? settings.current().attention()
                                                 : AttentionWeights.DEFAULT,
-                                        query.wishlistOwner()))
+                                        query.wishlistOwner(),
+                                        query.scope()))
                         .orElseThrow(CatalogueNotReadyException::new);
 
         ReleaseFilters.validate(platformIds, regionIds, result.platforms(), result.regions());

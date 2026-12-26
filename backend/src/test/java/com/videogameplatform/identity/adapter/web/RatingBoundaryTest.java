@@ -55,6 +55,16 @@ class RatingBoundaryTest {
     }
 
     @Test
+    void preservesTheFiltersOfTheSpanishRankingOnRatingReturn() {
+        var list = "/videojuegos-espanoles/topometro";
+        var filtered = list + "?source=gameometro&plataforma=ps5&year=2024&genreId=adventure";
+        assertThat(RatingBoundary.validListPath(list)).contains(list);
+        assertThat(RatingBoundary.validListPath(filtered)).contains(filtered);
+        assertThat(RatingBoundary.validListPath(list + "?next=https://example.com")).isEmpty();
+        assertThat(RatingBoundary.validListPath("/videojuegos-espanoles/catalogo")).isEmpty();
+    }
+
+    @Test
     void buildsOnlyLocalGamePathsAndNeverAnOpenRedirect() {
         assertThat(RatingBoundary.gamePath(GAME_ID, SLUG))
                 .isEqualTo("/games/" + GAME_ID + "/" + SLUG);

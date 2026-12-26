@@ -326,6 +326,9 @@ export interface paths {
          *     Since 6.2.0, `includeFeaturedMedia=true` adds each game's `featuredImage` and `logo`, so a
          *     range can be presented with the media Destacados uses. It never changes which games are
          *     returned or their order.
+         *
+         *     Since 6.7.0, `genreId` and `spanishOnly` narrow the releases before facets, order, count and
+         *     page; both combine with every other filter.
          */
         get: operations["listReleases"];
         put?: never;
@@ -378,6 +381,9 @@ export interface paths {
          *     counts. PostgreSQL applies the filters, groups and counts; the response holds at most 31
          *     days, and no game page is read. No provider is called, and the
          *     representation never varies on a session.
+         *
+         *     Since 6.7.0, `genreId` and `spanishOnly` narrow the counted releases and the facets as in
+         *     `GET /releases`.
          */
         get: operations["getReleaseCalendar"];
         put?: never;
@@ -441,6 +447,10 @@ export interface paths {
          *     The first item carries the same hero media and summary as a general lead. The selection status describes
          *     only the restricted candidates. Omit the parameter or send false for the general
          *     selection.
+         *
+         *     Since 6.7.0, `genreId` and `spanishOnly` restrict the candidates in the same way, before
+         *     attention is calculated and before the limit. `genreId` and `indieOnly=true` are mutually
+         *     exclusive.
          */
         get: operations["getFeaturedReleases"];
         put?: never;
@@ -504,6 +514,11 @@ export interface paths {
          *     spelling. The lowest of the applicable base and explicit source-specific platform
          *     and genre minimums applies. Unknown genres, out-of-window years and conflicting
          *     selectors return 422 FILTER_INVALID.
+         *
+         *     Since 6.7.0, `spanishOnly=true` ranks only Spanish-developed games, before counting or
+         *     limiting. The Spanish rankings have their own base minimum per source, one for the ranking
+         *     of every year and one for a single launch year (`UC-024`), with the same defaults. The
+         *     annual Spanish minimum also applies when `genreId` names the Indie genre.
          */
         get: operations["rankGames"];
         put?: never;
@@ -558,11 +573,15 @@ export interface paths {
          *     with that release as its editorial period, on one scale for the whole catalogue. Filters
          *     therefore select games and never change the interest of one. The score is computed ahead
          *     of the request, so it follows a change of signals, editorial lists or operator weights
-         *     shortly after the change.
+         *     shortly after the change. With `spanishOnly=true` that order uses its own interest instead,
+         *     scored on each request among the games the filters admit.
          *     Genres and the matched alias are read for the returned page only.
          *     The total counts games, not releases, and makes no claim of
          *     exhaustive historical coverage. It never varies on the session or preferred platforms and
          *     never calls a provider.
+         *
+         *     Since 6.7.0, `spanishOnly=true` restricts the scope, its facets and its total to
+         *     Spanish-developed games.
          */
         get: operations["browsePlatformGames"];
         put?: never;
@@ -591,6 +610,10 @@ export interface paths {
          *     games scored by that list rank, using the configured editorial and provider
          *     weights. Without it only provider interest ranks games. Period lists never
          *     contribute. Ties use release order, title and unique gameId.
+         *
+         *     Since 6.7.0, `genreId` and `spanishOnly` restrict the candidates before the limit. With
+         *     `spanishOnly=true` the order is the one the `spanishOnly` parameter states, and every
+         *     qualifying Spanish game can rank, whether or not a list scores it.
          */
         get: operations["getCurrentYearFeaturedReleases"];
         put?: never;
@@ -714,6 +737,9 @@ export interface paths {
          *     deduplicates, ranks and limits the games and presents their release before anything
          *     reaches the application. It never varies on the session or preferred platforms and never
          *     calls a provider.
+         *
+         *     Since 6.7.0, `spanishOnly=true` admits only Spanish-developed games as candidates, before
+         *     suggestions, attention and the limit.
          */
         get: operations["getPlatformUpcomingHighlights"];
         put?: never;
@@ -1700,6 +1726,9 @@ export interface paths {
          *     In both templates the client substitutes `{{FROM}}` and `{{TO}}` with the inclusive
          *     ISO days. Period lists cannot overlap other period lists. One annual list can
          *     coexist with them in each year. Nothing here reads the provider.
+         *
+         *     Since 6.7.0, the Spanish section provides the prompt, window and lists that order
+         *     Spanish-developed games, one per calendar year. Its window defaults to the current year.
          */
         get: operations["getEditorialAttention"];
         put?: never;
@@ -1730,6 +1759,10 @@ export interface paths {
          *     its own scope. An annual preview checks first launches in the file year against the current
          *     catalogue, and a title without one receives `no_release_in_range`. Nothing
          *     is stored.
+         *
+         *     Since 6.7.0, `section=spanish` previews the annual list of Spanish-developed games: a game
+         *     the catalogue does not classify as Spanish receives `not_spanish`. A file whose prompt
+         *     belongs to the other section yields 422.
          */
         post: operations["previewEditorialAttentionFile"];
         delete?: never;
@@ -1761,6 +1794,11 @@ export interface paths {
          *     calendar year (1–9999). Only first launches in that year qualify, including games
          *     already released during the year, even when assigned by hand. A file with
          *     no eligible games yields 422 and does not replace the existing list.
+         *
+         *     Since 6.7.0, `section=spanish` loads the annual list of Spanish-developed games. It
+         *     replaces only the Spanish list of that year and orders only reads with
+         *     `spanishOnly=true`. It never excludes a game. An entry whose game is not classified as
+         *     Spanish is kept and starts to count when the classification changes.
          */
         post: operations["loadEditorialAttentionList"];
         delete?: never;
@@ -1794,7 +1832,7 @@ export interface paths {
          * Delete one editorial anticipation list
          * @description Requires the catalogue operator authority and session-bound CSRF proof. Deletes the list
          *     and its entries; from the next read on, the release attention of its range is computed
-         *     from the provider signals alone.
+         *     without it.
          */
         delete: operations["deleteEditorialAttentionList"];
         options?: never;
@@ -1899,6 +1937,173 @@ export interface paths {
          *     section stops offering the year from its next read.
          */
         delete: operations["deleteGameOfTheYearEdition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/spanish-origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read how much of the catalogue has evidence about Spanish origin
+         * @description Requires an authenticated session holding the catalogue operator authority (`UC-031`).
+         *     Counts the games classified as Spanish-developed, the studios credited as developers with
+         *     and without a country, and the editorial corrections and game decisions in force.
+         */
+        get: operations["getSpanishOriginOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/spanish-origin/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the games with an editorial origin decision
+         * @description Requires the catalogue operator authority. A bounded page, latest decision first, then by
+         *     `gameId`.
+         */
+        get: operations["listSpanishOriginDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/studios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the studios credited as developers
+         * @description Requires the catalogue operator authority. A studio is a company credited with developing
+         *     at least one catalogued game. Each one states the country the provider reports, the
+         *     operator's correction and the resulting effective country as separate values. PostgreSQL
+         *     orders by the highest Hypes of a studio's games, then by number of games, name and
+         *     `studioId`, so the studios whose evidence matters most come first.
+         */
+        get: operations["listStudios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/studios/{studioId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The studio to act on, as the studio list names it.
+                 * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+                 */
+                studioId: components["parameters"]["StudioIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one studio and a page of the games it develops
+         * @description Requires the catalogue operator authority. Games are ordered by Hypes, then title and
+         *     `gameId`, and each states its current classification and what decided it.
+         */
+        get: operations["getStudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/studios/{studioId}/country-correction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The studio to act on, as the studio list names it.
+                 * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+                 */
+                studioId: components["parameters"]["StudioIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or replace the editorial country of a studio
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. The correction
+         *     prevails over the provider's country for every game the studio develops, now and after
+         *     later synchronizations, which never write it. The provider's own value stays visible.
+         *     Repeating the command replaces the correction.
+         */
+        put: operations["correctStudioCountry"];
+        post?: never;
+        /**
+         * Return a studio to the country the provider reports
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. Idempotent: a
+         *     studio without a correction also returns `204`.
+         */
+        delete: operations["removeStudioCountryCorrection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/games/{gameId}/spanish-origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The catalogued game to act on.
+                 * @example 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+                 */
+                gameId: components["parameters"]["CataloguedGameIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Explain the origin classification of one game
+         * @description Requires the catalogue operator authority. States the classification, the evidence that
+         *     decided it, the operator's decision when there is one, and every credited developer with
+         *     its provider and editorial country.
+         */
+        get: operations["getGameSpanishOrigin"];
+        /**
+         * Include or exclude one game as Spanish-developed
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. The decision
+         *     prevails over every developer's country until it is removed; synchronization never writes
+         *     it. Repeating the command replaces the decision.
+         */
+        put: operations["decideGameSpanishOrigin"];
+        post?: never;
+        /**
+         * Return one game to the automatic classification
+         * @description Requires the catalogue operator authority and session-bound CSRF proof. Idempotent: a game
+         *     without a decision also returns `204`.
+         */
+        delete: operations["removeGameSpanishOriginDecision"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3056,6 +3261,11 @@ export interface components {
             gameId: components["schemas"]["GameId"];
             slug: string;
             canonicalTitle: string;
+            /**
+             * @description Whether the game is classified as developed in Spain, exactly as `spanishOnly`
+             *     selects it. False also covers an unknown origin; it never states another country.
+             */
+            spanishOrigin: boolean;
             aliases: string[];
             /**
              * @description A summary acquired from the catalogue provider is `sourced`, with original provenance.
@@ -3528,6 +3738,18 @@ export interface components {
             /** @description The prompt text; `{{FROM}}` and `{{TO}}` stand for the range's ISO days. */
             template: string;
         };
+        /**
+         * @description The reads a list orders: `general` for every read of all games, `spanish` for the reads
+         *     restricted to Spanish-developed games.
+         * @default general
+         * @enum {string}
+         */
+        EditorialAttentionSection: "general" | "spanish";
+        EditorialAttentionAnnual: {
+            window: components["schemas"]["ReleaseWindow"];
+            prompt: components["schemas"]["EditorialAttentionPrompt"];
+            lists: components["schemas"]["EditorialAttentionListSummary"][];
+        };
         EditorialAttentionListSummary: {
             listId: components["schemas"]["EditorialAttentionListId"];
             /** Format: date */
@@ -3547,11 +3769,9 @@ export interface components {
         };
         EditorialAttentionOverview: {
             prompt: components["schemas"]["EditorialAttentionPrompt"];
-            annual?: {
-                window: components["schemas"]["ReleaseWindow"];
-                prompt: components["schemas"]["EditorialAttentionPrompt"];
-                lists: components["schemas"]["EditorialAttentionListSummary"][];
-            };
+            annual?: components["schemas"]["EditorialAttentionAnnual"];
+            /** @description The annual lists of Spanish-developed games, since 6.7.0. */
+            spanish?: components["schemas"]["EditorialAttentionAnnual"];
             /** @description The loaded lists, latest range first. */
             lists: components["schemas"]["EditorialAttentionListSummary"][];
         };
@@ -3566,6 +3786,7 @@ export interface components {
              *     `sources`. The prompt template states it in full.
              */
             content: string;
+            section?: components["schemas"]["EditorialAttentionSection"];
         };
         /** @description The operator's game for the entry of one rank; without `gameId` the entry is left out. */
         EditorialAttentionAssignment: {
@@ -3577,6 +3798,7 @@ export interface components {
             /** @description The file text, as `EditorialAttentionUpload.content`. */
             content: string;
             assignments: components["schemas"]["EditorialAttentionAssignment"][];
+            section?: components["schemas"]["EditorialAttentionSection"];
         };
         EditorialAttentionGameMatch: {
             /** Format: uuid */
@@ -3597,9 +3819,11 @@ export interface components {
          *     `no_release_in_range`: the game has no release in the range, so the entry ranks nothing.
          *     `release_date_differs`: the game's exact release days in the range exclude the file's date.
          *     `duplicate_game`: an earlier entry names the same game; the highest score is kept.
+         *     `not_spanish`: in the Spanish section, the catalogue does not classify the game as Spanish,
+         *     so the entry orders nothing until it does. Since 6.7.0.
          * @enum {string}
          */
-        EditorialAttentionWarning: "unmatched" | "ambiguous_title" | "no_release_in_range" | "release_date_differs" | "duplicate_game";
+        EditorialAttentionWarning: "unmatched" | "ambiguous_title" | "no_release_in_range" | "release_date_differs" | "duplicate_game" | "not_spanish";
         EditorialAttentionPreviewEntry: {
             rank: number;
             igdbSlug?: string;
@@ -3638,6 +3862,8 @@ export interface components {
             score: number;
             rationale?: string;
             sources: string[];
+            /** @description Whether the catalogue classifies the game as Spanish-developed now. Since 6.7.0. */
+            spanish?: boolean;
         };
         EditorialAttentionListDetail: {
             list: components["schemas"]["EditorialAttentionListSummary"];
@@ -3820,10 +4046,11 @@ export interface components {
          * @description The stable key of a registered product setting. In 6.0.0, clients reading settings
          *     must handle two new annual Indie keys. Existing annual keys now govern only the
          *     general annual ranking. The upgrade copies existing annual overrides to the Indie
-         *     keys once. Subsequent updates and resets affect only the named keys.
+         *     keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
+         *     the Spanish keys are the base minimums of the rankings of Spanish-developed games.
          * @enum {string}
          */
-        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
+        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "rankings.spanish-igdb-minimum-ratings" | "rankings.spanish-community-minimum-ratings" | "rankings.annual-spanish-igdb-minimum-ratings" | "rankings.annual-spanish-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
         ProductSettingsOverview: {
             /** @description Explicit source minimums for the requested rankingScope. Absent values inherit the applicable base. */
             rankingMinimums?: {
@@ -3918,8 +4145,156 @@ export interface components {
             /** @description The new value; absent restores the default. */
             value?: number;
         };
+        /** Format: uuid */
+        StudioId: string;
+        /** @description ISO 3166-1 numeric country code; Spain is 724. */
+        CountryNumericCode: number;
+        /**
+         * @description `missing_country` lists studios without a provider or editorial country, `corrected` those
+         *     with an editorial country and `spanish` those whose effective country is Spain.
+         * @enum {string}
+         */
+        StudioFilter: "all" | "missing_country" | "corrected" | "spanish";
+        /**
+         * @description `unknown` means no developer is Spanish and at least one, or every credit, lacks a country.
+         *     Public reads treat it like `not_spanish`.
+         * @enum {string}
+         */
+        OriginStatus: "spanish" | "not_spanish" | "unknown";
+        /**
+         * @description What decided the status, from the highest precedence to the lowest.
+         * @enum {string}
+         */
+        OriginBasis: "game_exception" | "studio_correction" | "provider" | "insufficient_evidence";
+        OriginClassification: {
+            status: components["schemas"]["OriginStatus"];
+            basis: components["schemas"]["OriginBasis"];
+        };
+        StudioCountryCorrection: {
+            country: components["schemas"]["CountryNumericCode"];
+            justification: string;
+            /** Format: uri */
+            evidenceUrl?: string;
+            /** Format: date-time */
+            correctedAt: string;
+        };
+        /**
+         * @example {
+         *       "country": 724,
+         *       "justification": "Estudio con sede en Valencia según su página oficial.",
+         *       "evidenceUrl": "https://example.com/estudio"
+         *     }
+         */
+        StudioCountryCorrectionWrite: {
+            country: components["schemas"]["CountryNumericCode"];
+            /** @description Why the evidence supports it; never shown publicly. */
+            justification: string;
+            /** @description Public https page that supports it. */
+            evidenceUrl?: string;
+        };
+        Studio: {
+            studioId: components["schemas"]["StudioId"];
+            name: string;
+            /** @description What the provider reports; absent when it reports none. */
+            providerCountry?: components["schemas"]["CountryNumericCode"];
+            /**
+             * Format: date-time
+             * @description Last valid provider answer about the country; absent until the first one.
+             */
+            providerObservedAt?: string;
+            correction?: components["schemas"]["StudioCountryCorrection"];
+            /** @description The correction, else the provider's country; absent when neither exists. */
+            effectiveCountry?: components["schemas"]["CountryNumericCode"];
+            /** Format: int32 */
+            developedGames: number;
+        };
+        StudioPage: {
+            items: components["schemas"]["Studio"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        OriginGame: {
+            /** Format: uuid */
+            gameId: string;
+            slug: string;
+            canonicalTitle: string;
+            /**
+             * Format: int32
+             * @description Year of the earliest known release date; absent when none is known.
+             */
+            firstReleaseYear?: number;
+            classification: components["schemas"]["OriginClassification"];
+        };
+        StudioDetail: {
+            studio: components["schemas"]["Studio"];
+            games: components["schemas"]["OriginGame"][];
+            page: components["schemas"]["PageMetadata"];
+        };
         /** @enum {string} */
-        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "GAME_OF_THE_YEAR_FILE_INVALID" | "GAME_OF_THE_YEAR_EDITION_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT";
+        GameSpanishOriginDecisionKind: "include" | "exclude";
+        GameSpanishOriginDecision: {
+            decision: components["schemas"]["GameSpanishOriginDecisionKind"];
+            justification: string;
+            /** Format: uri */
+            evidenceUrl?: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        /**
+         * @example {
+         *       "decision": "include",
+         *       "justification": "La división española del estudio participa en el desarrollo.",
+         *       "evidenceUrl": "https://example.com/anuncio"
+         *     }
+         */
+        GameSpanishOriginDecisionWrite: {
+            decision: components["schemas"]["GameSpanishOriginDecisionKind"];
+            /** @description Why the evidence supports it; never shown publicly. */
+            justification: string;
+            /** @description Public https page that supports it. */
+            evidenceUrl?: string;
+        };
+        GameSpanishOrigin: {
+            game: components["schemas"]["OriginGame"];
+            decision?: components["schemas"]["GameSpanishOriginDecision"];
+            /** @description Every credited developer, ordered by name and `studioId`. */
+            developers: components["schemas"]["Studio"][];
+        };
+        SpanishOriginDecisionItem: {
+            game: components["schemas"]["OriginGame"];
+            decision: components["schemas"]["GameSpanishOriginDecision"];
+        };
+        SpanishOriginDecisionPage: {
+            items: components["schemas"]["SpanishOriginDecisionItem"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        SpanishOriginOverview: {
+            /**
+             * Format: int64
+             * @description Games `spanishOnly` admits.
+             */
+            spanishGames: number;
+            /**
+             * Format: int64
+             * @description Companies credited as developers.
+             */
+            studios: number;
+            /**
+             * Format: int64
+             * @description Studios without a provider or editorial country.
+             */
+            studiosWithoutCountry: number;
+            /**
+             * Format: int64
+             * @description Studios whose country the provider has not been asked for yet.
+             */
+            studiosPendingObservation: number;
+            /** Format: int64 */
+            correctedStudios: number;
+            /** Format: int64 */
+            decidedGames: number;
+        };
+        /** @enum {string} */
+        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "GAME_OF_THE_YEAR_FILE_INVALID" | "GAME_OF_THE_YEAR_EDITION_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT" | "STUDIO_NOT_FOUND" | "SPANISH_ORIGIN_EVIDENCE_INVALID";
         /** @enum {string} */
         ErrorCategory: "validation" | "authentication" | "authorization" | "not_found" | "business_rule" | "conflict" | "dependency" | "technical";
         Violation: {
@@ -4244,6 +4619,61 @@ export interface components {
         };
         /** @description No available edition has this year. */
         GameOfTheYearEditionNotFound: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No company credited as a developer has this identity. */
+        StudioNotFound: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description No catalogued game has this identity. */
+        GameNotFoundAdministration: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The name, filter or page is not valid, or a query parameter is not declared. */
+        StudioListRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The page is not valid, or a query parameter is not declared. */
+        AdministrationPageRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The country, decision, justification or evidence page is not valid; nothing changed. */
+        SpanishOriginEvidenceRejected: {
             headers: {
                 "X-Correlation-ID": components["headers"]["XCorrelationId"];
                 "Cache-Control": components["headers"]["NoStoreCacheControl"];
@@ -4836,6 +5266,24 @@ export interface components {
          */
         FeaturedIndieOnly: boolean;
         /**
+         * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+         *     the game, else at least one credited developer whose country is Spain, after the operator's
+         *     correction of that studio. A publisher, a language, a title or a release region never counts.
+         *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+         *     every game.
+         *
+         *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+         *     annual list of Spanish games come first, highest score first, and the rest follow by
+         *     provider-observed interest. A year without that list uses the general annual list. Period
+         *     lists and the configured editorial weight never apply.
+         */
+        SpanishOnly: boolean;
+        /**
+         * @description Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+         * @example adventure
+         */
+        ScopeGenreId: components["schemas"]["GenreId"];
+        /**
          * @description Repeatable platform restriction (`platformIds=a&platformIds=b`) applied before ranking:
          *     values combine with OR. Omit it for every platform. Values are trimmed and
          *     de-duplicated; an unknown value yields 422 `PLATFORM_NOT_SUPPORTED`.
@@ -4962,6 +5410,27 @@ export interface components {
          * @example 2026
          */
         GameOfTheYearYearPath: components["schemas"]["GameOfTheYearYear"];
+        /**
+         * @description The studio to act on, as the studio list names it.
+         * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+         */
+        StudioIdPath: components["schemas"]["StudioId"];
+        /**
+         * @description The catalogued game to act on.
+         * @example 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+         */
+        CataloguedGameIdPath: string;
+        /**
+         * @description Studio name, matched by normalized word prefixes in any order. Text without a letter or
+         *     digit yields 422 `SEARCH_QUERY_INVALID`.
+         * @example beluga
+         */
+        StudioQuery: string;
+        /**
+         * @description Which studios to list; every studio by default.
+         * @example missing_country
+         */
+        StudioFilterQuery: components["schemas"]["StudioFilter"];
         /**
          * @description The run to act on, as the synchronization status or an accepted request names it.
          * @example 0f7a2c1e-5b8d-4c1a-9e3f-2a6b7c8d9e01
@@ -5626,6 +6095,24 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 /** @example 20 */
                 pageSize?: components["parameters"]["PageSize"];
+                /**
+                 * @description Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+                 * @example adventure
+                 */
+                genreId?: components["parameters"]["ScopeGenreId"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -5694,6 +6181,24 @@ export interface operations {
                  *     ]
                  */
                 regionIds?: components["parameters"]["RegionIdsQuery"];
+                /**
+                 * @description Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+                 * @example adventure
+                 */
+                genreId?: components["parameters"]["ScopeGenreId"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -5776,6 +6281,24 @@ export interface operations {
                  *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
                  */
                 indieOnly?: components["parameters"]["FeaturedIndieOnly"];
+                /**
+                 * @description Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+                 * @example adventure
+                 */
+                genreId?: components["parameters"]["ScopeGenreId"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -5845,6 +6368,19 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 /** @example 20 */
                 pageSize?: components["parameters"]["PageSize"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -5927,6 +6463,19 @@ export interface operations {
                 page?: components["parameters"]["Page"];
                 /** @example 20 */
                 pageSize?: components["parameters"]["PageSize"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -5981,6 +6530,24 @@ export interface operations {
                  *     On game rankings this requires currentYear=true, otherwise 422 FILTER_INVALID.
                  */
                 indieOnly?: components["parameters"]["FeaturedIndieOnly"];
+                /**
+                 * @description Admit only games of one product genre. An unknown genre yields 422 `FILTER_INVALID`.
+                 * @example adventure
+                 */
+                genreId?: components["parameters"]["ScopeGenreId"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -6123,6 +6690,19 @@ export interface operations {
                  *     ]
                  */
                 genreIds?: components["parameters"]["GenreIdsQuery"];
+                /**
+                 * @description Admit only games classified as developed in Spain (`ORI-001`): the operator's decision about
+                 *     the game, else at least one credited developer whose country is Spain, after the operator's
+                 *     correction of that studio. A publisher, a language, a title or a release region never counts.
+                 *     Games whose origin is unknown are not admitted. Omit the parameter or send false for
+                 *     every game.
+                 *
+                 *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
+                 *     annual list of Spanish games come first, highest score first, and the rest follow by
+                 *     provider-observed interest. A year without that list uses the general annual list. Period
+                 *     lists and the configured editorial weight never apply.
+                 */
+                spanishOnly?: components["parameters"]["SpanishOnly"];
             };
             header?: {
                 /**
@@ -7882,7 +8462,7 @@ export interface operations {
     getEditorialAttention: {
         parameters: {
             query?: {
-                /** @description Calendar year of the annual editorial prompt and list. */
+                /** @description Calendar year of the annual and Spanish prompts and lists. */
                 year?: number;
             };
             header?: never;
@@ -8254,6 +8834,382 @@ export interface operations {
             401: components["responses"]["AuthenticationRequired"];
             403: components["responses"]["AdministrationCommandForbidden"];
             404: components["responses"]["GameOfTheYearEditionNotFound"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getSpanishOriginOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current counts. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpanishOriginOverview"];
+                };
+            };
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    listSpanishOriginDecisions: {
+        parameters: {
+            query?: {
+                /**
+                 * @description One-based page; a page beyond the last returns an empty page.
+                 * @example 1
+                 */
+                page?: components["parameters"]["Page"];
+                /** @example 20 */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of decided games, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpanishOriginDecisionPage"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationPageRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    listStudios: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Studio name, matched by normalized word prefixes in any order. Text without a letter or
+                 *     digit yields 422 `SEARCH_QUERY_INVALID`.
+                 * @example beluga
+                 */
+                q?: components["parameters"]["StudioQuery"];
+                /**
+                 * @description Which studios to list; every studio by default.
+                 * @example missing_country
+                 */
+                filter?: components["parameters"]["StudioFilterQuery"];
+                /**
+                 * @description One-based page; a page beyond the last returns an empty page.
+                 * @example 1
+                 */
+                page?: components["parameters"]["Page"];
+                /** @example 20 */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of studios, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioPage"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["StudioListRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getStudio: {
+        parameters: {
+            query?: {
+                /**
+                 * @description One-based page; a page beyond the last returns an empty page.
+                 * @example 1
+                 */
+                page?: components["parameters"]["Page"];
+                /** @example 20 */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The studio to act on, as the studio list names it.
+                 * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+                 */
+                studioId: components["parameters"]["StudioIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The studio and one page of its games. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioDetail"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["StudioNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationPageRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    correctStudioCountry: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description The studio to act on, as the studio list names it.
+                 * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+                 */
+                studioId: components["parameters"]["StudioIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudioCountryCorrectionWrite"];
+            };
+        };
+        responses: {
+            /** @description The studio with its correction in force. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Studio"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["StudioNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["SpanishOriginEvidenceRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    removeStudioCountryCorrection: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description The studio to act on, as the studio list names it.
+                 * @example 1f0c9a52-7a83-4d0e-9a53-2f1f0c1b7a10
+                 */
+                studioId: components["parameters"]["StudioIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The provider's country is in force. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["StudioNotFound"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getGameSpanishOrigin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The catalogued game to act on.
+                 * @example 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+                 */
+                gameId: components["parameters"]["CataloguedGameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game's classification and its evidence. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameSpanishOrigin"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            404: components["responses"]["GameNotFoundAdministration"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    decideGameSpanishOrigin: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description The catalogued game to act on.
+                 * @example 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+                 */
+                gameId: components["parameters"]["CataloguedGameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameSpanishOriginDecisionWrite"];
+            };
+        };
+        responses: {
+            /** @description The game with its decision in force. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameSpanishOrigin"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["GameNotFoundAdministration"];
+            406: components["responses"]["NotAcceptable"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["SpanishOriginEvidenceRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    removeGameSpanishOriginDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                /**
+                 * @description The catalogued game to act on.
+                 * @example 2b6d9b1c-6a0e-4f0b-8f0e-0a4cf7a5a1d2
+                 */
+                gameId: components["parameters"]["CataloguedGameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The automatic classification is in force. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["GameNotFoundAdministration"];
             422: components["responses"]["AdministrationValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];

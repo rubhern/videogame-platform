@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import java.time.LocalDate;
 
 /** Public application contract for UC-001. */
@@ -29,7 +30,33 @@ public interface BrowseReleasesUseCase {
             int pageNumber,
             int pageSize,
             String wishlistOwner,
-            boolean includeFeaturedMedia) {
+            boolean includeFeaturedMedia,
+            DiscoveryScope scope) {
+        public Query(
+                LocalDate from,
+                LocalDate to,
+                Sort sort,
+                boolean includeApproximateDates,
+                java.util.List<String> platformIds,
+                java.util.List<String> regionIds,
+                int pageNumber,
+                int pageSize,
+                String wishlistOwner,
+                boolean includeFeaturedMedia) {
+            this(
+                    from,
+                    to,
+                    sort,
+                    includeApproximateDates,
+                    platformIds,
+                    regionIds,
+                    pageNumber,
+                    pageSize,
+                    wishlistOwner,
+                    includeFeaturedMedia,
+                    DiscoveryScope.ALL);
+        }
+
         public Query(
                 LocalDate from,
                 LocalDate to,
@@ -53,6 +80,7 @@ public interface BrowseReleasesUseCase {
         }
 
         public Query {
+            scope = scope == null ? DiscoveryScope.ALL : scope;
             if (sort == null) {
                 throw new IllegalArgumentException("Release sort is required");
             }

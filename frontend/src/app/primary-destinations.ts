@@ -7,6 +7,7 @@ import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
 import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
+import { isSpanishGamesPath, spanishGamesDestinations } from "../features/spanish-games/spanish-games-path";
 import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
@@ -17,7 +18,8 @@ export type ReleaseDestination = { label: string; path: string; to: string };
 /**
  * The primary sections, shared by the header's visible navigation and the compact menu so both
  * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
- * Calendario), **Lo mejor** (general and annual rankings, and GOTY) and **Plataformas**.
+ * Calendario), **Lo mejor** (general and annual rankings, and GOTY), **Plataformas** and
+ * **Videojuegos españoles** (#614), whose five views each keep one plain address.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
@@ -61,6 +63,8 @@ export function usePrimaryDestinations() {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
     rankings,
+    spanishGames: spanishGamesDestinations,
+    spanishGamesActive: isSpanishGamesPath(location.pathname),
     bestActive: onAnnualRanking || onAward || location.pathname === TOPOMETRO_PATH,
     current,
   };

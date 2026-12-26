@@ -49,6 +49,14 @@ public final class RatingBoundary {
                             + "(?:&plataforma=[a-z0-9-]{1,100})?|\\?plataforma=[a-z0-9-]{1,100})?");
     // The Game of the Year section, on its newest edition or on one year.
     private static final Pattern AWARD_LIST_PATH = Pattern.compile("/goty(?:/20[0-9]{2})?");
+    // The ranking of Videojuegos españoles (#614), whose filters all live in its one address.
+    private static final Pattern SPANISH_LIST_PATH =
+            Pattern.compile(
+                    "/videojuegos-espanoles/topometro(?:\\?SPANISH_FILTER(?:&SPANISH_FILTER){0,3})?"
+                            .replace(
+                                    "SPANISH_FILTER",
+                                    "(?:source=(?:igdb|gameometro)|plataforma=[a-z0-9-]{1,100}"
+                                            + "|year=[0-9]{4}|genreId=[a-z0-9-]{1,100})"));
     private static final String HOME = "/";
     private static final String INTENT_QUERY = "rating-intent";
 
@@ -123,7 +131,8 @@ public final class RatingBoundary {
                         && path.length() <= 160
                         && (LIST_PATH.matcher(path).matches()
                                 || ANNUAL_LIST_PATH.matcher(path).matches()
-                                || AWARD_LIST_PATH.matcher(path).matches())
+                                || AWARD_LIST_PATH.matcher(path).matches()
+                                || SPANISH_LIST_PATH.matcher(path).matches())
                 ? Optional.of(path)
                 : Optional.empty();
     }

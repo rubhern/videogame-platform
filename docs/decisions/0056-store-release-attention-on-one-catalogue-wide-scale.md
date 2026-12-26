@@ -6,7 +6,8 @@
 - **Scope:** The interest order and the read cost of Explorar catálogo (`UC-019`)
 - **Related:** [ADR-0041](0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md),
   [ADR-0042](0042-manage-approved-product-settings-in-postgresql.md),
-  [ADR-0048](0048-project-presented-releases-for-platform-catalogue.md)
+  [ADR-0048](0048-project-presented-releases-for-platform-catalogue.md),
+  [ADR-0055](0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md)
 
 ## Context
 
@@ -26,6 +27,10 @@ Store the attention of each presented release and keep it on one scale for the w
 (`ATT-010`). The strongest signals and the operator's weights that scale uses live in one row with a
 revision. The formula of ADR-0041 does not change. Every view of a date range still computes its
 attention on each request, among the candidates of that range.
+
+The catalogue of Spanish-developed games (#614) does not use the stored attention. It has its own
+order (`ATT-009`), scored on each request because it only concerns a few hundred games. Their
+editorial lists never count in the stored attention.
 
 Add a projection of the release that presents each game across all platforms, beside the one per
 platform of ADR-0048. Both are written by the same function in the same transaction.
@@ -64,7 +69,8 @@ dates, because every count compares them.
 
 ## Consequences
 
-- A filter no longer changes a game's interest. Two games can swap places compared with the previous
+- A filter no longer changes a game's interest, except the restriction to Spanish-developed games,
+  which has its own. Two games can swap places compared with the previous
   order when a filter excluded the strongest game of the catalogue.
 - The order follows a new signal or editorial list within seconds. After a weight change it mixes
   both weights until the step finishes. The other views still apply a weight from the next read.

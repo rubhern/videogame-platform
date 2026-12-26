@@ -105,6 +105,7 @@ class GameDetailsServiceTest {
                 new GameDetailsResult.Summary("editorial", "Editorial summary", "en", null),
                 List.of(new GameDetailsResult.Company("studio-id", "Studio")),
                 List.of(),
+                true,
                 List.of(
                         new GameDetailsResult.Term("adventure", "Adventure"),
                         new GameDetailsResult.Term("puzzle", "Puzzle")),

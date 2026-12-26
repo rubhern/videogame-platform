@@ -5,6 +5,7 @@ import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path
 import { HOME_PATH, legacyHomeRedirect } from "../features/home/home-path";
 import { FEATURED_PATH, readFeaturedSearch } from "../features/releases/featured-search";
 import { readReleasesSearch, RELEASES_PATH } from "../features/releases/releases-search";
+import { SPANISH_GAMES_PATH, SPANISH_RELEASES_PATH } from "../features/spanish-games/spanish-games-path";
 import { readGameSearchParams } from "../features/search/game-search-params";
 
 // #656: each loading surface lives with its page's own chunk, fetched in parallel with the route's
@@ -14,6 +15,9 @@ const FeaturedReleasesShell = lazy(async () => ({
   default: (await import("../features/releases/featured-releases-shell")).FeaturedReleasesShell,
 }));
 const ReleasesShell = lazy(async () => ({ default: (await import("../features/releases/releases-shell")).ReleasesShell }));
+const SpanishGamesSection = lazy(async () => ({
+  default: (await import("../features/spanish-games/spanish-games-section")).SpanishGamesSection,
+}));
 const GameSearchShell = lazy(async () => ({ default: (await import("../features/search/game-search-shell")).GameSearchShell }));
 const GameOfTheYearLoading = lazy(async () => ({
   default: (await import("../features/game-of-the-year/game-of-the-year-shell")).GameOfTheYearLoading,
@@ -58,6 +62,20 @@ function LoadingSurface() {
   }
   if (location.pathname === RELEASES_PATH) {
     return <ReleasesShell search={readReleasesSearch(params)} state={state} onRetry={onRetry} />;
+  }
+  if (location.pathname === SPANISH_GAMES_PATH) {
+    return (
+      <SpanishGamesSection view="featured">
+        <FeaturedReleasesShell search={readFeaturedSearch(params, true)} state={state} onRetry={onRetry} />
+      </SpanishGamesSection>
+    );
+  }
+  if (location.pathname === SPANISH_RELEASES_PATH) {
+    return (
+      <SpanishGamesSection view="releases">
+        <ReleasesShell search={readReleasesSearch(params, true)} state={state} onRetry={onRetry} />
+      </SpanishGamesSection>
+    );
   }
   if (location.pathname === "/search") {
     return <GameSearchShell params={readGameSearchParams(params)} state={state} onRetry={onRetry} />;

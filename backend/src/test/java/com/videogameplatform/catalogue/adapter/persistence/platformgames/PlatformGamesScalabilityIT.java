@@ -64,6 +64,13 @@ class PlatformGamesScalabilityIT {
                                 PostgreSqlTestDatabase.adminPassword())),
                 games);
         migration.target(MigrationVersion.LATEST).load().migrate();
+        seedSpanishGames(
+                new JdbcTemplate(
+                        new DriverManagerDataSource(
+                                PostgreSqlTestDatabase.adminUrl(databaseName),
+                                PostgreSqlTestDatabase.adminUsername(),
+                                PostgreSqlTestDatabase.adminPassword())),
+                games);
         DataSource runtime =
                 new DriverManagerDataSource(
                         PostgreSqlTestDatabase.runtimeUrl(databaseName),
@@ -99,6 +106,15 @@ class PlatformGamesScalabilityIT {
         cases.put(
                 "early-years-interest",
                 between(1996, 1997, criteria(Sort.INTEREST, null, null, List.of(), 1)));
+        // Few games of the scope are Spanish-developed, and their interest is scored on request.
+        cases.put("spanish-interest", spanish(criteria(Sort.INTEREST, null, null, List.of(), 1)));
+        cases.put(
+                "spanish-interest-last-page",
+                spanish(criteria(Sort.INTEREST, null, null, List.of(), games / 150 / 24)));
+        cases.put(
+                "spanish-genre-interest",
+                spanish(criteria(Sort.INTEREST, null, null, List.of("scale-genre-8"), 1)));
+        cases.put("spanish-title", spanish(criteria(Sort.TITLE_ASC, null, null, List.of(), 1)));
         // Without a platform every game of the catalogue is a candidate.
         List.copyOf(cases.entrySet())
                 .forEach(
@@ -142,6 +158,21 @@ class PlatformGamesScalabilityIT {
         return scoped(criteria.platformIds(), fromYear, toYear, criteria);
     }
 
+    private static Criteria spanish(Criteria criteria) {
+        return new Criteria(
+                criteria.platformIds(),
+                criteria.search(),
+                criteria.releaseState(),
+                criteria.fromYear(),
+                criteria.toYear(),
+                criteria.genreIds(),
+                criteria.sort(),
+                criteria.evaluatedOn(),
+                criteria.pagination(),
+                criteria.attention(),
+                true);
+    }
+
     private static Criteria scoped(
             List<String> platformIds, Integer fromYear, Integer toYear, Criteria criteria) {
         return new Criteria(
@@ -153,7 +184,9 @@ class PlatformGamesScalabilityIT {
                 criteria.genreIds(),
                 criteria.sort(),
                 criteria.evaluatedOn(),
-                criteria.pagination());
+                criteria.pagination(),
+                criteria.attention(),
+                criteria.spanishOnly());
     }
 
     private static Criteria criteria(
@@ -251,6 +284,27 @@ class PlatformGamesScalabilityIT {
                         "game_external_score")) {
             jdbc.execute("ANALYZE catalogue." + table);
         }
+    }
+
+    /**
+     * One game in 150 comes from a Spanish studio, as in the owner's catalogue (940 of 148,215), and
+     * a full Spanish list scores 25 of them. Written after the last migration, which adds both.
+     */
+    private static void seedSpanishGames(JdbcTemplate jdbc, int games) {
+        jdbc.update(
+                "INSERT INTO catalogue.company (company_id, display_name, provider_country) VALUES ('93000000-0000-4000-8000-000000000001', 'Estudio Escala', 724)");
+        jdbc.update(
+                "INSERT INTO catalogue.game_company (game_id, company_id, company_role) SELECT md5('scale-game-' || n)::uuid, '93000000-0000-4000-8000-000000000001', 'developer' FROM generate_series(1, ?) n WHERE n % 150 = 7",
+                games);
+        jdbc.update(
+                "INSERT INTO catalogue.editorial_attention_list (list_id, range_from, range_to, prompt_version, loaded_at, spanish) VALUES ('94000000-0000-4000-8000-000000000001', '2026-01-01', '2026-12-31', 'scale fixture', now(), true)");
+        jdbc.update(
+                "INSERT INTO catalogue.editorial_attention_entry (list_id, game_id, entry_rank, score, file_title) SELECT '94000000-0000-4000-8000-000000000001', md5('scale-game-' || (7 + 150 * n))::uuid, n, 101 - n, 'Escala' FROM generate_series(1, 25) n");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT count(*) FROM catalogue.spanish_game", Integer.class))
+                .isEqualTo((games - 7) / 150 + 1);
+        jdbc.execute("ANALYZE catalogue.spanish_game");
     }
 
     private static TransactionTemplate readTransaction(DataSource dataSource) {

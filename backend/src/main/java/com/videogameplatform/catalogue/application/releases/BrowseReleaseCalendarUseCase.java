@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.releases;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
@@ -25,7 +26,17 @@ public interface BrowseReleaseCalendarUseCase {
             List<String> platformIds,
             List<String> regionIds,
             boolean includePast,
-            String wishlistOwner) {
+            String wishlistOwner,
+            DiscoveryScope scope) {
+        public Query(
+                Optional<YearMonth> month,
+                List<String> platformIds,
+                List<String> regionIds,
+                boolean includePast,
+                String wishlistOwner) {
+            this(month, platformIds, regionIds, includePast, wishlistOwner, DiscoveryScope.ALL);
+        }
+
         public Query(
                 Optional<YearMonth> month,
                 List<String> platformIds,
@@ -40,6 +51,7 @@ public interface BrowseReleaseCalendarUseCase {
 
         public Query {
             Objects.requireNonNull(month, "month");
+            scope = scope == null ? DiscoveryScope.ALL : scope;
             platformIds = platformIds == null ? List.of() : List.copyOf(platformIds);
             regionIds = regionIds == null ? List.of() : List.copyOf(regionIds);
             month.ifPresent(

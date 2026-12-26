@@ -7,6 +7,7 @@ import com.videogameplatform.api.generated.model.ReleaseCalendarDay;
 import com.videogameplatform.api.generated.model.ReleaseCalendarNavigation;
 import com.videogameplatform.api.generated.model.ReleaseCalendarPresentation;
 import com.videogameplatform.api.generated.model.ReleaseWindow;
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.BrowseReleaseCalendarUseCase;
 import com.videogameplatform.catalogue.application.releases.ReleaseCalendarResult;
 import java.time.YearMonth;
@@ -46,6 +47,8 @@ public class ReleaseCalendarController implements ReleaseCalendarApi {
             Boolean includePast,
             Set<String> platformIds,
             Set<String> regionIds,
+            String genreId,
+            Boolean spanishOnly,
             String ifNoneMatch) {
         ReleaseCalendarResult result =
                 useCase.browse(
@@ -53,7 +56,9 @@ public class ReleaseCalendarController implements ReleaseCalendarApi {
                                 Optional.ofNullable(month).map(YearMonth::parse),
                                 toList(platformIds),
                                 toList(regionIds),
-                                Boolean.TRUE.equals(includePast)));
+                                Boolean.TRUE.equals(includePast),
+                                null,
+                                DiscoveryScope.of(Boolean.TRUE.equals(spanishOnly), genreId)));
         ReleaseCalendar body = toResponse(result);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

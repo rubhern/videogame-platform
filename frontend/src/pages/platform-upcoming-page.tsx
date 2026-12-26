@@ -8,6 +8,7 @@ import {
   featuredPlatforms,
   otherPlatforms,
   PLATFORMS_PATH,
+  readDiscoveryPlatformKey,
   resolvePlatformContext,
   type PlatformContext,
 } from "../features/platforms/platform-context";
@@ -38,13 +39,15 @@ function Unavailable() {
 function PlatformUpcoming({
   context,
   others,
+  spanish,
 }: {
   context: PlatformContext;
   others: readonly PlatformContext[] | null;
+  spanish: boolean;
 }) {
   const [params] = useSearchParams();
   const genreId = params.get("genreId") ?? "";
-  const query = useUpcomingHighlightsQuery(context, genreId);
+  const query = useUpcomingHighlightsQuery(context, genreId, spanish);
   let state: UpcomingHighlightsState;
   if (query.isPending) {
     state = { status: "loading" };
@@ -67,6 +70,7 @@ function PlatformUpcoming({
       invalidGenre={query.error?.code === "FILTER_INVALID"}
       onRetry={() => void query.refetch()}
       others={others}
+      spanish={spanish}
       state={state}
     />
   );
@@ -76,9 +80,12 @@ function PlatformUpcoming({
  * A platform's **Próximos destacados** (#388). A featured family resolves at once by its key, so
  * its ranking never waits for the directory; any other platform is resolved against the public
  * directory, so a stale or invented key never becomes a platform. `Mis plataformas` never applies.
+ * With `spanish` it ranks the games of **Videojuegos españoles** (#614), whose platform is a filter.
  */
-export function PlatformUpcomingPage() {
-  const { platformKey = "" } = useParams();
+export function PlatformUpcomingPage({ spanish = false }: { spanish?: boolean }) {
+  const route = useParams();
+  const [params] = useSearchParams();
+  const platformKey = (spanish ? readDiscoveryPlatformKey(params) : route.platformKey) ?? "";
   const directory = usePlatformList();
   const featured = featuredPlatforms.find(
     (platform) => platform.key === platformKey || platform.platformIds.includes(platformKey),
@@ -89,14 +96,15 @@ export function PlatformUpcomingPage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title =
-      !context?.key
+    document.title = spanish
+      ? "Próximos videojuegos españoles · Gameómetro"
+      : !context?.key
         ? "Próximos destacados · Gameómetro"
         : `Juegos más esperados de ${context.name} · Próximos destacados · Gameómetro`;
     return () => {
       document.title = previousTitle;
     };
-  }, [context]);
+  }, [context, spanish]);
 
   if (context === null) return <Unavailable />;
 
@@ -131,6 +139,7 @@ export function PlatformUpcomingPage() {
     <PlatformUpcoming
       context={context}
       others={directory.data === undefined ? null : otherPlatforms(directory.data)}
+      spanish={spanish}
     />
   );
 }

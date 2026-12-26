@@ -104,6 +104,31 @@ final class PageMetadataResolver {
                 "/plataformas",
                 "Plataformas · Gameómetro",
                 "El catálogo y los próximos destacados de cada plataforma."),
+        SPANISH_GAMES(
+                "/videojuegos-espanoles",
+                "Videojuegos españoles del año · Gameómetro",
+                "Los videojuegos españoles más destacados del año y de cada mes, con sus fechas,"
+                        + " plataformas y puntuaciones."),
+        SPANISH_UPCOMING(
+                "/videojuegos-espanoles/proximos",
+                "Próximos videojuegos españoles · Gameómetro",
+                "Los videojuegos españoles más esperados de los próximos meses, con su fecha, sus"
+                        + " plataformas y sus géneros."),
+        SPANISH_RELEASES(
+                "/videojuegos-espanoles/lanzamientos",
+                "Lanzamientos de videojuegos españoles · Gameómetro",
+                "Los videojuegos españoles que salen este mes y los de cualquier otro mes o año,"
+                        + " por plataforma y género."),
+        SPANISH_CATALOGUE(
+                "/videojuegos-espanoles/catalogo",
+                "Catálogo de videojuegos españoles · Gameómetro",
+                "Todos los videojuegos españoles de Gameómetro, desde los clásicos hasta los que"
+                        + " están por llegar. Búscalos por título, plataforma y género."),
+        SPANISH_TOPOMETRO(
+                "/videojuegos-espanoles/topometro",
+                "Mejores videojuegos españoles · Gameómetro",
+                "Los videojuegos españoles mejor puntuados por la comunidad de Gameómetro y por"
+                        + " los jugadores de IGDB."),
         ABOUT(
                 "/sobre-gameometro",
                 "Sobre Gameómetro · Gameómetro",

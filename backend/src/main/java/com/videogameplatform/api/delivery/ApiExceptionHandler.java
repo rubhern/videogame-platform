@@ -331,6 +331,37 @@ public class ApiExceptionHandler {
                             ErrorCategory.NOT_FOUND,
                             exception.pointer(),
                             "Use the year of an available edition.");
+            case STUDIO_NOT_FOUND ->
+                    problem(
+                            response,
+                            HttpStatus.NOT_FOUND,
+                            exception.code(),
+                            "Studio was not found",
+                            "No studio of the catalogue has this identity.",
+                            ErrorCategory.NOT_FOUND,
+                            exception.pointer(),
+                            "Use a studio identity from the studio list.");
+            case GAME_NOT_FOUND ->
+                    problem(
+                            response,
+                            HttpStatus.NOT_FOUND,
+                            exception.code(),
+                            "Game was not found",
+                            "No game of the catalogue has this identity.",
+                            ErrorCategory.NOT_FOUND,
+                            exception.pointer(),
+                            "Use the identity of a catalogued game.");
+            case SPANISH_ORIGIN_EVIDENCE_INVALID ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            exception.code(),
+                            "Spanish origin evidence rejected",
+                            "Correct the indicated member, then save again.",
+                            ErrorCategory.VALIDATION,
+                            exception.pointer(),
+                            "State a country or decision, a justification and, optionally, an https"
+                                    + " page.");
             case PRODUCT_SETTING_INVALID ->
                     problem(
                             response,
@@ -696,6 +727,10 @@ public class ApiExceptionHandler {
                             ErrorCategory.VALIDATION,
                             "/query/regionIds",
                             "Use a supported region identifier.");
+            case GENRE_NOT_SUPPORTED ->
+                    requestInvalid(
+                            new ApiRequestException(ProblemCode.FILTER_INVALID, "/query/genreId"),
+                            response);
             case RANGE_START_MISSING ->
                     requestInvalid(
                             new ApiRequestException(ProblemCode.FILTER_INVALID, "/query/from"),
@@ -979,7 +1014,7 @@ public class ApiExceptionHandler {
 
     /**
      * The Problem code of an administration body that failed its schema: an editorial file or
-     * load (UC-023), or a product settings update (UC-024).
+     * load (UC-023), a product settings update (UC-024) or origin evidence (UC-031).
      */
     private static Optional<ProblemCode> bodyFieldCode(HandlerMethodValidationException exception) {
         for (var result : exception.getParameterValidationResults()) {
@@ -998,6 +1033,13 @@ public class ApiExceptionHandler {
             if (com.videogameplatform.api.generated.model.ProductSettingsUpdate.class.equals(
                     type)) {
                 return Optional.of(ProblemCode.PRODUCT_SETTING_INVALID);
+            }
+            if (com.videogameplatform.api.generated.model.StudioCountryCorrectionWrite.class.equals(
+                            type)
+                    || com.videogameplatform.api.generated.model.GameSpanishOriginDecisionWrite
+                            .class
+                            .equals(type)) {
+                return Optional.of(ProblemCode.SPANISH_ORIGIN_EVIDENCE_INVALID);
             }
         }
         return Optional.empty();

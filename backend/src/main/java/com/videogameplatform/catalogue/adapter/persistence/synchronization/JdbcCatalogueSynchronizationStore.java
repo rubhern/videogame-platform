@@ -24,6 +24,7 @@ import com.videogameplatform.catalogue.application.synchronization.port.Catalogu
 import com.videogameplatform.catalogue.application.synchronization.port.ImportPolicyRevision;
 import com.videogameplatform.catalogue.application.synchronization.port.SynchronizationWriteException;
 import com.videogameplatform.catalogue.application.synchronization.port.SynchronizedGameIdentity;
+import com.videogameplatform.catalogue.domain.CountryCode;
 import com.videogameplatform.catalogue.domain.ExternalScore;
 import com.videogameplatform.catalogue.domain.RegionLabel;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
@@ -425,6 +426,110 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
      * resolve to product identity by key, a Game with signals is upserted, and a Game without any
      * loses its row. An older observation never replaces a newer one.
      */
+    @Override
+    public List<String> companiesPendingOrigin(Instant observedBefore, int limit) {
+        try {
+            return jdbc.queryForList(
+                    """
+                    SELECT reference.provider_id
+                    FROM catalogue.company company
+                    JOIN catalogue.company_external_reference reference
+                      ON reference.company_id = company.company_id
+                     AND reference.provider = :provider
+                    WHERE company.origin_observed_at IS NULL
+                       OR company.origin_observed_at < :before
+                    ORDER BY company.origin_observed_at NULLS FIRST, company.company_id
+                    LIMIT :limit
+                    """,
+                    Map.of(
+                            "provider",
+                            provider,
+                            "before",
+                            timestamp(observedBefore),
+                            "limit",
+                            limit),
+                    String.class);
+        } catch (DataAccessException failure) {
+            throw SynchronizationWriteFailures.classify(failure);
+        }
+    }
+
+    @Override
+    public int saveCompanyOrigins(
+            UUID runId,
+            List<String> requested,
+            Map<String, Optional<CountryCode>> origins,
+            Instant observedAt) {
+        if (requested.isEmpty()) {
+            return 0;
+        }
+        try {
+            return transaction.execute(
+                    status -> {
+                        fence(runId);
+                        return writeCompanyOrigins(requested, origins, observedAt);
+                    });
+        } catch (DataAccessException | TransactionException failure) {
+            throw SynchronizationWriteFailures.classify(failure);
+        }
+    }
+
+    private int writeCompanyOrigins(
+            List<String> requested,
+            Map<String, Optional<CountryCode>> origins,
+            Instant observedAt) {
+        // The same lock as a Game write and an editorial decision: their classification refreshes
+        // never overlap.
+        jdbc.query(
+                "SELECT publication_id FROM catalogue.catalogue_publication FOR UPDATE",
+                Map.of(),
+                (rs, row) -> rs.getString(1));
+        String[] ids = requested.toArray(String[]::new);
+        Integer[] countries =
+                requested.stream()
+                        .map(
+                                id ->
+                                        origins.getOrDefault(id, Optional.empty())
+                                                .map(CountryCode::value)
+                                                .orElse(null))
+                        .toArray(Integer[]::new);
+        int changed =
+                Math.toIntExact(
+                        jdbc
+                                .query(
+                                        """
+                    UPDATE catalogue.company company
+                    SET provider_country = coalesce(CAST(answer.country AS smallint), company.provider_country),
+                        origin_observed_at = :observedAt
+                    FROM unnest(CAST(:ids AS text[]), CAST(:countries AS integer[]))
+                             AS answer(provider_id, country)
+                    JOIN catalogue.company_external_reference reference
+                      ON reference.provider = :provider
+                     AND reference.provider_id = answer.provider_id
+                    WHERE company.company_id = reference.company_id
+                    RETURNING old.provider_country IS DISTINCT FROM new.provider_country
+                    """,
+                                        new MapSqlParameterSource()
+                                                .addValue("observedAt", timestamp(observedAt))
+                                                .addValue("ids", ids, java.sql.Types.ARRAY, "text")
+                                                .addValue(
+                                                        "countries",
+                                                        countries,
+                                                        java.sql.Types.ARRAY,
+                                                        "integer")
+                                                .addValue("provider", provider),
+                                        (rs, row) -> rs.getBoolean(1))
+                                .stream()
+                                .filter(Boolean::booleanValue)
+                                .count());
+        if (changed > 0) {
+            jdbc.update(
+                    "UPDATE catalogue.catalogue_publication SET catalogue_version=:version",
+                    Map.of("version", UUID.randomUUID().toString()));
+        }
+        return changed;
+    }
+
     private void writeAttention(
             Map<
                             String,
@@ -967,8 +1072,10 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
             return 0;
         }
         int changes = writeSummary(publication, w.gameId(), details.summary());
-        changes += replaceCompanies(w.gameId(), "developer", details.developers());
-        changes += replaceCompanies(w.gameId(), "publisher", details.publishers());
+        changes +=
+                replaceCompanies(w.gameId(), "developer", details.developers(), w.synchronizedAt());
+        changes +=
+                replaceCompanies(w.gameId(), "publisher", details.publishers(), w.synchronizedAt());
         changes +=
                 replaceLinks(
                         "catalogue.game_genre",
@@ -1038,11 +1145,12 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
                 parameters);
     }
 
-    private int replaceCompanies(UUID gameId, String role, List<ProviderCompany> companies) {
+    private int replaceCompanies(
+            UUID gameId, String role, List<ProviderCompany> companies, Instant observedAt) {
         int changes = 0;
         List<UUID> ids = new java.util.ArrayList<>();
         for (ProviderCompany company : companies) {
-            Resolved resolved = resolveCompany(company);
+            Resolved resolved = resolveCompany(company, observedAt);
             ids.add(resolved.id());
             changes += resolved.changes();
         }
@@ -1108,26 +1216,51 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
      * company on first sight. Its name is provider evidence, so a known company follows the latest
      * valid name; names never resolve or merge companies.
      */
-    private Resolved resolveCompany(ProviderCompany company) {
+    private Resolved resolveCompany(ProviderCompany company, Instant observedAt) {
         List<UUID> existing =
                 jdbc.query(
                         "SELECT company_id FROM catalogue.company_external_reference"
                                 + " WHERE provider=:provider AND provider_id=:id",
                         Map.of("provider", provider, "id", company.providerId()),
                         (rs, row) -> rs.getObject(1, UUID.class));
+        MapSqlParameterSource parameters =
+                new MapSqlParameterSource()
+                        .addValue("name", company.name())
+                        .addValue(
+                                "country",
+                                company.country().map(CountryCode::value).orElse(null),
+                                java.sql.Types.SMALLINT)
+                        .addValue("now", timestamp(observedAt));
         if (!existing.isEmpty()) {
             UUID id = existing.getFirst();
-            int renamed =
-                    jdbc.update(
-                            "UPDATE catalogue.company SET display_name=:name"
-                                    + " WHERE company_id=:id AND display_name<>:name",
-                            Map.of("id", id, "name", company.name()));
-            return new Resolved(id, renamed);
+            // An answer without a country keeps the last valid one. A first observation alone is
+            // recorded for the catch-up but changes nothing the catalogue shows.
+            List<Boolean> changed =
+                    jdbc.query(
+                            """
+                    UPDATE catalogue.company
+                    SET display_name=:name,
+                        provider_country=coalesce(CAST(:country AS smallint), provider_country),
+                        origin_observed_at=:now
+                    WHERE company_id=:id
+                      AND (display_name<>:name OR origin_observed_at IS NULL
+                           OR provider_country IS DISTINCT FROM
+                              coalesce(CAST(:country AS smallint), provider_country))
+                    RETURNING old.display_name<>new.display_name
+                           OR old.provider_country IS DISTINCT FROM new.provider_country
+                    """,
+                            parameters.addValue("id", id),
+                            (rs, row) -> rs.getBoolean(1));
+            return new Resolved(id, changed.contains(true) ? 1 : 0);
         }
         UUID id = UUID.randomUUID();
         jdbc.update(
-                "INSERT INTO catalogue.company(company_id, display_name) VALUES(:id, :name)",
-                Map.of("id", id, "name", company.name()));
+                """
+                INSERT INTO catalogue.company(
+                    company_id, display_name, provider_country, origin_observed_at)
+                VALUES(:id, :name, CAST(:country AS smallint), :now)
+                """,
+                parameters.addValue("id", id));
         jdbc.update(
                 "INSERT INTO catalogue.company_external_reference(provider, provider_id, company_id)"
                         + " VALUES(:provider, :pid, :id)",

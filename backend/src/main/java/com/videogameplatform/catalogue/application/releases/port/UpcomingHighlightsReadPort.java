@@ -36,7 +36,18 @@ public interface UpcomingHighlightsReadPort {
             LocalDate horizonEnd,
             int limit,
             AttentionWeights attention,
-            List<String> genreIds) {
+            List<String> genreIds,
+            boolean spanishOnly) {
+        public Criteria(
+                List<String> platformIds,
+                LocalDate evaluatedOn,
+                LocalDate horizonEnd,
+                int limit,
+                AttentionWeights attention,
+                List<String> genreIds) {
+            this(platformIds, evaluatedOn, horizonEnd, limit, attention, genreIds, false);
+        }
+
         /** The approved attention weights. */
         public Criteria(
                 List<String> platformIds, LocalDate evaluatedOn, LocalDate horizonEnd, int limit) {

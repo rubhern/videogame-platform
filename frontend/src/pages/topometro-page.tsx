@@ -6,16 +6,19 @@ import { otherPlatforms, readDiscoveryPlatformKey, resolvePlatformContext } from
 import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
 import {
   ANNUAL_PREFERRED_PLATFORM, ANNUAL_RANKING_PATH, rankingDestination, readRankingFilters, readRankingSource,
+  readSpanishRankingFilters, readsSpanishYear,
 } from "../features/rankings/ranking-search";
 import { PlatformRankingUnavailable, TopometroRanking } from "../features/rankings/topometro-ranking";
 
-export function TopometroPage() {
+/** The ranking of the whole catalogue or, with `spanish`, of **Videojuegos españoles** (#614). */
+export function TopometroPage({ spanish = false }: { spanish?: boolean }) {
   const [params] = useSearchParams();
-  const annual = useLocation().pathname === ANNUAL_RANKING_PATH;
+  const { pathname } = useLocation();
+  const annual = spanish ? readsSpanishYear(params) : pathname === ANNUAL_RANKING_PATH;
   const navigate = useNavigate();
   const day = useAnnualRankingDay();
   const source = readRankingSource(params);
-  const filters = readRankingFilters(params, annual);
+  const filters = spanish ? readSpanishRankingFilters(params) : readRankingFilters(params, annual);
   const key = readDiscoveryPlatformKey(params);
   const preferred = key === ANNUAL_PREFERRED_PLATFORM;
   const directory = usePlatformList();
@@ -38,7 +41,7 @@ export function TopometroPage() {
   }
   const platformIds = preferred && interests.status === "ready"
     ? interests.platforms.map((option) => option.platformId).sort() : platform?.platformIds ?? [];
-  return <TopometroRanking source={source} platform={platform ?? undefined}
+  return <TopometroRanking filters={filters} source={source} platform={platform ?? undefined}
     platformIds={platformIds} platformKey={key} annualDay={annual ? day : undefined}
     platformSelector={<PlatformSwitcher showMark current={platform}
       others={directory.data ? otherPlatforms(directory.data) : null} pathFor={(option) => destination(option.key)}

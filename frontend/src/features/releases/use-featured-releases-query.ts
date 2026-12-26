@@ -22,6 +22,8 @@ import type { ReleasesApiError } from "./releases-api";
 function readPeriod(search: FeaturedSearch, platformIds: readonly string[], indieOnly = false): Promise<FeaturedReleasesResponse> {
   const filters = {
     ...(platformIds.length === 0 ? {} : { platformIds: [...platformIds] }),
+    ...(search.spanish ? { spanishOnly: true } : {}),
+    ...(search.genreId === undefined ? {} : { genreId: search.genreId }),
     ...(indieOnly ? { indieOnly: true } : {}),
   };
   if (search.granularity === "year") return getCurrentYearFeaturedReleases(filters);
@@ -36,7 +38,10 @@ export function featuredReleasesQueryOptions(
   platformIds: readonly string[] = [],
 ) {
   return {
-    queryKey: ["featured-releases", search.granularity, search.period, [...platformIds]],
+    queryKey: [
+      "featured-releases", search.granularity, search.period, [...platformIds],
+      ...(search.spanish ? ["spanish", search.genreId ?? null] : []),
+    ],
     queryFn: () => readPeriod(search, platformIds),
   };
 }

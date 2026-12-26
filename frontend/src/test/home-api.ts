@@ -216,7 +216,7 @@ type Handler = (url: URL) => Response | Promise<Response>;
 export type HomeApi = Partial<
   Record<
     | "session" | "preferences" | "featured" | "calendar" | "releases" | "rankings" | "platforms" | "votes" | "visits"
-    | "library" | "wishlist" | "ratings" | "annual",
+    | "library" | "wishlist" | "ratings" | "annual" | "spanish",
     Handler
   >
 >;
@@ -225,6 +225,11 @@ const defaults: Required<HomeApi> = {
   session: () => Response.json({ authenticated: false }),
   preferences: () => Response.json({ configured: true, platforms: [] }),
   featured: (url) => Response.json(url.searchParams.get("granularity") === "month" ? homeFeaturedMonth : homeFeatured),
+  spanish: () => Response.json({
+    window: { from: "2026-01-01", to: "2026-12-31" },
+    selection: { status: "no_qualifying_releases" },
+    items: [],
+  }),
   annual: () => Response.json({
     window: { from: "2027-01-01", to: "2027-12-31" },
     selection: { status: "no_qualifying_releases" },
@@ -247,6 +252,7 @@ const routes: [string, keyof HomeApi][] = [
   ["/api/v1/session", "session"],
   ["/api/v1/me/platform-preferences", "preferences"],
   ["/api/v1/featured-releases", "featured"],
+  ["/api/v1/featured-releases/current-year", "spanish"],
   ["/api/v1/next-year-highlights", "annual"],
   ["/api/v1/release-calendar", "calendar"],
   ["/api/v1/releases", "releases"],

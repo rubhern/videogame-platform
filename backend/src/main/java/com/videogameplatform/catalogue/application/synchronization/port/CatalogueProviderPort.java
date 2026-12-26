@@ -1,5 +1,6 @@
 package com.videogameplatform.catalogue.application.synchronization.port;
 
+import com.videogameplatform.catalogue.domain.CountryCode;
 import com.videogameplatform.catalogue.domain.ExternalScore;
 import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
@@ -52,6 +53,18 @@ public interface CatalogueProviderPort {
      * without a signal carries it as absent, never as zero.
      */
     AttentionBatch attention(List<String> providerIds);
+
+    /**
+     * The country the provider reports for each of up to {@value #MAX_COMPANIES_PER_REQUEST}
+     * companies, read with one bounded request.
+     *
+     * <p>A company the provider returns without a country is present and empty; one it no longer
+     * returns is absent. An inconsistent answer fails the call as a whole with {@link
+     * ProviderRequestException}.
+     */
+    CompanyOriginBatch companyOrigins(List<String> companyProviderIds);
+
+    int MAX_COMPANIES_PER_REQUEST = 500;
 
     record ReleasePage(
             List<String> gameIds,
@@ -323,6 +336,13 @@ public interface CatalogueProviderPort {
     }
 
     /** Logos keyed by the requested provider Game reference; absent means none is usable. */
+    record CompanyOriginBatch(
+            Map<String, Optional<CountryCode>> origins, ProviderCallStatistics statistics) {
+        public CompanyOriginBatch {
+            origins = Map.copyOf(origins);
+        }
+    }
+
     record LogoBatch(Map<String, List<ProviderImage>> logos, ProviderCallStatistics statistics) {
         public LogoBatch {
             logos = Map.copyOf(logos);
@@ -383,10 +403,16 @@ public interface CatalogueProviderPort {
 
     /**
      * A typed provider company reference. {@code providerId} is the stable identity; {@code name} is
-     * the provider's current company name, descriptive only.
+     * the provider's current company name, descriptive only. {@code country} is empty when the
+     * provider states none, which says nothing about where the company is from.
      */
-    record ProviderCompany(String providerId, String name) {
+    record ProviderCompany(String providerId, String name, Optional<CountryCode> country) {
+        public ProviderCompany(String providerId, String name) {
+            this(providerId, name, Optional.empty());
+        }
+
         public ProviderCompany {
+            java.util.Objects.requireNonNull(country, "country");
             if (providerId == null || providerId.isBlank()) {
                 throw new IllegalArgumentException(
                         "A company reference requires an external identity");

@@ -6,6 +6,7 @@ export function gameDetailsFixture(): GameDetails {
     gameId: "30000000-0000-4000-8000-000000000005",
     slug: "resident-evil-requiem",
     canonicalTitle: "Resident Evil Requiem",
+    spanishOrigin: false,
     aliases: ["RE Requiem"],
     summary: { kind: "editorial", text: "Resumen de prueba del catálogo.", language: "es" },
     developers: [],

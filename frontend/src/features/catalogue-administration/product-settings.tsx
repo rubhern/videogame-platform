@@ -33,7 +33,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "attention",
     title: "Fórmula de interés",
-    lead: "Las tres señales de IGDB pesan entre sí. El peso editorial regula la mezcla en Más esperados, Explorar, Deseados, el calendario y Próximos destacados. En Destacados, las notas del periodo tienen prioridad y las señales de IGDB completan la selección.",
+    lead: "Las tres señales de IGDB pesan entre sí. El peso editorial regula la mezcla en Más esperados, Explorar, Deseados, el calendario y Próximos destacados. En Destacados, las notas del periodo tienen prioridad y las señales de IGDB completan la selección. Videojuegos españoles no usa el peso editorial: su lista del año va siempre primero.",
   },
   {
     id: "rankings",
@@ -70,6 +70,10 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "rankings.annual-community-minimum-ratings": { label: "Mejores juegos del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "rankings.annual-indie-igdb-minimum-ratings": { label: "Mejores indies del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
   "rankings.annual-indie-community-minimum-ratings": { label: "Mejores indies del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "rankings.spanish-igdb-minimum-ratings": { label: "TOPómetro español: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.spanish-community-minimum-ratings": { label: "TOPómetro español: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
+  "rankings.annual-spanish-igdb-minimum-ratings": { label: "Mejores españoles del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
+  "rankings.annual-spanish-community-minimum-ratings": { label: "Mejores españoles del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "calendar.minimum-hypes": { label: "Hypes mínimos para el cálculo antiguo del calendario", unit: "Hypes" },
   "calendar.day-preview-size": { label: "Juegos mostrados al elegir un día", unit: "juegos" },
   "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Puntos de interés al día" },

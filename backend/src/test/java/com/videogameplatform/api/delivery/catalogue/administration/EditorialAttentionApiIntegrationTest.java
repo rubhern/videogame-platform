@@ -376,6 +376,126 @@ class EditorialAttentionApiIntegrationTest {
                 .andExpect(jsonPath("$.items").isEmpty());
     }
 
+    /** ATT-009: a second annual list per year, only for the reads of Spanish-developed games. */
+    @Test
+    void theSpanishListOfAYearLivesBesideTheGeneralOne() throws Exception {
+        MockHttpServletResponse overview =
+                mockMvc.perform(get(ROOT).accept(MediaType.APPLICATION_JSON).with(operator()))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse();
+        OVERVIEW.assertJsonResponse(overview, 200, "EditorialAttentionOverview");
+        var body = JSON.readTree(overview.getContentAsString());
+        String year =
+                Integer.toString(
+                        java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")).getYear());
+        // Its year is the current one, the one most of the section shows; the general one is next.
+        assertThat(body.path("spanish").path("window").path("from").stringValue())
+                .isEqualTo(year + "-01-01");
+        assertThat(body.path("annual").path("window").path("from").stringValue())
+                .isNotEqualTo(year + "-01-01");
+        var prompt = body.path("spanish").path("prompt");
+        assertThat(prompt.path("version").stringValue())
+                .isEqualTo("editorial-spanish-anticipation@1");
+        assertThat(prompt.path("template").stringValue())
+                .contains(
+                        "{{FROM}}",
+                        "{{TO}}",
+                        "\"schemaVersion\": 1",
+                        "\"prompt\": \"editorial-spanish-anticipation@1\"",
+                        "based in Spain",
+                        "DeVuego",
+                        "up to 25 games")
+                .doesNotContain("{{TODAY}}", "{{SCOPE}}");
+
+        String file =
+                """
+                {"schemaVersion":1,"range":{"from":"2026-01-01","to":"2026-12-31"},
+                "generator":{"prompt":"editorial-spanish-anticipation@1"},
+                "entries":[
+                {"rank":1,"igdbSlug":"phantom-blade-zero","title":"Phantom Blade Zero","score":90},
+                {"rank":2,"igdbSlug":"kingdom-hearts-iii","title":"Kingdom Hearts III","score":40}]}
+                """;
+        String general = file.replace("editorial-spanish-", "editorial-annual-");
+        // A file of one section never replaces the list of the other.
+        expectInvalid(preview("spanish", general), "/content/generator/prompt");
+        expectInvalid(preview("general", file), "/content/generator/prompt");
+        expectInvalid(preview(file), "/content/generator/prompt");
+        expectInvalid(
+                preview(
+                        "spanish",
+                        FILE.replace("editorial-anticipation@1", "editorial-spanish-x@1")),
+                "/content/range");
+        expectInvalid(
+                preview("spanish", file.replace("\"rank\":2", "\"rank\":26")),
+                "/content/entries/1/rank");
+
+        admin.update(
+                "INSERT INTO catalogue.game_spanish_origin_exception (game_id, decision,"
+                        + " justification, decided_at) VALUES (?::uuid, 'include',"
+                        + " 'Prueba', now())",
+                PHANTOM);
+        try {
+            MockHttpServletResponse preview =
+                    mockMvc.perform(
+                                    preview("spanish", file)
+                                            .with(operator())
+                                            .with(csrf().asHeader()))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.entries[0].warnings").isEmpty())
+                            .andExpect(jsonPath("$.entries[1].warnings[0]").value("not_spanish"))
+                            .andReturn()
+                            .getResponse();
+            PREVIEW.assertJsonResponse(preview, 200, "EditorialAttentionPreview");
+            assertThat(lists()).isZero();
+
+            mockMvc.perform(
+                            load("general", general, List.of())
+                                    .with(operator())
+                                    .with(csrf().asHeader()))
+                    .andExpect(status().isCreated());
+            String first = loadSpanish(file);
+            String second = loadSpanish(file);
+            assertThat(second).isNotEqualTo(first);
+            assertThat(lists()).isEqualTo(2);
+            MockHttpServletResponse detail =
+                    mockMvc.perform(get(ROOT + "/lists/" + second).with(operator()))
+                            .andExpect(status().isOk())
+                            // An entry waits in the list until its game is classified.
+                            .andExpect(jsonPath("$.entries.length()").value(2))
+                            .andExpect(jsonPath("$.entries[0].spanish").value(true))
+                            .andExpect(jsonPath("$.entries[1].spanish").value(false))
+                            .andReturn()
+                            .getResponse();
+            DETAIL.assertJsonResponse(detail, 200, "EditorialAttentionListDetail");
+            mockMvc.perform(get(ROOT + "?year=2026").with(operator()))
+                    .andExpect(jsonPath("$.annual.lists.length()").value(1))
+                    .andExpect(
+                            jsonPath("$.annual.lists[0].promptVersion")
+                                    .value("editorial-annual-anticipation@1"))
+                    .andExpect(jsonPath("$.spanish.lists.length()").value(1))
+                    .andExpect(jsonPath("$.spanish.lists[0].listId").value(second));
+            mockMvc.perform(get(ROOT).with(operator()))
+                    .andExpect(jsonPath("$.lists").isEmpty())
+                    .andExpect(jsonPath("$.spanish.lists[0].listId").value(second));
+        } finally {
+            admin.update("DELETE FROM catalogue.game_spanish_origin_exception");
+        }
+    }
+
+    private String loadSpanish(String file) throws Exception {
+        MockHttpServletResponse loaded =
+                mockMvc.perform(
+                                load("spanish", file, List.of())
+                                        .with(operator())
+                                        .with(csrf().asHeader()))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse();
+        LOAD.assertJsonResponse(loaded, 201, "EditorialAttentionListDetail");
+        return JSON.readTree(loaded.getContentAsString()).path("list").path("listId").stringValue();
+    }
+
     private void expectInvalid(MockHttpServletRequestBuilder request, String pointer)
             throws Exception {
         MockHttpServletResponse response =
@@ -437,6 +557,29 @@ class EditorialAttentionApiIntegrationTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JSON.writeValueAsString(Map.of("content", content)));
+    }
+
+    private static MockHttpServletRequestBuilder preview(String section, String content) {
+        return post(ROOT + "/previews")
+                .accept(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JSON.writeValueAsString(Map.of("section", section, "content", content)));
+    }
+
+    private static MockHttpServletRequestBuilder load(
+            String section, String content, List<Map<String, Object>> assignments) {
+        return post(ROOT + "/lists")
+                .accept(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        JSON.writeValueAsString(
+                                Map.of(
+                                        "section",
+                                        section,
+                                        "content",
+                                        content,
+                                        "assignments",
+                                        assignments)));
     }
 
     private static MockHttpServletRequestBuilder load(

@@ -20,7 +20,8 @@ import {
 import type { FeaturedSearch } from "./featured-search";
 import { DialSilhouette } from "./month-dial";
 import { DIAL_HEIGHT, DIAL_WIDTH } from "./month-dial-geometry";
-import { releasesRangePath } from "./releases-search";
+import { SPANISH_UPCOMING_PATH } from "../spanish-games/spanish-games-path";
+import { defaultReleasesSearch, defaultSpanishReleasesSearch, releasesSearchPath } from "./releases-search";
 
 export type FeaturedShellState =
   | { status: "loading" }
@@ -31,7 +32,7 @@ export type FeaturedShellState =
       isPlaceholderData: boolean;
     }
   | { status: "catalogue-not-ready" }
-  | { status: "error"; message: string; correlationId: string | null };
+  | { status: "error"; message: string; correlationId: string | null; unsupportedFilter?: boolean };
 
 type FeaturedReleasesShellProps = {
   search: FeaturedSearch;
@@ -40,8 +41,24 @@ type FeaturedReleasesShellProps = {
   /** Whether the visitor's preferred platforms apply to this view (#295). */
   interestsMode?: InterestMode;
   platform?: PlatformContext | undefined;
+  /** The section's own filters, in place of the platform a link carried. */
+  filters?: ReactNode;
   children?: ReactNode;
 };
+
+/** The explorer on exactly the represented period (#285), in the same section and scope. */
+function periodReleasesPath(
+  search: FeaturedSearch,
+  model: FeaturedReleasesViewModel,
+  platform: PlatformContext | undefined,
+): string {
+  return releasesSearchPath(search.spanish ? defaultSpanishReleasesSearch() : defaultReleasesSearch, {
+    from: model.window.from,
+    to: model.window.to,
+    platformIds: [...(platform?.platformIds ?? [])],
+    ...(search.genreId === undefined ? {} : { genreId: search.genreId }),
+  });
+}
 
 /** The period's featured release and up to five more; the row never fills artificial slots. */
 const OTHER_PLACEHOLDERS = 5;
@@ -111,10 +128,12 @@ function FeaturedLoading() {
 }
 
 function UnrankedNotice({
+  search,
   model,
   interestsOn,
   platform,
 }: {
+  search: FeaturedSearch;
   model: FeaturedReleasesViewModel;
   interestsOn: boolean;
   platform?: PlatformContext | undefined;
@@ -123,6 +142,7 @@ function UnrankedNotice({
   const unranked = model.selection.status === "popularity-unavailable";
   const week = model.granularity === "week";
   const period = week ? "esta semana" : model.granularity === "year" ? "este año" : "este mes";
+  const releases = search.spanish ? "lanzamientos de videojuegos españoles" : "lanzamientos";
   return (
     <div className={`notice ${unranked ? "notice-info" : "notice-empty"}`}>
       <p className="notice-kicker">{unranked ? "Sin datos de interés" : "Sin lanzamientos"}</p>
@@ -130,17 +150,19 @@ function UnrankedNotice({
         {unranked
           ? `Aún no hay Destacados de ${model.periodPhrase}`
           : interestsOn
-            ? `Tus plataformas no tienen lanzamientos en ${model.periodPhrase}`
-            : `No hay lanzamientos en ${model.periodPhrase}`}
+            ? `Tus plataformas no tienen ${releases} en ${model.periodPhrase}`
+            : `No hay ${releases} en ${model.periodPhrase}`}
       </h2>
       <p>
         {unranked
-          ? `De momento, Gameómetro no tiene datos de interés para lanzamientos de ${period}${interestsOn ? " en tus plataformas" : ""}`
+          ? `De momento, Gameómetro no tiene datos de interés para ${releases} de ${period}${interestsOn ? " en tus plataformas" : ""}`
           : interestsOn
-            ? `Gameómetro no tiene lanzamientos para tus plataformas en ${period}. Prueba con todas las plataformas.`
+            ? `Gameómetro no tiene ${releases} para tus plataformas en ${period}. Prueba con todas las plataformas.`
             : week
               ? "Gameómetro no tiene lanzamientos con día confirmado dentro de esta semana."
-              : `Gameómetro no tiene lanzamientos con fecha confirmada dentro de ${period}.`}
+              : `Gameómetro no tiene ${releases} con fecha confirmada${
+                  search.genreId === undefined && platform === undefined ? "" : " y estos filtros"
+                } dentro de ${period}.`}
       </p>
       <div className="notice-actions">
         {interestsOn ? (
@@ -154,7 +176,7 @@ function UnrankedNotice({
         ) : null}
         <Link
           className={`button${interestsOn ? "" : " button-primary"}`}
-          to={releasesRangePath(model.window.from, model.window.to, platform?.platformIds)}
+          to={periodReleasesPath(search, model, platform)}
         >
           Explorar lanzamientos
         </Link>
@@ -169,12 +191,15 @@ export function FeaturedReleasesShell({
   onRetry,
   interestsMode = "inactive",
   platform,
+  filters,
   children,
 }: FeaturedReleasesShellProps) {
+  const spanish = search.spanish === true;
   const model = state.status === "ready" ? state.model : null;
   const showsModel = state.status === "ready" && !state.isPlaceholderData;
   const year = useQuery({
     ...nextYearHighlightsQueryOptions,
+    enabled: !spanish,
     staleTime: 60_000,
     select: (data) => data?.window?.from.slice(0, 4),
   }).data;
@@ -183,9 +208,9 @@ export function FeaturedReleasesShell({
     <section aria-labelledby="featured-title" className="hero-page featured-page">
       <div className="page-container featured-section">
         <div className="featured-heading">
-          <HeroTitle id="featured-title" title={featuredTitle(search.granularity, showsModel ? model : null)} />
+          <HeroTitle id="featured-title" title={featuredTitle(search.granularity, showsModel ? model : null, spanish)} />
           <FeaturedPeriodSelector includeYear model={showsModel ? model : null} search={search} />
-          {platform === undefined ? null : <Link className="view-action" to={featuredSearchPath({ granularity: search.granularity, period: search.period })}>{platform.name} · Quitar filtro</Link>}
+          {filters ?? (platform === undefined ? null : <Link className="view-action" to={featuredSearchPath({ granularity: search.granularity, period: search.period })}>{platform.name} · Quitar filtro</Link>)}
         </div>
         <p className="sr-only" role="status">
           {liveStatus(state, search)}
@@ -210,7 +235,17 @@ export function FeaturedReleasesShell({
           </div>
         ) : null}
 
-        {state.status === "error" ? (
+        {state.status === "error" && spanish && state.unsupportedFilter ? (
+          <div className="notice notice-warning" role="alert">
+            <p className="notice-kicker">Revisa la selección</p>
+            <h2>Filtro no admitido</h2>
+            <p>Filtros inválidos, o al menos Gameómetro no los entiende</p>
+            <Link className="button button-primary"
+              to={featuredSearchPath({ granularity: search.granularity, period: search.period, spanish: true })}>
+              Quitar filtros
+            </Link>
+          </div>
+        ) : state.status === "error" ? (
           <div className="notice notice-danger" role="alert">
             <p className="notice-kicker">Error de carga</p>
             <h2>Ups, parece que Destacados se han tomado unas vacaciones. Prueba de nuevo más tarde</h2>
@@ -225,7 +260,7 @@ export function FeaturedReleasesShell({
         ) : null}
 
         {showsModel && model !== null && model.lead === null ? (
-          <UnrankedNotice interestsOn={interestsMode === "on"} model={model} platform={platform} />
+          <UnrankedNotice search={search} interestsOn={interestsMode === "on"} model={model} platform={platform} />
         ) : null}
 
         {showsModel && model !== null && model.lead !== null ? (
@@ -241,12 +276,12 @@ export function FeaturedReleasesShell({
               <section aria-labelledby="featured-others-title" className="featured-others">
                 <div className="featured-others-heading">
                   <h2 className="featured-others-title" id="featured-others-title">
-                    Más lanzamientos destacados
+                    {spanish ? "Más videojuegos españoles destacados" : "Más lanzamientos destacados"}
                   </h2>
                   {/* The explorer opens on exactly the represented period (#285). */}
                   <Link
                     className="featured-all-link view-action"
-                    to={releasesRangePath(model.window.from, model.window.to, platform?.platformIds)}
+                    to={periodReleasesPath(search, model, platform)}
                   >
                     Ver todos los lanzamientos <span aria-hidden="true">→</span>
                   </Link>
@@ -264,8 +299,9 @@ export function FeaturedReleasesShell({
           </>
         ) : null}
         {children}
-        <Link className="view-action next-year-entry" to={NEXT_YEAR_HIGHLIGHTS_PATH}>
-          {year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
+        <Link className="view-action next-year-entry" to={spanish ? SPANISH_UPCOMING_PATH : NEXT_YEAR_HIGHLIGHTS_PATH}>
+          {spanish ? "Próximos videojuegos españoles"
+            : year === undefined ? "Los más esperados" : `Los más esperados de ${year}`} <span aria-hidden="true">→</span>
         </Link>
       </div>
     </section>

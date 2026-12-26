@@ -19,6 +19,7 @@ public final class ReleaseQueryValidationException extends RuntimeException {
     public enum Code {
         PLATFORM_NOT_SUPPORTED,
         REGION_NOT_SUPPORTED,
+        GENRE_NOT_SUPPORTED,
         /** {@code to} without {@code from}. */
         RANGE_START_MISSING,
         /** {@code from} without {@code to}. */

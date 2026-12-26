@@ -26,6 +26,7 @@ public interface GameRankingReadPort {
      *     effectively occurred (REL-011, REL-012)
      * @param platformIds a non-empty scope admits only games with an eligible release on one of
      *     those platforms, before anything is ordered, counted or paged (RNK-005); empty is global
+     * @param spanishOnly admits only Spanish-developed games, likewise before anything else
      */
     record Criteria(
             Source source,
@@ -36,7 +37,31 @@ public interface GameRankingReadPort {
             int minimumRatings,
             boolean annual,
             String genreId,
-            LocalDate today) {
+            LocalDate today,
+            boolean spanishOnly) {
+        public Criteria(
+                Source source,
+                List<String> platformIds,
+                LocalDate evaluatedOn,
+                Pagination pagination,
+                int summaryPlatformLimit,
+                int minimumRatings,
+                boolean annual,
+                String genreId,
+                LocalDate today) {
+            this(
+                    source,
+                    platformIds,
+                    evaluatedOn,
+                    pagination,
+                    summaryPlatformLimit,
+                    minimumRatings,
+                    annual,
+                    genreId,
+                    today,
+                    false);
+        }
+
         public Criteria(
                 Source source,
                 List<String> platformIds,

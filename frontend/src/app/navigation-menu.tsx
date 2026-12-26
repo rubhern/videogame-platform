@@ -14,14 +14,15 @@ const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
 /**
  * The compact header's navigation (#358): one **Menú** button, after the account's own, opening
  * the primary sections only. Each section is a small heading over uniform rows: **Lanzamientos**
- * with its release destinations, **Lo mejor** with the rankings and GOTY, and **Plataformas** with its four
- * catalogue shortcuts and the index.
+ * with its release destinations, **Lo mejor** with the rankings and GOTY, **Plataformas** with its four
+ * catalogue shortcuts and the index, and **Videojuegos españoles** (#614) with its five views.
  */
 export function NavigationMenu() {
-  const { releases, rankings, current } = usePrimaryDestinations();
+  const { releases, rankings, spanishGames, current } = usePrimaryDestinations();
   const releasesId = useId();
   const bestId = useId();
   const platformsId = useId();
+  const spanishGamesId = useId();
 
   return (
     <HeaderSheet className="navigation-menu" label="Menú"
@@ -59,6 +60,18 @@ export function NavigationMenu() {
         <div className="header-sheet-group" style={step(2)}>
           <h2 className="header-sheet-label" id={platformsId}>Plataformas</h2>
           <PlatformShortcuts />
+        </div>
+        <div className="header-sheet-group" style={step(3)}>
+          <h2 className="header-sheet-label" id={spanishGamesId}>Videojuegos españoles</h2>
+          <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={spanishGamesId}>
+            {spanishGames.map(({ path, label }) => (
+              <li key={path}>
+                <Link className="header-sheet-row" to={path} aria-current={current(path)}>
+                  {label}{" "}<span className="sr-only">de videojuegos españoles</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </nav>
     </HeaderSheet>

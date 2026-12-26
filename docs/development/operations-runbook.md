@@ -808,6 +808,52 @@ Update it twice a year, when The Game Awards announces the nominees and after th
 `imagePosition` (0 to 100) keeps the subject in view when a narrow frame crops it. The change
 shows on the next read. If a loaded edition is wrong, load it again or use **Eliminar**.
 
+### Spanish games
+
+**Videojuegos españoles** shows the games that a studio from Spain developed
+([`UC-030` and `UC-031`](../architecture/application/mvp-use-cases.md#spanish-developed-games-uc-030-and-uc-031-post-mvp-614)).
+IGDB lacks the country of most studios, so review it once a month and before promoting the section.
+Open **Interés editorial › Videojuegos españoles** in `/administracion/catalogo`.
+
+To correct a studio:
+
+1. Search by name, or keep **Sin país**, which lists first the studios with the most interest.
+2. Select **Ver y corregir** and compare **País según IGDB** with a reliable public source: the
+   studio's own site, a press kit or specialised media.
+3. Choose the country, write the justification, add the source and select **Corregir el país**. It
+   applies to every game of the studio from the next read, and no synchronization changes it.
+4. To undo it, select **Quitar la corrección y usar IGDB**.
+
+Use a decision about one game only when its studios' countries cannot answer, such as a Spanish
+division of an international company, or a Spanish studio that only made a conversion:
+
+1. Select **Buscar un juego**, or **Revisar** on a game of a studio.
+2. Choose **Incluir como videojuego español** or **Excluir como videojuego español**, with its
+   justification and source.
+3. **Automático** and **Volver a la clasificación automática** remove the decision.
+
+The [coverage record](../research/spanish-games-coverage.md#proposed-initial-corrections) holds the first
+corrections proposed, with their sources.
+
+**Existing catalogue.** No separate backfill command exists. After the upgrade, the first
+synchronization that reads its whole interval also reads the countries of the stored studios, up to
+50,000 of them. Until then the section is empty. To fill it at once, request a short interval, such as today, in
+**Ejecuciones**. Then check that **Pendientes de consultar en IGDB** is near zero. If it is not, look for the
+`company countries refreshed` line of that run and request another one: it continues where the last one
+ended. Countries are read again after 30 days.
+
+**Order by interest.** Once or twice a year, load the list that orders the section. Open
+**Interés editorial › Españoles del año**, check the year (the current one by default) and follow the
+[annual procedure](#editorial-anticipation-lists). The scores compare Spanish games with one another.
+**No consta como español** marks a game that will not count yet: select **Revisar origen**, check its
+studios and include it, or correct its studio in **Videojuegos españoles**. The list applies at once
+after that, without loading it again. Without a list for the year, the section uses the scores of **Lo
+mejor del año** and then provider interest.
+
+**Ranking minimums.** **Configuración › TOPómetro** has four values for the Spanish ranking: IGDB and
+Gameómetro, for **TOPómetro español** and for **Mejores españoles del año**. They start at the general
+defaults and changing them never affects the general rankings.
+
 ### Product settings
 
 Owner: [ADR-0042](../decisions/0042-manage-approved-product-settings-in-postgresql.md) and
@@ -840,6 +886,7 @@ For base settings follow these steps.
    ```
 
    The same step picks up the games whose signals a synchronization or an editorial list changed.
+   The catalogue of **Videojuegos españoles** is computed on each request and never waits for it.
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

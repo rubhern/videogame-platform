@@ -76,7 +76,7 @@ historical decision.
 
 ## Proposed
 
-None.
+- [ADR-0055: Classify Spanish-developed games from studio countries and editorial evidence](0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md) — #614; provider country per company, operator corrections and per-game exceptions kept apart, a trigger-maintained projection that every public view filters by, and an annual editorial list that orders the section; awaiting owner review.
 
 ## Superseded
 

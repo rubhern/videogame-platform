@@ -341,7 +341,12 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
             assertThat(stored.entries())
                     .extracting(entry -> entry.title() + ":" + entry.score())
                     .containsExactly("Anticipated:70", "Wished:60");
-            assertThat(editorialStore.overlapping(MAY_2037.atDay(10), MAY_2037.atDay(11)))
+            assertThat(
+                            editorialStore.overlapping(
+                                    com.videogameplatform.catalogue.application.administration
+                                            .EditorialAttentionLists.Section.GENERAL,
+                                    MAY_2037.atDay(10),
+                                    MAY_2037.atDay(11)))
                     .singleElement()
                     .satisfies(list -> assertThat(list.listId()).isEqualTo(replacement));
             assertThat(editorialStore.delete(replacement)).isTrue();
@@ -1396,6 +1401,8 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
         return new com.videogameplatform.catalogue.application.attention.port
                 .EditorialAttentionStore.NewList(
                 java.util.UUID.randomUUID(),
+                com.videogameplatform.catalogue.application.administration.EditorialAttentionLists
+                        .Section.GENERAL,
                 from,
                 to,
                 "editorial-anticipation@1",

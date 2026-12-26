@@ -50,11 +50,16 @@ public class UpcomingHighlightsController implements UpcomingHighlightsApi {
 
     @Override
     public ResponseEntity<PlatformUpcomingHighlights> getPlatformUpcomingHighlights(
-            Set<String> platformIds, Set<String> genreIds, String ifNoneMatch) {
+            Set<String> platformIds,
+            Set<String> genreIds,
+            Boolean spanishOnly,
+            String ifNoneMatch) {
         UpcomingHighlightsResult result =
                 useCase.browse(
                         new BrowseUpcomingHighlightsUseCase.Query(
-                                normalized(platformIds), normalized(genreIds)));
+                                normalized(platformIds),
+                                normalized(genreIds),
+                                Boolean.TRUE.equals(spanishOnly)));
         PlatformUpcomingHighlights body = toResponse(result);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

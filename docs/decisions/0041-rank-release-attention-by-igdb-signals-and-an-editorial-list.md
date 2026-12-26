@@ -129,6 +129,9 @@ score with provider interest. Without a list, provider interest alone ranks the 
 Weekly and monthly picks keep their own priority. The explorer retains all candidates
 and its existing annual-before-period score precedence.
 
+Reads restricted to Spanish-developed games use a separate annual list and order (`ATT-009`,
+[ADR-0055](0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md#editorial-order-of-the-section)).
+
 ## Calendar interest colors
 
 Owner decision, 2026-12-07. The public and Wishlist calendars and the home timeline use a daily

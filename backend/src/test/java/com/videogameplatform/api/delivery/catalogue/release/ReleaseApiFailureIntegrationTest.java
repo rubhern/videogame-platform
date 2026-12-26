@@ -269,7 +269,7 @@ class ReleaseApiFailureIntegrationTest {
     void unsupportedRequestProblemCodeFallsBackWithoutBreakingProblemConstruction() {
         var response = new MockHttpServletResponse();
         response.setHeader(CORRELATION_HEADER, "safe-fallback-correlation");
-        var exception = new ApiRequestException(ProblemCode.GAME_NOT_FOUND, "/query/from");
+        var exception = new ApiRequestException(ProblemCode.WISHLIST_GAME_NOT_FOUND, "/query/from");
 
         var result = new ApiExceptionHandler().requestInvalid(exception, response);
 

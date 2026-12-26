@@ -218,7 +218,9 @@ class PlatformGamesServiceTest {
                         (provider, reference, sourceUrl) -> {
                             throw new AssertionError("No provider resolution for fallback");
                         }),
-                CLOCK);
+                CLOCK,
+                com.videogameplatform.catalogue.application.settings.TestProductSettings
+                        .defaults());
     }
 
     private static final class RecordingPort implements PlatformGamesReadPort {

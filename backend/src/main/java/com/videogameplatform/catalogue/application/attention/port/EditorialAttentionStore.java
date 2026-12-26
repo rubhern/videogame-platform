@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.attention.port;
 
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListDetail;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.ListSummary;
+import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists.Section;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -36,11 +37,14 @@ public interface EditorialAttentionStore {
             LocalDate to,
             Optional<LocalDate> annualEvaluation);
 
-    /** The lists whose range overlaps the inclusive range, earliest first. */
-    List<ListSummary> overlapping(LocalDate from, LocalDate to);
+    /** The given Games that are classified as Spanish-developed. */
+    Set<String> spanishGames(Set<String> gameIds);
 
-    /** At most {@code limit} lists, newest range first. */
-    List<ListSummary> lists(int limit, boolean annual);
+    /** The section's lists whose range overlaps the inclusive range, earliest first. */
+    List<ListSummary> overlapping(Section section, LocalDate from, LocalDate to);
+
+    /** At most {@code limit} lists of the section, newest range first. */
+    List<ListSummary> lists(Section section, int limit, boolean annual);
 
     Optional<ListDetail> find(UUID listId);
 
@@ -67,6 +71,7 @@ public interface EditorialAttentionStore {
 
     record NewList(
             UUID listId,
+            Section section,
             LocalDate from,
             LocalDate to,
             String promptVersion,

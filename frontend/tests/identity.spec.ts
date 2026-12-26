@@ -59,7 +59,7 @@ for (const width of [320, 390, 620, 720, 834, 1100, 1180, 1320]) {
     await expect(brand).toBeVisible();
     // Phones and tablets lead with the integrated lockup (#358); only the crowded single desktop
     // row keeps the standalone G.
-    const compact = width >= 1024 && width < 1180;
+    const compact = width >= 1160 && width < 1280;
     await expect(brand.locator(".brand-logo")).toBeVisible({ visible: !compact });
     await expect(brand.locator(".brand-mark")).toBeVisible({ visible: compact });
     await expect(page.getByRole("contentinfo")).toContainText("Gameómetro");

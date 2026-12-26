@@ -1,4 +1,5 @@
 import { PLATFORM_PARAM, PLATFORMS_PATH } from "../platforms/platform-context";
+import { SPANISH_TOPOMETRO_PATH } from "../spanish-games/spanish-games-path";
 
 /** One ranking surface. Legacy platform bookmarks resolve to the equivalent filter. */
 export const TOPOMETRO_PATH = "/topometro";
@@ -8,10 +9,11 @@ export const ANNUAL_PREFERRED_PLATFORM = "mis-plataformas";
 const madridYear = new Intl.DateTimeFormat("es-ES", { year: "numeric", timeZone: "Europe/Madrid" });
 
 export function annualRankingYear(): string {
-  return madridYear.format();
+  return madridYear.format(new Date());
 }
 
-export function annualRankingTitle(year?: number, indieOnly = false): string {
+export function annualRankingTitle(year?: number, indieOnly = false, spanish = false): string {
+  if (spanish) return `Mejores videojuegos españoles de ${year ?? annualRankingYear()}`;
   return `Mejores ${indieOnly ? "indies" : "juegos"} de ${year ?? annualRankingYear()}`;
 }
 
@@ -72,7 +74,25 @@ export function readPlatformRankingKey(pathname: string): string | null {
   }
 }
 
-export type RankingFilters = { genre?: string | undefined; year?: number | undefined };
+/**
+ * `spanish` ranks only the games of **Videojuegos españoles** (#614). It has one address, where
+ * naming a year, the current one included, is what makes the ranking annual.
+ */
+export type RankingFilters = { genre?: string | undefined; year?: number | undefined; spanish?: true };
+
+/** Whether a Spanish ranking's address names a year. */
+export function readsSpanishYear(params: URLSearchParams): boolean {
+  return /^\d{4}$/.test(params.get("year") ?? "");
+}
+
+export function readSpanishRankingFilters(params: URLSearchParams): RankingFilters {
+  const year = readsSpanishYear(params) ? Number(params.get("year")) : undefined;
+  return {
+    genre: params.get("genreId") || undefined,
+    year: year === Number(annualRankingYear()) ? undefined : year,
+    spanish: true,
+  };
+}
 
 export function readRankingFilters(params: URLSearchParams, annual: boolean): RankingFilters {
   const value = params.get("year");
@@ -84,6 +104,12 @@ export function readRankingFilters(params: URLSearchParams, annual: boolean): Ra
 /** Current annual Indie retains its existing shared link. Every platform is a filter. */
 export function rankingDestination(source: RankingSource, platform: string | undefined, annual: boolean, filters: RankingFilters) {
   const { genre, year } = filters;
+  if (filters.spanish) {
+    const params = new URLSearchParams(rankingPath(source, platform).split("?")[1]);
+    if (annual) params.set("year", String(year ?? annualRankingYear()));
+    if (genre) params.set("genreId", genre);
+    return params.size ? `${SPANISH_TOPOMETRO_PATH}?${params}` : SPANISH_TOPOMETRO_PATH;
+  }
   const indie = annual && year === undefined && genre === "indie";
   const base = annual ? annualRankingPath(source, platform, indie) : rankingPath(source, platform);
   const [path, search] = base.split("?");

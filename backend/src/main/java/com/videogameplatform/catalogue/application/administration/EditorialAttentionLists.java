@@ -17,6 +17,8 @@ import java.util.regex.Pattern;
  *
  * <p>A period list scores up to fifty games and an annual list up to twenty-five.
  * Loading the same range replaces its list. Only period lists conflict with other periods.
+ * Spanish-developed games have annual lists of their own, which order only the reads restricted to
+ * them (ATT-009).
  * Nothing here reads the provider.
  */
 public interface EditorialAttentionLists {
@@ -37,7 +39,12 @@ public interface EditorialAttentionLists {
 
     Prompt prompt();
 
-    AnnualOverview annual(Optional<Year> year);
+    /**
+     * The prompt, window and lists of the annual lists of one section. Without a year the window is
+     * next year for the general section, whose current list was prepared the year before, and the
+     * current year for the Spanish one.
+     */
+    AnnualOverview annual(Section section, Optional<Year> year);
 
     /** The retained lists, newest range first, bounded by {@link #OVERVIEW_LIMIT}. */
     List<ListSummary> lists();
@@ -60,6 +67,12 @@ public interface EditorialAttentionLists {
     /** Whether a list was deleted. */
     boolean delete(UUID listId);
 
+    /** The reads a list orders: every general read, or the reads restricted to Spanish games. */
+    enum Section {
+        GENERAL,
+        SPANISH
+    }
+
     /** The prompt template; {@code {{FROM}}} and {@code {{TO}}} stand for the range's ISO days. */
     record Prompt(String version, String template) {}
 
@@ -72,13 +85,21 @@ public interface EditorialAttentionLists {
 
     /** A validated editorial anticipation file. */
     record EditorialFile(
+            Section section,
             LocalDate from,
             LocalDate to,
             String promptVersion,
             Optional<String> model,
             Optional<Instant> generatedAt,
             List<FileEntry> entries) {
+        /** How the prompts of each section name themselves, so no file loads in the other one. */
+        private static final String SPANISH_PROMPTS = "editorial-spanish-";
+
+        private static final List<String> GENERAL_PROMPTS =
+                List.of("editorial-annual-", "editorial-anticipation");
+
         public EditorialFile {
+            Objects.requireNonNull(section, "section");
             if (from == null) {
                 throw invalid("/range/from", "The range needs a first day.");
             }
@@ -96,6 +117,9 @@ public interface EditorialAttentionLists {
                 throw invalid(
                         "/range", "The range must span up to 92 days or one full calendar year.");
             }
+            if (section == Section.SPANISH && !annual) {
+                throw invalid("/range", "The list of Spanish games covers one calendar year.");
+            }
             promptVersion =
                     text(promptVersion, 64, "/generator/prompt")
                             .orElseThrow(
@@ -103,6 +127,11 @@ public interface EditorialAttentionLists {
                                             invalid(
                                                     "/generator/prompt",
                                                     "The file must name its prompt version."));
+            if (section == Section.SPANISH
+                    ? GENERAL_PROMPTS.stream().anyMatch(promptVersion::startsWith)
+                    : promptVersion.startsWith(SPANISH_PROMPTS)) {
+                throw invalid("/generator/prompt", "The file belongs to the other section.");
+            }
             model =
                     Objects.requireNonNull(model, "model")
                             .flatMap(value -> text(value, 100, "/generator/model"));
@@ -236,7 +265,9 @@ public interface EditorialAttentionLists {
         /** The Game's exact release days in the range do not include the file's date. */
         RELEASE_DATE_DIFFERS,
         /** An earlier entry already names the same Game; the highest score is kept. */
-        DUPLICATE_GAME
+        DUPLICATE_GAME,
+        /** A Spanish list names a Game not classified as Spanish; it orders nothing until it is. */
+        NOT_SPANISH
     }
 
     sealed interface LoadOutcome {
@@ -262,6 +293,7 @@ public interface EditorialAttentionLists {
         }
     }
 
+    /** {@code spanish}: whether the Game is classified as Spanish-developed now. */
     record ListEntry(
             int rank,
             String gameId,
@@ -270,7 +302,8 @@ public interface EditorialAttentionLists {
             String fileTitle,
             int score,
             Optional<String> rationale,
-            List<String> sources) {
+            List<String> sources,
+            boolean spanish) {
         public ListEntry {
             sources = List.copyOf(sources);
         }

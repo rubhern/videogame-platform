@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.rankings;
 
 import com.videogameplatform.catalogue.adapter.persistence.CompactReleaseSummarySql;
+import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
 import com.videogameplatform.catalogue.adapter.persistence.ReleasePresentationOrder;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase.Source;
 import com.videogameplatform.catalogue.application.rankings.port.GameRankingReadPort.Criteria;
@@ -212,11 +213,16 @@ final class GameRankingSql {
     }
 
     static String count(Source source, boolean scoped, boolean filtered) {
+        return count(source, scoped, filtered, false);
+    }
+
+    static String count(Source source, boolean scoped, boolean filtered, boolean spanish) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + ")\nSELECT count(*) FROM scored WHERE "
                 + eligible(scoped, false)
-                + (filtered ? GENRE : "");
+                + (filtered ? GENRE : "")
+                + (spanish ? DiscoveryScopeSql.spanish("scored") : "");
     }
 
     /**
@@ -233,12 +239,18 @@ final class GameRankingSql {
     }
 
     static String page(Source source, boolean scoped, boolean annual, boolean filtered) {
+        return page(source, scoped, annual, filtered, false);
+    }
+
+    static String page(
+            Source source, boolean scoped, boolean annual, boolean filtered, boolean spanish) {
         return "WITH scored AS (\n"
                 + scored(source)
                 + "), page AS (\n"
                 + "    SELECT scored.* FROM scored WHERE "
                 + eligible(scoped, annual)
                 + (filtered ? GENRE : "")
+                + (spanish ? DiscoveryScopeSql.spanish("scored") : "")
                 + "    ORDER BY "
                 + order("scored")
                 + "\n    LIMIT :pageSize OFFSET :offset\n)\n"

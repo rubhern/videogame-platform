@@ -53,6 +53,7 @@ public class GameRankingController implements RankingsApi {
             Boolean indieOnly,
             Integer page,
             Integer pageSize,
+            Boolean spanishOnly,
             String ifNoneMatch) {
         if (Boolean.TRUE.equals(indieOnly) && !Boolean.TRUE.equals(currentYear)) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, "/query/indieOnly");
@@ -72,7 +73,8 @@ public class GameRankingController implements RankingsApi {
                                     pageSize,
                                     Boolean.TRUE.equals(currentYear),
                                     year,
-                                    Boolean.TRUE.equals(indieOnly) ? "indie" : genreId));
+                                    Boolean.TRUE.equals(indieOnly) ? "indie" : genreId,
+                                    Boolean.TRUE.equals(spanishOnly)));
         } catch (InvalidRankingFilter invalid) {
             throw new ApiRequestException(
                     ProblemCode.FILTER_INVALID, "/query/" + invalid.getMessage());

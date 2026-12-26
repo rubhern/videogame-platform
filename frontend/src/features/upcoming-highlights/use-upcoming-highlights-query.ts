@@ -12,19 +12,19 @@ import {
   type UpcomingHighlightsViewModel,
 } from "./upcoming-highlights-view-model";
 
-export function upcomingHighlightsQueryOptions(context: Pick<PlatformContext, "platformIds">, genreId = "") {
+export function upcomingHighlightsQueryOptions(context: Pick<PlatformContext, "platformIds">, genreId = "", spanish = false) {
   const platformIds = [...context.platformIds];
   return {
-    queryKey: [...UPCOMING_HIGHLIGHTS_KEY, platformIds, genreId],
+    queryKey: [...UPCOMING_HIGHLIGHTS_KEY, platformIds, genreId, ...(spanish ? ["spanish"] : [])],
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      getPlatformUpcomingHighlights(platformIds, undefined, signal, genreId),
+      getPlatformUpcomingHighlights(platformIds, undefined, signal, genreId, spanish),
   };
 }
 
 /** Owns the server state for UC-020; another platform is another read, never the previous one. */
-export function useUpcomingHighlightsQuery(context: Pick<PlatformContext, "platformIds">, genreId = "") {
+export function useUpcomingHighlightsQuery(context: Pick<PlatformContext, "platformIds">, genreId = "", spanish = false) {
   return useQuery<UpcomingHighlightsResponse, UpcomingHighlightsApiError, UpcomingHighlightsViewModel>({
-    ...upcomingHighlightsQueryOptions(context, genreId),
+    ...upcomingHighlightsQueryOptions(context, genreId, spanish),
     refetchOnMount: false,
     select: toUpcomingHighlightsViewModel,
   });

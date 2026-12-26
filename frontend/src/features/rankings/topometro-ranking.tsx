@@ -1,7 +1,7 @@
 import { WishlistActions } from "../wishlist/wishlist-controls";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { useDocumentTitle } from "../../shared/browser/use-document-title";
 import { trackEvent } from "../analytics/events";
@@ -14,7 +14,7 @@ import { toRankingView, type RankedGame } from "./game-ranking-view-model";
 import { QuickRatePop } from "./quick-rate-pop";
 import { QuickRateSheet } from "./quick-rate-sheet";
 import { QuickRateStamp } from "./quick-rate-stamp";
-import { ANNUAL_PREFERRED_PLATFORM, annualRankingTitle, rankingDestination, rankingYears, readRankingFilters, type RankingSource } from "./ranking-search";
+import { ANNUAL_PREFERRED_PLATFORM, annualRankingTitle, rankingDestination, rankingYears, type RankingFilters, type RankingSource } from "./ranking-search";
 import { RankingFilterBar } from "./ranking-filters";
 import { TopometroShell, type TopometroState } from "./topometro-shell";
 import { useGameRankingQuery } from "./use-game-ranking-query";
@@ -61,6 +61,7 @@ type Rating =
   | { mode: "run"; startGameId: string; games: readonly RankedGame[] }
   | { mode: "platforms"; gameId: string; details: GameDetails };
 type RankingProps = {
+  filters: RankingFilters;
   source: RankingSource;
   platform: PlatformContext | undefined;
   platformKey: string | undefined;
@@ -69,17 +70,17 @@ type RankingProps = {
   platformSelector: ReactNode;
 };
 
-export function TopometroRanking({ source, platform, platformKey: key, platformIds, annualDay, platformSelector }: RankingProps) {
-  const [params] = useSearchParams();
+export function TopometroRanking({ filters, source, platform, platformKey: key, platformIds, annualDay, platformSelector }: RankingProps) {
   const annual = annualDay !== undefined;
   const preferred = key === ANNUAL_PREFERRED_PLATFORM;
-  const filters = readRankingFilters(params, annual);
+  // What every reset keeps: the section the ranking belongs to.
+  const scope: RankingFilters = filters.spanish ? { spanish: true } : {};
   const pathForSource = (next: RankingSource) => rankingDestination(next, key, annual, filters);
   const query = useGameRankingQuery(source, platformIds, annualDay, true, filters);
   const first = query.data?.pages[0];
   const years = rankingYears(platformIds, first?.availableYears);
-  const annualTitle = annual ? annualRankingTitle(filters.year ?? first?.year, filters.genre === "indie") : null;
-  const title = annualTitle ?? (platform ? `TOPómetro de ${platform.name}` : "TOPómetro");
+  const annualTitle = annual ? annualRankingTitle(filters.year ?? first?.year, filters.genre === "indie", filters.spanish) : null;
+  const title = annualTitle ?? (filters.spanish ? "Mejores videojuegos españoles" : platform ? `TOPómetro de ${platform.name}` : "TOPómetro");
   useDocumentTitle(`${title} · Gameómetro`);
   const queryClient = useQueryClient();
   const session = useSession();
@@ -109,12 +110,12 @@ export function TopometroRanking({ source, platform, platformKey: key, platformI
   if (query.error instanceof GameRankingApiError && query.error.code === "FILTER_INVALID") {
     return <section className="page-container notice notice-warning" role="alert">
       <h1>Este filtro del TOPómetro ya no está disponible</h1>
-      <Link className="text-link" to={rankingDestination(source, key, false, {})}>Ver el histórico sin filtro de género</Link>
+      <Link className="text-link" to={rankingDestination(source, key, false, scope)}>Ver el histórico sin filtro de género</Link>
     </section>;
   }
 
   if (annual && first && platformIds.length && !years.includes(filters.year ?? first.year ?? Number(annualDay.slice(0, 4)))) {
-    return <Navigate replace to={rankingDestination(source, key, false, { genre: filters.genre })} />;
+    return <Navigate replace to={rankingDestination(source, key, false, { ...scope, genre: filters.genre })} />;
   }
 
   let state: TopometroState;
@@ -171,7 +172,7 @@ export function TopometroRanking({ source, platform, platformKey: key, platformI
     <>
       <WishlistActions batches={pages}>
         <TopometroShell
-          resetPath={rankingDestination(source, filters.genre ? key : undefined, annual, { year: filters.year })}
+          resetPath={rankingDestination(source, filters.genre ? key : undefined, annual, { ...scope, year: filters.year })}
           filters={filters}
           pathForSource={pathForSource}
           preferred={preferred}

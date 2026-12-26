@@ -291,6 +291,11 @@ class PortAndExpandedGameImportIntegrationTest {
         }
 
         @Override
+        public CompanyOriginBatch companyOrigins(List<String> ids) {
+            return new CompanyOriginBatch(java.util.Map.of(), ProviderCallStatistics.none());
+        }
+
+        @Override
         public AttentionBatch attention(List<String> ids) {
 
             return new AttentionBatch(Map.of(), ProviderCallStatistics.none());

@@ -65,7 +65,8 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
         var games =
                 jdbc.query(
                         """
-            SELECT g.*, c.translated_text, l.fingerprint=catalogue.spanish_source_fingerprint(g.summary_text) AS translation_current
+            SELECT g.*, c.translated_text, l.fingerprint=catalogue.spanish_source_fingerprint(g.summary_text) AS translation_current,
+                   EXISTS (SELECT 1 FROM catalogue.spanish_game origin WHERE origin.game_id = g.game_id) AS spanish_origin
             FROM catalogue.game_snapshot g
             LEFT JOIN catalogue.game_summary_translation l ON l.game_id=g.game_id
             LEFT JOIN catalogue.content_translation c ON c.fingerprint=l.fingerprint
@@ -83,6 +84,7 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
                                         CatalogueSummaryRowMapper.map(rs),
                                         List.of(),
                                         List.of(),
+                                        rs.getBoolean("spanish_origin"),
                                         List.of(),
                                         List.of(),
                                         CatalogueCoverReferenceRowMapper.map(rs),
@@ -170,6 +172,7 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
                         game.summary(),
                         credited(credits, "developer"),
                         credited(credits, "publisher"),
+                        game.spanishOrigin(),
                         genres,
                         gameModes,
                         game.cover(),

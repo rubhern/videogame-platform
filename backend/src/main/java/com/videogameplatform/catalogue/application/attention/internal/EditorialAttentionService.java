@@ -46,20 +46,25 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
 
     @Override
     public List<ListSummary> lists() {
-        return store.lists(OVERVIEW_LIMIT, false);
+        return store.lists(Section.GENERAL, OVERVIEW_LIMIT, false);
     }
 
     @Override
-    public AnnualOverview annual(Optional<Year> selectedYear) {
+    public AnnualOverview annual(Section section, Optional<Year> selectedYear) {
         LocalDate today = LocalDate.now(clock);
-        var year = selectedYear.orElseGet(() -> Year.from(today).plusYears(1));
+        boolean spanish = section == Section.SPANISH;
+        var year = selectedYear.orElseGet(() -> Year.from(today).plusYears(spanish ? 0 : 1));
+        LocalDate from = year.atDay(1);
+        LocalDate to = year.atMonth(12).atEndOfMonth();
         return new AnnualOverview(
-                year.atDay(1),
-                year.atMonth(12).atEndOfMonth(),
-                EditorialAttentionPrompt.annual(today, year),
+                from,
+                to,
+                spanish
+                        ? EditorialAttentionPrompt.spanish(today, year)
+                        : EditorialAttentionPrompt.annual(today, year),
                 selectedYear.isPresent()
-                        ? store.overlapping(year.atDay(1), year.atMonth(12).atEndOfMonth())
-                        : store.lists(OVERVIEW_LIMIT, true));
+                        ? store.overlapping(section, from, to)
+                        : store.lists(section, OVERVIEW_LIMIT, true));
     }
 
     private Optional<LocalDate> annualEvaluation(EditorialFile file) {
@@ -76,6 +81,10 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                 games.isEmpty()
                         ? Map.of()
                         : store.releasesInRange(games, file.from(), file.to(), annualEvaluation);
+        Set<String> spanish =
+                file.section() == Section.SPANISH && !games.isEmpty()
+                        ? store.spanishGames(games)
+                        : games;
         Set<String> seen = new HashSet<>();
         List<PreviewEntry> entries = new ArrayList<>();
         for (FileEntry entry : file.entries()) {
@@ -98,6 +107,9 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                                         }
                                         if (!seen.add(candidate.gameId())) {
                                             warnings.add(Warning.DUPLICATE_GAME);
+                                        }
+                                        if (!spanish.contains(candidate.gameId())) {
+                                            warnings.add(Warning.NOT_SPANISH);
                                         }
                                         return new GameMatch(
                                                 candidate.gameId(),
@@ -193,6 +205,7 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                 store.save(
                         new NewList(
                                 listId,
+                                file.section(),
                                 file.from(),
                                 file.to(),
                                 file.promptVersion(),
@@ -277,7 +290,7 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
     private Neighbours neighbours(EditorialFile file) {
         Optional<ListSummary> replaced = Optional.empty();
         Optional<ListSummary> conflict = Optional.empty();
-        for (ListSummary list : store.overlapping(file.from(), file.to())) {
+        for (ListSummary list : store.overlapping(file.section(), file.from(), file.to())) {
             if (list.from().equals(file.from()) && list.to().equals(file.to())) {
                 replaced = Optional.of(list);
             } else if (conflict.isEmpty()) {

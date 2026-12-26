@@ -130,6 +130,15 @@ public interface SynchronizationProgress {
         /** Every Game of the page was accounted for and the lease heartbeat succeeded. */
         void pageCompleted(int page, Counters counters);
 
+        /**
+         * The catch-up of company countries ended: how many companies were read, how many countries
+         * changed and, when it ended early, why. What it did not reach waits for a later run.
+         */
+        default void companyOriginsRefreshed(
+                int companies, int changed, Optional<Failure> failure) {
+            // An implementation without a use for the event ignores it.
+        }
+
         /** A failure that ends the run before the window was traversed. */
         void runFailed(Failure failure, Counters counters);
 
@@ -155,6 +164,8 @@ public interface SynchronizationProgress {
         PROVIDER_LOGOS,
         /** Reading the attention signals of a page's Games; it never fails a Game. */
         PROVIDER_ATTENTION,
+        /** Reading company countries after the window; it never fails the run. */
+        PROVIDER_COMPANIES,
         /** The normalized provider record is not publishable. */
         VALIDATION,
         /** Reconciling the record against the published Game. */

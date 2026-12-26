@@ -5,6 +5,7 @@ import com.videogameplatform.api.delivery.catalogue.DiscoveryScoresReader;
 import com.videogameplatform.api.generated.ReleasesApi;
 import com.videogameplatform.api.generated.model.ReleasePage;
 import com.videogameplatform.api.generated.model.ReleaseSort;
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import java.time.LocalDate;
@@ -53,6 +54,8 @@ public class ReleaseController implements ReleasesApi {
             Set<String> regionIds,
             Integer page,
             Integer pageSize,
+            String genreId,
+            Boolean spanishOnly,
             String ifNoneMatch) {
         ReleaseSort order = sort == null ? ReleaseSort.releaseDate : sort;
         BrowseReleasesResult result =
@@ -67,7 +70,8 @@ public class ReleaseController implements ReleasesApi {
                                 page,
                                 pageSize,
                                 null,
-                                Boolean.TRUE.equals(includeFeaturedMedia)));
+                                Boolean.TRUE.equals(includeFeaturedMedia),
+                                DiscoveryScope.of(Boolean.TRUE.equals(spanishOnly), genreId)));
         ReleasePage body = mapper.toScoredResponse(result, scores);
         String entityTag = conditionalRequests.strongEntityTag(body);
 

@@ -3,6 +3,7 @@ package com.videogameplatform.identity.adapter.web;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -39,6 +40,37 @@ public final class AuthenticationReturnTarget {
                     "wishedOnly");
     private static final Set<String> CALENDAR_QUERY =
             Set.of("month", "day", "platformIds", "regionIds", "page", "wishedOnly");
+    // The views of Videojuegos españoles (#614), each with the filters its address carries.
+    private static final Map<String, Set<String>> SPANISH_GAMES_QUERIES =
+            Map.of(
+                    "/videojuegos-espanoles",
+                    Set.of("granularity", "month", "plataforma", "genreId"),
+                    "/videojuegos-espanoles/proximos",
+                    Set.of("plataforma", "genreId"),
+                    "/videojuegos-espanoles/lanzamientos",
+                    Set.of(
+                            "month",
+                            "year",
+                            "sort",
+                            "includeApproximateDates",
+                            "platformIds",
+                            "regionIds",
+                            "genreId",
+                            "page",
+                            "pageSize",
+                            "wishedOnly"),
+                    "/videojuegos-espanoles/catalogo",
+                    Set.of(
+                            "q",
+                            "releaseState",
+                            "sort",
+                            "fromYear",
+                            "toYear",
+                            "genreIds",
+                            "plataforma",
+                            "page"),
+                    "/videojuegos-espanoles/topometro",
+                    Set.of("source", "plataforma", "year", "genreId"));
     private static final Set<String> SEARCH_QUERY = Set.of("q", "page", "pageSize");
     private static final Set<String> GAME_QUERY = Set.of("platformId", "regionId");
     private static final Set<String> ADMINISTRATION_QUERY = Set.of("tab", "year", "month");
@@ -69,6 +101,8 @@ public final class AuthenticationReturnTarget {
             } else if ("/topometro".equals(path)
                     || (path != null && path.matches("/plataformas/[a-z0-9-]{1,100}/topometro"))) {
                 allowed = Set.of("source");
+            } else if (path != null && SPANISH_GAMES_QUERIES.containsKey(path)) {
+                allowed = SPANISH_GAMES_QUERIES.get(path);
             } else if ("/mis-deseados".equals(path)) {
                 allowed = Set.of("page");
             } else if ("/mis-juegos".equals(path)) {

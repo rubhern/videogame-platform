@@ -129,6 +129,7 @@ learning; they are not market targets.
 |---|---|
 | Demand/differentiation unvalidated | Keep claims narrow; use real observations before expanding product scope |
 | Provider quality | Explicit import policy, validation before publication, explicit uncertainty/provenance/review state, local reads |
+| Spanish-developed coverage | IGDB states no country for most studios; the section shows classified games only, says that some may be missing, and the operator corrects studios and games with sources (#614) |
 | Spanish data gaps | Product-owned aliases/editorial content; never present translation as provider content |
 | Provider/licensing scope | Private non-commercial baseline remains; the current public-use risk treatment is recorded [below](#public-release-and-sustainability); the external-score direction below is approved, with acquisition, local storage and discovery presentation implemented (#255, awaiting review), and unresolved rights under #274; no copied game image binaries |
 | Provider coupling/outage | Internal identity, anti-corruption adapter, last valid local snapshot, no request-path IGDB; provider drives acquisition, never serving |
@@ -236,6 +237,28 @@ visitors to profiles is a hypothesis to observe.
 See the [use case](../architecture/application/mvp-use-cases.md#public-player-profile-uc-027-post-mvp-593)
 and [ADR-0053](../decisions/0053-publish-revocable-player-profiles-by-alias.md).
 Public activation awaits owner acceptance.
+
+## Spanish-developed games
+
+**Post-MVP, owner-approved on 2026-12-23 (#614); implemented, awaiting owner review.**
+**Videojuegos españoles** is a permanent main section to discover games developed in Spain:
+the featured games of the year and the month, the most anticipated ones, the release calendar,
+the whole catalogue and a player-score ranking. It sets Gameómetro apart as a
+platform for Spanish-speaking players.
+
+A game counts as Spanish when at least one of its developers is from Spain. The publisher's
+nationality, the language or the setting never count. The country comes from IGDB, and the
+operator corrects studios and games with public sources, because IGDB lacks the country of
+most studios. The [coverage record](../research/spanish-games-coverage.md) holds the
+measurements and the first corrections proposed. Once a year has its own editorial list, the most
+relevant Spanish games come first, without leaving any other out.
+
+The hypothesis is that easy discovery of Spanish games attracts players, gives them a reason to
+return, earns organic search visits and gives studios and specialised media something to share. It is
+not validated yet. New catalogue providers, a studio directory, scraping other databases and
+changes to the DLC policy are outside this direction. See the
+[use cases](../architecture/application/mvp-use-cases.md#spanish-developed-games-uc-030-and-uc-031-post-mvp-614)
+and [ADR-0055](../decisions/0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md).
 
 ## Personal discovery preferences
 

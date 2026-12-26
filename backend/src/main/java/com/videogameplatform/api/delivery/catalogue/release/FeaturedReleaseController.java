@@ -21,6 +21,7 @@ import com.videogameplatform.api.generated.model.ProblemCode;
 import com.videogameplatform.api.generated.model.ProviderFeaturedImage;
 import com.videogameplatform.api.generated.model.ReleaseItem;
 import com.videogameplatform.api.generated.model.ReleaseWindow;
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase.Granularity;
@@ -81,9 +82,17 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
             String month,
             Set<String> platformIds,
             Boolean indieOnly,
+            String genreId,
+            Boolean spanishOnly,
             String ifNoneMatch) {
         BrowseFeaturedReleasesUseCase.Query query =
-                toQuery(granularity, week, month, platformIds, Boolean.TRUE.equals(indieOnly));
+                toQuery(
+                        granularity,
+                        week,
+                        month,
+                        platformIds,
+                        Boolean.TRUE.equals(indieOnly),
+                        scope(indieOnly, genreId, spanishOnly));
         FeaturedReleasesResult result = useCase.browse(query);
         FeaturedReleases body = toResponse(result);
         return respond(query, result, body, body.getItems(), ifNoneMatch);
@@ -91,13 +100,18 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
 
     @Override
     public ResponseEntity<CurrentYearFeaturedReleases> getCurrentYearFeaturedReleases(
-            Set<String> platformIds, Boolean indieOnly, String ifNoneMatch) {
+            Set<String> platformIds,
+            Boolean indieOnly,
+            String genreId,
+            Boolean spanishOnly,
+            String ifNoneMatch) {
         var query =
                 new BrowseFeaturedReleasesUseCase.Query(
                         Granularity.YEAR,
                         Optional.empty(),
                         platformIds == null ? List.of() : List.copyOf(platformIds),
-                        Boolean.TRUE.equals(indieOnly));
+                        Boolean.TRUE.equals(indieOnly),
+                        scope(indieOnly, genreId, spanishOnly));
         var result = useCase.browse(query);
         var body =
                 new CurrentYearFeaturedReleases(
@@ -129,7 +143,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
             return ResponseEntity.status(304).headers(headers).build();
         }
 
-        if (!query.indieOnly()) {
+        if (!query.indieOnly() && DiscoveryScope.ALL.equals(query.scope())) {
             metrics.recordSelection(
                     result.granularity(),
                     result.selection(),
@@ -169,7 +183,8 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
             String week,
             String month,
             Set<String> platformIds,
-            boolean indieOnly) {
+            boolean indieOnly,
+            DiscoveryScope scope) {
         if (week != null && month != null) {
             throw new ApiRequestException(ProblemCode.FILTER_INVALID, WEEK_POINTER);
         }
@@ -190,7 +205,16 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                 selected,
                 start,
                 platformIds == null ? List.of() : List.copyOf(platformIds),
-                indieOnly);
+                indieOnly,
+                scope);
+    }
+
+    /** One genre at a time: the Indie selection is itself a genre. */
+    private static DiscoveryScope scope(Boolean indieOnly, String genreId, Boolean spanishOnly) {
+        if (genreId != null && Boolean.TRUE.equals(indieOnly)) {
+            throw new ApiRequestException(ProblemCode.FILTER_INVALID, "/query/genreId");
+        }
+        return DiscoveryScope.of(Boolean.TRUE.equals(spanishOnly), genreId);
     }
 
     private static LocalDate monday(String week) {
