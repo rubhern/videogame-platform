@@ -11,6 +11,7 @@ guidance, and nothing here is maintained to reflect the current system.
 | [IGDB PoC result](igdb-poc-results.md) | Measured authenticated technical evidence and limitations |
 | [External quality signals](external-quality-signals.md) | #256 authenticated score coverage, provider-rights limits and owner-approved source decisions for #255, plus the #255 phase-1 actual-catalogue coverage measurement; presentation and public/commercial authorization remain pending |
 | [`igdb-poc-sample.csv`](igdb-poc-sample.csv) | Frozen 60-case control sample |
+| [Spanish-developed games of 2026](editorial-spanish-anticipation-2026.json) | #614: annual editorial list of 25 games for the Videojuegos españoles section, researched on 2026-12-25 with `editorial-spanish-anticipation@1`; model-prepared input for the operator's preview, not loaded in any environment |
 | [Synthetic usability synthesis](simulated-round-synthesis.md) | Prototype record, accepted internal journey decision, and limitations |
 | [IGDB PoC tool](../../tools/igdb-poc/README.md) | Reproducible capture/offline-validation procedure |
 | [Performance baseline](performance-baseline/README.md) | Measured catalogue, synthetic dataset profiles and first low-rate public HTTP baseline for #85 |
