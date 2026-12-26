@@ -433,13 +433,12 @@ public final class IgdbCatalogueProviderAdapter implements CatalogueProviderPort
             if (company == null
                     || company.id() == null
                     || !requested.contains(Long.toString(company.id()))
-                    || origins.putIfAbsent(
-                                    Long.toString(company.id()),
-                                    IgdbGameDetailsMapper.country(company.country()))
-                            != null) {
+                    || origins.containsKey(Long.toString(company.id()))) {
                 throw new ProviderRequestException(
                         ProviderFailureCode.PROVIDER_RESPONSE_INVALID, response.statistics());
             }
+            origins.put(
+                    Long.toString(company.id()), IgdbGameDetailsMapper.country(company.country()));
         }
         return new CompanyOriginBatch(origins, response.statistics());
     }

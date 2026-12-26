@@ -464,13 +464,11 @@ public final class JdbcCatalogueSynchronizationStore implements CatalogueSynchro
             return 0;
         }
         try {
-            Integer changed =
-                    transaction.execute(
-                            status -> {
-                                fence(runId);
-                                return writeCompanyOrigins(requested, origins, observedAt);
-                            });
-            return changed == null ? 0 : changed;
+            return transaction.execute(
+                    status -> {
+                        fence(runId);
+                        return writeCompanyOrigins(requested, origins, observedAt);
+                    });
         } catch (DataAccessException | TransactionException failure) {
             throw SynchronizationWriteFailures.classify(failure);
         }
