@@ -2301,6 +2301,7 @@ owns states, ordering and ownership.
 | Catalogue not ready | Informational notice, approved data-unavailability explanation and retry; distinguish it from technical failure |
 | Unsupported filter / invalid input | Warning notice, explanation and applicable correction; preserve labels and invalid semantics |
 | Technical error | Restrained danger notice, safe message, optional support reference and retry |
+| Page not loaded | When a page's code does not arrive or its screen fails: the same danger notice inside the shell, whose retry reloads the document, plus the way home. Never the router's own error text |
 
 Every one of these states is a message, not a region: render it as a width-capped plate on
 night, aligned with the start of the content it replaces rather than stretched across it, whose

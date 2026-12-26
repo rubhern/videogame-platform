@@ -137,7 +137,10 @@ transport types do not spread through components. Follow the
 Each route's page is its own chunk: [`router.tsx`](src/app/router.tsx) declares it with React
 Router's `lazy`, so a first visit downloads the shell and that page, fetched in parallel with the
 route's data read (#656). [`render-app.tsx`](src/test/render-app.tsx) resolves every chunk before
-the tests render. The image that opens a page (a featured hero, the TOPómetro podium, the first
+the tests render. A chunk that fails to load is asked for twice more
+([`load-module.ts`](src/shared/browser/load-module.ts)); after that the route shows
+[`route-error.tsx`](src/app/route-error.tsx), whose ways out load a new document, because a
+release removes the previous one's chunks. The image that opens a page (a featured hero, the TOPómetro podium, the first
 release row, a game's cover) is fetched first and never deferred; every other image loads lazily.
 The server preloads the same images from the document head on those routes' plain paths
 ([ADR-0049](../docs/decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md#first-paint-image-preloads-656)),
