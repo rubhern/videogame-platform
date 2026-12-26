@@ -7,9 +7,11 @@ import { ANNUAL_RANKING_PATH, PLATFORM_TOPOMETRO_ROUTE } from "../features/ranki
 import { GOTY_ROUTE } from "../features/game-of-the-year/game-of-the-year-path";
 import { GLOBAL_UPCOMING_PATH, PLATFORM_UPCOMING_ROUTE } from "../features/upcoming-highlights/upcoming-highlights-path";
 import { NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/featured-search";
+import { loadModule } from "../shared/browser/load-module";
 import { legalRoutes } from "../shared/legal/legal-routes";
 import type { InterestsSwitch } from "../features/platform-preferences/interests-switch";
 import { routeReadiness } from "./route-readiness";
+import { RouteError } from "./route-error";
 import { RouteLoading } from "./route-loading";
 import { AppShell } from "./app-shell";
 import { MemoryScrollRestoration } from "./memory-scroll-restoration";
@@ -38,6 +40,8 @@ export const appRoutes: RouteObject[] = [
   {
     path: "/",
     element: <AppShell />,
+    // Only a failure of the shell itself reaches this one; each page has its own inside the shell.
+    errorElement: <main><RouteError /></main>,
     children: [
       { index: true, lazy: async () => ({ Component: (await import("../pages/home-page")).HomePage }) },
       { path: "lanzamientos/destacados", lazy: async () => ({ Component: (await import("../pages/featured-releases-page")).FeaturedReleasesPage }) },
@@ -87,7 +91,7 @@ function withScrollRestoration(child: RouteObject): Pick<RouteObject, "element" 
   }
   return {
     lazy: async () => {
-      const { Component, ...rest } = await lazy();
+      const { Component, ...rest } = await loadModule(lazy);
       return Component ? { ...rest, element: <><Component /><MemoryScrollRestoration /></> } : rest;
     },
   };
@@ -105,6 +109,7 @@ export function createAppRouter(queryClient: QueryClient, interests: InterestsSw
           // Initial restoration needs the ready page's height, not its fallback.
           ...withScrollRestoration(child),
           loader: child.loader ?? loader,
+          errorElement: <RouteError />,
           ...(child.index ? {
             shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
               currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ComponentType } from "react";
 import { useLocation } from "react-router-dom";
 
 import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
@@ -9,33 +9,35 @@ import { SPANISH_GAMES_PATH, SPANISH_RELEASES_PATH } from "../features/spanish-g
 import { readGameSearchParams } from "../features/search/game-search-params";
 
 // #656: each loading surface lives with its page's own chunk, fetched in parallel with the route's
-// data read, so no page's code weighs on the shell every first visit downloads.
-const HomeLoading = lazy(async () => ({ default: (await import("../features/home/home-loading")).HomeLoading }));
-const FeaturedReleasesShell = lazy(async () => ({
-  default: (await import("../features/releases/featured-releases-shell")).FeaturedReleasesShell,
-}));
-const ReleasesShell = lazy(async () => ({ default: (await import("../features/releases/releases-shell")).ReleasesShell }));
-const SpanishGamesSection = lazy(async () => ({
-  default: (await import("../features/spanish-games/spanish-games-section")).SpanishGamesSection,
-}));
-const GameSearchShell = lazy(async () => ({ default: (await import("../features/search/game-search-shell")).GameSearchShell }));
-const GameOfTheYearLoading = lazy(async () => ({
-  default: (await import("../features/game-of-the-year/game-of-the-year-shell")).GameOfTheYearLoading,
-}));
-const GameDetailsLoadingSurface = lazy(async () => {
+// data read, so no page's code weighs on the shell every first visit downloads. A surface that does
+// not arrive leaves the plain status: the page behind it may still load.
+function loadingSurface<Props extends object>(load: () => Promise<ComponentType<Props>>) {
+  return lazy(async () => ({ default: await load().catch((): ComponentType<Props> => PlainLoading) }));
+}
+const HomeLoading = loadingSurface(async () => (await import("../features/home/home-loading")).HomeLoading);
+const FeaturedReleasesShell = loadingSurface(
+  async () => (await import("../features/releases/featured-releases-shell")).FeaturedReleasesShell,
+);
+const ReleasesShell = loadingSurface(async () => (await import("../features/releases/releases-shell")).ReleasesShell);
+const SpanishGamesSection = loadingSurface(
+  async () => (await import("../features/spanish-games/spanish-games-section")).SpanishGamesSection,
+);
+const GameSearchShell = loadingSurface(async () => (await import("../features/search/game-search-shell")).GameSearchShell);
+const GameOfTheYearLoading = loadingSurface(
+  async () => (await import("../features/game-of-the-year/game-of-the-year-shell")).GameOfTheYearLoading,
+);
+const GameDetailsLoadingSurface = loadingSurface(async () => {
   const [{ GameDetailsLoading }, { BackToOrigin }] = await Promise.all([
     import("../features/game-details/game-details-loading"),
     import("../pages/game-details-page"),
   ]);
-  return {
-    default: () => (
-      <section className="game-details-section"><div className="page-container">
-        <h1 className="sr-only">Detalle del juego</h1>
-        <GameDetailsLoading message="Cargando el juego…" />
-        <div className="game-details-back"><BackToOrigin /></div>
-      </div></section>
-    ),
-  };
+  return () => (
+    <section className="game-details-section"><div className="page-container">
+      <h1 className="sr-only">Detalle del juego</h1>
+      <GameDetailsLoading message="Cargando el juego…" />
+      <div className="game-details-back"><BackToOrigin /></div>
+    </div></section>
+  );
 });
 
 /** Preserve each public page's loading surface without mounting its query or command effects. */
@@ -86,5 +88,9 @@ function LoadingSurface() {
   if (location.pathname.startsWith("/games/")) {
     return <GameDetailsLoadingSurface />;
   }
+  return <PlainLoading />;
+}
+
+function PlainLoading() {
   return <p className="page-container" role="status">Cargando página…</p>;
 }

@@ -235,8 +235,9 @@ administration routes stay protected by the session and the operator role, never
 robots. Per-route titles, descriptions, canonical links, `noindex` and 404s come from the
 entry-point metadata of
 [ADR-0049](../decisions/0049-insert-link-preview-metadata-into-the-served-entry-point.md).
-The game page adds its JSON-LD in the browser. No rendering stack is added. The
-[discoverability audit](../research/search-engine-discoverability.md) records the route
+The game page adds its JSON-LD in the browser, and the screen shown when a page's code does
+not load adds its own `noindex`, since the server already answered 200. No rendering stack is
+added. The [discoverability audit](../research/search-engine-discoverability.md) records the route
 inventory, the canonical game URL, the scaling evidence and the rendering evaluation.
 
 ## Quality and failure behaviour
