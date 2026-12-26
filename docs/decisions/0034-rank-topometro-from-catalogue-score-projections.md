@@ -1,6 +1,6 @@
 # ADR-0034: Rank TOPómetro from Catalogue's score projections
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-26
 - **Owner:** Ruben Hernandez
 - **Scope:** The global player-rating ranking, TOPómetro (`UC-018`, #386), and its reuse by

@@ -1,6 +1,6 @@
 # ADR-0048: Project presented releases for the platform catalogue
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-11-19
 - **Owner:** Ruben Hernandez
 - **Issue:** [#577](https://github.com/rubhern/videogame-platform/issues/577)

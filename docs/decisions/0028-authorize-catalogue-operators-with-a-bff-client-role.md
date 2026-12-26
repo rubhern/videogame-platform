@@ -1,6 +1,6 @@
 # ADR-0028: Authorize catalogue operators with a BFF client role
 
-- **Status:** Proposed
+- **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-18
 - **Owner:** Ruben Hernandez
 - **Scope:** Product authorization for catalogue administration reads (#247), the bounded synchronization request (#248) and the stop or abandonment of a run (#342)

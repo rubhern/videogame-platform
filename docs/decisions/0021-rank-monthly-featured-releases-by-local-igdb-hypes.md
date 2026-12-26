@@ -126,7 +126,7 @@ signal; IGDB's other popularity measures were compared and left out.
 
 ## Amendment 2026-11-12
 
-[ADR-0041](0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md), proposed for
+[ADR-0041](0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md), accepted for
 [#458](https://github.com/rubhern/videogame-platform/issues/458), replaces the ranking signal. Release
 attention combines Hypes, Want to Play and Visits with an operator-loaded editorial anticipation list.
 The selection rule of the 2026-11-06 amendment, the evidence kept here, the media policy and the
@@ -136,7 +136,7 @@ calendar's Hypes threshold and sums (`UC-016`) stay, counted over launches only.
 
 ## Amendment 2026-11-12 (#450)
 
-[ADR-0042](0042-manage-approved-product-settings-in-postgresql.md), proposed for [#450](https://github.com/rubhern/videogame-platform/issues/450), makes the
+[ADR-0042](0042-manage-approved-product-settings-in-postgresql.md), accepted for [#450](https://github.com/rubhern/videogame-platform/issues/450), makes the
 navigation bounds operator product settings: weeks back and forward, months back and months
 forward, with the previous values as defaults except months forward, which defaults to five. The
 owner decided that months forward are no longer clipped to the forward acquisition horizon of the
