@@ -177,9 +177,10 @@ the same rules:
 - **Draft.** The reply follows the [brand voice](brand-voice.md#5-a-reply-in-someone-elses-thread).
   It answers the question first, with facts checked against Gameómetro's public site.
   It mentions Gameómetro only when that is genuinely relevant and the community's rules
-  allow it. A link to Gameómetro carries no campaign parameters: the
-  [UTM convention](utm-convention.md) covers only the brand's own profiles, so such a
-  visit appears as a referral.
+  allow it. On X, Instagram, TikTok and YouTube, a link to
+  Gameómetro carries the `radar` campaign of the
+  [UTM convention](utm-convention.md#links-to-copy); on any other network it carries no
+  parameters.
 - **Entry.** Each conversation comes with:
   - the department that found it;
   - the public thread link;

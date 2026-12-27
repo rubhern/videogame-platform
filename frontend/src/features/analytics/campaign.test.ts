@@ -16,6 +16,12 @@ describe("campaignQuery", () => {
     expect(campaignQuery("?utm_source=youtube&utm_medium=social&utm_campaign=bio")).toBe(
       "?utm_source=youtube&utm_medium=social&utm_campaign=bio",
     );
+    expect(campaignQuery("?utm_source=tiktok&utm_medium=social&utm_campaign=video")).toBe(
+      "?utm_source=tiktok&utm_medium=social&utm_campaign=video",
+    );
+    expect(campaignQuery("?q=zelda&utm_source=x&utm_medium=social&utm_campaign=radar")).toBe(
+      "?utm_source=x&utm_medium=social&utm_campaign=radar",
+    );
   });
 
   it("drops only an unknown campaign", () => {

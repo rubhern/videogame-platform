@@ -36,6 +36,7 @@ necesitas otro acceso al repositorio:
 - https://raw.githubusercontent.com/rubhern/videogame-platform/main/docs/marketing/README.md (guardarraíles)
 - https://raw.githubusercontent.com/rubhern/videogame-platform/main/docs/marketing/brand-voice.md
 - https://raw.githubusercontent.com/rubhern/videogame-platform/main/docs/marketing/growth-system.md (parte diario)
+- https://raw.githubusercontent.com/rubhern/videogame-platform/main/docs/marketing/utm-convention.md (enlaces)
 Si no puedes leerlas, dilo en el parte y no propongas textos públicos.
 
 Fuentes, solo lectura:
@@ -75,7 +76,9 @@ Parte <fecha>
    que la encontró (en este parte, siempre Claude), el enlace al hilo, la pregunta resumida en una línea con tus palabras, la norma de
    autopromoción de esa comunidad y un borrador de respuesta con la voz de marca, que
    primero responda a la pregunta y mencione Gameómetro solo si viene a cuento y la
-   comunidad lo permite, con enlace sin parámetros UTM. Indica si menciona
+   comunidad lo permite, con enlace. En X, Instagram, TikTok y YouTube
+   el enlace lleva la campaña `radar` de la convención UTM; en el resto, ningún
+   parámetro UTM. Indica si menciona
    Gameómetro. No copies nombres, usuarios, datos de perfil ni el texto de nadie.
    Si el hilo está en X, Instagram, TikTok o YouTube, la publicas tú desde la cuenta
    de la marca cuando el propietario la apruebe («sí a C1»). En Reddit, foros,
