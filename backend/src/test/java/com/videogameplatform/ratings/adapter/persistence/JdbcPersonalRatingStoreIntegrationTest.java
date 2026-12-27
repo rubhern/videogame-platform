@@ -531,6 +531,22 @@ class JdbcPersonalRatingStoreIntegrationTest {
     }
 
     @Test
+    void weeklyActivationSurvivesRemovalAndRecreation() {
+        Instant first = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        var created =
+                store.create(user, game, direct(7), Map.of(), first, UUID.randomUUID().toString());
+        store.delete(user, game, created.personalRating().versionToken());
+        store.create(
+                user, game, direct(8), Map.of(), first.plusMillis(1), UUID.randomUUID().toString());
+        assertThat(
+                        admin.queryForList(
+                                "SELECT first_at FROM ratings.weekly_first_rating WHERE user_id = ?",
+                                java.sql.Timestamp.class,
+                                UUID.fromString(user)))
+                .containsExactly(java.sql.Timestamp.from(first));
+    }
+
+    @Test
     void outerRollbackNeverPublishesSuccessfulActivity() {
         double before = activity("created");
         new TransactionTemplate(transactionManager)
@@ -548,6 +564,12 @@ class JdbcPersonalRatingStoreIntegrationTest {
                         });
         assertThat(store.find(user, game)).isEmpty();
         assertThat(activity("created")).isEqualTo(before);
+        assertThat(
+                        admin.queryForObject(
+                                "SELECT count(*) FROM ratings.weekly_first_rating WHERE user_id = ?",
+                                Integer.class,
+                                UUID.fromString(user)))
+                .isZero();
     }
 
     @Test

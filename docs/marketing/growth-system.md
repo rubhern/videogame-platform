@@ -149,7 +149,8 @@ and figures stay apart from opinions, and it holds no third-party personal data.
 **Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
 activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
 *Gameómetro · Growth* dashboard ([operations runbook](../development/operations-runbook.md#product-growth))
-that the owner supplies. Activation stays *sin medir* until a bounded measurement exists.
+that the owner supplies. Use the owner's [activation reading](../development/observability.md#first-week-activation)
+for its creation week only. Keep missing or immature cohorts marked *sin medir*.
 
 **Reports.** After each run the week's strategist and visibility reports are copied to
 *Informes del estratega*, one row per week, so agents outside the workstation read them

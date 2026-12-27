@@ -61,6 +61,8 @@ if ! docker info >/dev/null 2>&1; then
 fi
 [[ -n "$java_image" ]] || { echo "The Dockerfile names no JRE_IMAGE." >&2; exit 1; }
 
+python3 -I scripts/test-weekly-activation.py
+
 secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 application_password="$(secret)"
 migration_password="$(secret)"

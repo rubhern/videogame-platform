@@ -178,6 +178,17 @@ class Runtime:
     def rating_count(self, user_id: str) -> int:
         return int(self.sql("SELECT count(*) FROM ratings.rating WHERE user_id = :'user_id';\n", user_id))
 
+    def activation_times(self, user_id: str) -> list[str]:
+        # A restore may predate activation. Only the subject's first timestamps are exportable.
+        if self.sql("SELECT to_regclass('ratings.weekly_first_rating') IS NOT NULL;", user_id) != "t":
+            return []
+        return json.loads(self.sql("""
+            SELECT coalesce(json_agg(first_at ORDER BY first_at), '[]') FROM (
+                SELECT first_at FROM ratings.weekly_first_rating
+                WHERE user_id = :'user_id' ORDER BY first_at LIMIT 6
+            ) weekly;
+            """, user_id))
+
     def ratings(self, user_id: str) -> list[dict[str, object]]:
         # One account's ratings, at most one per game, through the (user_id, game_id) key. The
         # value is the direct score, null when the rating is scored by platform.
@@ -593,6 +604,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
         "identitySessions": sessions,
         "linkedSignIn": linked,
         "ratings": runtime.ratings(user_id),
+        "weeklyFirstRatingTimes": runtime.activation_times(user_id),
         "preferredPlatforms": runtime.preferred_platforms(user_id),
         "wishlist": runtime.wishlist(user_id),
         "library": runtime.library(user_id),
@@ -648,6 +660,8 @@ def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_
     require_application_state(runtime, must_be_stopped)
     if runtime.rating_count(user_id) or runtime.preference_count(user_id):
         raise ProvisioningError("The account still has ratings; delete them before the identity")
+    if runtime.activation_times(user_id):
+        raise ProvisioningError("Erase weekly rating timestamps before deleting the identity")
     if runtime.wish_count(user_id):
         raise ProvisioningError("The account still has saved games; erase them before deleting its identity")
     if runtime.wishlist_email(user_id) is not None:
@@ -669,6 +683,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("Keycloak still lists sessions")
     if runtime.rating_count(user_id):
         failures.append("ratings remain")
+    if runtime.activation_times(user_id):
+        failures.append("weekly rating timestamps remain")
     if runtime.preference_count(user_id):
         failures.append("preferred platforms remain")
     if runtime.wish_count(user_id):
