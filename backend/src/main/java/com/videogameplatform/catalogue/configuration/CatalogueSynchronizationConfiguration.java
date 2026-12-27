@@ -136,7 +136,13 @@ class CatalogueSynchronizationConfiguration {
             Clock clock,
             CatalogueSynchronizationMetrics metrics) {
         return new HistoricalBackfillService(
-                store, runs, synchronization, executor::execute, clock, metrics::recordRun);
+                store,
+                runs,
+                synchronization,
+                executor::execute,
+                clock,
+                metrics::recordRun,
+                HistoricalBackfillService.DEFAULT_RETRY_DELAYS);
     }
 
     @Bean

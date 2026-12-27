@@ -52,6 +52,14 @@ describe("historical administration", () => {
     expect(screen.getByRole("button", { name: "Detener histórico" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Reanudar histórico" })).not.toBeInTheDocument();
   });
+  it("says that a failed month repeats by itself instead of asking for a resumption", async () => {
+    stub({ ...stopped, state: "waiting", lastReason: "HISTORICAL_RETRY_PENDING" });
+    renderApp("/administracion/catalogo?tab=historica");
+    expect(await screen.findByText("Esperando para reintentar")).toBeVisible();
+    expect(screen.getByText(/Se repetirá solo tras una espera/)).toBeVisible();
+    expect(screen.queryByText("Esperando otra sincronización")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reanudar histórico" })).not.toBeInTheDocument();
+  });
   it("requires explicit confirmation and sends the target and session CSRF proof only", async () => {
     const commands = stub({ state: "not_started" }); renderApp("/administracion/catalogo?tab=historica");
     const start = await screen.findByRole("button", { name: "Iniciar histórico" });

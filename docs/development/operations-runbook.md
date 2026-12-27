@@ -2013,7 +2013,13 @@ periodic policy cancels its pending slot; globally disabling scheduling cancels 
 Terminal scheduled failures retain the existing next-cron retry policy, while shutdown
 interruption preserves pending intent. No missed-downtime cron backlog is reconstructed.
 
-After an operational failure, inspect the stable reason and existing acquisition/incident
+The target is meant to run unattended. A month with a few failed Games is completed; they appear in
+**Cobertura** as failed Games, and an unexplained one also raises the synchronization alert.
+**Esperando para reintentar** means that the month was interrupted or failed and repeats by itself
+after 1, 5 or 15 minutes; stopping or cancelling still works during the wait. Only **Requiere
+atención** needs you: the month kept failing, too many of its Games failed, or its run lost ownership.
+
+When the target requires attention, inspect the stable reason and existing acquisition/incident
 procedures before **Reanudar histórico**. After restart, status reports interruption and no
 historical work resumes automatically. If the linked ordinary run still appears active,
 wait for it to finish or stop it through its named controls; abandon only a stale run whose

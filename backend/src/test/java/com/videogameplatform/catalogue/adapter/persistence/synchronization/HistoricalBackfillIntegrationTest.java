@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -78,7 +79,176 @@ class HistoricalBackfillIntegrationTest {
         store = new JdbcHistoricalBackfillStore(dataSource, "IGDB");
         synchronization = mock(SynchronizeCatalogueUseCase.class);
         runs = mock(CatalogueSynchronizationStore.class);
-        service = new HistoricalBackfillService(store, runs, synchronization, work::add, CLOCK);
+        service = service(List.of());
+    }
+
+    private HistoricalBackfillService service(List<Duration> retryDelays) {
+        return new HistoricalBackfillService(
+                store, runs, synchronization, work::add, CLOCK, report -> {}, retryDelays);
+    }
+
+    /** Runs one target of January and February 2024 whose January answers in order. */
+    private List<LocalDate> runTwoMonths(SynchronizationStart... january) {
+        var answers = new ArrayDeque<>(List.of(january));
+        var seen = new ArrayList<LocalDate>();
+        doAnswer(
+                        call -> {
+                            CatalogueSynchronizationRequest request = call.getArgument(0);
+                            seen.add(request.from());
+                            return request.from().getMonthValue() == 1
+                                    ? answers.remove()
+                                    : started(
+                                            request,
+                                            SynchronizationOutcome.SUCCEEDED,
+                                            "SYNCHRONIZATION_COMPLETED",
+                                            1,
+                                            0,
+                                            0);
+                        })
+                .when(synchronization)
+                .start(any());
+        service.start(date("2024-01-01"), date("2024-02-29"), CoveredMonths.RERUN);
+        work.remove().run();
+        return seen;
+    }
+
+    private static SynchronizationStart january(
+            SynchronizationOutcome outcome, String code, long games, long failed, long quality) {
+        return started(window("2024-01-01", "2024-01-31"), outcome, code, games, failed, quality);
+    }
+
+    @Test
+    void aFewUnexplainedGamesNeverHoldAMonthThatWasReadWhole() {
+        // The private-dev case: one of some two thousand Games failed for an unknown reason.
+        var seen =
+                runTwoMonths(
+                        january(
+                                SynchronizationOutcome.PARTIAL,
+                                "SYNCHRONIZATION_COMPLETED_WITH_FAILURES",
+                                2059,
+                                9,
+                                8));
+
+        assertThat(seen).containsExactly(date("2024-01-01"), date("2024-02-01"));
+        assertThat(service.status().state()).isEqualTo(State.COMPLETED);
+    }
+
+    @Test
+    void aMonthWhoseOnlyGameFailedWithKnownDataQualityIsSettledToo() {
+        var seen =
+                runTwoMonths(
+                        january(SynchronizationOutcome.FAILED, "SYNCHRONIZATION_FAILED", 0, 1, 1));
+
+        assertThat(seen).containsExactly(date("2024-01-01"), date("2024-02-01"));
+        assertThat(service.status().state()).isEqualTo(State.COMPLETED);
+    }
+
+    @Test
+    void manyUnexplainedGamesAreNotIsolated() {
+        // 1,000 Games tolerate ten unexplained failures, not eleven.
+        assertThat(
+                        runTwoMonths(
+                                january(
+                                        SynchronizationOutcome.PARTIAL,
+                                        "SYNCHRONIZATION_COMPLETED_WITH_FAILURES",
+                                        990,
+                                        10,
+                                        0)))
+                .hasSize(2);
+        assertThat(
+                        runTwoMonths(
+                                january(
+                                        SynchronizationOutcome.PARTIAL,
+                                        "SYNCHRONIZATION_COMPLETED_WITH_FAILURES",
+                                        989,
+                                        11,
+                                        0)))
+                .containsExactly(date("2024-01-01"));
+        assertThat(service.status().state()).isEqualTo(State.ATTENTION);
+        assertThat(service.status().lastReason())
+                .isEqualTo("SYNCHRONIZATION_COMPLETED_WITH_FAILURES");
+    }
+
+    @Test
+    void anInterruptedMonthIsRetriedWithoutAnOperatorAndPausesOnlyWhenItPersists() {
+        service = service(List.of(Duration.ZERO, Duration.ZERO));
+        var interrupted =
+                january(SynchronizationOutcome.PARTIAL, "SYNCHRONIZATION_INTERRUPTED", 5, 1, 0);
+        assertThat(
+                        runTwoMonths(
+                                interrupted,
+                                january(
+                                        SynchronizationOutcome.FAILED,
+                                        "SYNCHRONIZATION_FAILED",
+                                        0,
+                                        1,
+                                        0),
+                                january(
+                                        SynchronizationOutcome.SUCCEEDED,
+                                        "SYNCHRONIZATION_COMPLETED",
+                                        7,
+                                        0,
+                                        0)))
+                .containsExactly(
+                        date("2024-01-01"),
+                        date("2024-01-01"),
+                        date("2024-01-01"),
+                        date("2024-02-01"));
+        assertThat(service.status().state()).isEqualTo(State.COMPLETED);
+
+        assertThat(runTwoMonths(interrupted, interrupted, interrupted)).hasSize(3);
+        assertThat(service.status().state()).isEqualTo(State.ATTENTION);
+        assertThat(service.status().lastReason()).isEqualTo("SYNCHRONIZATION_INTERRUPTED");
+        assertThat(service.status().nextFrom()).isEqualTo(date("2024-01-01"));
+    }
+
+    @Test
+    void aRunThatLostItsOwnershipIsNeverRepeatedAutomatically() {
+        service = service(List.of(Duration.ZERO));
+
+        assertThat(
+                        runTwoMonths(
+                                january(
+                                        SynchronizationOutcome.FAILED,
+                                        "SYNCHRONIZATION_OWNERSHIP_LOST",
+                                        0,
+                                        1,
+                                        0)))
+                .hasSize(1);
+        assertThat(service.status().state()).isEqualTo(State.ATTENTION);
+    }
+
+    @Test
+    void aStopEndsTheWaitBeforeARetry() throws Exception {
+        // The clock never moves, so only the stop can end the wait.
+        service = service(List.of(Duration.ofMinutes(1)));
+        when(synchronization.start(any()))
+                .thenAnswer(
+                        call ->
+                                january(
+                                        SynchronizationOutcome.FAILED,
+                                        "SYNCHRONIZATION_FAILED",
+                                        0,
+                                        1,
+                                        0));
+        var target = service.start(date("2024-01-01"), date("2024-02-29"), CoveredMonths.RERUN);
+        Thread worker = Thread.ofPlatform().start(work.remove());
+        try {
+            long until = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+            while (service.status().state() != State.WAITING && System.nanoTime() < until)
+                Thread.sleep(10);
+            assertThat(service.status().state()).isEqualTo(State.WAITING);
+            assertThat(service.status().lastReason()).isEqualTo("HISTORICAL_RETRY_PENDING");
+
+            service.stop(target.id());
+            worker.join(5000);
+
+            assertThat(service.status().state()).isEqualTo(State.STOPPED);
+            verify(synchronization).start(any());
+        } finally {
+            worker.interrupt();
+            worker.join(5000);
+        }
     }
 
     @Test
