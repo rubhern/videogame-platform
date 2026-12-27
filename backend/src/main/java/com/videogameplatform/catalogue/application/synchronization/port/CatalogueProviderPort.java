@@ -31,7 +31,14 @@ public interface CatalogueProviderPort {
     /** One bounded page of Games represented by release dates in the inclusive window. */
     ReleasePage releaseGames(LocalDate from, LocalDate to, long afterGameId, int limit);
 
-    /** Complete bounded provider state for the specified games; missing works remain missing. */
+    /**
+     * Complete provider state for up to {@value #MAX_WORKS_PER_REQUEST} games, read with bounded
+     * requests.
+     *
+     * <p>Every returned work is complete. A work asked for with others may also be missing because
+     * its own state was not usable; asking for it alone is authoritative: it returns the work,
+     * leaves it missing because the provider does not have it, or fails with that work's reason.
+     */
     ProviderWorkBatch fetchWorks(List<String> providerIds);
 
     /**
@@ -63,6 +70,8 @@ public interface CatalogueProviderPort {
      * ProviderRequestException}.
      */
     CompanyOriginBatch companyOrigins(List<String> companyProviderIds);
+
+    int MAX_WORKS_PER_REQUEST = 100;
 
     int MAX_COMPANIES_PER_REQUEST = 500;
 

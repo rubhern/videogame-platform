@@ -46,6 +46,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -255,6 +256,7 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                         new PageEvidence(lookUpLogos(pageNumber, page.gameIds(), run, counts));
                 Optional<Map<String, ProviderAttention>> attention =
                         lookUpAttention(pageNumber, page.gameIds(), run, counts);
+                WorkReader works = new WorkReader(page.gameIds(), counts);
                 int position = 0;
                 for (String providerId : page.gameIds()) {
                     if (stopRequested(runId)) {
@@ -266,6 +268,7 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                             runId,
                             new GameProgress(run, pageNumber, position),
                             providerId,
+                            works,
                             started,
                             counts,
                             false,
@@ -385,6 +388,7 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
         boolean stopped = false;
         boolean ownershipLost = false;
         try {
+            WorkReader works = new WorkReader(providerIds, counts);
             int position = 0;
             for (String id : providerIds) {
                 if (!dryRun && stopRequested(runId)) {
@@ -411,6 +415,7 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                         runId,
                         new GameProgress(run, 1, ++position),
                         id,
+                        works,
                         started,
                         counts,
                         dryRun,
@@ -578,11 +583,18 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
             UUID runId,
             GameProgress game,
             String providerId,
+            WorkReader works,
             Instant started,
             Counts counts,
             boolean dryRun,
             PageEvidence evidence) {
         try {
+            Optional<ProviderWork> batched = works.take(providerId);
+            if (batched.isPresent()) {
+                reconcile(runId, game, batched.orElseThrow(), started, counts, dryRun, evidence);
+                return;
+            }
+            // Asking for the Game alone gives the authoritative answer, or its own failure.
             ProviderWorkBatch workBatch = provider.fetchWorks(List.of(providerId));
             counts.statistics = counts.statistics.plus(workBatch.statistics());
             if (workBatch.works().size() != 1
@@ -612,6 +624,57 @@ public final class CatalogueSynchronizationService implements SynchronizeCatalog
                     counts);
         } catch (IllegalArgumentException _) {
             fail(game, Failure.of(Stage.RECONCILIATION, RECORD_REJECTED), Optional.empty(), counts);
+        }
+    }
+
+    /**
+     * Reads the works of a list of Games a batch ahead of their reconciliation, so a Game does not
+     * cost its own provider requests. It holds at most one batch. A Game the batch did not deliver,
+     * because the request failed or that Game's state was unusable, is simply not offered: the
+     * caller then asks for it alone, so one Game never costs the others theirs.
+     */
+    private final class WorkReader {
+        private final List<String> providerIds;
+        private final Counts counts;
+        private final Set<String> requested = new HashSet<>();
+        private final Map<String, ProviderWork> works = new HashMap<>();
+
+        private WorkReader(List<String> providerIds, Counts counts) {
+            this.providerIds = providerIds;
+            this.counts = counts;
+        }
+
+        private Optional<ProviderWork> take(String providerId) {
+            if (!requested.contains(providerId)) {
+                readBatchFrom(providerIds.indexOf(providerId));
+            }
+            return Optional.ofNullable(works.remove(providerId));
+        }
+
+        private void readBatchFrom(int index) {
+            List<String> batch =
+                    providerIds.subList(
+                            index,
+                            Math.min(
+                                    index + CatalogueProviderPort.MAX_WORKS_PER_REQUEST,
+                                    providerIds.size()));
+            requested.clear();
+            requested.addAll(batch);
+            works.clear();
+            if (batch.size() == 1) {
+                return;
+            }
+            try {
+                ProviderWorkBatch answer = provider.fetchWorks(List.copyOf(batch));
+                counts.statistics = counts.statistics.plus(answer.statistics());
+                for (ProviderWork work : answer.works()) {
+                    if (requested.contains(work.providerId())) {
+                        works.put(work.providerId(), work);
+                    }
+                }
+            } catch (ProviderRequestException failure) {
+                counts.statistics = counts.statistics.plus(failure.statistics());
+            }
         }
     }
 

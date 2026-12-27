@@ -1021,8 +1021,8 @@ Dates scope ordinary discovery replay; they do not restrict the subsequent known
 repair. Windows default to seven days (maximum 31), Game batches to ten (maximum 100).
 The tool then keyset-pages every known typed IGDB Game, including Games with known stages,
 undated releases, or no release remaining in a discovery window. Total work grows with all
-known Games; normal success uses two provider requests per Game, with configured bounded
-retries and release overflow checks. Provider calls happen outside write transactions.
+known Games; each repair batch normally uses two provider requests, and a Game the batch cannot
+deliver two more of its own, with configured bounded retries and release overflow checks. Provider calls happen outside write transactions.
 The indexed cursor orders by internal Game ID; memory follows batch size plus the configured
 per-Game release bound. No provider vocabulary, inferred stale tuple or direct SQL write
 exists in the tool.

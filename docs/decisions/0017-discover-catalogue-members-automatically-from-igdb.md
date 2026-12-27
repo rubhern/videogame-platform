@@ -61,13 +61,13 @@ selected dates are its scope, including a historical interval when the operator
 deliberately requests one.
 
 A configured `providerPageSize` (maximum 500) bounds each IGDB page;
-it does not bound total Games or total work in the POST. Each Game fetch remains
-bounded by `maxReleasesPerGame` plus an overflow sentinel, so an incomplete aggregate
-is never published. The release-date query is ordered and keyset-paged by IGDB Game
+it does not bound total Games or total work in the POST. Games are fetched in
+[bounded batches](#batched-game-requests) and each stays bounded by `maxReleasesPerGame`,
+so an incomplete aggregate is never published. The release-date query is ordered and keyset-paged by IGDB Game
 ID. IDs are deduplicated inside each page; advancing past the last Game is safe because
 that Game's separate aggregate query retrieves all of its Releases, including release
 rows beyond the discovery-page boundary. Application memory is `O(providerPageSize +
-maxReleasesPerGame)`; total database/network/time work grows with the unique Games in
+batch × maxReleasesPerGame)`, with a fixed batch; total database/network/time work grows with the unique Games in
 the requested interval.
 
 The Game-ID cursor exists only in the application stack for that POST. There is no
@@ -76,6 +76,19 @@ returns the final page, then records the run. A failed Game is counted and does 
 stop later Games; its transaction rolls back while earlier and later valid Game commits
 survive. A provider page failure ends the run as failed or partial. A future request
 starts the interval again and relies on stable-reference idempotence.
+
+### Batched Game requests
+
+The run reads the Games of a page in batches of at most 100. One request returns their Games and
+a second one all their release dates, keyset-paged when they exceed one response. Reconciliation, transactions, failures and
+stop points stay per Game. Until 2026-12-27 every Game cost two requests of its own, and they took
+about 70 % of an import's time.
+
+A batch only saves requests; it never decides a Game's outcome. When a batch fails, cannot be
+attributed to the Games asked for, or leaves a Game out because it exceeds
+`maxReleasesPerGame` or is unusable, that Game is requested alone. That answer is authoritative
+and carries its own failure reason, so one Game never costs the others their update. A Game may be
+written up to one batch after it was read; a later run reconciles any change in between.
 
 ### Stable identity and reconciliation
 
@@ -122,8 +135,8 @@ stages on one tuple, equal or different, no known stage at all, or verified redu
 evidence remain conflicts: an Unknown stage is missing evidence, never proof of duplication
 on its own. A successfully resolved, completely
 fetched and validated Game aggregate is authoritative for that Game's current
-provider-owned Release set. The adapter queries all release dates for that Game with
-`maxReleasesPerGame + 1` rows, below the provider request cap; an overflow sentinel,
+provider-owned Release set. The adapter reads all release dates of that Game, in a batch or
+alone. Alone it asks for `maxReleasesPerGame + 1` rows, below the provider request cap; an overflow sentinel,
 unexpected Game/reference, duplicate reference, unreadable response or invalid Release
 rejects the aggregate before persistence. A valid empty release set is authoritative too.
 

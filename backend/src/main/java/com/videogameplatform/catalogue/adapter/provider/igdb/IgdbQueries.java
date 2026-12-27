@@ -49,6 +49,11 @@ final class IgdbQueries {
                     + nested("game_modes", TERM_FIELDS)
                     + ";";
 
+    private static final String RELEASE_DATE_FIELDS =
+            "fields game,id,date,y,m,d,date_format.format,"
+                    + "release_region.id,release_region.region,status.name,"
+                    + "platform.id,platform.slug,platform.name;";
+
     private IgdbQueries() {}
 
     static String releaseGames(LocalDate fromDate, LocalDate toDate, long afterGameId, int limit) {
@@ -76,13 +81,24 @@ final class IgdbQueries {
     }
 
     static String releaseDatesForGames(List<String> providerIds, int limit) {
-        return "fields game,id,date,y,m,d,date_format.format,"
-                + "release_region.id,release_region.region,status.name,"
-                + "platform.id,platform.slug,platform.name;"
+        return RELEASE_DATE_FIELDS
                 + " where game = ("
                 + identifierList(providerIds)
                 + ");"
                 + " sort id asc; limit "
+                + limit
+                + ";";
+    }
+
+    /** The release dates of the given games after {@code afterReleaseDateId}, in identity order. */
+    static String releaseDatesForGames(
+            List<String> providerIds, long afterReleaseDateId, int limit) {
+        return RELEASE_DATE_FIELDS
+                + " where game = ("
+                + identifierList(providerIds)
+                + ") & id > "
+                + afterReleaseDateId
+                + "; sort id asc; limit "
                 + limit
                 + ";";
     }

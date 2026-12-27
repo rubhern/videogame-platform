@@ -630,6 +630,157 @@ class IgdbCatalogueProviderAdapterTest {
                 .hasMessage("PROVIDER_RESPONSE_INVALID");
     }
 
+    @Test
+    void readsManyGamesInOneRequestAndGivesEachItsOwnReleases() {
+        batchServer(
+                "[{\"id\":100,\"name\":\"A\"},{\"id\":102,\"name\":\"C\"}]",
+                "[" + release(1, 102) + "," + release(2, 100) + "," + release(3, 102) + "]");
+
+        var batch = adapter().fetchWorks(List.of("100", "101", "102"));
+
+        // Game 101 is unknown to the provider, so it is missing and its releases are not asked for.
+        assertThat(batch.works())
+                .extracting(ProviderWork::providerId)
+                .containsExactly("100", "102");
+        assertThat(batch.works().get(0).releases())
+                .extracting(ProviderRelease::providerId)
+                .containsExactly("2");
+        assertThat(batch.works().get(1).releases())
+                .extracting(ProviderRelease::providerId)
+                .containsExactly("1", "3");
+        assertThat(requestBodies("/v4/games"))
+                .singleElement()
+                .asString()
+                .endsWith("where id = (100,101,102); sort id asc; limit 3;");
+        assertThat(requestBodies("/v4/release_dates"))
+                .singleElement()
+                .asString()
+                .endsWith("where game = (100,102) & id > 0; sort id asc; limit 500;");
+    }
+
+    @Test
+    void readsEveryReleasePageOfABatchAndLeavesOutOnlyTheGameOverItsBound() {
+        // 500 rows fill the first page: 26 of Game 100, over the bound of 25, and 24 of each other.
+        List<String> rows = new java.util.ArrayList<>();
+        for (int row = 1; row <= 500; row++) {
+            rows.add(release(row, row <= 26 ? 100 : 101 + (row - 27) / 24));
+        }
+        String games =
+                java.util.stream.IntStream.rangeClosed(100, 120)
+                        .mapToObj(id -> "{\"id\":" + id + ",\"name\":\"G\"}")
+                        .collect(java.util.stream.Collectors.joining(",", "[", "]"));
+        batchServer(games, "[" + String.join(",", rows) + "]", "[" + release(501, 120) + "]");
+        List<String> ids =
+                java.util.stream.IntStream.rangeClosed(100, 120)
+                        .mapToObj(Integer::toString)
+                        .toList();
+
+        var works = adapter().fetchWorks(ids).works();
+
+        assertThat(works)
+                .extracting(ProviderWork::providerId)
+                .containsExactlyElementsOf(ids.subList(1, 21));
+        assertThat(works.getFirst().releases()).hasSize(24);
+        assertThat(works.getLast().releases())
+                .extracting(ProviderRelease::providerId)
+                .contains("501");
+        assertThat(requestBodies("/v4/release_dates"))
+                .hasSize(2)
+                .last()
+                .asString()
+                .contains("& id > 500; sort id asc; limit 500;");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "[{\"id\":1,\"game\":999}]",
+                "[{\"id\":1,\"game\":100},{\"id\":1,\"game\":100}]",
+                "[{\"id\":0,\"game\":100}]",
+                "[{\"game\":100}]",
+                "[{\"id\":1}]",
+                "[null]"
+            })
+    void rejectsABatchWhoseReleasesCannotBeAttributed(String releases) {
+        batchServer("[{\"id\":100,\"name\":\"A\"}]", releases);
+
+        assertThatThrownBy(() -> adapter().fetchWorks(List.of("100", "101")))
+                .isInstanceOf(ProviderRequestException.class)
+                .hasMessage("PROVIDER_RESPONSE_INVALID")
+                // Both answered requests are accounted, and the token's.
+                .satisfies(
+                        failure ->
+                                assertThat(
+                                                ((ProviderRequestException) failure)
+                                                        .statistics()
+                                                        .requests())
+                                        .isEqualTo(3));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "[{\"id\":999,\"name\":\"Unasked\"}]",
+                "[{\"id\":100,\"name\":\"A\"},{\"id\":100,\"name\":\"A\"}]",
+                "[{\"name\":\"Anonymous\"}]",
+                "[null]"
+            })
+    void rejectsABatchOfGamesThatDoesNotMatchTheRequest(String games) {
+        batchServer(games, "[]");
+
+        assertThatThrownBy(() -> adapter().fetchWorks(List.of("100", "101")))
+                .isInstanceOf(ProviderRequestException.class)
+                .hasMessage("PROVIDER_RESPONSE_INVALID");
+        assertThat(requestBodies("/v4/release_dates")).isEmpty();
+    }
+
+    @Test
+    void refusesMoreGamesThanOneBatchMayHold() {
+        batchServer("[]", "[]");
+        List<String> ids =
+                java.util.stream.IntStream.rangeClosed(1, 101).mapToObj(Integer::toString).toList();
+
+        assertThatThrownBy(() -> adapter().fetchWorks(ids))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(server.requests()).isEmpty();
+    }
+
+    private void batchServer(String games, String... releasePages) {
+        server =
+                IgdbFixtureServer.start(
+                        Map.of(
+                                "/oauth2/token",
+                                IgdbFixtureServer.always(
+                                        200, IgdbFixtureServer.fixture("token-response.json")),
+                                "/v4/games",
+                                IgdbFixtureServer.always(200, games),
+                                "/v4/release_dates",
+                                IgdbFixtureServer.sequence(
+                                        java.util.Arrays.stream(releasePages)
+                                                .map(
+                                                        page ->
+                                                                new IgdbFixtureServer.Response(
+                                                                        200, page))
+                                                .toArray(IgdbFixtureServer.Response[]::new))));
+    }
+
+    private List<String> requestBodies(String path) {
+        return server.requests().stream()
+                .filter(request -> request.path().equals(path))
+                .map(IgdbFixtureServer.RecordedRequest::body)
+                .toList();
+    }
+
+    private static String release(long id, long game) {
+        return "{\"id\":"
+                + id
+                + ",\"game\":"
+                + game
+                + ",\"date\":1767225600,\"y\":2026,\"m\":1,\"d\":1,"
+                + "\"date_format\":{\"format\":\"YYYYMMMMDD\"},"
+                + "\"platform\":{\"id\":6,\"slug\":\"win\",\"name\":\"PC\"}}";
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
         "Full Release,FULL_RELEASE",
