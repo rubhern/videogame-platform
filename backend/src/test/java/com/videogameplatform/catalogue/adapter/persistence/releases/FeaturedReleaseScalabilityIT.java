@@ -81,7 +81,7 @@ class FeaturedReleaseScalabilityIT {
                         25);
 
         var result = adapter.findFeaturedReleases(criteria).orElseThrow();
-        JsonNode plan = explain(admin, pageSql("2026-08-01", "2026-08-31"));
+        JsonNode plan = explain(admin, pageSql(criteria, false));
         recordPlan(rows, "month", plan);
 
         assertThat(result.items()).hasSize(6);
@@ -97,21 +97,21 @@ class FeaturedReleaseScalabilityIT {
                         "game_featured_evidence",
                         "game_attention_evidence",
                         "editorial_attention_entry",
+                        "release_attention",
                         "game_featured_media");
         assertThat(sequentialScans(plan)).filteredOn(unboundedTables::contains).isEmpty();
 
         // A week, Monday 27 July to Sunday 2 August, takes the same bounded path over a narrower
         // period.
-        var week =
-                adapter.findFeaturedReleases(
-                                new FeaturedReleaseReadPort.Criteria(
-                                        LocalDate.of(2026, 7, 27),
-                                        LocalDate.of(2026, 8, 2),
-                                        LocalDate.of(2026, 7, 1),
-                                        6,
-                                        25))
-                        .orElseThrow();
-        JsonNode weekPlan = explain(admin, pageSql("2026-07-27", "2026-08-02"));
+        var weekCriteria =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.of(2026, 7, 27),
+                        LocalDate.of(2026, 8, 2),
+                        LocalDate.of(2026, 7, 1),
+                        6,
+                        25);
+        var week = adapter.findFeaturedReleases(weekCriteria).orElseThrow();
+        JsonNode weekPlan = explain(admin, pageSql(weekCriteria, false));
         recordPlan(rows, "week", weekPlan);
         assertThat(week.items()).hasSize(6);
         assertThat(week.items())
@@ -130,16 +130,16 @@ class FeaturedReleaseScalabilityIT {
         assertThat(indexNames(weekPlan)).contains("ix_release_browse_period");
         assertThat(sequentialScans(weekPlan)).filteredOn(unboundedTables::contains).isEmpty();
 
-        var currentYear =
-                adapter.findFeaturedReleases(
-                                new FeaturedReleaseReadPort.Criteria(
-                                        LocalDate.of(2026, 1, 1),
-                                        LocalDate.of(2026, 12, 31),
-                                        LocalDate.of(2026, 7, 1),
-                                        6,
-                                        25))
-                        .orElseThrow();
-        JsonNode yearPlan = explain(admin, pageSql("2026-01-01", "2026-12-31"));
+        var currentYearCriteria =
+                new FeaturedReleaseReadPort.Criteria(
+                        LocalDate.of(2026, 1, 1),
+                        LocalDate.of(2026, 12, 31),
+                        LocalDate.of(2026, 7, 1),
+                        6,
+                        25);
+        var currentYear = adapter.findFeaturedReleases(currentYearCriteria).orElseThrow();
+        JsonNode yearPlan =
+                explain(admin, pageSql(currentYearCriteria, annualListLoaded(admin, 2026)));
         recordPlan(rows, "current-year", yearPlan);
         assertThat(currentYear.items())
                 .extracting(FeaturedReleaseReadPort.Item::gameId)
@@ -160,14 +160,7 @@ class FeaturedReleaseScalabilityIT {
                         FeaturedReleaseReadPort.Scope.NEXT_YEAR);
         var annual = adapter.findFeaturedReleases(annualCriteria).orElseThrow();
         JsonNode annualPlan =
-                explain(
-                        admin,
-                        pageSql(
-                                "NEXT_YEAR_PAGE_SQL",
-                                "2026-01-01",
-                                "2026-12-31",
-                                "2025-12-07",
-                                15));
+                explain(admin, pageSql(annualCriteria, annualListLoaded(admin, 2026)));
         recordPlan(rows, "next-year", annualPlan);
         assertThat(annual.items())
                 .extracting(FeaturedReleaseReadPort.Item::gameId)
@@ -323,19 +316,33 @@ class FeaturedReleaseScalabilityIT {
         jdbc.execute("ANALYZE catalogue.game_attention_evidence");
         jdbc.execute("ANALYZE catalogue.editorial_attention_entry");
         jdbc.execute("ANALYZE catalogue.editorial_attention_list");
+        // The stored attention of the whole fixture, in one pass instead of the step's batches.
+        jdbc.update(
+                """
+                UPDATE catalogue.attention_scale
+                SET (hype_level, want_level, visit_level) =
+                    (SELECT hype_level, want_level, visit_level
+                     FROM catalogue.strongest_attention_levels(0.5))
+                """);
+        jdbc.update("DELETE FROM catalogue.release_attention");
+        jdbc.update(
+                "INSERT INTO catalogue.release_attention SELECT * FROM catalogue.release_attentions(NULL)");
+        jdbc.execute("ANALYZE catalogue.release_attention");
+    }
+
+    private static boolean annualListLoaded(JdbcTemplate jdbc, int year) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject(
+                        "SELECT EXISTS (SELECT 1 FROM catalogue.editorial_attention_list WHERE annual AND NOT spanish AND range_from = make_date(?, 1, 1))",
+                        Boolean.class,
+                        year));
     }
 
     /** The adapter's SQL with literal parameters, so EXPLAIN plans exactly what it runs. */
-    private static String pageSql(String periodStart, String periodEnd) throws Exception {
-        return pageSql("PAGE_SQL", periodStart, periodEnd, "2026-07-01", 6);
-    }
-
-    private static String pageSql(
-            String query, String periodStart, String periodEnd, String evaluatedOn, int limit)
-            throws Exception {
-        var field = JdbcFeaturedReleaseReadAdapter.class.getDeclaredField(query);
-        field.setAccessible(true);
-        return ((String) field.get(null))
+    private static String pageSql(FeaturedReleaseReadPort.Criteria criteria, boolean listed) {
+        String periodStart = criteria.periodStart().toString();
+        String periodEnd = criteria.periodEnd().toString();
+        return JdbcFeaturedReleaseReadAdapter.pageSql(criteria, listed)
                 .replace(":genreLimit", "2")
                 .replace(":publicationId", "'" + PUBLICATION_ID + "'")
                 .replace(":rangeFrom", "'" + periodStart + "'")
@@ -349,9 +356,9 @@ class FeaturedReleaseScalabilityIT {
                 .replace(":attentionEditorialWeight", "0.5")
                 .replace(":attentionInheritedShare", "0.5")
                 .replace(":attentionReReleaseShare", "0.5")
-                .replace(":evaluatedOn", "'" + evaluatedOn + "'")
+                .replace(":evaluatedOn", "'" + criteria.evaluatedOn() + "'")
                 .replace(":releaseGroupLimit", "25")
-                .replace(":limit", Integer.toString(limit));
+                .replace(":limit", Integer.toString(criteria.limit()));
     }
 
     private static JsonNode explain(JdbcTemplate jdbc, String sql) {

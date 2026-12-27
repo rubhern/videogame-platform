@@ -33,7 +33,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "attention",
     title: "Fórmula de interés",
-    lead: "Las tres señales de IGDB pesan entre sí. El peso editorial regula la mezcla en Más esperados, Explorar, Deseados, el calendario y Próximos destacados. En Destacados, las notas del periodo tienen prioridad y las señales de IGDB completan la selección. Videojuegos españoles no usa el peso editorial: su lista del año va siempre primero.",
+    lead: "Las tres señales de IGDB pesan entre sí. En todas las vistas van primero los juegos de la lista anual, después los de la lista del periodo y al final el resto por esas señales. El peso editorial solo regula el color del calendario. Videojuegos españoles usa su propia lista del año.",
   },
   {
     id: "rankings",
@@ -61,7 +61,7 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "attention.hypes-weight": { label: "Peso de Hypes", unit: "" },
   "attention.want-to-play-weight": { label: "Peso de Want to Play", unit: "" },
   "attention.visits-weight": { label: "Peso de Visits", unit: "" },
-  "attention.editorial-weight": { label: "Peso editorial", unit: "de 0 a 1" },
+  "attention.editorial-weight": { label: "Peso editorial en el calendario", unit: "de 0 a 1" },
   "attention.inherited-share": { label: "Parte heredada por ports y remakes", unit: "de 0 a 1" },
   "attention.re-release-share": { label: "Parte que conserva un relanzamiento", unit: "de 0 a 1" },
   "rankings.igdb-minimum-ratings": { label: "TOPómetro general y por plataforma: mínimo de valoraciones IGDB", unit: "valoraciones" },

@@ -163,7 +163,7 @@ for (const width of [1320, 834, 390, 320]) {
 
 const LIST = "60000000-0000-4000-8000-000000000001";
 const YEAR = { from: "2026-01-01", to: "2026-12-31" };
-const PROMPT = "editorial-spanish-anticipation@1";
+const PROMPT = "editorial-spanish-anticipation@2";
 
 /** The annual Spanish list over the same studio and game, whose entry follows the decision taken in the page. */
 async function installLists(page: Page) {

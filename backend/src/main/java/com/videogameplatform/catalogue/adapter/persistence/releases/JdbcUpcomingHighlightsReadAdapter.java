@@ -64,6 +64,17 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
      */
     static final String READ = read(false);
 
+    /** Each eligible candidate with the attention its qualifying releases store (ATT-010). */
+    private static String storedSignal() {
+        return """
+            game_signal AS (
+                SELECT c.game_id, score.attention
+                FROM eligible_candidate c
+                LEFT JOIN (%s) score ON score.game_id = c.game_id
+            )"""
+                .formatted(ReleaseAttentionSql.storedScores("qualifying_release"));
+    }
+
     static String read(boolean spanishOnly) {
         return """
             WITH qualifying_release AS MATERIALIZED (
@@ -133,8 +144,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                     WHERE link.game_id = c.game_id AND g.code IN (:genreCodes))
             ),
             ranked_game AS MATERIALIZED (
-                SELECT signal.game_id, signal.attention,
-                       signal.signal_observed_at AS observed_at
+                SELECT signal.*
                 FROM game_signal signal
                 JOIN matching m ON m.game_id = signal.game_id
                 WHERE signal.attention IS NOT NULL
@@ -154,7 +164,7 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
                        ARRAY(SELECT display_name FROM suggested ORDER BY games DESC, code) AS names
             ),
             page AS (
-                SELECT rg.game_id, rg.attention, rg.observed_at,
+                SELECT rg.game_id, rg.attention, %5$s AS observed_at,
                        snapshot.slug, snapshot.canonical_title,
                        snapshot.cover_reference, snapshot.cover_source, snapshot.cover_usage_mode,
                        snapshot.cover_alternative_text, snapshot.cover_source_url,
@@ -193,9 +203,14 @@ public final class JdbcUpcomingHighlightsReadAdapter implements UpcomingHighligh
             """
                 .formatted(
                         ReleasePresentationOrder.of("qr", "release_region", "qr.period_end ASC"),
-                        ReleaseAttentionSql.signals("eligible_candidate", spanishOnly),
+                        spanishOnly
+                                ? ReleaseAttentionSql.spanishSignals("eligible_candidate")
+                                : storedSignal(),
                         ReleaseAttentionSql.LAUNCH_STAGES,
-                        spanishOnly ? DiscoveryScopeSql.spanish("rs") : "");
+                        spanishOnly ? DiscoveryScopeSql.spanish("rs") : "",
+                        spanishOnly
+                                ? "rg.signal_observed_at"
+                                : ReleaseAttentionSql.storedObservedAt("rg"));
     }
 
     private static final String SPANISH_READ = read(true);

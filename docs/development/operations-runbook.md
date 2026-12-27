@@ -768,8 +768,9 @@ current-release repair refreshes featured evidence with each Game but does not l
 
 ### Editorial anticipation lists
 
-Release attention takes the editorial weight (half by default, see [product settings](#product-settings))
-from the operator's editorial anticipation list for the period (`UC-023`, ADR-0041). Once a month, before the month starts and again when the press changes
+The annual list leads every general order, then the period list, then provider interest
+(`UC-023`, [ADR-0057](../decisions/0057-rank-every-general-view-by-one-stored-editorial-order.md)).
+Load or refresh the annual list first: the period prompt includes its games. Once a month, before the month starts and again when the press changes
 its mind, open **Interés editorial** in `/administracion/catalogo`:
 
 1. Choose the period (a calendar month by default, at most 92 days) and copy the prompt into a
@@ -778,12 +779,15 @@ its mind, open **Interés editorial** in `/administracion/catalogo`:
    when the model could not create a file), then **Previsualizar**. Nothing is stored yet.
 3. Review the warnings. Use **Elegir juego** for an unmatched or ambiguous entry, for example a
    bundle that should score its main game, and **Excluir** for an entry that should not count. A
-   date that differs from the catalogue is information only, and the catalogue keeps its date.
+   date that differs from the catalogue is information only, and the catalogue keeps its date. A game
+   that outranks one of the annual list stays below it anyway; if it deserves more, refresh the
+   annual list.
 4. **Cargar lista**. Loading the same period again replaces its list; that is how a correction is
    made. A list overlapping another period is refused until that list is deleted.
 
-The period list changes weekly and monthly Destacados, Explorar's **Interés** order, the calendar's day preview and
-Próximos destacados on the next read. Deleting it returns its period to the provider signals
+The period list changes weekly and monthly Destacados, Explorar's **Interés** order, the calendar's
+day preview, Próximos destacados and Explorar catálogo shortly after loading, once the background step scores
+its games. Deleting it returns its period to the provider signals
 alone. No model or provider is called by the application.
 
 For annual selections open **Interés editorial › Lo mejor del año**. Enter the year in
@@ -845,6 +849,9 @@ ended. Countries are read again after 30 days.
 **Order by interest.** Once or twice a year, load the list that orders the section. Open
 **Interés editorial › Españoles del año**, check the year (the current one by default) and follow the
 [annual procedure](#editorial-anticipation-lists). The scores compare Spanish games with one another.
+Load **Lo mejor del año** first: the Spanish prompt includes its Spanish games. The preview names those the
+file leaves out and marks a game that overtakes one of them. The Spanish list still decides this section, so
+correct the file, or load it as it is when you agree with it.
 **No consta como español** marks a game that will not count yet: select **Revisar origen**, check its
 studios and include it, or correct its studio in **Videojuegos españoles**. The list applies at once
 after that, without loading it again. Without a list for the year, the section uses the scores of **Lo
@@ -875,7 +882,7 @@ For base settings follow these steps.
    **Ejecuciones**. Showing a period never acquires it.
 3. Public pages use the new values from their next request; there is no restart. Each accepted
    save logs `Product settings changed` with the revision and the changed key families.
-4. The exception is the **Interés** order of Explorar catálogo, which is stored. After an
+4. The exception is every **Interés** order, Destacados included, which is stored. After an
    interest weight changes, the application logs `Release attention scale replaced` and scores the
    catalogue again in the background, without IGDB. Until it finishes, the order mixes games
    scored with the old and the new weights. This query, read-only, counts the games left:
@@ -886,7 +893,8 @@ For base settings follow these steps.
    ```
 
    The same step picks up the games whose signals a synchronization or an editorial list changed.
-   The catalogue of **Videojuegos españoles** is computed on each request and never waits for it.
+   The views of **Videojuegos españoles** are computed on each request and never wait for it. The
+   editorial weight only changes the calendar's daily interest.
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

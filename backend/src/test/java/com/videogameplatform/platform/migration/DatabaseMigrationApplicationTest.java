@@ -53,7 +53,7 @@ class DatabaseMigrationApplicationTest {
                             singleInt(
                                     statement,
                                     "SELECT count(*) FROM flyway_schema_history WHERE success"))
-                    .isEqualTo(64);
+                    .isEqualTo(65);
             assertThat(
                             singleString(
                                     statement,
@@ -135,7 +135,8 @@ class DatabaseMigrationApplicationTest {
                         gen_random_uuid(), now(), 'wishlist-launch-email-v1')
                     """);
         }
-        assertThat(configuration.target("latest").load().migrate().migrationsExecuted).isEqualTo(9);
+        assertThat(configuration.target("latest").load().migrate().migrationsExecuted)
+                .isEqualTo(10);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -181,7 +182,7 @@ class DatabaseMigrationApplicationTest {
                     """);
         }
         assertThat(configuration.target("latest").load().migrate().migrationsExecuted)
-                .isEqualTo(14);
+                .isEqualTo(15);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -374,7 +375,7 @@ class DatabaseMigrationApplicationTest {
                 """);
         }
         assertThat(configuration.target("latest").load().migrate().migrationsExecuted)
-                .isEqualTo(18);
+                .isEqualTo(19);
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
                 var statement = connection.createStatement()) {
             assertThat(
@@ -430,7 +431,7 @@ class DatabaseMigrationApplicationTest {
         }
 
         var flyway = configuration.target("latest").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(32);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(33);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = PostgreSqlTestDatabase.runtimeConnection(database);
@@ -476,7 +477,7 @@ class DatabaseMigrationApplicationTest {
                     """);
         }
         var flyway = configuration.target("latest").load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(29);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(30);
         flyway.validate();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         try (var connection = PostgreSqlTestDatabase.adminConnection(database);

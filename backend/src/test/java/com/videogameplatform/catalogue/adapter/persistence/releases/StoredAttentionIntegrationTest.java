@@ -73,12 +73,12 @@ class StoredAttentionIntegrationTest {
         settle();
 
         Map<String, BigDecimal> stored = stored();
-        assertThat(stored).isEqualTo(ranged());
-        assertThat(stored.get("strongest")).isEqualByComparingTo("60");
-        assertThat(stored.get("editorial only")).isEqualByComparingTo("32");
+        assertThat(interests()).isEqualTo(ranged());
+        assertThat(stored.get("strongest")).isEqualByComparingTo("100");
+        assertThat(stored.get("editorial only")).isEqualByComparingTo("180");
         // The annual score wins for a launch; a re-release only keeps the shorter list's.
-        assertThat(stored.get("both lists")).isEqualByComparingTo("36");
-        assertThat(stored.get("re-release listed")).isEqualByComparingTo("16");
+        assertThat(stored.get("both lists")).isEqualByComparingTo("290");
+        assertThat(stored.get("re-release listed")).isEqualByComparingTo("140");
         assertThat(stored).containsEntry("silent", null).containsEntry("early access", null);
         assertThat(stored.get("re-release")).isPositive().isLessThan(stored.get("same signals"));
         assertThat(stored.get("cancelled before")).isEqualByComparingTo(stored.get("same signals"));
@@ -109,7 +109,7 @@ class StoredAttentionIntegrationTest {
     @Test
     void followsAnEditorialListWhenItIsLoadedMovedAndDeleted() {
         settle();
-        assertThat(stored().get("editorial only")).isEqualByComparingTo("40");
+        assertThat(stored().get("editorial only")).isEqualByComparingTo("180");
 
         admin.update(
                 "UPDATE catalogue.editorial_attention_list SET range_from = '2026-10-01', range_to = '2026-10-31' WHERE NOT annual");
@@ -250,12 +250,24 @@ class StoredAttentionIntegrationTest {
                 """);
     }
 
-    /** What the views of one day compute for the same releases on every request. */
+    /** The provider interest stored for the releases of {@link #DAY}. */
+    private Map<String, BigDecimal> interests() {
+        return byName(
+                """
+                SELECT rs.game_id, stored.interest AS attention
+                FROM catalogue.release_snapshot rs
+                LEFT JOIN catalogue.release_attention stored USING (publication_id, release_id)
+                WHERE rs.platform_id = CAST(:platform AS uuid)
+                  AND rs.exact_date = CAST(:attentionFrom AS date)
+                """);
+    }
+
+    /** What the calendar computes for the same releases without its editorial weight. */
     private Map<String, BigDecimal> ranged() {
         return byName(
                 """
                 WITH candidates AS (
-                    SELECT game_id, release_stage IN %s AS full_launch
+                    SELECT game_id, exact_date, release_stage IN %s AS full_launch
                     FROM catalogue.release_snapshot
                     WHERE platform_id = CAST(:platform AS uuid)
                       AND exact_date = CAST(:attentionFrom AS date)
@@ -265,12 +277,22 @@ class StoredAttentionIntegrationTest {
                 """
                         .formatted(
                                 ReleaseAttentionSql.LAUNCH_STAGES,
-                                ReleaseAttentionSql.signals("candidates", false)));
+                                ReleaseAttentionSql.dailySignals("candidates", false)));
     }
 
     private Map<String, BigDecimal> byName(String sql) {
         Map<String, Object> parameters =
-                new HashMap<>(ReleaseAttentionSql.parameters(DAY, DAY, WEIGHTS));
+                new HashMap<>(
+                        ReleaseAttentionSql.parameters(
+                                DAY,
+                                DAY,
+                                new AttentionWeights(
+                                        WEIGHTS.hypes(),
+                                        WEIGHTS.wantToPlay(),
+                                        WEIGHTS.visits(),
+                                        0,
+                                        WEIGHTS.inheritedShare(),
+                                        WEIGHTS.reReleaseShare())));
         parameters.put("platform", PLATFORM);
         parameters.put("publicationId", PUBLICATION);
         Map<String, BigDecimal> attention = new HashMap<>();

@@ -204,7 +204,7 @@ final class PlatformGamesSql {
                 ),
                 """
                         .formatted(ReleaseAttentionSql.LAUNCH_STAGES, years, genres)
-                + ReleaseAttentionSql.platformSignals("spanish_candidates", true)
+                + ReleaseAttentionSql.spanishPlatformSignals("spanish_candidates")
                 + ",\n";
     }
 

@@ -1,31 +1,30 @@
 package com.videogameplatform.catalogue.domain;
 
 /**
- * Release attention, version {@value #VERSION} (ATT-001 to ATT-007, ADR-0041): how much attention
- * a Game draws among the candidates of one date range.
+ * Release attention, version {@value #VERSION} (ATT-001 to ATT-011, ADR-0041, ADR-0057): how much
+ * attention a launch release draws. It only orders and is never shown.
  *
- * <p>Two blocks weigh the same. The provider block is the mean of three signals, each on a log
- * scale relative to the strongest candidate of the range: Hypes, Want to Play and Visits. A derived
- * product (remake, remaster, port, expanded game) uses the greater of its own signal and a {@link
- * #INHERITED_SHARE share} of its parent product's; a Game first released before the range is a
- * re-release and counts only a {@link #RE_RELEASE_SHARE share} of its own signals.
+ * <p>General reads share one order: the Games the year's annual editorial list scores, by that
+ * score; then those the period list scores, by that one; then provider interest. Interest is the
+ * weighted mean of three signals, each on a log scale relative to the strongest of the catalogue:
+ * Hypes, Want to Play and Visits. A derived product (remake, remaster, port, expanded game) uses
+ * the greater of its own signal and a {@link #INHERITED_SHARE share} of its parent product's. A
+ * release that follows another launch of its Game from an earlier month is a re-release: it counts
+ * only a {@link #RE_RELEASE_SHARE share} of its own signals and no annual score.
  *
  * <p>Only a launch draws attention (ATT-007): a release whose stage is {@link #LAUNCH_STAGES a full
- * release or unknown}. Early access, advance access, betas and alphas never give a Game attention,
- * and a Game is a re-release when one of its launch releases, not cancelled or delayed, ended
- * before the range. The editorial
- * block is the 1–100 score of the Game in the operator-loaded editorial list covering the range,
- * or nothing. A missing signal adds nothing and is never stored as zero; a Game without any signal
- * and without an editorial score has no attention and follows every Game with one.
+ * release or unknown}. A missing signal adds nothing and is never stored as zero; a release without
+ * any signal or editorial score has no attention and follows every one with it.
  *
  * <p>Reads restricted to Spanish-developed Games rank them differently (ATT-009): a Game an annual
  * list scores takes the upper half of the scale, by that score, and any other Game the lower half,
  * by the provider block alone. So a list always leads, and what it leaves out is still ordered.
  *
- * <p>The ranking runs in PostgreSQL over the range's candidates; this type names its constants so
- * that every reader shares one definition. The weights and shares below are the approved defaults;
- * the catalogue operator may tune them as product settings ({@link AttentionWeights}, #450)
- * without changing this shape.
+ * <p>PostgreSQL computes and stores the attention ahead of the reads (ATT-010); this type names the
+ * constants so that every reader shares one definition. The weights and shares below are the
+ * approved defaults; the catalogue operator may tune them as product settings ({@link
+ * AttentionWeights}, #450) without changing this shape. The editorial weight only mixes the
+ * calendar's day totals (ATT-011).
  */
 public final class ReleaseAttentionPolicy {
 

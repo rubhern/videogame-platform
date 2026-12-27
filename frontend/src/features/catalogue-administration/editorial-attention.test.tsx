@@ -15,7 +15,7 @@ const preview: EditorialAttentionPreview = {
   from: "2026-11-01", to: "2026-11-30", promptVersion: "editorial-anticipation@1", model: "test-model",
   entries: [
     {
-      rank: 1, title: "Gears of War: E-Day", score: 100, releaseDate: "2026-11-06", warnings: ["release_date_differs"],
+      rank: 1, title: "Gears of War: E-Day", score: 100, releaseDate: "2026-11-06", warnings: ["release_date_differs", "outranks_annual_game"],
       match: { gameId: "30000000-0000-4000-8000-000000000002", title: "Gears of War: E-Day", slug: "gears", matchedBy: "igdb_slug", releaseInRange: "2026-11-01" },
     },
     { rank: 2, title: "KINGDOM HEARTS Collection", score: 59, warnings: ["unmatched"] },
@@ -85,7 +85,7 @@ describe("editorial attention administration", () => {
   it("loads the Spanish list of the year in its own section and reviews a game that is not Spanish yet", async () => {
     const user = userEvent.setup();
     const window = { from: "2026-01-01", to: "2026-12-31" };
-    const prompt = { version: "editorial-spanish-anticipation@1", template: "Spanish games from {{FROM}} to {{TO}}." };
+    const prompt = { version: "editorial-spanish-anticipation@2", template: "Spanish games from {{FROM}} to {{TO}}." };
     const general = { window: { from: "2027-01-01", to: "2027-12-31" }, prompt: { version: "editorial-annual-anticipation@4", template: "General" }, lists: [] };
     const posts = stub(general, { window, prompt, lists: [] });
     const outsider = { gameId: "30000000-0000-4000-8000-000000000009", title: "Duskfade" };
@@ -95,6 +95,10 @@ describe("editorial attention administration", () => {
       const response = await answers(request);
       if (request.url.endsWith("/previews")) return Response.json({ ...window, promptVersion: prompt.version, entries: [
         { rank: 1, title: "Duskfade", score: 90, warnings: ["not_spanish"], match: { ...outsider, slug: "duskfade", matchedBy: "title" } },
+        { rank: 2, title: "Unknown", score: 80, warnings: ["contradicts_annual_order"], match: { gameId: "30000000-0000-4000-8000-000000000008", title: "Unknown", slug: "unknown", matchedBy: "title" } },
+      ], missingAnnualGames: [
+        { gameId: "30000000-0000-4000-8000-000000000003", title: "Kingdom Hearts III", score: 70 },
+        { gameId: "30000000-0000-4000-8000-000000000007", title: "Blasphemous 3", score: 60 },
       ] });
       if (request.method === "POST") return Response.json({
         list: { ...loaded.list, ...window },
@@ -115,6 +119,18 @@ describe("editorial attention administration", () => {
     await user.paste("{\"schemaVersion\":1}");
     await user.click(list.getByRole("button", { name: "Previsualizar" }));
     expect(await list.findByText("No consta como español: no contará hasta que se clasifique")).toBeVisible();
+    expect(list.getByText(/^Supera a un juego español que va por delante/)).toBeVisible();
+    expect(list.getByText("Kingdom Hearts III (70 en Lo mejor del año)")).toBeVisible();
+    expect(list.getByText("Blasphemous 3 (60 en Lo mejor del año)")).toBeVisible();
+    // A game chosen by hand is no longer missing.
+    const [, second] = list.getAllByRole("button", { name: "Elegir juego" });
+    if (!second) throw new Error("The second entry has no game choice.");
+    await user.click(second);
+    await user.type(list.getByLabelText("Buscar en el catálogo"), "kingdom");
+    await user.click(list.getByRole("button", { name: "Buscar" }));
+    await user.click(await list.findByRole("button", { name: "Kingdom Hearts III" }));
+    expect(list.queryByText("Kingdom Hearts III (70 en Lo mejor del año)")).not.toBeInTheDocument();
+    expect(list.getByText("Blasphemous 3 (60 en Lo mejor del año)")).toBeVisible();
     await user.click(list.getByRole("button", { name: "Revisar origen de Duskfade" }));
     expect(await list.findByRole("region", { name: "Origen de Duskfade" })).toHaveFocus();
     await user.click(list.getByRole("button", { name: "Cargar lista" }));
@@ -182,6 +198,7 @@ describe("editorial attention administration", () => {
 
     const table = within(await screen.findByRole("region", { name: "Entradas del fichero" }));
     expect(table.getByText("La fecha del fichero no coincide con el catálogo")).toBeVisible();
+    expect(table.getByText(/^Supera a un juego de la lista anual/)).toBeVisible();
     expect(table.getByText("Se excluirá")).toBeVisible();
     const [, secondEntry] = table.getAllByRole("button", { name: "Elegir juego" });
     if (!secondEntry) throw new Error("The second entry has no game choice.");

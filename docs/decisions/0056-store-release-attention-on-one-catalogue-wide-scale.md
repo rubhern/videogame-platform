@@ -9,6 +9,13 @@
   [ADR-0048](0048-project-presented-releases-for-platform-catalogue.md),
   [ADR-0055](0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md)
 
+## Amendment 2026-12-26
+
+[ADR-0057](0057-rank-every-general-view-by-one-stored-editorial-order.md) stores the attention of every
+launch release, not only the presented one, and the views of a date range read it too. The statements
+below that those views compute their attention on each request, or apply a weight from the next read, no
+longer hold for general reads.
+
 ## Context
 
 On 2026-12-25 production answered 503 to Explorar catálogo without a platform, in any order, and to

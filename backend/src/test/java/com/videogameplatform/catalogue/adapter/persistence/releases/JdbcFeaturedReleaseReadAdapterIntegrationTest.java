@@ -55,8 +55,8 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     private static final YearMonth MARCH_2035 = YearMonth.of(2035, 3);
 
     private static JdbcTemplate admin;
-    private static JdbcFeaturedReleaseReadAdapter adapter;
-    private static JdbcFeaturedReleaseReadAdapter emptyCatalogueAdapter;
+    private static FeaturedReleaseReadPort adapter;
+    private static FeaturedReleaseReadPort emptyCatalogueAdapter;
     private static JdbcReleaseBrowseReadAdapter browseAdapter;
     private static com.videogameplatform.catalogue.adapter.persistence.attention
                     .JdbcEditorialAttentionStore
@@ -241,16 +241,16 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
         // Anticipated holds all three signals. Port Of Hit claims half of its parent's Hypes and
         // Want
         // to Play, Re-release keeps half of its own Hypes, and Wished has Want to Play alone. Each
-        // signal is scaled to the strongest candidate, so the two halves of 1000 Hypes tie at the
-        // top of that signal (ATT-001 to ATT-003). Editorial Pick and Silent have no signal.
+        // signal is scaled to the strongest of the catalogue, so more Hypes elsewhere weigh the
+        // Hypes here less (ATT-001 to ATT-003, ATT-010). Editorial Pick and Silent have no signal.
         assertThat(titles(criteria(MAY_2037, 6, 25)))
-                .containsExactly("Anticipated", "Port Of Hit", "Re-release", "Wished");
+                .containsExactly("Anticipated", "Port Of Hit", "Wished", "Re-release");
         assertThat(explorerTitles(MAY_2037))
                 .containsExactly(
                         "Anticipated",
                         "Port Of Hit",
-                        "Re-release",
                         "Wished",
+                        "Re-release",
                         "Editorial Pick",
                         "Silent");
     }
@@ -292,16 +292,16 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         Map.of(60, 100, 61, 100));
         var may = editorialList(MAY_2037.atDay(1), MAY_2037.atEndOfMonth(), Map.of(64, 90, 61, 80));
         try {
-            // Destacados ranks applicable editorial scores first, including Editorial Pick
-            // without a provider signal, then fills from the provider order. June's list does
-            // not affect May. The explorer still uses the configured mix (ATT-004, ATT-005).
+            // Destacados and the explorer rank applicable editorial scores first, including
+            // Editorial Pick without a provider signal, then fill from the provider order.
+            // June's list does not affect May (ATT-004, ATT-005).
             assertThat(titles(criteria(MAY_2037, 6, 25)))
                     .containsExactly(
                             "Editorial Pick", "Wished", "Anticipated", "Port Of Hit", "Re-release");
             assertThat(explorerTitles(MAY_2037))
                     .containsExactly(
-                            "Wished",
                             "Editorial Pick",
+                            "Wished",
                             "Anticipated",
                             "Port Of Hit",
                             "Re-release",
@@ -311,7 +311,84 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
             assertThat(editorialStore.delete(june)).isTrue();
         }
         assertThat(titles(criteria(MAY_2037, 6, 25)))
-                .containsExactly("Anticipated", "Port Of Hit", "Re-release", "Wished");
+                .containsExactly("Anticipated", "Port Of Hit", "Wished", "Re-release");
+    }
+
+    @Test
+    void theAnnualListLeadsEveryRangeWhateverThePeriodListAndTheProviderSay() {
+        var may =
+                editorialList(MAY_2037.atDay(1), MAY_2037.atEndOfMonth(), Map.of(64, 100, 61, 90));
+        // Re-release was launched years before, so an annual list never lifts it.
+        var annual =
+                editorialList(
+                        LocalDate.parse("2037-01-01"),
+                        LocalDate.parse("2037-12-31"),
+                        Map.of(61, 5, 62, 4, 63, 100));
+        try {
+            var expected =
+                    List.of("Wished", "Port Of Hit", "Editorial Pick", "Anticipated", "Re-release");
+            assertThat(titles(criteria(MAY_2037, 6, 25))).isEqualTo(expected);
+            assertThat(explorerTitles(MAY_2037)).startsWith(expected.toArray(String[]::new));
+        } finally {
+            editorialStore.delete(may);
+            editorialStore.delete(annual);
+        }
+    }
+
+    @Test
+    void aLaunchStaggeredWithinOneMonthKeepsItsAnnualScoreAndALaterPortDoesNot() {
+        game(210, "Staggered", "1");
+        day(
+                2101,
+                210,
+                WINDOWS,
+                WORLDWIDE,
+                "2056-03-01",
+                "announced",
+                "not_required",
+                "full_release");
+        day(2102, 210, PS5, WORLDWIDE, "2056-03-20", "announced", "not_required", "full_release");
+        day(2103, 210, XBOX, WORLDWIDE, "2056-05-20", "announced", "not_required", "full_release");
+        game(211, "Unlisted", "900");
+        day(2111, 211, PS5, WORLDWIDE, "2056-03-21", "announced", "not_required", "full_release");
+        day(2112, 211, XBOX, WORLDWIDE, "2056-05-21", "announced", "not_required", "full_release");
+        var annual =
+                editorialList(
+                        LocalDate.parse("2056-01-01"),
+                        LocalDate.parse("2056-12-31"),
+                        Map.of(210, 10));
+        try {
+            assertThat(titles(restricted(YearMonth.of(2056, 3), 6, List.of(PS5))))
+                    .containsExactly("Staggered", "Unlisted");
+            assertThat(titles(restricted(YearMonth.of(2056, 5), 6, List.of(XBOX))))
+                    .containsExactly("Unlisted", "Staggered");
+            // Over the year the list judges the launch, whatever platform is selected.
+            var year =
+                    new FeaturedReleaseReadPort.Criteria(
+                            LocalDate.parse("2056-01-01"),
+                            LocalDate.parse("2056-12-31"),
+                            LocalDate.parse("2056-12-31"),
+                            6,
+                            25,
+                            List.of(XBOX));
+            assertThat(titles(year)).containsExactly("Staggered");
+        } finally {
+            editorialStore.delete(annual);
+        }
+    }
+
+    @Test
+    void theExplorerPagesThroughTheGamesWithoutAttentionAfterTheOthers() {
+        adapter.findFeaturedReleases(criteria(MAY_2037, 6, 25));
+        var whole = explorerTitles(MAY_2037);
+        assertThat(whole).hasSize(6);
+        for (int size : List.of(1, 2, 4)) {
+            var paged = new java.util.ArrayList<String>();
+            for (int page = 1; page <= whole.size(); page++) {
+                paged.addAll(explorerPage(MAY_2037, page, size));
+            }
+            assertThat(paged).isEqualTo(whole);
+        }
     }
 
     @Test
@@ -955,9 +1032,10 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                     .containsExactly("November launch", "Annual pick", "January winner");
             var annual = editorialList(from, to, Map.of(203, 100, 202, 95));
             try {
+                // The annual score alone orders its games, whatever the operator's weight.
                 assertThat(adapter.findFeaturedReleases(criteria).orElseThrow().items())
                         .extracting(Item::canonicalTitle)
-                        .containsExactly("November launch", "Annual pick");
+                        .containsExactly("Annual pick", "November launch");
                 assertThat(adapter.findFeaturedReleases(editorialOnly).orElseThrow().items())
                         .extracting(Item::canonicalTitle)
                         .containsExactly("Annual pick", "November launch");
@@ -1338,6 +1416,9 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
         attentionGame(62, "Port Of Hit", null, "2037-05-12", null, null, 1000L, 2e-3);
         attentionGame(63, "Re-release", "1000", "2037-05-13", null, null, null, null);
         first(63, "2010-01-01");
+        day(639, 63, PS5, WORLDWIDE, "2010-01-01", "released", "not_required", "full_release");
+        // The strongest Hypes of the catalogue belong to no period a test reads.
+        attentionGame(66, "Strongest", "100000", "2099-05-10", null, null, null, null);
         attentionGame(64, "Editorial Pick", null, "2037-05-14", null, null, null, null);
         attentionGame(65, "Silent", null, "2037-05-15", null, null, null, null);
     }
@@ -1413,6 +1494,10 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     private static List<String> explorerTitles(YearMonth month) {
+        return explorerPage(month, 1, 100);
+    }
+
+    private static List<String> explorerPage(YearMonth month, int page, int size) {
         return browseAdapter
                 .findPublishedReleases(
                         new ReleaseBrowseReadPort.Criteria(
@@ -1422,7 +1507,8 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                                 Sort.HYPE,
                                 List.of(),
                                 List.of(),
-                                new ReleaseBrowseReadPort.Pagination(1, 100, 0),
+                                new ReleaseBrowseReadPort.Pagination(
+                                        page, size, (page - 1L) * size),
                                 false,
                                 25))
                 .orElseThrow()
@@ -1448,13 +1534,19 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                 PostgreSqlTestDatabase.runtimePassword());
     }
 
-    private static JdbcFeaturedReleaseReadAdapter adapter(DataSource runtime) {
+    /** Every read follows the background step, as an operator would see it settled (ATT-010). */
+    private static FeaturedReleaseReadPort adapter(DataSource runtime) {
         TransactionTemplate transaction =
                 new TransactionTemplate(new JdbcTransactionManager(runtime));
         transaction.setReadOnly(true);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         transaction.setTimeout(5);
-        return new JdbcFeaturedReleaseReadAdapter(
-                new NamedParameterJdbcTemplate(new JdbcTemplate(runtime)), transaction);
+        var reads =
+                new JdbcFeaturedReleaseReadAdapter(
+                        new NamedParameterJdbcTemplate(new JdbcTemplate(runtime)), transaction);
+        return criteria -> {
+            StoredAttentionFixture.settle(runtime, criteria.attention());
+            return reads.findFeaturedReleases(criteria);
+        };
     }
 }

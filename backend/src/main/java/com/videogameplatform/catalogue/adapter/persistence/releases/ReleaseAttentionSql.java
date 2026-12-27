@@ -9,22 +9,17 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@link ReleaseAttentionPolicy} as SQL. Weighted views share the attention formula.
- * Weekly and monthly picks prioritize period scores. Annual picks use a single year's
- * list and ignore period scores (FEAT-002, ATT-008). Every read restricted to Spanish-developed
- * Games ranks by the annual list of Spanish Games, then by provider interest (ATT-009).
+ * {@link ReleaseAttentionPolicy} as SQL. General reads of a date range look up the attention each
+ * launch release stores (ATT-010) through {@link #storedScores}: the {@code release_attentions}
+ * migration function owns that formula. Two reads still score their own candidates on each request:
+ * those restricted to Spanish-developed Games, which have an order of their own (ATT-009), and the
+ * calendar's day totals (ATT-011), which add attention up instead of ordering by it.
  *
- * <p>Each candidate reads provider evidence by key. Annual picks join at most 25 entries.
- * Other reads probe applicable editorial scores by game. Work follows the range's candidates, never
- * the catalogue or the evidence tables. The scale is relative to the strongest candidate of the
- * same set, which the window maximum reads once over the candidates the order already sorts. The
- * operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement text
- * serves every setting and a change applies from the next read on.
- *
- * <p>Explorar catálogo stores its attention instead (ATT-010): the {@code game_presentations}
- * migration function repeats this formula over the catalogue-wide scale. A change of shape changes
- * both, which {@code StoredAttentionIntegrationTest} compares. Its Spanish-developed Games are the
- * exception: their few candidates are scored here on each request.
+ * <p>A read that scores its candidates reads provider evidence and applicable editorial scores by
+ * key. Its work follows the range's candidates, never the catalogue or the evidence tables. The
+ * scale is relative to the strongest candidate of the same set, which the window maximum reads
+ * once. The operator's weights ({@link AttentionWeights}) are bound as parameters, so one statement
+ * text serves every setting.
  */
 public final class ReleaseAttentionSql {
 
@@ -39,29 +34,21 @@ public final class ReleaseAttentionSql {
                     .map(stage -> "'" + stage.value() + "'")
                     .collect(java.util.stream.Collectors.joining(", ", "(", ")"));
 
-    /** The configured weight of the editorial block in a weighted view. */
+    /** The configured weight of the editorial block in a day total. */
     private static final String EDITORIAL_WEIGHT = "CAST(:attentionEditorialWeight AS numeric)";
 
     private ReleaseAttentionSql() {}
 
     private enum EditorialScope {
-        ALL,
-        PERIOD,
-        ANNUAL,
-        SPANISH;
-
-        /** The scope of a weighted view, which a restriction to Spanish Games replaces. */
-        static EditorialScope weighted(boolean spanishOnly) {
-            return spanishOnly ? SPANISH : ALL;
-        }
+        GENERAL,
+        SPANISH
     }
 
     /**
      * Two common table expressions, {@code attention_raw} and {@code game_signal}, without a leading
      * or trailing comma. {@code game_signal} holds every row of {@code source} with its {@code
-     * attention} (NULL without any signal), whether an annual editorial list scores it ({@code
-     * editorial_annual}, ATT-004) and, as {@code signal_observed_at}, the oldest acquisition or
-     * loading time among the evidence it read.
+     * attention} (NULL without any signal) and, as {@code signal_observed_at}, the oldest
+     * acquisition or loading time among the evidence it read.
      *
      * <p>Only a launch draws attention (ATT-007): a row whose {@code full_launch} is false has no
      * level, so it never sets the scale and its attention is NULL. A Game is a re-release when one
@@ -71,49 +58,56 @@ public final class ReleaseAttentionSql {
      *
      * @param source a common table expression with one row per candidate Game, its {@code game_id}
      *     and whether a launch release of it is in the range ({@code full_launch})
-     * @param spanishOnly whether the source holds only Spanish-developed Games
      */
-    static String signals(String source, boolean spanishOnly) {
+    static String spanishSignals(String source) {
         return signals(
                 source,
                 "CAST(:attentionFrom AS date)",
                 "CAST(:attentionTo AS date)",
                 "",
-                EditorialScope.weighted(spanishOnly));
+                EditorialScope.SPANISH);
     }
 
-    /** The period picks use period scores as a separate sort key and retain pure provider interest. */
-    static String periodSignals(String source) {
-        return signals(
-                source,
-                "CAST(:attentionFrom AS date)",
-                "CAST(:attentionTo AS date)",
-                "",
-                EditorialScope.PERIOD);
-    }
-
-    /** Annual picks never borrow scores or freshness from shorter lists. */
-    static String annualSignals(String source) {
-        // Both annual views use exactly one edition. Read its bounded entries once, even
-        // when there are thousands of candidates or no list has been loaded yet.
+    /**
+     * The select of {@code game_id}, {@code attention} and {@code interest} of each game with
+     * stored attention among the releases of {@code releases}. A game counts by its strongest
+     * launch there. The LIMIT keeps every lookup keyed, so the work follows the range and never
+     * scans the stored attention of the catalogue.
+     */
+    static String storedScores(String releases) {
         return """
-                annual_list AS MATERIALIZED (
-                    SELECT list_id, loaded_at
-                    FROM catalogue.editorial_attention_list
-                    WHERE annual AND NOT spanish AND range_from = CAST(:attentionFrom AS date)
-                ),
-                annual_entries AS MATERIALIZED (
-                    SELECT entry.game_id, entry.score, list.loaded_at, true AS annual
-                    FROM annual_list list
-                    JOIN catalogue.editorial_attention_entry entry ON entry.list_id = list.list_id
-                ),
-                """
-                + signals(
-                        source,
-                        "CAST(:attentionFrom AS date)",
-                        "CAST(:attentionTo AS date)",
-                        "",
-                        EditorialScope.ANNUAL);
+                SELECT source.game_id, max(stored.attention) AS attention,
+                       max(stored.interest) AS interest
+                FROM %s source
+                JOIN LATERAL (
+                    SELECT attention.attention, attention.interest
+                    FROM catalogue.release_attention attention
+                    WHERE attention.publication_id = source.publication_id
+                      AND attention.release_id = source.release_id
+                    LIMIT 1
+                ) stored ON true
+                GROUP BY source.game_id"""
+                .formatted(releases);
+    }
+
+    /**
+     * The oldest acquisition or loading time among the evidence that can rank the game of {@code
+     * alias} in the range; three keyed reads, for the few games already chosen.
+     */
+    static String storedObservedAt(String alias) {
+        return """
+                least(
+                    (SELECT hype.observed_at FROM catalogue.game_featured_evidence hype
+                     WHERE hype.game_id = %1$s.game_id),
+                    (SELECT share.observed_at FROM catalogue.game_attention_evidence share
+                     WHERE share.game_id = %1$s.game_id),
+                    (SELECT min(list.loaded_at)
+                     FROM catalogue.editorial_attention_entry entry
+                     JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
+                     WHERE entry.game_id = %1$s.game_id AND NOT list.spanish
+                       AND daterange(list.range_from, list.range_to, '[]')
+                           && daterange(CAST(:attentionFrom AS date), CAST(:attentionTo AS date), '[]')))"""
+                .formatted(alias);
     }
 
     /** One candidate set per exact date, equivalent to browsing each date separately. */
@@ -123,26 +117,22 @@ public final class ReleaseAttentionSql {
                 "src.exact_date",
                 "src.exact_date",
                 "PARTITION BY ar.exact_date",
-                EditorialScope.weighted(spanishOnly));
+                spanishOnly ? EditorialScope.SPANISH : EditorialScope.GENERAL);
     }
 
-    /** Scales the given candidates together and uses each one's presented release period. */
-    public static String platformSignals(String source, boolean spanishOnly) {
+    /**
+     * Scales the given Spanish-developed candidates together and uses each one's presented release
+     * period.
+     */
+    public static String spanishPlatformSignals(String source) {
         return signals(
-                source,
-                "src.attention_from",
-                "src.attention_to",
-                "",
-                EditorialScope.weighted(spanishOnly));
+                source, "src.attention_from", "src.attention_to", "", EditorialScope.SPANISH);
     }
 
     /** The part of the 0–100 scale the provider block fills. */
     private static String providerShare(EditorialScope scope) {
         return switch (scope) {
-            case PERIOD -> "1";
-            case ALL -> "(1 - " + EDITORIAL_WEIGHT + ")";
-            case ANNUAL ->
-                    "(CASE WHEN ar.editorial_annual THEN 1 - " + EDITORIAL_WEIGHT + " ELSE 1 END)";
+            case GENERAL -> "(1 - " + EDITORIAL_WEIGHT + ")";
             case SPANISH ->
                     "(CASE WHEN ar.editorial_score IS NULL THEN "
                             + ReleaseAttentionPolicy.SPANISH_EDITORIAL_FLOOR
@@ -153,12 +143,7 @@ public final class ReleaseAttentionSql {
     /** What the editorial block adds to it. */
     private static String editorialPart(EditorialScope scope) {
         return switch (scope) {
-            case PERIOD -> "0";
-            case ALL -> EDITORIAL_WEIGHT + " * coalesce(ar.editorial_score, 0)";
-            case ANNUAL ->
-                    "(CASE WHEN ar.editorial_annual THEN "
-                            + EDITORIAL_WEIGHT
-                            + " * ar.editorial_score ELSE 0 END)";
+            case GENERAL -> EDITORIAL_WEIGHT + " * coalesce(ar.editorial_score, 0)";
             case SPANISH ->
                     "(CASE WHEN ar.editorial_score IS NULL THEN 0"
                             + " ELSE %1$d + ar.editorial_score * (100 - %1$d) / 100.0 END)"
@@ -176,7 +161,6 @@ public final class ReleaseAttentionSql {
                            least(hype.observed_at, share.observed_at, editorial.loaded_at)
                                AS signal_observed_at,
                            editorial.score AS editorial_score,
-                           coalesce(editorial.annual, false) AS editorial_annual,
                            CASE WHEN src.full_launch THEN
                            ln(1 + coalesce(CASE WHEN %1$s THEN hype.hypes * %2$s
                                    ELSE greatest(hype.hypes, share.parent_hypes * %3$s) END, 0))
@@ -259,18 +243,12 @@ public final class ReleaseAttentionSql {
     }
 
     private static String editorialJoin(EditorialScope scope, String from, String to) {
-        if (scope == EditorialScope.ANNUAL) {
-            return """
-                    LEFT JOIN annual_entries editorial
-                      ON editorial.game_id = src.game_id AND NOT earlier.launched
-                    """;
-        }
         if (scope == EditorialScope.SPANISH) {
             // A year's general annual list stands in only while that year has no Spanish list. A
             // range may touch two years: the later list is the more recent judgement.
             return """
                     LEFT JOIN LATERAL (
-                        SELECT entry.score, list.loaded_at, list.annual
+                        SELECT entry.score, list.loaded_at
                         FROM catalogue.editorial_attention_entry entry
                         JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
                         WHERE entry.game_id = src.game_id AND list.annual AND NOT earlier.launched
@@ -294,18 +272,17 @@ public final class ReleaseAttentionSql {
                                    max(entry.score) FILTER (WHERE NOT list.annual)) AS score,
                                coalesce(
                                    min(list.loaded_at) FILTER (WHERE list.annual),
-                                   min(list.loaded_at) FILTER (WHERE NOT list.annual)) AS loaded_at,
-                               bool_or(list.annual) AS annual
+                                   min(list.loaded_at) FILTER (WHERE NOT list.annual)) AS loaded_at
                         FROM catalogue.editorial_attention_entry entry
                         JOIN catalogue.editorial_attention_list list ON list.list_id = entry.list_id
-                        WHERE entry.game_id = src.game_id AND NOT list.spanish %3$s
+                        WHERE entry.game_id = src.game_id AND NOT list.spanish
                           AND (NOT list.annual OR NOT earlier.launched)
                           AND %1$s IS NOT NULL AND %2$s IS NOT NULL
                           AND daterange(list.range_from, list.range_to, '[]')
                               && daterange(%1$s, %2$s, '[]')
                     ) editorial ON true
                     """
-                .formatted(from, to, scope == EditorialScope.PERIOD ? "AND NOT list.annual" : "");
+                .formatted(from, to);
     }
 
     /** The bindings of the range the attention is computed for, with the approved weights. */

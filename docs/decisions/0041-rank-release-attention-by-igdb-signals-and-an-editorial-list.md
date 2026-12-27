@@ -100,6 +100,13 @@ Explorar catálogo ranks the whole catalogue, not a range, and its candidates ou
 each request. [ADR-0056](0056-store-release-attention-on-one-catalogue-wide-scale.md) stores its
 attention on one catalogue-wide scale. The formula and every other view are unchanged.
 
+## Amendment 2026-12-26
+
+[ADR-0057](0057-rank-every-general-view-by-one-stored-editorial-order.md) replaces how the blocks combine
+in every general view: the annual list leads, then the period list, then the provider block. It
+supersedes the two sections below wherever they give weeks, months or the explorer another
+priority. The signals, lists and eligibility decided here remain.
+
 ## Priority for weekly and monthly Destacados
 
 Owner decision (#613, implemented for review). A single editorial list covers a period across
