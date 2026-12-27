@@ -24,10 +24,11 @@ public record CatalogueSlug(String value) {
     }
 
     /**
-     * Derives a slug from a title, or throws when the title carries no usable characters.
+     * Derives a slug from a title, or throws when the title is blank.
      *
-     * <p>Latin diacritics are folded. Other writing systems use a neutral base which the caller
-     * distinguishes by internal Game identity; the stored display title is never rewritten.
+     * <p>Latin diacritics are folded. Other writing systems, and titles made only of symbols such as
+     * "≈", use a neutral base which the caller distinguishes by internal Game identity; the stored
+     * display title is never rewritten.
      */
     public static CatalogueSlug fromTitle(String title) {
         String decomposed = Normalizer.normalize(title == null ? "" : title, Normalizer.Form.NFD);
@@ -35,7 +36,7 @@ public record CatalogueSlug(String value) {
         String lowercase = withoutMarks.toLowerCase(Locale.ROOT);
         String trimmed = slugCharacters(lowercase);
         if (trimmed.isEmpty()) {
-            if (title != null && title.codePoints().anyMatch(Character::isLetterOrDigit)) {
+            if (title != null && !title.isBlank()) {
                 return new CatalogueSlug("game");
             }
             throw new IllegalArgumentException("A catalogue title must yield a navigable slug");

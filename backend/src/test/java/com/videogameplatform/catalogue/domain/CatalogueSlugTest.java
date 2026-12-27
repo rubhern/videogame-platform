@@ -18,11 +18,20 @@ class CatalogueSlugTest {
     }
 
     @Test
-    void refusesATitleWithNoNavigableCharacters() {
-        assertThatThrownBy(() -> CatalogueSlug.fromTitle("!!!"))
+    void refusesABlankTitle() {
+        assertThatThrownBy(() -> CatalogueSlug.fromTitle(" "))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> CatalogueSlug.fromTitle(""))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void namesATitleMadeOnlyOfSymbolsByItsGameIdentity() {
+        assertThat(
+                        CatalogueSlug.fromTitle("≈")
+                                .distinguishedBy("30000000-0000-4000-8000-000000000001")
+                                .value())
+                .isEqualTo("game-30000000-0000-4000-8000-000000000001");
     }
 
     @Test

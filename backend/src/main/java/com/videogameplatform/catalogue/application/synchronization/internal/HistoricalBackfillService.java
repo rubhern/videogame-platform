@@ -9,23 +9,49 @@ import com.videogameplatform.catalogue.application.administration.HistoricalSync
 import com.videogameplatform.catalogue.application.synchronization.CatalogueSynchronizationReport;
 import com.videogameplatform.catalogue.application.synchronization.CatalogueSynchronizationRequest;
 import com.videogameplatform.catalogue.application.synchronization.SynchronizationAssessment;
+import com.videogameplatform.catalogue.application.synchronization.SynchronizationOutcome;
 import com.videogameplatform.catalogue.application.synchronization.SynchronizationStart;
 import com.videogameplatform.catalogue.application.synchronization.SynchronizeCatalogueUseCase;
 import com.videogameplatform.catalogue.application.synchronization.port.CatalogueSynchronizationStore;
 import com.videogameplatform.catalogue.application.synchronization.port.HistoricalBackfillStore;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
-/** Sequential UC-009 orchestration. A month is replayed unless its checkpoint committed. */
+/**
+ * Sequential UC-009 orchestration. A month is replayed unless its checkpoint committed.
+ *
+ * <p>It is meant to run unattended: isolated failed Games never hold a month that was read whole, and
+ * an interrupted or failed month is retried a few times before the target asks for an operator.
+ */
 public final class HistoricalBackfillService implements HistoricalSynchronization {
+    /** Waits before each automatic retry of one month; past them the target needs an operator. */
+    public static final List<Duration> DEFAULT_RETRY_DELAYS =
+            List.of(Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15));
+
+    private static final String RETRY_PENDING = "HISTORICAL_RETRY_PENDING";
+    private static final String COMPLETED_WITH_FAILURES = "SYNCHRONIZATION_COMPLETED_WITH_FAILURES";
+    private static final String OWNERSHIP_LOST = "SYNCHRONIZATION_OWNERSHIP_LOST";
+
+    /**
+     * Failed Games of unknown cause a whole month may leave behind: this many, or one in a hundred
+     * of its Games. More suggest a provider change or a defect rather than isolated records.
+     */
+    private static final long ISOLATED_FAILURES = 5;
+
+    private static final long GAMES_PER_ISOLATED_FAILURE = 100;
+
     private final HistoricalBackfillStore store;
     private final CatalogueSynchronizationStore runs;
     private final SynchronizeCatalogueUseCase synchronization;
     private final Executor executor;
     private final Clock clock;
     private final java.util.function.Consumer<CatalogueSynchronizationReport> completed;
+    private final List<Duration> retryDelays;
 
     public HistoricalBackfillService(
             HistoricalBackfillStore store,
@@ -33,7 +59,7 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
             SynchronizeCatalogueUseCase synchronization,
             Executor executor,
             Clock clock) {
-        this(store, runs, synchronization, executor, clock, report -> {});
+        this(store, runs, synchronization, executor, clock, report -> {}, DEFAULT_RETRY_DELAYS);
     }
 
     public HistoricalBackfillService(
@@ -42,13 +68,15 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
             SynchronizeCatalogueUseCase synchronization,
             Executor executor,
             Clock clock,
-            java.util.function.Consumer<CatalogueSynchronizationReport> completed) {
+            java.util.function.Consumer<CatalogueSynchronizationReport> completed,
+            List<Duration> retryDelays) {
         this.store = store;
         this.runs = runs;
         this.synchronization = synchronization;
         this.executor = executor;
         this.clock = clock;
         this.completed = completed;
+        this.retryDelays = List.copyOf(retryDelays);
     }
 
     @Override
@@ -173,6 +201,8 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
     }
 
     private void execute(UUID id, UUID executionId, HistoricalBackfillStore.Lease lease) {
+        int retries = 0;
+        Instant retryAt = null;
         try (lease) {
             while (true) {
                 lease.check();
@@ -195,6 +225,10 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
                 if (current.nextFrom().isAfter(current.to())) {
                     store.state(id, executionId, State.COMPLETED, null, clock.instant());
                     return;
+                }
+                if (retryAt != null && clock.instant().isBefore(retryAt)) {
+                    pause();
+                    continue;
                 }
                 LocalDate from = current.nextFrom();
                 LocalDate end = monthEnd(from, current.to());
@@ -245,34 +279,43 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
                         var report = run.execute();
                         completed.accept(report);
                         lease.check();
-                        switch (SynchronizationAssessment.of(report)) {
-                            case CLEAN, DATA_QUALITY ->
-                                    store.advance(
-                                            id,
-                                            executionId,
-                                            end.plusDays(1),
-                                            false,
-                                            report,
-                                            clock.instant());
-                            case STOPPED -> {
-                                store.state(
-                                        id,
-                                        executionId,
-                                        State.STOPPED,
-                                        report.outcomeCode(),
-                                        clock.instant());
-                                return;
-                            }
-                            default -> {
-                                store.state(
-                                        id,
-                                        executionId,
-                                        State.ATTENTION,
-                                        report.outcomeCode(),
-                                        clock.instant());
-                                return;
-                            }
+                        if (SynchronizationAssessment.of(report)
+                                == SynchronizationAssessment.STOPPED) {
+                            store.state(
+                                    id,
+                                    executionId,
+                                    State.STOPPED,
+                                    report.outcomeCode(),
+                                    clock.instant());
+                            return;
                         }
+                        if (settled(report)) {
+                            store.advance(
+                                    id,
+                                    executionId,
+                                    end.plusDays(1),
+                                    false,
+                                    report,
+                                    clock.instant());
+                            retries = 0;
+                            retryAt = null;
+                            continue;
+                        }
+                        // A run abandoned by an operator or a successor is not this worker's to
+                        // repeat.
+                        if (retries == retryDelays.size()
+                                || OWNERSHIP_LOST.equals(report.outcomeCode())) {
+                            store.state(
+                                    id,
+                                    executionId,
+                                    State.ATTENTION,
+                                    report.outcomeCode(),
+                                    clock.instant());
+                            return;
+                        }
+                        retryAt = clock.instant().plus(retryDelays.get(retries));
+                        retries++;
+                        store.state(id, executionId, State.WAITING, RETRY_PENDING, clock.instant());
                     }
                 }
             }
@@ -289,6 +332,32 @@ public final class HistoricalBackfillService implements HistoricalSynchronizatio
                     "HISTORICAL_EXECUTION_FAILED",
                     clock.instant());
         }
+    }
+
+    /**
+     * Whether replaying the month would gain nothing: it was read whole and what failed is known
+     * data quality or a few isolated Games. Those Games keep their last valid state, stay counted in
+     * the run and its coverage, and a later run of the month tries them again.
+     */
+    private static boolean settled(CatalogueSynchronizationReport report) {
+        if (report.outcome() == SynchronizationOutcome.SUCCEEDED) {
+            return true;
+        }
+        var games = report.counters();
+        // An interrupted page or run counts as a failure of its own, never as data quality.
+        long unexplained = games.failedGames() - games.dataQualityFailedGames();
+        if (unexplained == 0 && games.failedGames() > 0) {
+            return !OWNERSHIP_LOST.equals(report.outcomeCode());
+        }
+        long processed =
+                games.createdGames()
+                        + games.updatedGames()
+                        + games.unchangedGames()
+                        + games.deferredGames()
+                        + games.failedGames();
+        return COMPLETED_WITH_FAILURES.equals(report.outcomeCode())
+                && unexplained
+                        <= Math.max(ISOLATED_FAILURES, processed / GAMES_PER_ISOLATED_FAILURE);
     }
 
     private static void pause() throws InterruptedException {

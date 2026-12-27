@@ -1413,6 +1413,32 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
     }
 
     @Test
+    void aGameTitledOnlyWithASymbolIsPublishedUnderItsOwnIdentity() {
+        provider.rows = List.of(new Row(1, "1"));
+        provider.works.put(
+                "1",
+                new ProviderWork(
+                        "1",
+                        "≈",
+                        ProviderWorkType.MAIN_GAME,
+                        NOW,
+                        Optional.empty(),
+                        List.of(),
+                        Optional.empty(),
+                        List.of(pr("6", "11", "2026-03-01")),
+                        List.of()));
+
+        assertThat(service.synchronize(WINDOW).outcome())
+                .isEqualTo(SynchronizationOutcome.SUCCEEDED);
+
+        assertThat(
+                        jdbc.queryForMap(
+                                "SELECT canonical_title, slug = 'game-' || game_id AS own_slug"
+                                        + " FROM catalogue.game_snapshot"))
+                .isEqualTo(Map.of("canonical_title", "≈", "own_slug", true));
+    }
+
+    @Test
     void anOperatorStopEndsTheRunAtTheNextSafePointKeepingCommittedGamesAndEarlierCoverage() {
         provider.rows = List.of(new Row(1, "1"));
         provider.works.put("1", work("1", pr("6", "11", "2026-03-01")));

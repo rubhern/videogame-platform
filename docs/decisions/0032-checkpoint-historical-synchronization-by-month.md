@@ -3,6 +3,7 @@
 - **Status:** Accepted (owner decision, 2026-12-26)
 - **Date:** 2026-10-23
 - **Owner:** Ruben Hernandez
+- **Refined:** 2026-12-27, owner request for unattended progression
 
 ## Context
 
@@ -19,8 +20,17 @@ Keep one explicit current historical target and its month checkpoint in Catalogu
 PostgreSQL schema, independent of pruned ordinary run history. A completed target may be
 replaced explicitly; an unfinished one may be resumed or explicitly cancelled. Clip boundary months to requested
 dates. Replay an incomplete month through UC-009, preserving completed months, including
-legitimately empty months. Continue through known data-quality outcomes only according to
-the existing assessment; operational failures pause for explicit resume.
+legitimately empty months.
+
+A target progresses unattended. A month read whole is settled when its failed Games are known
+data quality or isolated: failures of unknown cause up to five, or 1 % of the month's Games when
+that is more. The limits are initial judgement, not measured evidence. Those Games keep
+their last valid state, stay counted in the run and its coverage, and still give the run the
+existing `attention` assessment and its alert. Any other unsuccessful month is repeated
+automatically after 1, 5 and 15 minutes; if it still fails, the target pauses for explicit
+resume. A run that lost its ownership pauses at once, because an operator or a successor took it.
+Until 2026-12-27 one unexplained Game paused the target, and resuming replayed the same month and
+failed on the same Game.
 
 Use a fixed session advisory lock for orchestration admission, with no open transaction
 across provider work, and an execution token to fence old checkpoint writers. UC-009 keeps
@@ -52,7 +62,8 @@ The chosen checkpoint can replay up to one month and its counters measure proces
 across months, never unique catalogue membership. Two dedicated ownership connections
 remain bounded and independent of the transaction pool. A crashed worker is observable
 as interrupted; an ordinary run that remains alive still prevents conflicting execution.
-Historical operational failures require explicit resume. Pending regular intent survives
+Persistent historical failures require explicit resume. Automatic retries live in the worker, so a
+restart during their wait interrupts the target like any other. Pending regular intent survives
 restart and is drained when scheduling is enabled; this does not reconstruct cron occurrences
 missed during downtime. A scheduled window interrupted ambiguously may replay idempotently.
 Terminal scheduled failures wait for the next normal cron. Disabling a periodic policy cancels

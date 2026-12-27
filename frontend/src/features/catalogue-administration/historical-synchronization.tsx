@@ -14,6 +14,7 @@ const STATES: Record<HistoricalStatus["state"], string> = {
 };
 const ACTIVE: HistoricalStatus["state"][] = ["running", "waiting", "stopping"];
 const CANCELLATION_REQUESTED = "HISTORICAL_CANCELLATION_REQUESTED";
+const RETRY_PENDING = "HISTORICAL_RETRY_PENDING";
 const number = (value: number | undefined) => value === undefined ? "No disponible" : value.toLocaleString("es-ES");
 const instant = (value: string | undefined) => value ? new Date(value).toLocaleString("es-ES") : "No disponible";
 
@@ -25,6 +26,8 @@ const REASONS: Record<string, string> = {
   [CANCELLATION_REQUESTED]: "El histórico se eliminará cuando su ejecución se cierre en un punto seguro.",
   HISTORICAL_EXECUTION_FAILED: "Falló la orquestación. Revisa la ejecución vinculada antes de reanudar.",
   HISTORICAL_DISPATCH_FAILED: "No se pudo poner en marcha la ejecución. Revisa el estado antes de reanudar.",
+  [RETRY_PENDING]: "El mes no terminó. Se repetirá solo tras una espera; no tienes que hacer nada.",
+  SYNCHRONIZATION_COMPLETED_WITH_FAILURES: "Fallaron demasiados juegos del mes, también tras repetirlo. Revisa la ejecución vinculada antes de reanudar.",
   SYNCHRONIZATION_INTERRUPTED: "No terminó el recorrido del mes. Los meses anteriores se conservan.",
   SYNCHRONIZATION_FAILED: "La adquisición falló y necesita revisión antes de repetir el mes.",
   SYNCHRONIZATION_DISABLED: "Este entorno no tiene acceso configurado al proveedor.",
@@ -98,7 +101,8 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
     {data ? <>
       <p className="admin-lead" role="status">Estado: <strong>{cancelling
         ? data.state === "interrupted" ? "Cancelación pendiente" : "Cancelando"
-        : STATES[data.state]}</strong></p>
+        : data.state === "waiting" && data.lastReason === RETRY_PENDING ? "Esperando para reintentar"
+          : STATES[data.state]}</strong></p>
       {data.backfillId ? <>
         <dl className="admin-glossary">
           <div><dt>Intervalo solicitado</dt><dd>{data.from} — {data.to}</dd></div>
@@ -130,7 +134,7 @@ export function HistoricalSynchronization({ csrfToken, ordinary }: { csrfToken: 
             ejecuciones estancadas y después pulsa «Completar cancelación».</p>
         </div> : null}
         {!cancelling && (data.state === "attention" || data.state === "interrupted") ? <div className="notice notice-warning" role="status">
-          <p>La progresión está pausada. Revisa la causa antes de reanudar. Si la ejecución vinculada sigue activa,
+          <p>La progresión está pausada y no seguirá sola. Revisa la causa antes de reanudar. Si la ejecución vinculada sigue activa,
             detenla y espera a su cierre; si su proceso ya no existe, usa el abandono de ejecuciones estancadas.</p>
         </div> : null}
         {data.lastReason ? <p className="admin-lead">{REASONS[data.lastReason] ?? "Consulta el resultado de la ejecución vinculada antes de continuar."} <span>Último motivo: <code>{data.lastReason}</code></span></p> : null}

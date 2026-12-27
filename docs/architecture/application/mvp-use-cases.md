@@ -751,8 +751,10 @@ months are skipped or re-run. A skip trusts only coverage scanned under the curr
 (#456), so a month covered before the policy widened is processed either way. Deterministic calendar-month chunks clip the first and last
 month to the requested dates. Only UC-009 acquires provider data, with all supported Games
 and platforms and unchanged per-Game reconciliation. Completed months, including empty ones,
-are durable checkpoints independent of run-history retention. Known data-quality failures
-follow the existing assessment; operational failures pause progression for explicit resume.
+are durable checkpoints independent of run-history retention. Known data-quality failures and
+a few isolated failures of unknown cause never hold a month that was read whole; an interrupted
+or failed month is repeated automatically, and progression pauses for explicit resume only when
+it keeps failing ([ADR-0032](../../decisions/0032-checkpoint-historical-synchronization-by-month.md)).
 
 Stop affects only this target and its linked run. Committed Games survive; a partial month
 replays idempotently after explicit resume. Startup never starts or resumes historical work.
