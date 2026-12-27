@@ -460,6 +460,45 @@ inspect target health before interpreting freshness. Rating counters export zero
 once the application exporter runs. Seven-day retention is a maximum horizon, not a
 complete seven-day or lifetime ledger, especially after activation/retention eviction.
 
+### First-week activation
+
+[ADR-0058](../decisions/0058-measure-first-week-activation.md) authorizes an
+owner-only reading. On the production host, from the deployed operations tree,
+run `python3 -I deploy/public-production/bin/weekly-activation YYYY-Www` with
+the ISO **creation** week. Use the existing privileged Docker operator session.
+There is no public endpoint, additional Grafana grant or per-user metric.
+Record only the aggregate and reading date in the private growth report.
+
+- Monday midnight to the next Monday midnight in Europe/Madrid defines the
+  cohort. Wait 168 elapsed hours after the closing boundary, including across
+  daylight-saving changes. Read weekly on Thursday for the week ending eleven
+  days earlier. Keep the aggregate then, since monthly reconstruction can fail.
+- Count each surviving human account once for a committed rating insertion
+  whose creation instant is at or after account creation and strictly before
+  168 elapsed hours later. Local, brokered, operator, disabled and synthetic
+  human accounts qualify. Updates add nothing. Recreating or removing a rating
+  preserves the first observation. Direct SQL inserts also fire the trigger.
+  Account erasure removes the observation, so a later reading can decrease.
+- Only `status=ok` supplies an integer, including zero. Other statuses exit
+  nonzero. Discard weeks starting before the migration, immature weeks and
+  weeks at least 27 elapsed days old at their start. There is no backfill.
+  Missing identity data, an oversized cohort or source errors mean unavailable.
+  The two databases are read separately. Discard a reading spanning a restore,
+  identity maintenance or an unverified coverage gap.
+- The owner command limits the realm query to one cohort plus an overflow
+  check, caps the input at 50,000 accounts and sets statement and process
+  timeouts. A large realm may hit the time limit while filtering. Review the
+  identity plan before increasing limits. Only derived IDs and creation times
+  pass to a transaction-local temporary table. PostgreSQL counts matches
+  against the user/week key. No individual data goes into command arguments.
+- Cleanup starts after 27 days to allow a day for catch-up. Each minute a
+  worker deletes up to 5,000 oldest eligible rows with locked rows skipped.
+  During downtime physical cleanup can lag. After a restore or prolonged
+  outage, before reopening, run `SELECT ratings.prune_weekly_first_ratings();`
+  in the product database until no expired rows remain. Check oldest age with
+  `SELECT min(first_at) FROM ratings.weekly_first_rating;`. Existing protected
+  backups follow their own lifecycle. Replay account erasures as usual.
+
 ### Informational registration-window notices
 
 The separate file-provisioned product rule detects an observed increase in successful

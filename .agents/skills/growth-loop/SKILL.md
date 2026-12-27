@@ -54,7 +54,8 @@ written; this skill never redefines them.
    - visits: GA4 sessions from the visibility data, noting the consent bias;
    - sign-ups: only a figure the owner supplied from the *Gameómetro · Growth*
      dashboard, marked as an estimate; otherwise leave it empty with a note;
-   - activation: `sin medir` until a measurement exists.
+   - activation: use only an owner-supplied [mature aggregate](../../../docs/development/observability.md#first-week-activation)
+     for its creation week. Otherwise record `sin medir`.
 5. **Review experiments.** For each `En curso` experiment whose review date has
    passed, compare its metric with its expected range. Record the result and one
    decision: `mantener` with a new review date, `ampliar`, or `parar`. Set the state

@@ -11,6 +11,8 @@ historical decision.
 
 ## Accepted
 
+- [ADR-0058: Measure first-week rating activation with temporary weekly timestamps](0058-measure-first-week-activation.md) — a restricted aggregate across the product and identity boundaries.
+
 - [ADR-0057: Rank every general view by one stored editorial order](0057-rank-every-general-view-by-one-stored-editorial-order.md) — the annual list leads, then the period list, then IGDB interest, in every general view; each launch release stores its attention, and amends ADR-0041 and ADR-0056.
 - [ADR-0056: Store release attention on one catalogue-wide scale](0056-store-release-attention-on-one-catalogue-wide-scale.md) — Explorar catálogo orders by an interest computed ahead of the request from local data, on one scale for the whole catalogue, and reads the unfiltered catalogue from its own projection; changed signals mark their games and a bounded background step scores them again.
 - [ADR-0053 — Publish revocable player profiles by alias](0053-publish-revocable-player-profiles-by-alias.md) — #593; Identity owns aliases and publication settings. Public collection reads expose opted-in fields and erasure retires published aliases.

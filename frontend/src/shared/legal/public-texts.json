@@ -61,6 +61,10 @@
         },
         {
           "kind": "paragraph",
+          "text": "Para saber cuántas cuentas nuevas puntúan en sus primeras 168 horas, guardamos hasta 28 días tu identificador interno y la fecha y hora de tu primera puntuación de cada semana, aunque la retires. Este registro no incluye el juego ni la nota. Lo comparamos con la fecha de creación de tu cuenta mediante un proceso de acceso restringido que solo devuelve totales. Si eliminas tu cuenta, borramos también estos registros."
+        },
+        {
+          "kind": "paragraph",
           "text": "Si aceptas participar en el ranking de visitas, Gameómetro registra el juego, la hora de la visita y un código aleatorio para evitar duplicar el mismo envío. El registro se elimina al vencer el plazo de ocho días. Los registros del ranking no incluyen IP, identificadores de cuenta ni cookies y no se envían a Google. Publicamos solo recuentos por juego en «Más visitados» de la home. La base jurídica es tu consentimiento (artículo 6.1.a RGPD). Puedes retirarlo desde «Configurar cookies» para dejar de participar. Puedes usar todas las funciones si rechazas."
         },
         {

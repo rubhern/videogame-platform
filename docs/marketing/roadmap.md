@@ -44,6 +44,11 @@ observed zeroes.
 | Social audience and post reach | For each active profile record Sunday closing followers or subscribers and weekly post reach by format. Use Metricool Evolution or the network's equivalent insights. Keep the source and format fixed. | Record the sum of reported daily reach separately from unique weekly audience. Repeat viewers can count several times. Flag partial connection history and unavailable reach. Views are a separate measure. |
 | Visits | Use GA4 Traffic acquisition, Sessions by Session default channel group. Retain the total and inspect Session source / medium for attribution. | Only consenting visitors appear. Internal traffic filters change comparability. The collector's top sources are truncated. |
 
+[First-week activation](../development/observability.md#first-week-activation)
+uses the restricted operator reading after deployment. Record each mature
+creation cohort while its coverage is complete. Removed accounts and synthetic
+human accounts affect the result.
+
 The following operational counts are **pending**. Use Europe/Madrid calendar
 boundaries and aggregate results only. The
 [Growth dashboard](../development/observability.md#registered-account-count)
@@ -52,7 +57,6 @@ provides context while these gaps remain.
 | Indicator | Proposed production reading | Why it is unavailable |
 |---|---|---|
 | [Sign-up](https://github.com/rubhern/videogame-platform/issues/778) | Count self-registered accounts once in the week of first successful verification. | Verification actions can repeat. Changes in verified totals include deletions and test accounts. Keep owner estimates separate. |
-| [Activation](https://github.com/rubhern/videogame-platform/issues/779) | Group new accounts by creation week. Count each account with a committed first rating within 168 hours of creation. Wait seven days after the week closes. | Rating counters cannot identify the account cohort. Current ratings omit removed ratings. |
 | [Return](https://github.com/rubhern/videogame-platform/issues/780) | For each closed calendar month count players with a rating or library change in at least two ISO weeks inside that month. | Activity totals cannot distinguish repeat players. Current state loses earlier changes. |
 
 ### Expected shape (hypothesis)

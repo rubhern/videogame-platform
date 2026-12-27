@@ -1,6 +1,14 @@
 -- Operational erasure adapter, shared by live deletion and pre-opening restore replay.
 -- At most 100 owned ratings per transaction. Use the same advisory namespace as Ratings.
 BEGIN;
+CREATE TEMP TABLE erasure_owner ON COMMIT DROP AS SELECT :'user_id'::uuid AS id;
+DO $$
+BEGIN
+    IF to_regclass('ratings.weekly_first_rating') IS NOT NULL THEN
+        DELETE FROM ratings.weekly_first_rating
+        WHERE user_id = (SELECT id FROM erasure_owner);
+    END IF;
+END $$;
 CREATE TEMP TABLE erasure_games ON COMMIT DROP AS
     SELECT game_id FROM ratings.rating WHERE user_id = :'user_id'
     ORDER BY game_id LIMIT 100;

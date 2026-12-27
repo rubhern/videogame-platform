@@ -23,12 +23,27 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(RatingJdbcProperties.class)
+@EnableScheduling
 class RatingsConfiguration {
+    @Bean
+    ActivationRetention activationRetention(RatingJdbcExecution execution) {
+        return new ActivationRetention(execution.jdbc().getJdbcOperations());
+    }
+
+    record ActivationRetention(org.springframework.jdbc.core.JdbcOperations jdbc) {
+        @Scheduled(fixedDelay = 60_000)
+        public void purgeExpiredBatch() {
+            jdbc.execute("SELECT ratings.prune_weekly_first_ratings()");
+        }
+    }
+
     @Bean
     com.videogameplatform.ratings.application.ExportPersonalRatings exportPersonalRatings(
             RatingJdbcExecution execution) {
