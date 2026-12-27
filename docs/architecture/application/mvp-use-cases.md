@@ -44,8 +44,9 @@ highest first and then by more ratings; or by the stored external player score (
 IGDB players) at the one decimal of its /10 presentation, highest first and then by more
 of that source's ratings. A game without the chosen signal, including one whose last check
 found no external score, follows every game with one and is never treated as zero, and ties continue with the date order and
-`gameId`. Attention is release attention over the requested range and filters
-(`ATT-001` to `ATT-006`, [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)),
+`gameId`. Attention is the stored release attention of the game's launches in the range
+(`ATT-001` to `ATT-006`, `ATT-010`,
+[ADR-0057](../../decisions/0057-rank-every-general-view-by-one-stored-editorial-order.md)),
 the order `UC-010` ranks with, and its value is never exposed; the external player score is Catalogue's own stored evidence
 (#255), read without any provider call. The community mean comes from a Catalogue-owned projection that
 Ratings maintains through a Catalogue application contract inside each rating write
@@ -135,7 +136,7 @@ Multiple releases of a game on the same day count once. Approximate dates keep t
 precision. The calendar's day count matches the explorer's total for the same day and filters.
 
 Only full and unknown-stage releases contribute to the day's interest signal (ATT-007). PostgreSQL
-sums the shared release-attention scores once per matching game and day, using the same candidates
+sums the daily interest of `ATT-011` once per matching game and day, using the same candidates
 and filters as the chosen-day explorer. Games outside that interest calculation still count.
 The month response contains at most 31 aggregate rows.
 The home timeline reads full months, including elapsed days, within the months intersecting the
@@ -171,10 +172,9 @@ day is expected, a delayed one included, and a period known only by an open mont
 Post-MVP (#295), a request may name explicit platforms: only a qualifying release on one of them makes
 its game a candidate and is presented, before ranking and limiting, so a restricted selection is
 the ranking of the restricted candidates and never a filtered copy of the unrestricted six.
-Current-year selection follows `ATT-008`. For weeks and months, candidates with a period
-editorial score rank first, with the highest score first. Remaining places use local provider
-interest, including the entire selection if no period scores apply.
-The order within either group breaks ties by release date, title and unique `gameId`. A candidate without a signal is not
+Current-year selection follows `ATT-008`. Weeks and months follow the general order
+(`ATT-005`): games of the annual list first, then those of the period list, then the others by local
+provider interest. Ties follow release date, title and unique `gameId`. A candidate without a signal is not
 ranked and nothing is invented for it; it remains a normal catalogue and discovery
 result. The first ranked game is the period's featured release (*Lanzamiento de la
 semana*, *Lanzamiento del mes* or *Lanzamiento de [año]*), whatever kind of release it is, and up to five more follow; fewer are shown rather than filling slots. Each presents,
@@ -322,8 +322,8 @@ attention for each genre before limiting the games and returns up to five genres
 breaking ties by code. This is a discovery heuristic. A valid genre outside this list still works.
 Indie denotes the catalogue label, without certifying studio independence.
 It ranks attention, never quality: release attention over the horizon (`ATT-001` to `ATT-006`), the
-order `UC-010` ranks with, whose value is never exposed; a game first released before the evaluation
-date is a re-release there (`ATT-003`), so a game released years ago on
+order `UC-010` ranks with, whose value is never exposed; a game launched in an earlier month is a
+re-release (`ATT-003`), so a game released years ago on
 another platform qualifies while it is still to come on this one. The horizon runs from the
 evaluation date to the day before the same day that many calendar months later, or to the last day
 of that month when the day does not exist in it, and the visitor never chooses it. Its length is
@@ -913,28 +913,30 @@ them with the wishlist ([UC-021](#private-account-lifecycle-uc-021-post-mvp-272)
 
 Post-MVP (#458, implemented; awaiting owner review), the catalogue operator corrects what provider
 signals cannot see. Under **Interés editorial** in the administration panel the operator chooses a
-range, copies the versioned prompt (`editorial-anticipation@3`) into a language model with web
+range, copies the versioned prompt (`editorial-anticipation@4`) into a language model with web
 access, and uploads the JSON file the prompt asks it to deliver, or pastes its answer. Files of an
 earlier prompt version with the same schema still load. The period prompt asks for up to
 30 games on one list and calls for specialist indie sources alongside general coverage, without
 genre quotas. The upload schema still accepts existing lists of up to 50 entries. The application owns the prompt and the file schema
-together; a change to either is a new prompt version.
+together; a change to either is a new prompt version. The application also writes into the period prompt the
+games and scores of the general annual lists loaded for the current and the next year, and asks the
+model not to score an unlisted game above a listed one.
 
 A preview reads the file as the model returned it: a surrounding Markdown fence and members the
 schema does not name are tolerated, and any invalid member is refused with its JSON Pointer. Each
 entry is matched to a catalogued game by the IGDB page slug the catalogue keeps for attribution,
 else by a title that exactly one catalogued game carries after search normalization. Each entry
 states its match and warnings: unmatched, ambiguous title, no release in the range, a release date
-that differs from every exact catalogue day in the range, or a game named twice. The preview also
+that differs from every exact catalogue day in the range, a game named twice, or a game outside the
+annual list scored above one in it. That last one never blocks the load, because the annual list leads anyway. The preview also
 names the list it would replace and any other list it overlaps. Nothing is stored.
 
 Loading repeats the validation and matching, then applies the operator's assignments by rank: a
 catalogued game replaces the match, and an empty assignment leaves the entry out. Entries without a
 game are left out, and a game named twice keeps its highest score. Loading for exactly the same
 range replaces that list in one transaction. A range overlapping another list is refused, with a
-database exclusion constraint as the guarantee. From the next read, the list's scores take the
-operator's editorial weight (half by default, `UC-024`) in the weighted attention views
-(`ATT-004`, `ATT-005`). Weekly and monthly Destacados apply the priority in `FEAT-002`.
+database exclusion constraint as the guarantee. The list's scores reach the general order (`ATT-005`)
+shortly after, when the background step stores them (`ATT-010`).
 Deleting a list returns its ranges to provider signals alone. All work is bounded by one file's
 50 entries and keyed lookups, and no provider or model is called by the application.
 For a selected calendar year (next year by default), the annual prompt
@@ -945,13 +947,18 @@ commercial launch before that year excludes a game. Future years require an upco
 launch. A file with no eligible games is rejected without replacing the stored list.
 
 A year may have a second list, of Spanish-developed games (#614), which orders only the views of
-`UC-030` (`ATT-009`). It has its own prompt (`editorial-spanish-anticipation@1`), which scores up to
-25 games against one another, and defaults to the current year. A file always covers a full calendar
+`UC-030` (`ATT-009`). It has its own prompt (`editorial-spanish-anticipation@2`), which scores up to
+25 games against one another, and defaults to the current year. The application writes into that prompt
+the Spanish-developed games of the year's general annual list with their scores, and asks the model to
+include them and keep their order. The preview warns when the file scores a game above one that the
+general list puts ahead of it, and names the listed Spanish games the file leaves out. Neither blocks
+the load: the Spanish list decides the order of its own section. A file always covers a full calendar
 year, and a file requested with the prompt of the other section is refused, so neither list can
 replace the other. An entry whose game is not classified as Spanish is kept with a warning and counts
 from the moment it is classified (`UC-031`).
 [ADR-0041](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md)
-records the decision.
+records the lists and
+[ADR-0057](../../decisions/0057-rank-every-general-view-by-one-stored-editorial-order.md) the order they give.
 
 ### Game of the Year (UC-029, post-MVP #615)
 
@@ -1047,8 +1054,9 @@ revision, the previous and new effective values, the time and the session's deri
 
 Every affected public read (`UC-001`'s attention order, `UC-010`, `UC-016`, `UC-018`, `UC-020`)
 and each scheduled synchronization reads one snapshot of the settings when it starts, so a change
-applies from the next operation everywhere. The exception is `UC-019` without the restriction of
-`UC-030`: its attention is stored (`ATT-010`), and a background step scores the catalogue again after a weight changes. A missing or
+applies from the next operation everywhere. The exception is the interest order outside `UC-030`: it
+is stored (`ATT-010`), and a background step scores the catalogue again after a signal weight or share
+changes. The editorial weight only affects the calendar's daily interest (`ATT-011`). A missing or
 invalid stored value never fails a read.
 The work is one primary-key read of a registry-bounded table per operation.
 

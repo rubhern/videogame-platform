@@ -31,13 +31,13 @@ import org.springframework.transaction.support.TransactionOperations;
  * PostgreSQL read adapter for one calendar period's featured releases (UC-010): an ISO week,
  * calendar month or calendar year.
  *
- * <p>The selection uses the same range and platforms as the release explorer. Period picks put
- * editorial scores first (FEAT-002). {@link ReleaseRangeSql} decides which releases qualify and {@link
- * ReleaseRangeGameSql} presents their games. PostgreSQL
- * does all the work. Only games with attention enter, ranked_game keeps the bounded top, and
- * only the ranked games read their stored featured hero/card images and card logo, each by key.
- * Work grows with the period's releases, never with the catalogue, the evidence tables or the
- * media table, and request memory stays O(limit x releaseGroupLimit).
+ * <p>The selection uses the same range, platforms and order as the release explorer (FEAT-002).
+ * {@link ReleaseRangeSql} decides which releases qualify and {@link ReleaseRangeGameSql} presents
+ * their games. PostgreSQL does all the work. Only games with attention enter, ranked_game keeps the
+ * bounded top, and only the ranked games read their stored featured hero/card images and card
+ * logo, each by key. A year with an annual list reads the releases of its at most 25 games
+ * (ATT-008). Any other read grows with the period's releases, never with the catalogue, the
+ * evidence tables or the media table, and request memory stays O(limit x releaseGroupLimit).
  */
 public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseReadPort {
 
@@ -65,28 +65,79 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 + ")";
     }
 
-    // With an annual list only eligible games it scores can rank (ATT-008).
-    private static final String ANNUAL_LIST_PREDICATE =
-            " AND (gt.editorial_annual OR NOT EXISTS (SELECT 1 FROM annual_list))";
+    static final String ANNUAL_LIST_EXISTS =
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM catalogue.editorial_attention_list
+                WHERE annual AND NOT spanish AND range_from = CAST(:attentionFrom AS date))
+            """;
+
+    // With an annual list only the games it scores can rank (ATT-008).
+    private static final String LISTED_PREDICATE =
+            """
+             AND rs.game_id = ANY (ARRAY(
+                SELECT entry.game_id
+                FROM catalogue.editorial_attention_list list
+                JOIN catalogue.editorial_attention_entry entry ON entry.list_id = list.list_id
+                WHERE list.annual AND NOT list.spanish
+                  AND list.range_from = CAST(:attentionFrom AS date)))
+            """;
+
+    // The list judges the game's launch in the year, so its score holds for all of the year's
+    // releases, whatever the platform filter; a launch before the year cancels it.
+    private static final String LISTED_SCORES =
+            """
+            SELECT entry.game_id,
+                   max(entry.score) + coalesce(max(stored.interest), 0) / 200 AS attention
+            FROM catalogue.editorial_attention_list list
+            JOIN catalogue.editorial_attention_entry entry ON entry.list_id = list.list_id
+            JOIN filtered_release fr ON fr.game_id = entry.game_id
+            LEFT JOIN catalogue.release_attention stored
+              ON stored.publication_id = fr.publication_id AND stored.release_id = fr.release_id
+            WHERE list.annual AND NOT list.spanish
+              AND list.range_from = CAST(:attentionFrom AS date)
+              AND fr.release_stage IN %1$s
+              AND NOT EXISTS (
+                  SELECT 1 FROM catalogue.release_snapshot launch
+                  WHERE launch.publication_id = fr.publication_id
+                    AND launch.game_id = fr.game_id
+                    AND launch.period_end < CAST(:attentionFrom AS date)
+                    AND launch.release_stage IN %1$s
+                    AND launch.release_status NOT IN ('cancelled', 'delayed'))
+            GROUP BY entry.game_id"""
+                    .formatted(ReleaseAttentionSql.LAUNCH_STAGES);
+
+    // A year without its list falls back to provider interest: scores of different periods never
+    // compare across a year (ATT-008).
+    private static final String INTEREST_SCORES =
+            "SELECT game_id, interest AS attention FROM ("
+                    + ReleaseAttentionSql.storedScores("filtered_release")
+                    + ") score WHERE interest > 0";
 
     /**
      * The statements of one selection. Every condition is a trusted constant; the values stay
      * bound. A platform, genre or origin restriction narrows the qualifying releases themselves.
+     *
+     * @param listed whether the selected year has its general annual list
      */
-    static String pageSql(Criteria criteria) {
-        boolean year = fullYear(criteria);
+    static String pageSql(Criteria criteria, boolean listed) {
+        String where = " WHERE " + predicate(criteria);
         // Spanish games rank by their own order (ATT-009), and no list excludes one of them.
         if (criteria.discovery().spanishOnly()) {
             return pageSql(
-                    predicate(criteria), ReleaseAttentionSql.signals("game_top", true), false, "");
+                    ReleaseRangeGameSql.presentedGames(where)
+                            + ",\n"
+                            + ReleaseAttentionSql.spanishSignals("game_top"),
+                    "rg.signal_observed_at");
         }
+        String scores =
+                !fullYear(criteria)
+                        ? ReleaseAttentionSql.storedScores("filtered_release")
+                        : listed ? LISTED_SCORES : INTEREST_SCORES;
         return pageSql(
-                predicate(criteria),
-                year
-                        ? ReleaseAttentionSql.annualSignals("game_top")
-                        : ReleaseAttentionSql.periodSignals("game_top"),
-                !year,
-                year ? ANNUAL_LIST_PREDICATE : "");
+                ReleaseRangeGameSql.gamesByAttention(
+                        listed ? where + LISTED_PREDICATE : where, scores, ":limit", false),
+                ReleaseAttentionSql.storedObservedAt("rg"));
     }
 
     static String existsSql(Criteria criteria) {
@@ -113,41 +164,24 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 && criteria.periodEnd().equals(criteria.periodStart().plusYears(1).minusDays(1));
     }
 
-    private static String featuredOrder(String alias, boolean editorialPriority) {
-        if (!editorialPriority) {
-            return ReleaseRangeGameSql.gameOrder(Sort.HYPE, alias);
-        }
-        return alias
-                + ".editorial_score DESC NULLS LAST, CASE WHEN "
-                + alias
-                + ".editorial_score IS NULL THEN "
-                + alias
-                + ".attention END DESC NULLS LAST, "
-                + ReleaseRangeGameSql.gameOrder(Sort.RELEASE_DATE, alias);
-    }
-
-    // Each candidate reads its signals through LATERAL key probes (ReleaseAttentionSql): the LIMIT
-    // keeps the planner from hashing a whole evidence table, so the work follows the period's
-    // games.
-    private static String pageSql(
-            String qualifyingPredicate,
-            String signals,
-            boolean editorialPriority,
-            String listPredicate) {
-        return ReleaseRangeGameSql.presentedGames(" WHERE " + qualifyingPredicate)
+    /**
+     * @param games the common table expressions up to {@code game_signal}
+     * @param observedAt when the evidence behind a ranked game {@code rg} was obtained
+     */
+    private static String pageSql(String games, String observedAt) {
+        return games
                 + """
                 ,
-                %5$s,
                 ranked_game AS MATERIALIZED (
                     SELECT * FROM game_signal gt
-                    WHERE gt.attention IS NOT NULL %6$s
+                    WHERE gt.attention IS NOT NULL
                     ORDER BY %1$s
                     LIMIT :limit
                 )
                 SELECT rg.game_id::text AS game_id, rg.slug, rg.canonical_title,
                        rg.cover_reference, rg.cover_source, rg.cover_usage_mode,
                        rg.cover_alternative_text, rg.cover_source_url,
-                       rg.signal_observed_at AS popularity_observed_at,
+                       %5$s AS popularity_observed_at,
                        image.media_kind AS image_kind, image.image_reference AS image_reference,
                        image.width AS image_width, image.height AS image_height,
                        image.transparent AS image_transparent, image.source_name AS image_source,
@@ -187,12 +221,11 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                 ORDER BY %3$s, %4$s
                 """
                         .formatted(
-                                featuredOrder("gt", editorialPriority),
+                                ReleaseRangeGameSql.gameOrder(Sort.HYPE, "gt"),
                                 ReleaseRangeGameSql.releaseOrder("p"),
-                                featuredOrder("rg", editorialPriority),
+                                ReleaseRangeGameSql.gameOrder(Sort.HYPE, "rg"),
                                 ReleaseRangeGameSql.releaseOrder("rel"),
-                                signals,
-                                listPredicate);
+                                observedAt);
     }
 
     private static final String SUMMARY_SQL =
@@ -256,9 +289,15 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
         parameters.put("limit", criteria.limit());
         parameters.put("releaseGroupLimit", criteria.releaseGroupLimit());
 
+        boolean listed =
+                fullYear(criteria)
+                        && !criteria.discovery().spanishOnly()
+                        && Boolean.TRUE.equals(
+                                jdbcOperations.queryForObject(
+                                        ANNUAL_LIST_EXISTS, parameters, Boolean.class));
         List<Item> items =
                 enrich(
-                        jdbcOperations.query(pageSql(criteria), parameters, this::mapPage),
+                        jdbcOperations.query(pageSql(criteria, listed), parameters, this::mapPage),
                         parameters);
         // A ranked game proves the period qualifies; only an empty ranking needs the cheap probe
         // that tells an unranked period apart from a period without qualifying releases.

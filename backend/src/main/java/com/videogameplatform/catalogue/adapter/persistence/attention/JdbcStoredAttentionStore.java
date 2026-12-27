@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 
 /**
  * PostgreSQL store of the catalogue-wide attention scale. The attention itself is computed by the
- * migration's {@code game_presentations}, the same function every presentation refresh uses, so
+ * migration's {@code release_attentions}, the same function every presentation refresh uses, so
  * scoring again never disagrees with writing. Each method is one statement and one transaction.
  */
 public final class JdbcStoredAttentionStore implements StoredAttentionStore {

@@ -9,6 +9,7 @@ import com.videogameplatform.api.generated.model.EditorialAttentionListDetail;
 import com.videogameplatform.api.generated.model.EditorialAttentionListEntry;
 import com.videogameplatform.api.generated.model.EditorialAttentionListSummary;
 import com.videogameplatform.api.generated.model.EditorialAttentionLoad;
+import com.videogameplatform.api.generated.model.EditorialAttentionMissingGame;
 import com.videogameplatform.api.generated.model.EditorialAttentionOverview;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreview;
 import com.videogameplatform.api.generated.model.EditorialAttentionPreviewEntry;
@@ -102,6 +103,15 @@ public class EditorialAttentionController implements EditorialAttentionApi {
                 .ifPresent(body::setGeneratedAt);
         preview.replaces().map(EditorialAttentionController::summary).ifPresent(body::setReplaces);
         preview.conflict().map(EditorialAttentionController::summary).ifPresent(body::setConflict);
+        body.setMissingAnnualGames(
+                preview.missingAnnualGames().stream()
+                        .map(
+                                game ->
+                                        new EditorialAttentionMissingGame(
+                                                UUID.fromString(game.gameId()),
+                                                game.title(),
+                                                game.score()))
+                        .toList());
         return ok(body);
     }
 

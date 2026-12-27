@@ -137,7 +137,7 @@ class EditorialAttentionApiIntegrationTest {
                 mockMvc.perform(get(ROOT).accept(MediaType.APPLICATION_JSON).with(operator()))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@3"))
+                        .andExpect(jsonPath("$.prompt.version").value("editorial-anticipation@4"))
                         .andExpect(jsonPath("$.lists").isEmpty())
                         .andReturn()
                         .getResponse();
@@ -154,7 +154,9 @@ class EditorialAttentionApiIntegrationTest {
                         "\"schemaVersion\": 1",
                         "At most 30 entries",
                         "specialist indie outlets",
-                        "without reserving places");
+                        "without reserving places")
+                // Without an annual list the prompt names none.
+                .doesNotContain("{{ANNUAL}}", "The site's annual list");
     }
 
     @Test
@@ -180,6 +182,68 @@ class EditorialAttentionApiIntegrationTest {
                         .getResponse();
         PREVIEW.assertJsonResponse(response, 200, "EditorialAttentionPreview");
         assertThat(lists()).isZero();
+    }
+
+    @Test
+    void theAnnualListReachesThePeriodPromptAndAContradictingFileIsWarned() throws Exception {
+        String year = Integer.toString(java.time.LocalDate.now().getYear());
+        annualList(year, PHANTOM, 73);
+        String template =
+                JSON.readTree(
+                                mockMvc.perform(get(ROOT).with(operator()))
+                                        .andExpect(status().isOk())
+                                        .andReturn()
+                                        .getResponse()
+                                        .getContentAsString())
+                        .path("prompt")
+                        .path("template")
+                        .asString();
+        assertThat(template)
+                .contains(
+                        "  - " + year + " | 73 | Phantom Blade Zero | ",
+                        "Never score a game missing from the list above one of them")
+                .doesNotContain("{{ANNUAL}}");
+
+        admin.update("DELETE FROM catalogue.editorial_attention_list");
+        annualList("2026", PHANTOM, 10);
+        MockHttpServletResponse response =
+                mockMvc.perform(preview(FILE).with(operator()).with(csrf().asHeader()))
+                        .andExpect(status().isOk())
+                        // Gears (100) is not in the annual list and Phantom Blade Zero (96) is.
+                        .andExpect(
+                                jsonPath("$.entries[0].warnings[1]").value("outranks_annual_game"))
+                        .andExpect(jsonPath("$.entries[1].warnings").isEmpty())
+                        .andReturn()
+                        .getResponse();
+        PREVIEW.assertJsonResponse(response, 200, "EditorialAttentionPreview");
+        // In the file's own order the listed game leads, so nothing contradicts the annual list.
+        mockMvc.perform(
+                        preview(FILE.replace("\"score\": 100", "\"score\": 95"))
+                                .with(operator())
+                                .with(csrf().asHeader()))
+                .andExpect(jsonPath("$.entries[0].warnings.length()").value(1));
+    }
+
+    private java.util.UUID annualList(String year, String game, int score) {
+        var list = java.util.UUID.randomUUID();
+        admin.update(
+                "INSERT INTO catalogue.editorial_attention_list (list_id, range_from, range_to,"
+                        + " prompt_version, loaded_at) VALUES (?, ?::date, ?::date, 'fixture', now())",
+                list,
+                year + "-01-01",
+                year + "-12-31");
+        annualEntry(list, 1, game, score);
+        return list;
+    }
+
+    private void annualEntry(java.util.UUID list, int rank, String game, int score) {
+        admin.update(
+                "INSERT INTO catalogue.editorial_attention_entry (list_id, game_id, entry_rank,"
+                        + " score, file_title) VALUES (?, ?::uuid, ?, ?, 'Fixture')",
+                list,
+                game,
+                rank,
+                score);
     }
 
     @Test
@@ -396,22 +460,22 @@ class EditorialAttentionApiIntegrationTest {
                 .isNotEqualTo(year + "-01-01");
         var prompt = body.path("spanish").path("prompt");
         assertThat(prompt.path("version").stringValue())
-                .isEqualTo("editorial-spanish-anticipation@1");
+                .isEqualTo("editorial-spanish-anticipation@2");
         assertThat(prompt.path("template").stringValue())
                 .contains(
                         "{{FROM}}",
                         "{{TO}}",
                         "\"schemaVersion\": 1",
-                        "\"prompt\": \"editorial-spanish-anticipation@1\"",
+                        "\"prompt\": \"editorial-spanish-anticipation@2\"",
                         "based in Spain",
                         "DeVuego",
                         "up to 25 games")
-                .doesNotContain("{{TODAY}}", "{{SCOPE}}");
+                .doesNotContain("{{TODAY}}", "{{SCOPE}}", "{{ANNUAL}}", "general annual list");
 
         String file =
                 """
                 {"schemaVersion":1,"range":{"from":"2026-01-01","to":"2026-12-31"},
-                "generator":{"prompt":"editorial-spanish-anticipation@1"},
+                "generator":{"prompt":"editorial-spanish-anticipation@2"},
                 "entries":[
                 {"rank":1,"igdbSlug":"phantom-blade-zero","title":"Phantom Blade Zero","score":90},
                 {"rank":2,"igdbSlug":"kingdom-hearts-iii","title":"Kingdom Hearts III","score":40}]}
@@ -472,12 +536,92 @@ class EditorialAttentionApiIntegrationTest {
                     .andExpect(jsonPath("$.annual.lists.length()").value(1))
                     .andExpect(
                             jsonPath("$.annual.lists[0].promptVersion")
-                                    .value("editorial-annual-anticipation@1"))
+                                    .value("editorial-annual-anticipation@2"))
                     .andExpect(jsonPath("$.spanish.lists.length()").value(1))
                     .andExpect(jsonPath("$.spanish.lists[0].listId").value(second));
             mockMvc.perform(get(ROOT).with(operator()))
                     .andExpect(jsonPath("$.lists").isEmpty())
                     .andExpect(jsonPath("$.spanish.lists[0].listId").value(second));
+        } finally {
+            admin.update("DELETE FROM catalogue.game_spanish_origin_exception");
+        }
+    }
+
+    /** The general annual list informs the Spanish one, which still decides its own order. */
+    @Test
+    void theGeneralAnnualListReachesTheSpanishPromptAndItsPreview() throws Exception {
+        var list = annualList("2026", GEARS, 60);
+        annualEntry(list, 2, PHANTOM, 80);
+        annualEntry(list, 3, KINGDOM, 90);
+        for (String spanish : List.of(PHANTOM, GEARS)) {
+            admin.update(
+                    "INSERT INTO catalogue.game_spanish_origin_exception (game_id, decision,"
+                            + " justification, decided_at) VALUES (?::uuid, 'include',"
+                            + " 'Prueba', now())",
+                    spanish);
+        }
+        String file =
+                """
+                {"schemaVersion":1,"range":{"from":"2026-01-01","to":"2026-12-31"},
+                "generator":{"prompt":"editorial-spanish-anticipation@2"},
+                "entries":[
+                {"rank":1,"igdbSlug":"gears-of-war-e-day--1","title":"Gears","score":90}%s]}
+                """;
+        try {
+            String template =
+                    JSON.readTree(
+                                    mockMvc.perform(get(ROOT + "?year=2026").with(operator()))
+                                            .andExpect(status().isOk())
+                                            .andReturn()
+                                            .getResponse()
+                                            .getContentAsString())
+                            .path("spanish")
+                            .path("prompt")
+                            .path("template")
+                            .stringValue();
+            assertThat(template)
+                    .contains(
+                            "  - 2026 | 80 | Phantom Blade Zero | 2026-10-29\n"
+                                    + "  - 2026 | 60 | Gears of War: E-Day | 2026-10-01\n",
+                            "Include every one of them")
+                    .doesNotContain("{{ANNUAL}}", "| Kingdom Hearts III |");
+
+            MockHttpServletResponse missing =
+                    mockMvc.perform(
+                                    preview("spanish", file.formatted(""))
+                                            .with(operator())
+                                            .with(csrf().asHeader()))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.entries[0].warnings").isEmpty())
+                            .andExpect(jsonPath("$.missingAnnualGames.length()").value(1))
+                            .andExpect(jsonPath("$.missingAnnualGames[0].gameId").value(PHANTOM))
+                            .andExpect(jsonPath("$.missingAnnualGames[0].score").value(80))
+                            .andReturn()
+                            .getResponse();
+            PREVIEW.assertJsonResponse(missing, 200, "EditorialAttentionPreview");
+
+            String both =
+                    ",{\"rank\":2,\"igdbSlug\":\"phantom-blade-zero\",\"title\":\"Phantom\",\"score\":%d}";
+            MockHttpServletResponse contradicting =
+                    mockMvc.perform(
+                                    preview("spanish", file.formatted(both.formatted(70)))
+                                            .with(operator())
+                                            .with(csrf().asHeader()))
+                            .andExpect(status().isOk())
+                            .andExpect(jsonPath("$.missingAnnualGames").isEmpty())
+                            .andExpect(
+                                    jsonPath("$.entries[0].warnings[0]")
+                                            .value("contradicts_annual_order"))
+                            .andExpect(jsonPath("$.entries[1].warnings").isEmpty())
+                            .andReturn()
+                            .getResponse();
+            PREVIEW.assertJsonResponse(contradicting, 200, "EditorialAttentionPreview");
+
+            mockMvc.perform(
+                            preview("spanish", file.formatted(both.formatted(95)))
+                                    .with(operator())
+                                    .with(csrf().asHeader()))
+                    .andExpect(jsonPath("$.entries[0].warnings").isEmpty());
         } finally {
             admin.update("DELETE FROM catalogue.game_spanish_origin_exception");
         }

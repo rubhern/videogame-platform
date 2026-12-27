@@ -52,6 +52,8 @@ const WARNINGS: Record<EditorialAttentionWarning, string> = {
   release_date_differs: "La fecha del fichero no coincide con el catálogo",
   duplicate_game: "Juego repetido: se conserva la puntuación más alta",
   not_spanish: "No consta como español: no contará hasta que se clasifique",
+  outranks_annual_game: "Supera a un juego de la lista anual, que irá siempre delante: corrige la nota o actualiza la lista anual",
+  contradicts_annual_order: "Supera a un juego español que va por delante en Lo mejor del año: revisa la nota o actualiza esa lista",
 };
 
 const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone: "UTC" });
@@ -272,6 +274,8 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
   const wrongSection = current !== undefined && (annual
     ? current.from !== annual.from || current.to !== annual.to
     : rangeError(current.from, current.to) !== null);
+  const handPicked = new Set(Object.values(choices).flatMap((choice) => choice.kind === "game" ? [choice.gameId] : []));
+  const missing = (current?.missingAnnualGames ?? []).filter((game) => !handPicked.has(game.gameId));
   const outsiders = section === "spanish" ? load.data?.entries.filter((entry) => !entry.spanish).length ?? 0 : 0;
   const Heading = annual ? "h3" : "h2";
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
@@ -309,6 +313,10 @@ function LoadSection({ csrfToken, annual }: { csrfToken: string; annual?: Annual
       </p> : current.replaces ? <p className="notice" role="status">
         Sustituirá la lista cargada para este periodo ({current.replaces.entryCount} entradas).
       </p> : null}
+      {missing.length > 0 ? <div className="notice notice-warning" role="status">
+        <p>Faltan juegos españoles que están en Lo mejor del año. Si cargas la lista así, quedarán por detrás de todos los de esta:</p>
+        <ul>{missing.map((game) => <li key={game.gameId}>{game.title} ({game.score} en Lo mejor del año)</li>)}</ul>
+      </div> : null}
       <PreviewTable preview={current} choices={choices} annual={annual !== undefined} onReview={setReviewing}
         onChoose={(rank, choice) => setChoices((previous) => ({ ...previous, [rank]: choice }))} />
       {reviewing === null ? null

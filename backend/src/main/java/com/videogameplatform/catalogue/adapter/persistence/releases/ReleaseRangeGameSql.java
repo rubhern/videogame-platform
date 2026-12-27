@@ -40,12 +40,67 @@ final class ReleaseRangeGameSql {
      * @param where the trusted predicates over {@code release_snapshot rs}, starting with WHERE
      */
     static String presentedGames(String where) {
+        return filteredReleases(where) + presentedGamesOf("");
+    }
+
+    /**
+     * Opens the query with the first {@code rows} games by stored attention, ending in {@code
+     * game_signal} without a trailing comma. Only those games, and any tied with the last one, are
+     * presented: the rest of the range is only filtered and looked up.
+     *
+     * @param scores the trusted select of {@code game_id} and {@code attention} over {@code
+     *     filtered_release}
+     * @param rows the trusted bound expression of how many games the caller reads from the top
+     * @param unscored whether the games without attention follow those with it
+     */
+    static String gamesByAttention(String where, String scores, String rows, boolean unscored) {
+        return filteredReleases(where)
+                + """
+                game_score AS MATERIALIZED (
+                %1$s
+                ),
+                last_score AS MATERIALIZED (
+                    SELECT attention FROM game_score
+                    ORDER BY attention DESC
+                    OFFSET greatest(CAST(%2$s AS bigint) - 1, 0) LIMIT 1
+                ),
+                head_game AS MATERIALIZED (
+                    SELECT game_id, attention FROM game_score
+                    WHERE attention >= coalesce((SELECT attention FROM last_score), 0)
+                %3$s
+                ),
+                """
+                        .formatted(scores, rows, unscored ? UNSCORED_GAMES : "")
+                + presentedGamesOf(" JOIN head_game head ON head.game_id = fr.game_id\n")
+                + """
+                ,
+                game_signal AS (
+                    SELECT gt.*, head.attention
+                    FROM game_top gt JOIN head_game head ON head.game_id = gt.game_id
+                )""";
+    }
+
+    /** The games without attention, read only by a page that passes the last game with it. */
+    private static final String UNSCORED_GAMES =
+            """
+                UNION ALL
+                SELECT DISTINCT fr.game_id, CAST(NULL AS numeric)
+                FROM filtered_release fr
+                WHERE NOT EXISTS (SELECT 1 FROM last_score)
+                  AND NOT EXISTS (SELECT 1 FROM game_score scored WHERE scored.game_id = fr.game_id)
+            """;
+
+    private static String filteredReleases(String where) {
         return "WITH filtered_release AS MATERIALIZED (SELECT * FROM catalogue.release_snapshot rs"
                 + where
-                + "),\n"
-                + "presented_release AS MATERIALIZED (\n"
+                + "),\n";
+    }
+
+    private static String presentedGamesOf(String restriction) {
+        return "presented_release AS MATERIALIZED (\n"
                 + "    SELECT DISTINCT ON (fr.game_id, fr.platform_id) fr.*\n"
                 + "    FROM filtered_release fr\n"
+                + restriction
                 + "    JOIN catalogue.region release_region"
                 + " ON release_region.region_id = fr.region_id\n"
                 + "    ORDER BY fr.game_id, fr.platform_id, "

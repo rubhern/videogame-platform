@@ -15,6 +15,7 @@ import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCas
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Item;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.ReleaseRow;
+import com.videogameplatform.catalogue.domain.AttentionWeights;
 import com.videogameplatform.catalogue.domain.ReleaseDate;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.sql.Connection;
@@ -520,6 +521,7 @@ class JdbcReleaseBrowseReadAdapterIntegrationTest {
 
     @Test
     void ordersByHypeHighestFirstWithMissingHypesLastInDateOrder() {
+        StoredAttentionFixture.settle(runtimeDataSource, AttentionWeights.DEFAULT);
         var result = adapter.findPublishedReleases(sorted(HYPE, 1, 20)).orElseThrow();
 
         // The Witcher IV 93, Marvel's Wolverine 61, Crimson Desert 42, then the games without
@@ -534,6 +536,7 @@ class JdbcReleaseBrowseReadAdapterIntegrationTest {
 
         // Equal Hypes continue with the release-date order before the game id.
         insertHypes(GAME_FABLE, 61);
+        StoredAttentionFixture.settle(runtimeDataSource, AttentionWeights.DEFAULT);
         try {
             assertThat(titles(adapter.findPublishedReleases(sorted(HYPE, 1, 20)).orElseThrow()))
                     .containsExactly(

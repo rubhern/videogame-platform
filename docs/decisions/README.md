@@ -11,6 +11,7 @@ historical decision.
 
 ## Accepted
 
+- [ADR-0057: Rank every general view by one stored editorial order](0057-rank-every-general-view-by-one-stored-editorial-order.md) — the annual list leads, then the period list, then IGDB interest, in every general view; each launch release stores its attention, and amends ADR-0041 and ADR-0056.
 - [ADR-0056: Store release attention on one catalogue-wide scale](0056-store-release-attention-on-one-catalogue-wide-scale.md) — Explorar catálogo orders by an interest computed ahead of the request from local data, on one scale for the whole catalogue, and reads the unfiltered catalogue from its own projection; changed signals mark their games and a bounded background step scores them again.
 - [ADR-0053 — Publish revocable player profiles by alias](0053-publish-revocable-player-profiles-by-alias.md) — #593; Identity owns aliases and publication settings. Public collection reads expose opted-in fields and erasure retires published aliases.
 - [ADR-0052: Roll back compatible production releases by an owner-triggered reverse handover](0052-roll-back-compatible-production-releases-by-owner-triggered-reverse-handover.md) — #488; a read-only assessment returns ALLOW, REFUSE or FORWARD_FIX_OR_RECOVER for the predecessor recorded in `ACTIVE.json`, and only an owner-authorized, application-only release with identical schema, realm, secrets and settings is handed back through a temporary candidate; never automatic after a release, never across a migration or realm change.

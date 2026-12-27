@@ -1,7 +1,7 @@
 package com.videogameplatform.catalogue.application.attention;
 
 /**
- * Keeps the attention stored for Explorar catálogo (ATT-010) in step with the operator's weights,
+ * Keeps the stored release attention (ATT-010) in step with the operator's weights,
  * the strongest signals of the catalogue and the signals each synchronization or editorial list
  * changes. It reads local data only and never calls a provider.
  */

@@ -187,6 +187,9 @@ class PortAndExpandedGameImportIntegrationTest {
         provider.put(work("500", "Without Hypes", ProviderWorkType.PORT, null, "2026-11-02"));
 
         synchronize();
+        com.videogameplatform.catalogue.adapter.persistence.releases.StoredAttentionFixture.settle(
+                java.util.Objects.requireNonNull(jdbc.getDataSource()),
+                com.videogameplatform.catalogue.domain.AttentionWeights.DEFAULT);
 
         assertThat(explorerTitles())
                 .containsExactly("Port", "Main Game", "Expanded", "Without Hypes");

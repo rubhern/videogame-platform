@@ -117,7 +117,7 @@ describe("product settings administration", () => {
     const user = userEvent.setup();
     renderApp("/administracion/catalogo?tab=ajustes");
 
-    const editorial = await screen.findByLabelText("Peso editorial");
+    const editorial = await screen.findByLabelText("Peso editorial en el calendario");
     await user.clear(editorial);
     await user.type(editorial, "0,25");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));

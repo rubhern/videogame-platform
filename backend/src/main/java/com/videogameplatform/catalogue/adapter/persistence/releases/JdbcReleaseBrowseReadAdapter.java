@@ -180,9 +180,7 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
     // lists (ADR-0041), the stored external player score and the community score projection Ratings
     // maintains through a Catalogue contract (ADR-0029).
     private static String pageSql(Sort sort, boolean spanishOnly, String where) {
-        return ReleaseRangeGameSql.presentedGames(where)
-                + ",\n"
-                + signalSql(sort, spanishOnly)
+        return signalledGames(sort, spanishOnly, where)
                 + ",\n"
                 + "game_page AS (\n"
                 + "    SELECT * FROM game_signal gt\n"
@@ -225,13 +223,24 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
     }
 
     /**
-     * The {@code game_signal} common table expressions: each game's first presented release with
-     * the one signal the chosen order needs.
+     * Opens the query up to {@code game_signal}: each game's first presented release with the one
+     * signal the chosen order needs. By attention, only the games up to the page are presented.
      */
-    private static String signalSql(Sort sort, boolean spanishOnly) {
+    private static String signalledGames(Sort sort, boolean spanishOnly, String where) {
+        if (sort == Sort.HYPE && !spanishOnly) {
+            return ReleaseRangeGameSql.gamesByAttention(
+                    where,
+                    ReleaseAttentionSql.storedScores("filtered_release"),
+                    ":offset + :pageSize",
+                    true);
+        }
+        return ReleaseRangeGameSql.presentedGames(where) + ",\n" + signalSql(sort);
+    }
+
+    private static String signalSql(Sort sort) {
         return switch (sort) {
             case RELEASE_DATE -> "game_signal AS (\n    SELECT gt.* FROM game_top gt\n)";
-            case HYPE -> ReleaseAttentionSql.signals("game_top", spanishOnly);
+            case HYPE -> ReleaseAttentionSql.spanishSignals("game_top");
             case RATING ->
                     "game_signal AS (\n"
                             + "    SELECT gt.*, cs.mean AS community_mean,"

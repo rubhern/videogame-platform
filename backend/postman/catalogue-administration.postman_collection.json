@@ -1057,7 +1057,7 @@
                   "pm.test(\"Operator evidence is never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
                   "const body = pm.response.json();",
                   "pm.test(\"The prompt names its version and the range placeholders\", () => {",
-                  "    pm.expect(body.prompt.version).to.eql(\"editorial-anticipation@3\");",
+                  "    pm.expect(body.prompt.version).to.eql(\"editorial-anticipation@4\");",
                   "    pm.expect(body.prompt.template).to.include(\"{{FROM}}\").and.to.include(\"{{TO}}\").and.to.include(\"At most 30 entries\");",
                   "});",
                   "pm.test(\"Annual highlights have a separate prompt and list history\", () => {",
@@ -1104,7 +1104,7 @@
                 "pm.test('The Spanish list of the same year has its own prompt and history', () => {",
                 "    const spanish = pm.response.json().spanish;",
                 "    pm.expect(spanish.window).to.eql({from: '2026-01-01', to: '2026-12-31'});",
-                "    pm.expect(spanish.prompt.version).to.eql('editorial-spanish-anticipation@1');",
+                "    pm.expect(spanish.prompt.version).to.eql('editorial-spanish-anticipation@2');",
                 "    pm.expect(spanish.lists.length).to.be.at.most(1);",
                 "});"
               ]
@@ -1167,7 +1167,7 @@
             "description": "Matches the file without storing it; the general annual list of the same year is no conflict.",
             "body": {
               "mode": "raw",
-              "raw": "{\"section\": \"spanish\", \"content\": \"{\\\"schemaVersion\\\": 1, \\\"range\\\": {\\\"from\\\": \\\"2026-01-01\\\", \\\"to\\\": \\\"2026-12-31\\\"}, \\\"generator\\\": {\\\"prompt\\\": \\\"editorial-spanish-anticipation@1\\\"}, \\\"entries\\\": [{\\\"rank\\\": 1, \\\"title\\\": \\\"Fictitious Spanish preview fixture\\\", \\\"score\\\": 80}]}\"}"
+              "raw": "{\"section\": \"spanish\", \"content\": \"{\\\"schemaVersion\\\": 1, \\\"range\\\": {\\\"from\\\": \\\"2026-01-01\\\", \\\"to\\\": \\\"2026-12-31\\\"}, \\\"generator\\\": {\\\"prompt\\\": \\\"editorial-spanish-anticipation@2\\\"}, \\\"entries\\\": [{\\\"rank\\\": 1, \\\"title\\\": \\\"Fictitious Spanish preview fixture\\\", \\\"score\\\": 80}]}\"}"
             }
           },
           "event": [
@@ -1179,9 +1179,10 @@
                   "pm.test('The Spanish file can be previewed beside the general annual list', () => {",
                   "    pm.response.to.have.status(200);",
                   "    const preview = pm.response.json();",
-                  "    pm.expect(preview.promptVersion).to.eql('editorial-spanish-anticipation@1');",
+                  "    pm.expect(preview.promptVersion).to.eql('editorial-spanish-anticipation@2');",
                   "    pm.expect(preview).not.to.have.property('conflict');",
                   "    pm.expect(preview.entries[0].warnings).to.include('unmatched');",
+                  "    pm.expect(preview.missingAnnualGames).to.be.an('array');",
                   "});"
                 ]
               }
@@ -1307,7 +1308,7 @@
                   "    pm.expect(body.to).to.eql(\"2026-10-31\");",
                   "    pm.expect(body.entries).to.have.length(1);",
                   "});",
-                  "pm.test(\"Warnings use the closed vocabulary\", () => body.entries.forEach((entry) => entry.warnings.forEach((warning) => pm.expect([\"unmatched\", \"ambiguous_title\", \"no_release_in_range\", \"release_date_differs\", \"duplicate_game\"]).to.include(warning))));"
+                  "pm.test(\"Warnings use the closed vocabulary\", () => body.entries.forEach((entry) => entry.warnings.forEach((warning) => pm.expect([\"unmatched\", \"ambiguous_title\", \"no_release_in_range\", \"release_date_differs\", \"duplicate_game\", \"not_spanish\", \"outranks_annual_game\", \"contradicts_annual_order\"]).to.include(warning))));"
                 ]
               }
             }

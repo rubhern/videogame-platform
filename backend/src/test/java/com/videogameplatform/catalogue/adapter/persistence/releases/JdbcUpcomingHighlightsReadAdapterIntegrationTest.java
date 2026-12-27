@@ -48,8 +48,8 @@ class JdbcUpcomingHighlightsReadAdapterIntegrationTest {
     private static final LocalDate HORIZON_END = LocalDate.parse("2027-04-26");
 
     private static JdbcTemplate admin;
-    private static JdbcUpcomingHighlightsReadAdapter adapter;
-    private static JdbcUpcomingHighlightsReadAdapter emptyCatalogueAdapter;
+    private static UpcomingHighlightsReadPort adapter;
+    private static UpcomingHighlightsReadPort emptyCatalogueAdapter;
 
     @BeforeAll
     static void prepareDatabases() throws Exception {
@@ -508,13 +508,19 @@ class JdbcUpcomingHighlightsReadAdapterIntegrationTest {
                 PostgreSqlTestDatabase.runtimePassword());
     }
 
-    private static JdbcUpcomingHighlightsReadAdapter adapter(DataSource runtime) {
+    /** Every read follows the background step, as an operator would see it settled (ATT-010). */
+    private static UpcomingHighlightsReadPort adapter(DataSource runtime) {
         TransactionTemplate transaction =
                 new TransactionTemplate(new JdbcTransactionManager(runtime));
         transaction.setReadOnly(true);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         transaction.setTimeout(5);
-        return new JdbcUpcomingHighlightsReadAdapter(
-                new NamedParameterJdbcTemplate(new JdbcTemplate(runtime)), transaction);
+        var reads =
+                new JdbcUpcomingHighlightsReadAdapter(
+                        new NamedParameterJdbcTemplate(new JdbcTemplate(runtime)), transaction);
+        return criteria -> {
+            StoredAttentionFixture.settle(runtime, criteria.attention());
+            return reads.findUpcomingHighlights(criteria);
+        };
     }
 }

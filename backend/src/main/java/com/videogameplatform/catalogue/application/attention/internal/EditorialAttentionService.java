@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.attention.internal;
 
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionFileInvalidException;
 import com.videogameplatform.catalogue.application.administration.EditorialAttentionLists;
+import com.videogameplatform.catalogue.application.attention.internal.EditorialAttentionPrompt.AnnualGame;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore.GameCandidate;
 import com.videogameplatform.catalogue.application.attention.port.EditorialAttentionStore.NewEntry;
@@ -11,6 +12,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -18,8 +20,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Matches an editorial file's entries to catalogued Games and stores its list (UC-023). An entry
@@ -41,7 +46,138 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
 
     @Override
     public Prompt prompt() {
-        return EditorialAttentionPrompt.prompt();
+        Year current = Year.from(LocalDate.now(clock));
+        return EditorialAttentionPrompt.prompt(
+                Stream.of(current, current.plusYears(1))
+                        .flatMap(year -> annualGames(year, annualEntries(year)))
+                        .toList());
+    }
+
+    /** The given entries of a year's list, at most twenty-five, the highest score first. */
+    private Stream<AnnualGame> annualGames(Year year, List<ListEntry> entries) {
+        if (entries.isEmpty()) {
+            return Stream.empty();
+        }
+        Map<String, RangeReleases> releases =
+                store.releasesInRange(
+                        entries.stream().map(ListEntry::gameId).collect(Collectors.toSet()),
+                        year.atDay(1),
+                        year.atMonth(12).atEndOfMonth(),
+                        Optional.empty());
+        return entries.stream()
+                .sorted(
+                        Comparator.comparingInt(ListEntry::score)
+                                .reversed()
+                                .thenComparingInt(ListEntry::rank))
+                .map(
+                        entry ->
+                                new AnnualGame(
+                                        year,
+                                        entry.score(),
+                                        entry.title(),
+                                        Optional.ofNullable(releases.get(entry.gameId()))
+                                                .flatMap(RangeReleases::earliest)));
+    }
+
+    private List<ListEntry> annualEntries(Year year) {
+        return store
+                .overlapping(Section.GENERAL, year.atDay(1), year.atMonth(12).atEndOfMonth())
+                .stream()
+                .findFirst()
+                .flatMap(list -> store.find(list.listId()))
+                .map(ListDetail::entries)
+                .orElse(List.of());
+    }
+
+    /** The Games of a year's general annual list that are classified as Spanish now. */
+    private List<ListEntry> spanishAnnualEntries(Year year) {
+        return annualEntries(year).stream().filter(ListEntry::spanish).toList();
+    }
+
+    /**
+     * The Games a Spanish file leaves out although the year's general annual list scores them and
+     * they still launch that year, the highest score first.
+     */
+    private List<MissingGame> missing(
+            EditorialFile file, List<ListEntry> general, Set<String> named) {
+        Set<String> absent =
+                general.stream()
+                        .map(ListEntry::gameId)
+                        .filter(game -> !named.contains(game))
+                        .collect(Collectors.toSet());
+        if (absent.isEmpty()) {
+            return List.of();
+        }
+        Set<String> launching =
+                store.releasesInRange(absent, file.from(), file.to(), annualEvaluation(file))
+                        .keySet();
+        return general.stream()
+                .filter(entry -> launching.contains(entry.gameId()))
+                .sorted(
+                        Comparator.comparingInt(ListEntry::score)
+                                .reversed()
+                                .thenComparingInt(ListEntry::rank))
+                .map(entry -> new MissingGame(entry.gameId(), entry.title(), entry.score()))
+                .toList();
+    }
+
+    /**
+     * The Games a Spanish file scores above another one that the general annual list puts ahead of
+     * them. A Game outside that list is behind every Game in it.
+     */
+    private static Set<String> contradictions(
+            EditorialFile file, Map<Integer, Match> matches, List<ListEntry> general) {
+        Map<String, Integer> generalScores =
+                general.stream().collect(Collectors.toMap(ListEntry::gameId, ListEntry::score));
+        Map<String, Integer> fileScores = new HashMap<>();
+        for (FileEntry entry : file.entries()) {
+            matches.get(entry.rank())
+                    .game()
+                    .ifPresent(game -> fileScores.merge(game.gameId(), entry.score(), Math::max));
+        }
+        Set<String> contradictions = new HashSet<>();
+        fileScores.forEach(
+                (game, score) -> {
+                    int generalScore = generalScores.getOrDefault(game, 0);
+                    boolean contradicts =
+                            fileScores.entrySet().stream()
+                                    .filter(other -> other.getValue() < score)
+                                    .map(other -> generalScores.getOrDefault(other.getKey(), 0))
+                                    .anyMatch(other -> other > generalScore);
+                    if (contradicts) {
+                        contradictions.add(game);
+                    }
+                });
+        return contradictions;
+    }
+
+    /**
+     * The lowest score a period file gives a Game of the annual lists, above which another Game
+     * contradicts them. Empty for an annual file or one without such a Game.
+     */
+    private OptionalInt lowestAnnualScore(
+            EditorialFile file, Map<Integer, Match> matches, Set<String> annualGames) {
+        return file.entries().stream()
+                .filter(
+                        entry ->
+                                matches.get(entry.rank())
+                                        .game()
+                                        .filter(game -> annualGames.contains(game.gameId()))
+                                        .isPresent())
+                .mapToInt(FileEntry::score)
+                .min();
+    }
+
+    /** The Games of the general annual lists of the years a period file touches. */
+    private Set<String> annualGames(EditorialFile file) {
+        if (file.annual()) {
+            return Set.of();
+        }
+        return Stream.of(Year.from(file.from()), Year.from(file.to()))
+                .distinct()
+                .flatMap(year -> annualEntries(year).stream())
+                .map(ListEntry::gameId)
+                .collect(Collectors.toSet());
     }
 
     @Override
@@ -60,7 +196,8 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                 from,
                 to,
                 spanish
-                        ? EditorialAttentionPrompt.spanish(today, year)
+                        ? EditorialAttentionPrompt.spanish(
+                                today, year, annualGames(year, spanishAnnualEntries(year)).toList())
                         : EditorialAttentionPrompt.annual(today, year),
                 selectedYear.isPresent()
                         ? store.overlapping(section, from, to)
@@ -85,6 +222,13 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                 file.section() == Section.SPANISH && !games.isEmpty()
                         ? store.spanishGames(games)
                         : games;
+        Set<String> annualGames = annualGames(file);
+        OptionalInt lowestAnnualScore = lowestAnnualScore(file, matches, annualGames);
+        List<ListEntry> spanishAnnual =
+                file.section() == Section.SPANISH
+                        ? spanishAnnualEntries(Year.from(file.from()))
+                        : List.of();
+        Set<String> contradictions = contradictions(file, matches, spanishAnnual);
         Set<String> seen = new HashSet<>();
         List<PreviewEntry> entries = new ArrayList<>();
         for (FileEntry entry : file.entries()) {
@@ -110,6 +254,13 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
                                         }
                                         if (!spanish.contains(candidate.gameId())) {
                                             warnings.add(Warning.NOT_SPANISH);
+                                        } else if (contradictions.contains(candidate.gameId())) {
+                                            warnings.add(Warning.CONTRADICTS_ANNUAL_ORDER);
+                                        }
+                                        if (!annualGames.contains(candidate.gameId())
+                                                && lowestAnnualScore.isPresent()
+                                                && entry.score() > lowestAnnualScore.getAsInt()) {
+                                            warnings.add(Warning.OUTRANKS_ANNUAL_GAME);
                                         }
                                         return new GameMatch(
                                                 candidate.gameId(),
@@ -123,7 +274,12 @@ public final class EditorialAttentionService implements EditorialAttentionLists 
             entries.add(new PreviewEntry(entry, game, warnings));
         }
         Neighbours neighbours = neighbours(file);
-        return new Preview(file, neighbours.replaced(), neighbours.conflict(), entries);
+        return new Preview(
+                file,
+                neighbours.replaced(),
+                neighbours.conflict(),
+                entries,
+                missing(file, spanishAnnual, games));
     }
 
     @Override

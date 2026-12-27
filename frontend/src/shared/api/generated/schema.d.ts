@@ -410,11 +410,10 @@ export interface paths {
          *     have stage full_release or unknown to give its game attention. Ports, remakes and editions
          *     take part whatever the game's first release was. The first ranked game is the featured
          *     release and up to five more follow. Each game may still present its early or advance access
-         *     release on another platform beside its launch. Games scored in the applicable period list
-         *     rank first by editorial score.
-         *     Remaining places use provider-observed interest from the local catalogue. If no period score applies,
-         *     provider interest orders the whole selection. Each group uses release order, title and gameId
-         *     to resolve ties. The provider calculation uses the configured provider weights. The interest score
+         *     release on another platform beside its launch. Since 6.8.0, games launching in the period
+         *     that the annual editorial list scores rank first by that score, then those the applicable
+         *     period list scores, then the rest by provider-observed interest from the local catalogue.
+         *     Ties use that interest, release order, title and gameId. The interest score
          *     is private and does not measure quality. The application derives the evaluation date and current
          *     week and month in Europe/Madrid. Without parameters the current calendar month is served.
          *     Any period inside the navigation bounds may be selected using the same current local evidence.
@@ -570,7 +569,8 @@ export interface paths {
          *     PostgreSQL selects, deduplicates, presents, filters, counts, orders and pages the games
          *     before the page reaches the application. The explorer requests interest by default.
          *     For that order, the shared release-attention policy scores each game's presented release,
-         *     with that release as its editorial period, on one scale for the whole catalogue. Filters
+         *     with that release as its editorial period: the annual list first, then the period list, then
+         *     provider interest on one scale for the whole catalogue. Filters
          *     therefore select games and never change the interest of one. The score is computed ahead
          *     of the request, so it follows a change of signals, editorial lists or operator weights
          *     shortly after the change. With `spanishOnly=true` that order uses its own interest instead,
@@ -607,8 +607,7 @@ export interface paths {
          *     only after their entire period ends, so a year-only date never qualifies here.
          *     Unknown dates never qualify. The same launch rules, platform and Indie filters
          *     apply before the six-game limit. With an annual editorial list only eligible
-         *     games scored by that list rank, using the configured editorial and provider
-         *     weights. Without it only provider interest ranks games. Period lists never
+         *     games scored by that list rank, by that score and then by provider interest. Without it only provider interest ranks games. Period lists never
          *     contribute. Ties use release order, title and unique gameId.
          *
          *     Since 6.7.0, `genreId` and `spanishOnly` restrict the candidates before the limit. With
@@ -635,8 +634,8 @@ export interface paths {
          * Read the most anticipated upcoming games of the active calendar edition
          * @description Returns up to fifteen distinct games from the last valid local catalogue, across all
          *     platforms. The window always covers the next calendar year in Europe/Madrid,
-         *     independent of other years' lists. Games rank by weighted attention with
-         *     gameId as the final tie-breaker. Each listed game has a qualifying launch and
+         *     independent of other years' lists. Games rank by annual score, then by provider interest,
+         *     with gameId as the final tie-breaker. Each listed game has a qualifying launch and
          *     a local attention signal.
          *     When an annual editorial list overlaps that window, only the games it scores are
          *     listed. Without an annual list only provider interest applies. Period scores never contribute.
@@ -731,7 +730,8 @@ export interface paths {
          *     Each item presents one qualifying release of the scope, chosen by the `ReleaseItem`
          *     presentation precedence with the earliest date first, and carries the landscape image of
          *     `FeaturedImage`: the first item uses the hero policy, the others the card policy. Attention
-         *     combines provider-observed interest with the operator's editorial anticipation lists:
+         *     puts the operator's annual editorial list first, then the period list and then
+         *     provider-observed interest:
          *     never quality, a rating or a community opinion, and the value itself is not exposed. The selection never claims
          *     that the local catalogue holds every release of the platform. PostgreSQL selects,
          *     deduplicates, ranks and limits the games and presents their release before anything
@@ -1725,7 +1725,9 @@ export interface paths {
          *     defaults to next year in Europe/Madrid and up to 36 recent annual lists are returned.
          *     In both templates the client substitutes `{{FROM}}` and `{{TO}}` with the inclusive
          *     ISO days. Period lists cannot overlap other period lists. One annual list can
-         *     coexist with them in each year. Nothing here reads the provider.
+         *     coexist with them in each year. Nothing here reads the provider. Since 6.8.0 the period
+         *     prompt carries the games of the current and next annual lists, and the Spanish prompt the
+         *     Spanish-developed games of its year's general annual list.
          *
          *     Since 6.7.0, the Spanish section provides the prompt, window and lists that order
          *     Spanish-developed games, one per calendar year. Its window defaults to the current year.
@@ -2262,14 +2264,14 @@ export interface components {
          *     day of its known period (the day itself for an exact date), an exact day before a month,
          *     quarter or year period ending the same day, then the case-insensitive canonical title.
          *     `hype` puts the highest release attention first; only a game with a launch in the range
-         *     (a release whose `stage` is `full_release` or `unknown`) has attention, and a game first
-         *     launched before `from` is a re-release, the order Destacados ranks with, whose
-         *     value is never exposed. Since 5.14.0 attention is computed over the requested range's
-         *     candidates: the mean of locally stored IGDB Hypes, Want to Play and Visits, each on a
-         *     log scale relative to the strongest candidate (a remake, remaster, port or expanded game
-         *     may claim half of its parent product's signal; a game first released before `from`
-         *     keeps half of its own), averaged with the 1–100 score of the game in the operator's
-         *     editorial anticipation list covering the range. The name `hype` is kept so existing links
+         *     (a release whose `stage` is `full_release` or `unknown`) has attention. It is the order
+         *     Destacados ranks with, and its value is never exposed. Since 6.8.0 the games of the
+         *     operator's annual editorial list come first by that score, then those of the period list
+         *     by theirs, then the rest by the weighted mean of locally stored IGDB Hypes, Want to Play
+         *     and Visits, each on a log scale for the whole catalogue. A remake, remaster, port or
+         *     expanded game may claim a share of its parent product's signal. A release of a game
+         *     launched before that release's calendar month is a re-release: it keeps a share of the
+         *     game's signals and no annual score. The name `hype` is kept so existing links
          *     keep working. `rating` puts the highest
          *     Gameómetro community mean, at the one decimal shown, first, then the larger number of
          *     ratings. `externalPlayerScore` puts the highest locally stored external player score
@@ -3821,9 +3823,20 @@ export interface components {
          *     `duplicate_game`: an earlier entry names the same game; the highest score is kept.
          *     `not_spanish`: in the Spanish section, the catalogue does not classify the game as Spanish,
          *     so the entry orders nothing until it does. Since 6.7.0.
+         *     `outranks_annual_game`: a period file scores the game above one of the annual list, which
+         *     ranks first anyway. The file or the annual list may need an update. Since 6.8.0.
+         *     `contradicts_annual_order`: a Spanish file scores the game above one that the general annual
+         *     list of the year puts ahead of it. The Spanish list still orders its section. Since 6.8.0.
          * @enum {string}
          */
-        EditorialAttentionWarning: "unmatched" | "ambiguous_title" | "no_release_in_range" | "release_date_differs" | "duplicate_game" | "not_spanish";
+        EditorialAttentionWarning: "unmatched" | "ambiguous_title" | "no_release_in_range" | "release_date_differs" | "duplicate_game" | "not_spanish" | "outranks_annual_game" | "contradicts_annual_order";
+        EditorialAttentionMissingGame: {
+            /** Format: uuid */
+            gameId: string;
+            title: string;
+            /** @description The game's score in the general annual list. */
+            score: number;
+        };
         EditorialAttentionPreviewEntry: {
             rank: number;
             igdbSlug?: string;
@@ -3849,6 +3862,11 @@ export interface components {
             /** @description Another list overlapping the range; loading is refused until it is deleted. */
             conflict?: components["schemas"]["EditorialAttentionListSummary"];
             entries: components["schemas"]["EditorialAttentionPreviewEntry"][];
+            /**
+             * @description For a Spanish file, the Spanish-developed games of the year's general annual list that
+             *     the file does not name, the highest score first. Empty for any other file. Since 6.8.0.
+             */
+            missingAnnualGames?: components["schemas"]["EditorialAttentionMissingGame"][];
         };
         EditorialAttentionListEntry: {
             rank: number;
@@ -4047,7 +4065,8 @@ export interface components {
          *     must handle two new annual Indie keys. Existing annual keys now govern only the
          *     general annual ranking. The upgrade copies existing annual overrides to the Indie
          *     keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
-         *     the Spanish keys are the base minimums of the rankings of Spanish-developed games.
+         *     the Spanish keys are the base minimums of the rankings of Spanish-developed games. Since
+         *     6.8.0, `attention.editorial-weight` applies only to the release calendar's daily interest.
          * @enum {string}
          */
         ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "rankings.spanish-igdb-minimum-ratings" | "rankings.spanish-community-minimum-ratings" | "rankings.annual-spanish-igdb-minimum-ratings" | "rankings.annual-spanish-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";

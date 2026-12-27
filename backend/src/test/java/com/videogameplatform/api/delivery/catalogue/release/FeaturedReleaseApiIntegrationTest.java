@@ -47,6 +47,10 @@ class FeaturedReleaseApiIntegrationTest {
 
     @LocalServerPort private int port;
 
+    @Autowired
+    private com.videogameplatform.catalogue.application.attention.ReconcileStoredAttentionUseCase
+            storedAttention;
+
     @Autowired private MeterRegistry meterRegistry;
 
     @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
@@ -327,18 +331,18 @@ class FeaturedReleaseApiIntegrationTest {
             OPENAPI.assertJsonResponse(response, 200, "FeaturedReleases");
             var indie = json(response);
             assertThat(indie.path("window")).isEqualTo(general.path("window"));
-            // Without the untagged game's Hypes, both winning provider signals scale to one.
-            // Date breaks that tie, then the identical Monday games sort by GameId.
+            // The scale is the catalogue's, so the filter keeps the general order (ATT-010).
+            // The identical Monday games sort by GameId.
             assertThat(ids(indie.path("items"), "gameId"))
-                    .containsExactly(indieFixtureId(1), indieFixtureId(2), indieFixtureId(3));
-            assertThat(indie.path("items").get(0).path("releases")).hasSize(2);
+                    .containsExactly(indieFixtureId(3), indieFixtureId(1), indieFixtureId(2));
+            assertThat(indie.path("items").get(1).path("releases")).hasSize(2);
             assertThat(indie.path("items").get(0).has("summary")).isTrue();
             assertThat(indie.path("items").get(1).has("summary")).isFalse();
             assertThat(indie.path("items").get(0).path("featuredImage").path("kind").stringValue())
                     .isEqualTo("fallback");
             assertThat(
                             indie.path("items")
-                                    .get(0)
+                                    .get(1)
                                     .path("releases")
                                     .get(0)
                                     .path("releaseDate")
@@ -347,7 +351,7 @@ class FeaturedReleaseApiIntegrationTest {
                     .isEqualTo("2026-08-10");
             assertThat(
                             indie.path("items")
-                                    .get(2)
+                                    .get(0)
                                     .path("releases")
                                     .get(0)
                                     .path("releaseDate")
@@ -419,7 +423,7 @@ class FeaturedReleaseApiIntegrationTest {
                             indieFixtureId(3),
                             indieFixtureId(1));
             assertThat(ids(json(get(path + "&indieOnly=true")).path("items"), "gameId"))
-                    .containsExactly(indieFixtureId(2), indieFixtureId(1), indieFixtureId(3));
+                    .containsExactly(indieFixtureId(2), indieFixtureId(3), indieFixtureId(1));
             assertThat(
                             ids(
                                     json(get(
@@ -434,7 +438,7 @@ class FeaturedReleaseApiIntegrationTest {
                             indieFixtureId(6));
             jdbc.update("DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?", listId);
             assertThat(ids(json(get(path + "&indieOnly=true")).path("items"), "gameId"))
-                    .containsExactly(indieFixtureId(1), indieFixtureId(2), indieFixtureId(3));
+                    .containsExactly(indieFixtureId(3), indieFixtureId(1), indieFixtureId(2));
 
         } finally {
             jdbc.update("DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?", listId);
@@ -912,6 +916,7 @@ class FeaturedReleaseApiIntegrationTest {
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {
+        storedAttention.reconcile();
         return get(path, null, null);
     }
 

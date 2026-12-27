@@ -37,6 +37,7 @@ public interface EditorialAttentionLists {
     /** The only file schema version this application reads. */
     int SCHEMA_VERSION = 1;
 
+    /** The prompt of a period list, with the games of the current and next annual lists. */
     Prompt prompt();
 
     /**
@@ -227,11 +228,19 @@ public interface EditorialAttentionLists {
             EditorialFile file,
             Optional<ListSummary> replaces,
             Optional<ListSummary> conflict,
-            List<PreviewEntry> entries) {
+            List<PreviewEntry> entries,
+            List<MissingGame> missingAnnualGames) {
         public Preview {
             entries = List.copyOf(entries);
+            missingAnnualGames = List.copyOf(missingAnnualGames);
         }
     }
+
+    /**
+     * A Spanish-developed Game of the year's general annual list, with its score there, that the
+     * Spanish file does not name.
+     */
+    record MissingGame(String gameId, String title, int score) {}
 
     record PreviewEntry(FileEntry entry, Optional<GameMatch> match, List<Warning> warnings) {
         public PreviewEntry {
@@ -267,7 +276,17 @@ public interface EditorialAttentionLists {
         /** An earlier entry already names the same Game; the highest score is kept. */
         DUPLICATE_GAME,
         /** A Spanish list names a Game not classified as Spanish; it orders nothing until it is. */
-        NOT_SPANISH
+        NOT_SPANISH,
+        /**
+         * A period list scores the Game above one of the annual list, which leads anyway: either
+         * the file or the annual list is out of date.
+         */
+        OUTRANKS_ANNUAL_GAME,
+        /**
+         * A Spanish list scores the Game above one that the year's general annual list puts ahead
+         * of it. The Spanish list still decides the order of its own views.
+         */
+        CONTRADICTS_ANNUAL_ORDER
     }
 
     sealed interface LoadOutcome {

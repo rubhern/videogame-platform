@@ -63,6 +63,11 @@ class UpcomingHighlightsApiIntegrationTest {
             OpenApiResponseContract.load("/platform-upcoming-highlights");
 
     @LocalServerPort private int port;
+
+    @Autowired
+    private com.videogameplatform.catalogue.application.attention.ReconcileStoredAttentionUseCase
+            storedAttention;
+
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ManageProductSettings settings;
     @MockitoSpyBean private CatalogueProviderPort provider;
@@ -315,6 +320,7 @@ class UpcomingHighlightsApiIntegrationTest {
     }
 
     private HttpResponse<String> get(String path, String tag) throws Exception {
+        storedAttention.reconcile();
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
         if (tag != null) request.header("If-None-Match", tag);
         return HttpClient.newHttpClient()

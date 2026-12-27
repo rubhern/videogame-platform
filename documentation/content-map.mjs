@@ -38,6 +38,7 @@ export const groups = [
   ]],
   ['Decisions', [
     ['docs/decisions/README.md', 'Decision register'],
+    ['docs/decisions/0057-rank-every-general-view-by-one-stored-editorial-order.md', 'One editorial order for interest · accepted'],
     ['docs/decisions/0056-store-release-attention-on-one-catalogue-wide-scale.md', 'Stored catalogue interest · accepted'],
     ['docs/decisions/0055-classify-spanish-developed-games-from-studio-countries-and-editorial-evidence.md', 'Spanish-developed games · proposed'],
     ['docs/decisions/0054-publish-social-posts-through-buffer-free.md', 'Social publishing through Buffer · accepted'],

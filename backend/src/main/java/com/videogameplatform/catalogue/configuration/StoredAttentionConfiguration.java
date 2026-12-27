@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
-/** Keeps the stored attention of Explorar catálogo current in the background (ATT-010). */
+/** Keeps the stored release attention current in the background (ATT-010). */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 class StoredAttentionConfiguration {
