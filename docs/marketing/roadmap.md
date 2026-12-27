@@ -23,24 +23,37 @@ its own: each paid proposal is decided when it is made.
 ## Growth expectations and review
 
 Growth is planned as expected ranges that are reviewed regularly. A miss leads to a
-diagnosis first and a correction second. There are no figures yet: targets are set from
-the first measured baseline, never guessed.
+diagnosis first and a correction second. Set targets from the measured baseline and keep
+the readings private.
 
 ### Indicators
 
-Each stage has one indicator, read in order from reach to value:
+Prioritize activation and return when assessing growth. Reach helps explain how
+players discover Gameómetro. See the [growth system](growth-system.md#measurement).
 
-| Stage | Indicator | Source |
+Use four consecutive Monday–Sunday weeks from the
+[visibility reports](../../tools/visibility-report/README.md), ending at least three
+days before collection. Keep the source calendar, extraction date and any filter
+changes with each reading. Missing, partial and failed readings stay separate from
+observed zeroes.
+
+| Indicator | How to read it | Coverage and bias |
 |---|---|---|
-| Reach | Search impressions and indexed game pages; followers and post reach on the active profiles | Search Console; each network's insights |
-| Visits | Weekly sessions by source (organic, social, direct, referral) | GA4, consent-gated |
-| Sign-up | New verified accounts per week | Operational metrics |
-| Activation | New accounts that rate at least one game within a week | Operational metrics |
-| Return | Players who rate or update their library in two different weeks of a month | Operational metrics |
+| Search impressions | Use Search Console Search Analytics for the domain, Web, no dimensions or filters, weekly total impressions. | Results can settle late. Query and page lists omit rows, so use the property total. |
+| Indexed game pages | In Search Console, Page indexing → Indexed, record the report date and count for each disjoint game sitemap under `/sitemaps/games/`. Sum only a complete partition set for the same date. | Unavailable without that breakdown. Site totals include other routes, submitted URLs can be unindexed and inspection samples cannot establish the count. |
+| Social audience and post reach | For each active profile record Sunday closing followers or subscribers and weekly post reach by format. Use Metricool Evolution or the network's equivalent insights. Keep the source and format fixed. | Record the sum of reported daily reach separately from unique weekly audience. Repeat viewers can count several times. Flag partial connection history and unavailable reach. Views are a separate measure. |
+| Visits | Use GA4 Traffic acquisition, Sessions by Session default channel group. Retain the total and inspect Session source / medium for attribution. | Only consenting visitors appear. Internal traffic filters change comparability. The collector's top sources are truncated. |
 
-The value stages matter more than reach: Gameómetro grows when players rate and come
-back, not when impressions rise. GA4 figures only count visitors who accepted analytics.
-Their trend is meaningful, but their absolute level is not.
+The following operational counts are **pending**. Use Europe/Madrid calendar
+boundaries and aggregate results only. The
+[Growth dashboard](../development/observability.md#registered-account-count)
+provides context while these gaps remain.
+
+| Indicator | Proposed production reading | Why it is unavailable |
+|---|---|---|
+| [Sign-up](https://github.com/rubhern/videogame-platform/issues/778) | Count self-registered accounts once in the week of first successful verification. | Verification actions can repeat. Changes in verified totals include deletions and test accounts. Keep owner estimates separate. |
+| [Activation](https://github.com/rubhern/videogame-platform/issues/779) | Group new accounts by creation week. Count each account with a committed first rating within 168 hours of creation. Wait seven days after the week closes. | Rating counters cannot identify the account cohort. Current ratings omit removed ratings. |
+| [Return](https://github.com/rubhern/videogame-platform/issues/780) | For each closed calendar month count players with a rating or library change in at least two ISO weeks inside that month. | Activity totals cannot distinguish repeat players. Current state loses earlier changes. |
 
 ### Expected shape (hypothesis)
 
@@ -55,10 +68,15 @@ This is general experience with new content sites, not Gameómetro evidence:
 
 ### Targets
 
-After four weekly reports, the owner sets a range (lower bound and expected value) per
-indicator for the next quarter. Ranges are re-set each quarter with the reason for any
-change. Where the figures live is an owner decision; until it is made, they stay with
-the private reports, because the repository is public.
+After four comparable weekly readings, propose a lower bound and an expected
+weekly value for the next quarter. A starting hypothesis for small counts is the
+observed minimum and the median rounded to a whole count. Explain outliers and
+record why the range is useful. If coverage changes or the series is unstable,
+record the gap and the next review date. Assess return over complete months only.
+
+The owner approves ranges and revisits them each quarter. Keep the readings,
+proposals, approvals and reasons for changes in the private Google Drive document
+for that quarter.
 
 ### Review cadence
 
