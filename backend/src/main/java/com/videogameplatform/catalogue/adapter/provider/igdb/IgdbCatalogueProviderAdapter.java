@@ -45,6 +45,12 @@ public final class IgdbCatalogueProviderAdapter implements CatalogueProviderPort
     /** The provider's own ceiling for one response. */
     private static final int MAX_ROWS_PER_REQUEST = 500;
 
+    /**
+     * Release-date pages of one batch of games. A full batch at the default release bound fits in
+     * six; past them the batch is not trusted and its games are read alone.
+     */
+    private static final int MAX_RELEASE_DATE_PAGES_PER_BATCH = 6;
+
     /** Half the ceiling, so a request's overflow sentinel row always fits under it. */
     private static final int LOGO_GAMES_PER_REQUEST = 250;
 
@@ -151,63 +157,146 @@ public final class IgdbCatalogueProviderAdapter implements CatalogueProviderPort
 
     @Override
     public ProviderWorkBatch fetchWorks(List<String> providerIds) {
-        if (providerIds.size() > MAX_ROWS_PER_REQUEST) {
+        if (providerIds.size() > MAX_WORKS_PER_REQUEST) {
             throw new IllegalArgumentException("Too many provider Game IDs");
         }
-        ProviderCallStatistics statistics = ProviderCallStatistics.none();
-        List<ProviderWork> works = new ArrayList<>();
-        // The application passes one game at a time so provider failures isolate that aggregate.
+        List<String> ids = providerIds.stream().distinct().toList();
+        if (ids.isEmpty()) {
+            return new ProviderWorkBatch(List.of(), ProviderCallStatistics.none());
+        }
+        return ids.size() == 1 ? fetchWork(ids.getFirst()) : fetchWorkBatch(ids);
+    }
+
+    /** One game on its own: any unusable answer fails with that game's reason. */
+    private ProviderWorkBatch fetchWork(String id) {
+        IgdbApiClient.ApiResponse gameResponse =
+                query(
+                        CatalogueSynchronizationMetrics.OPERATION_WORKS,
+                        IgdbQueries.GAMES_ENDPOINT,
+                        IgdbQueries.worksById(List.of(id)));
+        ProviderCallStatistics statistics = gameResponse.statistics();
+        List<IgdbGamePayload> games =
+                requestedGames(
+                        read(gameResponse.body(), GAME_LIST, statistics), List.of(id), statistics);
+        if (games.isEmpty()) {
+            return new ProviderWorkBatch(List.of(), statistics);
+        }
         // A sentinel row detects overflow; partial release responses are never published.
-        for (String id : new java.util.LinkedHashSet<>(providerIds)) {
-            IgdbApiClient.ApiResponse gameResponse =
-                    query(
-                            CatalogueSynchronizationMetrics.OPERATION_WORKS,
-                            IgdbQueries.GAMES_ENDPOINT,
-                            IgdbQueries.worksById(List.of(id)));
-            statistics = statistics.plus(gameResponse.statistics());
-            List<IgdbGamePayload> games = read(gameResponse.body(), GAME_LIST, statistics);
-            if (games.isEmpty()) {
+        IgdbApiClient.ApiResponse releaseResponse =
+                queryAfter(
+                        statistics,
+                        IgdbQueries.releaseDatesForGames(
+                                List.of(id), settings.maxReleasesPerGame() + 1));
+        statistics = statistics.plus(releaseResponse.statistics());
+        List<IgdbReleaseDatePayload> rows = read(releaseResponse.body(), RELEASE_LIST, statistics);
+        if (rows.size() > settings.maxReleasesPerGame()) {
+            throw new ProviderRequestException(
+                    ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
+        }
+        requireReleaseDatesOf(rows, List.of(id), 0, statistics);
+        return new ProviderWorkBatch(List.of(toWork(games.getFirst(), rows)), statistics);
+    }
+
+    /**
+     * Several games in one games request and, almost always, one release-date request. An answer
+     * that cannot be attributed fails the batch as a whole. A game whose own state is unusable is
+     * left out, so the caller asks for it alone and learns why.
+     */
+    private ProviderWorkBatch fetchWorkBatch(List<String> ids) {
+        IgdbApiClient.ApiResponse gameResponse =
+                query(
+                        CatalogueSynchronizationMetrics.OPERATION_WORKS,
+                        IgdbQueries.GAMES_ENDPOINT,
+                        IgdbQueries.worksById(ids));
+        ProviderCallStatistics statistics = gameResponse.statistics();
+        List<IgdbGamePayload> games =
+                requestedGames(read(gameResponse.body(), GAME_LIST, statistics), ids, statistics);
+        if (games.isEmpty()) {
+            return new ProviderWorkBatch(List.of(), statistics);
+        }
+        List<String> found = games.stream().map(game -> Long.toString(game.id())).toList();
+        Map<Long, List<IgdbReleaseDatePayload>> releaseDates = new java.util.HashMap<>();
+        long afterReleaseDateId = 0;
+        for (int page = 1; ; page++) {
+            if (page > MAX_RELEASE_DATE_PAGES_PER_BATCH) {
+                throw new ProviderRequestException(
+                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
+            }
+            IgdbApiClient.ApiResponse response =
+                    queryAfter(
+                            statistics,
+                            IgdbQueries.releaseDatesForGames(
+                                    found, afterReleaseDateId, MAX_ROWS_PER_REQUEST));
+            statistics = statistics.plus(response.statistics());
+            List<IgdbReleaseDatePayload> rows = read(response.body(), RELEASE_LIST, statistics);
+            requireReleaseDatesOf(rows, found, afterReleaseDateId, statistics);
+            for (IgdbReleaseDatePayload row : rows) {
+                releaseDates.computeIfAbsent(row.game(), _ -> new ArrayList<>()).add(row);
+                afterReleaseDateId = Math.max(afterReleaseDateId, row.id());
+            }
+            if (rows.size() < MAX_ROWS_PER_REQUEST) {
+                break;
+            }
+        }
+        List<ProviderWork> works = new ArrayList<>();
+        for (IgdbGamePayload game : games) {
+            List<IgdbReleaseDatePayload> rows = releaseDates.getOrDefault(game.id(), List.of());
+            if (rows.size() > settings.maxReleasesPerGame()) {
                 continue;
             }
-            if (games.size() != 1
-                    || games.get(0) == null
-                    || games.get(0).id() == null
-                    || !id.equals(Long.toString(games.get(0).id()))) {
-                throw new ProviderRequestException(
-                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
-            }
-            IgdbApiClient.ApiResponse releaseResponse;
             try {
-                releaseResponse =
-                        query(
-                                CatalogueSynchronizationMetrics.OPERATION_RELEASE_DATES,
-                                IgdbQueries.RELEASE_DATES_ENDPOINT,
-                                IgdbQueries.releaseDatesForGames(
-                                        List.of(id), settings.maxReleasesPerGame() + 1));
-            } catch (ProviderRequestException failure) {
-                throw new ProviderRequestException(
-                        failure.code(), statistics.plus(failure.statistics()));
+                works.add(toWork(game, rows));
+            } catch (IllegalArgumentException _) {
+                // Left out like any other unusable game.
             }
-            statistics = statistics.plus(releaseResponse.statistics());
-            List<IgdbReleaseDatePayload> rows =
-                    read(releaseResponse.body(), RELEASE_LIST, statistics);
-            if (rows.size() > settings.maxReleasesPerGame()
-                    || rows.stream()
-                            .anyMatch(
-                                    row ->
-                                            row == null
-                                                    || row.id() == null
-                                                    || row.id() <= 0
-                                                    || row.game() == null
-                                                    || !id.equals(Long.toString(row.game())))
-                    || rows.stream().map(IgdbReleaseDatePayload::id).distinct().count()
-                            != rows.size()) {
-                throw new ProviderRequestException(
-                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
-            }
-            works.add(toWork(games.get(0), rows));
         }
         return new ProviderWorkBatch(works, statistics);
+    }
+
+    /** The answered games, each one asked for and answered once. */
+    private static List<IgdbGamePayload> requestedGames(
+            List<IgdbGamePayload> games, List<String> ids, ProviderCallStatistics statistics) {
+        java.util.Set<String> pending = new java.util.HashSet<>(ids);
+        for (IgdbGamePayload game : games) {
+            if (game == null || game.id() == null || !pending.remove(Long.toString(game.id()))) {
+                throw new ProviderRequestException(
+                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
+            }
+        }
+        return games;
+    }
+
+    /** Every row identified, unique, past the cursor and of a requested game. */
+    private static void requireReleaseDatesOf(
+            List<IgdbReleaseDatePayload> rows,
+            List<String> ids,
+            long afterReleaseDateId,
+            ProviderCallStatistics statistics) {
+        java.util.Set<String> requested = java.util.Set.copyOf(ids);
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (IgdbReleaseDatePayload row : rows) {
+            if (row == null
+                    || row.id() == null
+                    || row.id() <= afterReleaseDateId
+                    || !seen.add(row.id())
+                    || row.game() == null
+                    || !requested.contains(Long.toString(row.game()))) {
+                throw new ProviderRequestException(
+                        ProviderFailureCode.PROVIDER_RESPONSE_INVALID, statistics);
+            }
+        }
+    }
+
+    /** One release-date request whose failure also reports the calls made before it. */
+    private IgdbApiClient.ApiResponse queryAfter(ProviderCallStatistics previous, String query) {
+        try {
+            return query(
+                    CatalogueSynchronizationMetrics.OPERATION_RELEASE_DATES,
+                    IgdbQueries.RELEASE_DATES_ENDPOINT,
+                    query);
+        } catch (ProviderRequestException failure) {
+            throw new ProviderRequestException(failure.code(), previous.plus(failure.statistics()));
+        }
     }
 
     /**

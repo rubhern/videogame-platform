@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -400,6 +402,103 @@ class CatalogueSynchronizationServiceTest {
         // The run is already finished by whoever abandoned it; the store would refuse both.
         verify(store, never()).completeRun(any(), anyInt());
         verify(store, never()).completeCoveredRun(any(), anyInt());
+    }
+
+    @Test
+    void readsTheWorksOfAPageInOneBatchInsteadOfOneRequestPerGame() {
+        startRun();
+        when(provider.releaseGames(any(), any(), anyLong(), anyInt()))
+                .thenReturn(new ReleasePage(List.of("1", "2", "3"), 3, 3L, true, ONE_REQUEST));
+        // The provider owes no order: each Game takes its own work.
+        batch(
+                List.of(plainWork("3"), plainWork("1"), plainWork("2")),
+                new ProviderCallStatistics(2, 0, 40L));
+        List<GameWrite> writes = recordWrites();
+
+        var report = service.synchronize(REQUEST);
+
+        assertThat(report.outcome()).isEqualTo(SynchronizationOutcome.SUCCEEDED);
+        assertThat(writes).extracting(GameWrite::providerId).containsExactly("1", "2", "3");
+        assertThat(writes)
+                .extracting(GameWrite::title)
+                .containsExactly("Game 1", "Game 2", "Game 3");
+        verify(provider, times(1)).fetchWorks(any());
+        // One page request and the batch's two; none per Game.
+        assertThat(report.counters().providerRequests()).isEqualTo(3);
+    }
+
+    @Test
+    void aGameTheBatchDidNotDeliverIsAskedForAloneWithoutCostingTheOthers() {
+        startRun();
+        when(provider.releaseGames(any(), any(), anyLong(), anyInt()))
+                .thenReturn(new ReleasePage(List.of("1", "2", "3"), 3, 3L, true, ONE_REQUEST));
+        batch(List.of(plainWork("1"), plainWork("3")), ONE_REQUEST);
+        when(provider.fetchWorks(List.of("2")))
+                .thenThrow(
+                        new ProviderRequestException(
+                                ProviderFailureCode.PROVIDER_RESPONSE_INVALID, ONE_REQUEST));
+        List<GameWrite> writes = recordWrites();
+
+        var report = service.synchronize(REQUEST);
+
+        assertThat(writes).extracting(GameWrite::providerId).containsExactly("1", "3");
+        assertThat(report.outcome()).isEqualTo(SynchronizationOutcome.PARTIAL);
+        assertThat(report.counters().failedGames()).isEqualTo(1);
+        assertThat(progress.events)
+                .contains("gameFailed:1/2:PROVIDER_GAME:PROVIDER_RESPONSE_INVALID:none");
+        verify(provider, never()).fetchWorks(List.of("1"));
+        verify(provider, never()).fetchWorks(List.of("3"));
+    }
+
+    @Test
+    void aFailedBatchFallsBackToEveryGameAloneAndIsNoFailureOfItsOwn() {
+        startRun();
+        when(provider.releaseGames(any(), any(), anyLong(), anyInt()))
+                .thenReturn(new ReleasePage(List.of("1", "2"), 2, 2L, true, ONE_REQUEST));
+        when(provider.fetchWorks(List.of("1", "2")))
+                .thenThrow(
+                        new ProviderRequestException(
+                                ProviderFailureCode.PROVIDER_UNAVAILABLE,
+                                new ProviderCallStatistics(3, 2, 9L)));
+        work("1", ProviderWorkType.MAIN_GAME, "First", List.of());
+        work("2", ProviderWorkType.MAIN_GAME, "Second", List.of());
+        recordWrites();
+
+        var report = service.synchronize(REQUEST);
+
+        assertThat(report.outcome()).isEqualTo(SynchronizationOutcome.SUCCEEDED);
+        assertThat(report.counters().createdGames()).isEqualTo(2);
+        // The page, the three batch attempts and one request per Game are all accounted.
+        assertThat(report.counters().providerRequests()).isEqualTo(6);
+        assertThat(report.counters().providerRetries()).isEqualTo(2);
+    }
+
+    @Test
+    void readsALongPageInBoundedBatches() {
+        startRun();
+        List<String> ids =
+                java.util.stream.IntStream.rangeClosed(1, 201).mapToObj(Integer::toString).toList();
+        when(provider.releaseGames(any(), any(), anyLong(), anyInt()))
+                .thenReturn(new ReleasePage(ids, 201, 201L, true, ONE_REQUEST));
+        when(provider.fetchWorks(any()))
+                .thenAnswer(
+                        invocation -> {
+                            List<String> asked = invocation.getArgument(0);
+                            return new ProviderWorkBatch(
+                                    asked.stream()
+                                            .map(CatalogueSynchronizationServiceTest::plainWork)
+                                            .toList(),
+                                    ONE_REQUEST);
+                        });
+        List<GameWrite> writes = recordWrites();
+
+        service.synchronize(REQUEST);
+
+        assertThat(writes).extracting(GameWrite::providerId).containsExactlyElementsOf(ids);
+        verify(provider).fetchWorks(ids.subList(0, 100));
+        verify(provider).fetchWorks(ids.subList(100, 200));
+        verify(provider).fetchWorks(List.of("201"));
+        verify(provider, times(3)).fetchWorks(any());
     }
 
     @Test
@@ -915,12 +1014,32 @@ class CatalogueSynchronizationServiceTest {
         when(provider.providerName()).thenReturn("IGDB");
         when(store.beginRun(any(), any(), any(), any())).thenReturn(Optional.of(RUN));
         when(store.checkpoint(RUN)).thenReturn(RunControl.CONTINUE);
+        // A batch that delivers no work: each Game is then asked for alone, as the tests stub it.
+        batch(List.of(), ProviderCallStatistics.none());
         when(provider.logos(any()))
                 .thenReturn(new LogoBatch(Map.of(), ProviderCallStatistics.none()));
         when(provider.attention(any()))
                 .thenReturn(
                         new CatalogueProviderPort.AttentionBatch(
                                 Map.of(), ProviderCallStatistics.none()));
+    }
+
+    private void batch(List<ProviderWork> works, ProviderCallStatistics statistics) {
+        when(provider.fetchWorks(argThat(ids -> ids != null && ids.size() > 1)))
+                .thenReturn(new ProviderWorkBatch(works, statistics));
+    }
+
+    private static ProviderWork plainWork(String providerId) {
+        return new ProviderWork(
+                providerId,
+                "Game " + providerId,
+                ProviderWorkType.MAIN_GAME,
+                UPDATED,
+                Optional.empty(),
+                List.of(),
+                Optional.empty(),
+                List.of(),
+                List.of());
     }
 
     private void workWithMedia(

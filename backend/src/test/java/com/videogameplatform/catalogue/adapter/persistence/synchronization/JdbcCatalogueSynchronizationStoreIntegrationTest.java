@@ -1418,16 +1418,17 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
         provider.works.put("1", work("1", pr("6", "11", "2026-03-01")));
         provider.works.put("2", work("2", pr("6", "21", "2026-04-01")));
         provider.works.put("3", work("3", pr("6", "31", "2026-05-01")));
+        provider.works.put("4", work("4", pr("6", "41", "2026-06-01")));
         assertThat(service.synchronize(WINDOW).outcome())
                 .isEqualTo(SynchronizationOutcome.SUCCEEDED);
         var earlierCoverage = jdbc.queryForList("SELECT * FROM catalogue.synchronization_coverage");
-        // Two pages of two and one Game; the stop arrives while Game 2 is being fetched.
-        provider.rows = List.of(new Row(1, "1"), new Row(2, "2"), new Row(3, "3"));
+        // Two pages of two Games; the stop arrives while the second page's Games are being read.
+        provider.rows = List.of(new Row(1, "1"), new Row(2, "2"), new Row(3, "3"), new Row(4, "4"));
         provider.fetched.clear();
         provider.pageLimits.clear();
         provider.onFetch =
                 id -> {
-                    if ("2".equals(id)) {
+                    if ("3".equals(id)) {
                         assertThat(store.requestStop(runningRun(), NOW))
                                 .isInstanceOf(StopRequestOutcome.Requested.class);
                     }
@@ -1436,11 +1437,11 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
         var report = service.synchronize(WINDOW);
 
         // The Game in flight finishes, nothing after the safe point starts.
-        assertThat(provider.fetched).containsExactly("1", "2");
-        assertThat(provider.pageLimits).hasSize(1);
+        assertThat(provider.fetched).containsExactly("1", "2", "3", "4");
+        assertThat(provider.pageLimits).hasSize(2);
         assertThat(report.outcome()).isEqualTo(SynchronizationOutcome.PARTIAL);
         assertThat(report.outcomeCode()).isEqualTo("SYNCHRONIZATION_STOPPED");
-        assertThat(count("game_snapshot")).isEqualTo(2);
+        assertThat(count("game_snapshot")).isEqualTo(3);
         assertThat(jdbc.queryForList("SELECT * FROM catalogue.synchronization_coverage"))
                 .isEqualTo(earlierCoverage);
         assertThat(
@@ -1464,7 +1465,7 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
         provider.onFetch = id -> {};
         assertThat(service.synchronize(WINDOW).outcome())
                 .isEqualTo(SynchronizationOutcome.SUCCEEDED);
-        assertThat(count("game_snapshot")).isEqualTo(3);
+        assertThat(count("game_snapshot")).isEqualTo(4);
     }
 
     @Test
@@ -1489,8 +1490,8 @@ class JdbcCatalogueSynchronizationStoreIntegrationTest {
 
         var report = service.synchronize(WINDOW);
 
-        // It resumed with Game 1, was refused, and gave up instead of reading on.
-        assertThat(provider.fetched).containsExactly("1");
+        // It resumed with the batch it had read, was refused at Game 1, and gave up.
+        assertThat(provider.fetched).containsExactly("1", "2");
         assertThat(report.outcome()).isEqualTo(SynchronizationOutcome.FAILED);
         assertThat(report.outcomeCode()).isEqualTo("SYNCHRONIZATION_OWNERSHIP_LOST");
         assertThat(count("game_snapshot")).isZero();
