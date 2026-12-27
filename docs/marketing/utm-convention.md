@@ -3,7 +3,8 @@
 - **Status:** Accepted (owner decision, 2026-12-06)
 - **Owner:** Ruben Hernandez
 
-Every link Gameómetro publishes on its own social profiles carries UTM parameters, so GA4
+Every link Gameómetro publishes from its own social accounts, in its profiles, its posts
+or its replies in other people's threads, carries UTM parameters, so GA4
 attributes the visit to that network instead of "direct": in-app browsers often drop the
 referrer. [ADR-0038](../decisions/0038-measure-product-use-with-consent-gated-ga4.md#campaign-attribution-amendment-650)
 owns why and how the values reach GA4. This page owns the vocabulary and the links.
@@ -22,6 +23,8 @@ in the same reviewed change as this table.
 | `utm_campaign` | `bio` | The fixed link in a profile's bio or website field |
 | | `weekly-carousel` | The link that accompanies the [weekly social carousel](../development/operations-runbook.md#weekly-and-monthly-social-carousels) |
 | | `monthly-carousel` | The monthly Destacados carousel |
+| | `video` | The link that accompanies a short vertical video ([video ideas](departments.md#video-ideas)) |
+| | `radar` | The link in a [community radar](departments.md#community-radar) reply posted from Gameómetro's own account |
 
 Never add `utm_term`, `utm_content` or any value that names a person, post or account:
 the frontend discards them, and the repository is public.
@@ -49,6 +52,21 @@ https://gameometro.com/lanzamientos/destacados?month=YYYY-MM&utm_source=x&utm_me
 ```
 
 Use the generated X caption to fill in the selected ISO week or calendar month.
+
+Videos and community radar replies. Use the page the video or the reply is about, and set
+`utm_source` to the network it is published on:
+
+```text
+https://gameometro.com/<path>?utm_source=youtube&utm_medium=social&utm_campaign=video
+https://gameometro.com/<path>?utm_source=x&utm_medium=social&utm_campaign=radar
+```
+
+When the page's address already has a query, such as a search, join the parameters with
+`&` instead of `?`. A video whose link is not clickable relies on the bio link, so its
+visits count as `bio`, not `video`.
+
+Links on networks without a `utm_source` value, such as Reddit, forums and Discord, carry
+no parameters.
 
 ## Checking a link
 
