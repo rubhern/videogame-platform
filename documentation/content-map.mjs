@@ -38,6 +38,7 @@ export const groups = [
   ]],
   ['Decisions', [
     ['docs/decisions/README.md', 'Decision register'],
+    ['docs/decisions/0061-measure-monthly-return.md', 'Monthly return · accepted'],
     ['docs/decisions/0060-colour-the-calendar-by-its-most-anticipated-game.md', 'Calendar colours by expectation · accepted'],
     ['docs/decisions/0059-count-first-verified-signups.md', 'First verified sign-ups · accepted'],
     ['docs/decisions/0058-measure-first-week-activation.md', 'First-week rating activation · accepted'],

@@ -62,6 +62,7 @@ fi
 [[ -n "$java_image" ]] || { echo "The Dockerfile names no JRE_IMAGE." >&2; exit 1; }
 
 python3 -I scripts/test-weekly-activation.py
+python3 -I scripts/test-monthly-return.py
 
 secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 application_password="$(secret)"

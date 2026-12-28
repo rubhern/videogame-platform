@@ -535,6 +535,38 @@ Record only the aggregate and reading date in the private growth report.
   `SELECT min(first_at) FROM ratings.weekly_first_rating;`. Existing protected
   backups follow their own lifecycle. Replay account erasures as usual.
 
+### Monthly return
+
+On the protected production host, the owner runs
+`python3 -I deploy/public-production/bin/monthly-return YYYY-MM --first-covered-month YYYY-MM`
+on days 1–6 after the measured month closes. Supply the first **full**
+calendar month after both migration and application rollout with uninterrupted
+coverage. After a restore, missing writes or a rollback, mark the gap unmeasured
+and restart at the next full month. Confirm all closing transactions have settled.
+There is no backfill. Keep only the total and reading date in the private review.
+
+- Count a player once for two or more distinct ISO weeks within that Madrid
+  month. Both partial weeks count. Use the local date of the recording statement
+  in each successful transaction. The same ISO week can span two months.
+- Include human players using the authenticated product, including human test
+  accounts. Count rating creation, changes and removal, library additions,
+  state changes, removal and actual reordering. Exclude unchanged submissions,
+  reads, notification updates, rollbacks and operator erasure. Service operations
+  do not use player commands. Account deletion removes the player's contribution
+  to future readings. See [ADR-0061](../decisions/0061-measure-monthly-return.md).
+- Only `ok` has a count, including zero. Record `before_coverage`, `incomplete`,
+  `expired` and `unavailable` as missing. The read-only query checks migration
+  coverage and limits the indexed count to 50,000 players plus one overflow row.
+  Overflow, host failures and timeouts yield no figure. No period or player labels.
+- From day 7 at Madrid midnight the report refuses the month. Cleanup processes
+  up to 5,000 rows per minute per worker, skipping locks. Check
+  `SELECT min(month_start) FROM catalogue.monthly_return;` that day. If behind,
+  run `SELECT catalogue.prune_monthly_return();` in separate transactions until
+  expired rows are gone before day 8. Escalate a missed deadline as a retention
+  incident. During downtime physical cleanup can lag. After recovery replay
+  erasures and finish cleanup before reopening. Protected backups keep their
+  existing lifecycle.
+
 ### Informational registration-window notices
 
 The separate file-provisioned product rule detects an observed increase in successful

@@ -323,6 +323,8 @@ for host loss and stale backup checks under #276.
 
 ## Product growth
 
+Read [monthly return](observability.md#monthly-return) on days 1–6 and verify cleanup on day 7, including after recovery.
+
 For the owner-only [verified sign-up count](observability.md#verified-sign-ups),
 use the week of verification. For the separate creation cohort and recovery checks, follow
 [first-week activation](observability.md#first-week-activation).
