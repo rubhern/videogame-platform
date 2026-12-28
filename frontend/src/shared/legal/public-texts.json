@@ -69,6 +69,10 @@
         },
         {
           "kind": "paragraph",
+          "text": "Para contar cuántas personas vuelven en semanas distintas de un mismo mes, guardamos tu identificador interno, el mes y la semana de tu primera actividad al puntuar o modificar tu biblioteca. Si vuelves a hacerlo otra semana de ese mes, sustituimos la semana por una marca de recurrencia. Este registro no incluye juegos ni notas. Lo borramos si eliminas tu cuenta o, como máximo, siete días después de terminar el mes. El informe solo muestra totales."
+        },
+        {
+          "kind": "paragraph",
           "text": "Si aceptas participar en el ranking de visitas, Gameómetro registra el juego, la hora de la visita y un código aleatorio para evitar duplicar el mismo envío. El registro se elimina al vencer el plazo de ocho días. Los registros del ranking no incluyen IP, identificadores de cuenta ni cookies y no se envían a Google. Publicamos solo recuentos por juego en «Más visitados» de la home. La base jurídica es tu consentimiento (artículo 6.1.a RGPD). Puedes retirarlo desde «Configurar cookies» para dejar de participar. Puedes usar todas las funciones si rechazas."
         },
         {

@@ -15,6 +15,9 @@ public interface RecordRatedGamesUseCase {
 
     void rated(String userId, String gameId);
 
+    /** A changed score or played platform set, excluding resubmissions and backfill. */
+    void ratingChanged(String userId);
+
     void unrated(String userId, String gameId);
 
     /** Records a bounded batch of existing ratings; already projected pairs are kept. */

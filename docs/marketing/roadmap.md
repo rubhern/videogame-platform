@@ -54,10 +54,9 @@ the first verification week after deployment. Record the private operator
 reading for each closed week. A delayed verification can belong to a different
 week than the activation cohort. Avoid dividing the two weekly counts.
 
-[Return](https://github.com/rubhern/videogame-platform/issues/780) remains
-**pending**. For each closed Madrid calendar month count players with a rating
-or library change in at least two ISO weeks inside that month. Activity totals
-cannot distinguish repeat players. Current state loses earlier changes.
+[Return](../development/observability.md#monthly-return) counts each player with
+rating or library changes in at least two ISO weeks within a closed Madrid month.
+Use only fully covered months. Production coverage awaits deployment.
 
 ### Expected shape (hypothesis)
 

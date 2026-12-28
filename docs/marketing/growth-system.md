@@ -152,6 +152,8 @@ for the week of verification. Keep historical dashboard estimates separate.
 Use the owner's [activation reading](../development/observability.md#first-week-activation)
 for its creation week only. Keep missing or immature cohorts marked *sin medir*.
 
+For the monthly review, request the owner’s [monthly return total](../development/observability.md#monthly-return) during days 1–6. Keep it separate from weekly rows. Record missing coverage as *sin medir*.
+
 **Reports.** After each run the week's strategist and visibility reports are copied to
 *Informes del estratega*, one row per week, so agents outside the workstation read them
 from Drive.

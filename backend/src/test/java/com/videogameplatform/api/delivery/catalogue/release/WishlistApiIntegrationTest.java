@@ -225,6 +225,21 @@ class WishlistApiIntegrationTest {
     }
 
     @Test
+    void countsOnlyReordersThatChangeTheVisibleOrder() throws Exception {
+        add(ALICE, UPCOMING);
+        add(ALICE, RELEASED);
+        add(ALICE, MONTH);
+        assertThat(admin.update("DELETE FROM catalogue.monthly_return")).isPositive();
+        move(ALICE, UPCOMING, MONTH, "before");
+        assertThat(admin.update("DELETE FROM catalogue.monthly_return")).isOne();
+        move(ALICE, RELEASED, UPCOMING, "before");
+        assertThat(
+                        admin.queryForObject(
+                                "SELECT count(*) FROM catalogue.monthly_return", Integer.class))
+                .isZero();
+    }
+
+    @Test
     void movesAnySavedGameRelativeToAnAnchorAcrossPagesAndExportsPositions() throws Exception {
         add(ALICE, UPCOMING);
         add(ALICE, RELEASED);

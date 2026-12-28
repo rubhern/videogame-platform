@@ -144,7 +144,7 @@ run_case public-production-deployment-tests \
   'documentation,backend,frontend,identity,container,ci'
 
 run_case shared-recovery-primitives \
-  $'deploy/private-dev/bin/personal-data\ndeploy/private-dev/bin/personal-data-ledger' \
+  $'deploy/private-dev/bin/personal-data\ndeploy/private-dev/bin/personal-data-ledger\nscripts/test-monthly-return.py\ndeploy/public-production/bin/monthly-return' \
   'production_runtime,container,identity,documentation' \
   'frontend,ci'
 
