@@ -9,6 +9,7 @@ import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendar
 import com.videogameplatform.catalogue.application.settings.CurrentProductSettings;
 import com.videogameplatform.catalogue.application.settings.ProductSetting;
 import com.videogameplatform.catalogue.application.settings.ProductSettings;
+import com.videogameplatform.catalogue.domain.ReleaseExpectationPolicy;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -65,8 +66,7 @@ public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCas
                                         evaluatedOn,
                                         platformIds,
                                         regionIds,
-                                        current.calendarMinimumHypes(),
-                                        current.attention(),
+                                        current.expectationThresholds(),
                                         query.wishlistOwner(),
                                         query.scope()))
                         .orElseThrow(CatalogueNotReadyException::new);
@@ -89,11 +89,11 @@ public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCas
                                         new ReleaseCalendarResult.Day(
                                                 day.date(),
                                                 day.gameCount(),
-                                                day.totalHype(),
-                                                day.totalAttention()))
+                                                ReleaseExpectationPolicy.dayLevel(
+                                                        day.strongestLevel(),
+                                                        day.gamesOnStrongestLevel())))
                         .toList(),
                 new ReleaseCalendarResult.Presentation(
-                        current.interestBands(),
                         current.integer(ProductSetting.CALENDAR_DAY_PREVIEW_SIZE)));
     }
 }

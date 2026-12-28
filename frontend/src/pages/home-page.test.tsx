@@ -181,7 +181,7 @@ describe("home page (#382)", () => {
     expect(requestedPaths(fetchMock)).toContain("/api/v1/featured-releases?granularity=month&platformIds=ps4");
   });
 
-  it("reads the calendar density for a day and applies the higher scale to a week", async () => {
+  it("colours a day by its expectation and a week by its most anticipated day", async () => {
     const user = userEvent.setup();
     stubHomeApi();
     renderApp("/?inicio=semana");
@@ -189,7 +189,7 @@ describe("home page (#382)", () => {
     const discovery = within(section("Lanzamientos"));
     expect(await discovery.findByRole("button", { name: /29 oct 2026.*5 lanzamientos.*Expectación 5 de 5/ })).toHaveAttribute("data-density", "4");
     await user.click(discovery.getByRole("link", { name: "Mes" }));
-    expect(await discovery.findByRole("button", { name: /26–31 oct 2026.*Expectación 3 de 5/ })).toHaveAttribute("data-density", "2");
+    expect(await discovery.findByRole("button", { name: /26–31 oct 2026.*Expectación 5 de 5/ })).toHaveAttribute("data-density", "4");
   });
 
   it("gives a week chosen inside the month the artwork Destacados gives it", async () => {
@@ -240,8 +240,8 @@ describe("home page (#382)", () => {
           month,
           evaluatedOn: "2026-11-13",
           window: november ? { from: "2026-11-01", to: "2026-11-30" } : homeCalendar.window,
-          days: [november ? { date: "2026-11-01", gameCount: 2, totalHype: 0 }
-            : { date: "2026-10-29", gameCount: 5, totalHype: 284 }],
+          days: [november ? { date: "2026-11-01", gameCount: 2, expectationLevel: 1 }
+            : { date: "2026-10-29", gameCount: 5, expectationLevel: 5 }],
         });
       },
     });

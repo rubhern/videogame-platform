@@ -2013,7 +2013,7 @@
             "description": "A moderate threshold above the high one breaks the cross-setting rule; nothing changes.",
             "body": {
               "mode": "raw",
-              "raw": "{\"revision\": {{productSettingsRevision}}, \"changes\": [{\"key\": \"calendar.moderate-interest-hypes\", \"value\": 9999999}]}"
+              "raw": "{\"revision\": {{productSettingsRevision}}, \"changes\": [{\"key\": \"calendar.moderate-expectation\", \"value\": 100}]}"
             }
           },
           "event": [

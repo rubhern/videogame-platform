@@ -19,6 +19,7 @@ import json
 import os
 import pathlib
 import re
+import runpy
 import secrets
 import subprocess
 import sys
@@ -201,6 +202,15 @@ def user_by_email(email: str) -> dict | None:
     return users[0] if users else None
 
 
+def signup_marker(user: dict) -> str:
+    assert "gameometro.firstVerifiedWeek" not in user.get("attributes", {})
+    return subprocess.check_output([
+        "docker", "exec", "-i", "--user", "postgres", required_environment("SIGNUP_TEST_POSTGRES"),
+        "psql", "-XqAt", "-d", "videogame_keycloak", "-v", "ON_ERROR_STOP=1", "-v", "subject=" + user["id"]],
+        input="SELECT value FROM user_attribute WHERE name='gameometro.firstVerifiedWeek' AND user_id=:'subject';",
+        text=True).strip()
+
+
 def links(user_id: str) -> set[str]:
     return {link["identityProvider"] for link in ok("GET", f"/{REALM}/users/{user_id}/federated-identity")}
 
@@ -306,6 +316,7 @@ def new_account_accepts_terms_once() -> str:
     assert code_of(accepted), page_text(accepted.body)[:400]
     user = user_by_email(email)
     assert user["emailVerified"] is True, "the trusted provider's verified email was not kept"
+    assert re.fullmatch(r"[0-9]{4}-W[0-9]{2}", signup_marker(user))
     assert user["attributes"].get("terms_and_conditions"), "the acceptance was not recorded"
     assert links(user["id"]) == {TRUSTED}
     returning = through_provider(Browser(), TRUSTED, email, password)
@@ -335,6 +346,7 @@ def existing_account_links_only_after_its_password() -> None:
         assert code_of(linked), f"{alias}: the correct password did not link: {page_text(linked.body)[:400]}"
     assert links(subject) == {TRUSTED, UNTRUSTED}, links(subject)
     user = user_by_email(email)
+    assert signup_marker(user) == ""
     assert user["id"] == subject, "linking replaced the existing subject and would orphan its ratings"
     assert "TERMS_AND_CONDITIONS" not in user["requiredActions"], "an existing account was asked to accept again"
     for alias in (TRUSTED, UNTRUSTED):
@@ -375,6 +387,7 @@ def untrusted_email_is_verified_once() -> None:
     assert code_of(verify) is None, "an untrusted provider email signed in unverified"
     assert "Verifica tu email" in page_text(verify.body), page_text(verify.body)[:400]
     user = user_by_email(email)
+    assert signup_marker(user) == "pending"
     assert user["emailVerified"] is False and "VERIFY_EMAIL" in user["requiredActions"]
     assert not user.get("firstName") and not user.get("lastName"), "the provider's names were stored"
     deadline = time.monotonic() + 30
@@ -409,17 +422,36 @@ def the_production_edge_routes_every_visited_step() -> None:
     print(f"PASS the production edge routes all {len(VISITED)} visited Keycloak paths")
 
 
+def closed_week_report(subject: str) -> None:
+    # Age one synthetic marker after all browser journeys. Exercise the exact operator
+    # query against Keycloak's schema, then delete through Keycloak and read again.
+    postgres = required_environment("SIGNUP_TEST_POSTGRES")
+    measure = runpy.run_path(str(ROOT / "deploy/public-production/bin/weekly-signups"))["measure"]
+    week = "2020-W53"
+    assert measure(postgres, week, week) == {"status": "ok", "verifiedSignups": 0}
+    subprocess.run([
+        "docker", "exec", "-i", "--user", "postgres", postgres, "psql", "-XqAt",
+        "-d", "videogame_keycloak", "-v", "ON_ERROR_STOP=1", "-v", "subject=" + subject],
+        input="UPDATE user_attribute SET value='2020-W53' WHERE name='gameometro.firstVerifiedWeek' AND user_id=:'subject';",
+        text=True, check=True)
+    assert measure(postgres, week, week) == {"status": "ok", "verifiedSignups": 1}
+    ok("DELETE", f"/{REALM}/users/{subject}")
+    assert measure(postgres, week, week) == {"status": "ok", "verifiedSignups": 0}
+    print("PASS first verification aggregate on the pinned schema and account erasure")
+
+
 def main() -> None:
     prepare()
     buttons_follow_the_configuration()
     stand_in_provider(TRUSTED, True)
     stand_in_provider(UNTRUSTED, False)
-    new_account_accepts_terms_once()
+    subject = new_account_accepts_terms_once()
     existing_account_links_only_after_its_password()
     provider_only_account_links_through_its_provider()
     untrusted_email_is_verified_once()
     provider_cancellation_returns_to_sign_in()
     the_production_edge_routes_every_visited_step()
+    closed_week_report(subject)
     print("Social sign-in journeys passed.")
 
 

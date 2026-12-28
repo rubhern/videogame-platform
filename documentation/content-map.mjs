@@ -38,6 +38,8 @@ export const groups = [
   ]],
   ['Decisions', [
     ['docs/decisions/README.md', 'Decision register'],
+    ['docs/decisions/0060-colour-the-calendar-by-its-most-anticipated-game.md', 'Calendar colours by expectation · accepted'],
+    ['docs/decisions/0059-count-first-verified-signups.md', 'First verified sign-ups · accepted'],
     ['docs/decisions/0058-measure-first-week-activation.md', 'First-week rating activation · accepted'],
     ['docs/decisions/0057-rank-every-general-view-by-one-stored-editorial-order.md', 'One editorial order for interest · accepted'],
     ['docs/decisions/0056-store-release-attention-on-one-catalogue-wide-scale.md', 'Stored catalogue interest · accepted'],

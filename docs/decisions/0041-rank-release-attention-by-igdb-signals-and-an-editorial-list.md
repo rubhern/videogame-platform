@@ -78,8 +78,8 @@ versioned as `attention-v1` and defined once, in `ReleaseAttentionPolicy` and th
   The calendar's chosen-day preview is Explorar's head for that
   day. Próximos destacados ranks its unchanged candidates over its horizon, which starts on the
   evaluation date, so a game already released elsewhere counts as a re-release there.
-  At introduction the calendar's density colours retained the Hypes aggregate. The later
-  calendar amendment below supersedes that presentation choice. Próximos destacados
+  The calendar's colours follow
+  [ADR-0060](0060-colour-the-calendar-by-its-most-anticipated-game.md). Próximos destacados
   accepts a launch of unknown stage as well as a full release.
 - **Presentation.** The sort keeps its wire value `hype`, so existing links keep working. Its
   label becomes **Interés**, and missing-signal notices read **Sin datos de interés**. The value
@@ -131,8 +131,7 @@ public window. The catalogue still owns release dates, precision and eligibility
 
 Both selections follow [ATT-008](../architecture/domain/mvp-domain-model.md#canonical-invariant-register).
 The list restricts eligibility because precedence alone could let an unlisted game
-outrank a listed one. The operator's existing editorial weight combines the annual
-score with provider interest. Without a list, provider interest alone ranks the year.
+outrank a listed one. Without a list, provider interest alone ranks the year.
 Weekly and monthly picks keep their own priority. The explorer retains all candidates
 and its existing annual-before-period score precedence.
 
@@ -141,11 +140,8 @@ Reads restricted to Spanish-developed games use a separate annual list and order
 
 ## Calendar interest colors
 
-Owner decision, 2026-12-07. The public and Wishlist calendars and the home timeline use a daily
-aggregate from the same attention policy as the chosen-day explorer. Each exact day has its own
-candidate set, after the corresponding filters. The current thresholds apply to the sum of those
-scores. The [calendar contract](../architecture/api/openapi.yaml) retains the legacy Hypes
-aggregate for compatibility.
+Superseded on 2026-12-28 by [ADR-0060](0060-colour-the-calendar-by-its-most-anticipated-game.md).
+Until then a day's colour applied the thresholds to the sum of its games' scores.
 
 ## Alternatives considered
 

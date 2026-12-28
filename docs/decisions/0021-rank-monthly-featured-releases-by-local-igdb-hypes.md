@@ -132,7 +132,8 @@ attention combines Hypes, Want to Play and Visits with an operator-loaded editor
 The selection rule of the 2026-11-06 amendment, the evidence kept here, the media policy and the
 navigation bounds are unchanged, except that only launches (full or unknown stage) now feature: the
 2026-11-06 consequence that an early access launch can be *Lanzamiento del mes* no longer holds. The
-calendar's Hypes threshold and sums (`UC-016`) stay, counted over launches only.
+calendar's Hypes threshold and sums (`UC-016`) stayed, counted over launches only, until
+[ADR-0060](0060-colour-the-calendar-by-its-most-anticipated-game.md).
 
 ## Amendment 2026-11-12 (#450)
 

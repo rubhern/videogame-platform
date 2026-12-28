@@ -3,6 +3,7 @@ package com.videogameplatform.api.delivery.catalogue.release;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.videogameplatform.api.delivery.OpenApiResponseContract;
+import com.videogameplatform.catalogue.application.attention.ReconcileStoredAttentionUseCase;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
@@ -53,6 +54,7 @@ class ReleaseCalendarApiIntegrationTest {
     @LocalServerPort private int port;
 
     @Autowired private MeterRegistry meterRegistry;
+    @Autowired private ReconcileStoredAttentionUseCase storedAttention;
 
     @MockitoSpyBean
     private com.videogameplatform.catalogue.application.synchronization.port.CatalogueProviderPort
@@ -154,7 +156,8 @@ class ReleaseCalendarApiIntegrationTest {
         JsonNode september = json(get("/api/v1/release-calendar?month=2026-09"));
         // The seed's Wolverine qualifies at the lower threshold.
         assertThat(september.path("days").findValuesAsString("date")).containsExactly("2026-09-25");
-        assertThat(september.path("days").get(0).path("totalHype").longValue()).isEqualTo(61);
+        assertThat(september.path("days").get(0).path("expectationLevel").isIntegralNumber())
+                .isTrue();
         assertThat(
                         json(get("/api/v1/releases?from=2026-09-25&to=2026-09-25"))
                                 .path("page")
@@ -177,32 +180,19 @@ class ReleaseCalendarApiIntegrationTest {
     }
 
     @Test
-    void dailyInterestIncludesEditorialScoresBelowTheLegacyHypesThreshold() throws Exception {
+    void oneAnticipatedGameTakesItsDayToTheHighestLevelAlone() throws Exception {
+        String wolverine = "30000000-0000-4000-8000-00000000000c";
         try (var connection = PostgreSqlTestDatabase.adminConnection(DATABASE_NAME);
                 var statement = connection.createStatement()) {
             statement.executeUpdate(
-                    "UPDATE catalogue.game_featured_evidence SET hypes = 10 WHERE game_id = '30000000-0000-4000-8000-00000000000c'");
+                    "UPDATE catalogue.game_featured_evidence SET hypes = 1 WHERE game_id = '%s'"
+                            .formatted(wolverine));
+            storedAttention.reconcile();
             try {
-                var days = json(get("/api/v1/release-calendar?month=2026-09")).path("days");
-                assertThat(days.findValuesAsString("date")).containsExactly("2026-09-25");
-                assertThat(days.get(0).path("gameCount").longValue()).isEqualTo(1);
-                assertThat(days.get(0).path("totalHype").longValue()).isEqualTo(10);
-                var page =
-                        json(
-                                get(
-                                        "/api/v1/releases?from=2026-09-25&to=2026-09-25&sort=hype&pageSize=3"));
-                assertThat(page.path("page").path("totalItems").longValue()).isEqualTo(1);
-                assertThat(page.path("items").get(0).path("canonicalTitle").stringValue())
-                        .isEqualTo("Marvel's Wolverine");
-                statement.executeUpdate(
-                        "UPDATE catalogue.game_featured_evidence SET hypes = 9 WHERE game_id = '30000000-0000-4000-8000-00000000000c'");
-                var belowThreshold =
-                        json(get("/api/v1/release-calendar?month=2026-09")).path("days");
-                assertThat(belowThreshold.get(0).path("gameCount").longValue()).isEqualTo(1);
-                assertThat(belowThreshold.get(0).path("totalHype").longValue()).isZero();
-                double providerAttention =
-                        belowThreshold.get(0).path("totalAttention").doubleValue();
-                assertThat(providerAttention).isPositive();
+                var unknown = september();
+                assertThat(unknown.path("gameCount").longValue()).isEqualTo(1);
+                assertThat(unknown.path("expectationLevel").intValue()).isLessThan(3);
+
                 statement.executeUpdate(
                         """
                         INSERT INTO catalogue.editorial_attention_list
@@ -211,17 +201,13 @@ class ReleaseCalendarApiIntegrationTest {
                           DATE '2026-09-25', 'editorial-anticipation@2', now());
                         INSERT INTO catalogue.editorial_attention_entry
                           (list_id, game_id, entry_rank, score, file_title)
-                        VALUES ('40000000-0000-4000-8000-000000000025',
-                          '30000000-0000-4000-8000-00000000000c', 1, 90, 'Wolverine')
-                        """);
-                var editorial = get("/api/v1/release-calendar?month=2026-09");
-                OPENAPI.assertJsonResponse(editorial, 200, "ReleaseCalendar");
-                var day = json(editorial).path("days").get(0);
-                assertThat(day.path("totalHype").longValue()).isZero();
-                assertThat(day.path("totalAttention").doubleValue())
-                        .isCloseTo(
-                                providerAttention + 45,
-                                org.assertj.core.api.Assertions.within(0.0001));
+                        VALUES ('40000000-0000-4000-8000-000000000025', '%s', 1, 100, 'Wolverine')
+                        """
+                                .formatted(wolverine));
+                storedAttention.reconcile();
+                // A period list alone reaches four fifths of its score: level 4.
+                assertThat(september().path("expectationLevel").intValue()).isEqualTo(4);
+
                 statement.executeUpdate(
                         """
                         INSERT INTO catalogue.editorial_attention_list
@@ -230,22 +216,14 @@ class ReleaseCalendarApiIntegrationTest {
                           DATE '2026-12-31', 'editorial-annual-anticipation@1', now());
                         INSERT INTO catalogue.editorial_attention_entry
                           (list_id, game_id, entry_rank, score, file_title)
-                        VALUES ('40000000-0000-4000-8000-000000000026',
-                          '30000000-0000-4000-8000-00000000000c', 1, 100, 'Wolverine')
-                        """);
-                // ATT-004: the annual list's score wins over the period list's.
-                var annualFirst =
-                        json(get("/api/v1/release-calendar?month=2026-09")).path("days").get(0);
-                assertThat(annualFirst.path("totalAttention").doubleValue())
-                        .isCloseTo(
-                                providerAttention + 50,
-                                org.assertj.core.api.Assertions.within(0.0001));
-                assertThat(
-                                json(get("/api/v1/releases?from=2026-09-25&to=2026-09-25"))
-                                        .path("page")
-                                        .path("totalItems")
-                                        .longValue())
-                        .isEqualTo(1);
+                        VALUES ('40000000-0000-4000-8000-000000000026', '%s', 1, 90, 'Wolverine')
+                        """
+                                .formatted(wolverine));
+                storedAttention.reconcile();
+                var response = get("/api/v1/release-calendar?month=2026-09");
+                OPENAPI.assertJsonResponse(response, 200, "ReleaseCalendar");
+                assertThat(september().path("gameCount").longValue()).isEqualTo(1);
+                assertThat(september().path("expectationLevel").intValue()).isEqualTo(5);
             } finally {
                 statement.executeUpdate(
                         """
@@ -253,10 +231,16 @@ class ReleaseCalendarApiIntegrationTest {
                           ('40000000-0000-4000-8000-000000000025','40000000-0000-4000-8000-000000000026')
                         """);
                 statement.executeUpdate(
-                        "UPDATE catalogue.game_featured_evidence SET hypes = 61 WHERE game_id = '30000000-0000-4000-8000-00000000000c'");
+                        "UPDATE catalogue.game_featured_evidence SET hypes = 61 WHERE game_id = '%s'"
+                                .formatted(wolverine));
+                storedAttention.reconcile();
             }
         }
         assertProblem(get("/api/v1/releases?featuredOnly=true"), "REQUEST_PARAMETER_UNKNOWN");
+    }
+
+    private JsonNode september() throws Exception {
+        return json(get("/api/v1/release-calendar?month=2026-09")).path("days").get(0);
     }
 
     @Test

@@ -23,8 +23,8 @@ package com.videogameplatform.catalogue.domain;
  * <p>PostgreSQL computes and stores the attention ahead of the reads (ATT-010); this type names the
  * constants so that every reader shares one definition. The weights and shares below are the
  * approved defaults; the catalogue operator may tune them as product settings ({@link
- * AttentionWeights}, #450) without changing this shape. The editorial weight only mixes the
- * calendar's day totals (ATT-011).
+ * AttentionWeights}, #450) without changing this shape. {@link ReleaseExpectationPolicy} places the
+ * calendar's days on levels from the same stored values.
  */
 public final class ReleaseAttentionPolicy {
 
@@ -39,9 +39,6 @@ public final class ReleaseAttentionPolicy {
 
     /** The part of its own signals a Game first released before the range keeps. */
     public static final double RE_RELEASE_SHARE = 0.5d;
-
-    /** The weight of the editorial block; the provider block takes the rest. */
-    public static final double EDITORIAL_WEIGHT = 0.5d;
 
     /**
      * The release stages that count as a launch: a full release, and a release whose stage the

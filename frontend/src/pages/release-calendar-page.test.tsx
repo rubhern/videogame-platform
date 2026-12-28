@@ -21,11 +21,11 @@ function calendar(overrides: Partial<ReleaseCalendar> = {}): ReleaseCalendar {
       regions: [{ regionId: "worldwide", name: "Mundial" }],
     },
     days: [
-      { date: "2026-11-01", gameCount: 2, totalHype: 20 },
-      { date: "2026-11-13", gameCount: 6, totalHype: 60 },
-      { date: "2026-11-20", gameCount: 31, totalHype: 310 },
+      { date: "2026-11-01", gameCount: 2, expectationLevel: 2 },
+      { date: "2026-11-13", gameCount: 6, expectationLevel: 3 },
+      { date: "2026-11-20", gameCount: 31, expectationLevel: 5 },
     ],
-    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 },
+    presentation: { dayPreviewSize: 3 },
     ...overrides,
   };
 }
@@ -164,7 +164,7 @@ describe("release calendar page", () => {
   it("opens the next page of a day with releases in the grey band", async () => {
     const user = userEvent.setup();
     const fetchMock = stub({
-      calendar: () => Response.json(calendar({ days: [{ date: "2026-11-01", gameCount: 4, totalHype: 0 }] })),
+      calendar: () => Response.json(calendar({ days: [{ date: "2026-11-01", gameCount: 4, expectationLevel: 1 }] })),
       releases: (params) => Response.json({
         ...dayPage("2026-11-01", 4),
         ...(params.get("page") === "2" ? {
@@ -235,7 +235,7 @@ describe("release calendar page", () => {
             month: "2026-10",
             window: { from: "2026-10-01", to: "2026-10-31" },
             navigation: { first: "2026-10", last: "2027-03", next: "2026-11" },
-            days: [{ date: "2026-10-23", gameCount: 3, totalHype: 30 }],
+            days: [{ date: "2026-10-23", gameCount: 3, expectationLevel: 2 }],
           }),
         ),
     });

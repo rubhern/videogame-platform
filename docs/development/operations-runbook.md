@@ -323,7 +323,8 @@ for host loss and stale backup checks under #276.
 
 ## Product growth
 
-For the owner-only weekly cohort reading and recovery checks, follow
+For the owner-only [verified sign-up count](observability.md#verified-sign-ups),
+use the week of verification. For the separate creation cohort and recovery checks, follow
 [first-week activation](observability.md#first-week-activation).
 
 Open **Gameómetro · Growth** for observed registrations, verification actions and
@@ -897,7 +898,7 @@ For base settings follow these steps.
 
    The same step picks up the games whose signals a synchronization or an editorial list changed.
    The views of **Videojuegos españoles** are computed on each request and never wait for it. The
-   editorial weight only changes the calendar's daily interest.
+   calendar's colours read the same stored values, so they change with the order (`ATT-011`).
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

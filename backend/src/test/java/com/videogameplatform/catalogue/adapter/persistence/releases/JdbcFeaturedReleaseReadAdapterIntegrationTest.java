@@ -267,7 +267,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         3,
                         25,
                         List.of(),
-                        new AttentionWeights(0, 1, 0, 0.5, 0.5, 0.5));
+                        new AttentionWeights(0, 1, 0, 0.5, 0.5));
         assertThat(titles(wantToPlayOnly)).containsExactly("Port Of Hit", "Anticipated", "Wished");
         // Hypes alone with a re-release keeping all of its own: its 1000 Hypes lead the port's
         // inherited 500.
@@ -279,7 +279,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         2,
                         25,
                         List.of(),
-                        new AttentionWeights(1, 0, 0, 0, 0.5, 1));
+                        new AttentionWeights(1, 0, 0, 0.5, 1));
         assertThat(titles(fullReRelease)).containsExactly("Re-release", "Port Of Hit");
     }
 
@@ -1015,9 +1015,6 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
         var from = LocalDate.parse("2054-01-01");
         var to = LocalDate.parse("2054-12-31");
         var criteria = new FeaturedReleaseReadPort.Criteria(from, to, to, 6, 25);
-        var editorialOnly =
-                new FeaturedReleaseReadPort.Criteria(
-                        from, to, to, 6, 25, List.of(), new AttentionWeights(1, 1, 1, 1, 0.5, 0.5));
         var january = editorialList(from, from.plusDays(30), Map.of(201, 100));
         var november =
                 editorialList(
@@ -1026,17 +1023,10 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
             assertThat(adapter.findFeaturedReleases(criteria).orElseThrow().items())
                     .extracting(Item::canonicalTitle)
                     .containsExactly("November launch", "Annual pick", "January winner");
-            // Even a 100% editorial setting must fall back to provider interest without a list.
-            assertThat(adapter.findFeaturedReleases(editorialOnly).orElseThrow().items())
-                    .extracting(Item::canonicalTitle)
-                    .containsExactly("November launch", "Annual pick", "January winner");
             var annual = editorialList(from, to, Map.of(203, 100, 202, 95));
             try {
-                // The annual score alone orders its games, whatever the operator's weight.
+                // The annual score alone orders its games.
                 assertThat(adapter.findFeaturedReleases(criteria).orElseThrow().items())
-                        .extracting(Item::canonicalTitle)
-                        .containsExactly("Annual pick", "November launch");
-                assertThat(adapter.findFeaturedReleases(editorialOnly).orElseThrow().items())
                         .extracting(Item::canonicalTitle)
                         .containsExactly("Annual pick", "November launch");
                 var restricted =

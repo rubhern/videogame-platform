@@ -154,7 +154,7 @@ for path in "${changed_paths[@]}"; do
       enable identity browser backend dependency_images
       matched=true
       ;;
-    docker/keycloak/remember-me-mapper/* | docker/keycloak/brokered-terms/* | scripts/probe-remember-me-trust.*)
+    docker/keycloak/remember-me-mapper/* | docker/keycloak/brokered-terms/* | docker/keycloak/verified-signups/* | scripts/probe-remember-me-trust.*)
       enable identity browser backend dependency_images
       matched=true
       ;;
@@ -167,7 +167,7 @@ for path in "${changed_paths[@]}"; do
       enable identity production_runtime
       matched=true
       ;;
-    deploy/private-dev/bin/configure-social-sign-in | scripts/validate-social-sign-in.sh | scripts/test-social-sign-in-keycloak.py | scripts/production_social_sign_in.py | scripts/test-production-social-sign-in.py)
+    deploy/private-dev/bin/configure-social-sign-in | scripts/validate-social-sign-in.sh | scripts/test-weekly-signups.py | deploy/public-production/bin/weekly-signups | scripts/test-social-sign-in-keycloak.py | scripts/production_social_sign_in.py | scripts/test-production-social-sign-in.py)
       # Social sign-in (ADR-0045): the actor's journeys run on real Keycloak; the host tool is an operation.
       enable identity production_runtime
       matched=true

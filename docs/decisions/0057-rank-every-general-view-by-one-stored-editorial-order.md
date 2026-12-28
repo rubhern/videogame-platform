@@ -48,9 +48,10 @@ annual list. The preview warns when the Spanish file reverses their order, place
 them or leaves one out. The application does not enforce that order: the Spanish list is made only
 for its own section, so the operator decides.
 
-**Two reads keep their own rule.** Views of Spanish-developed games follow `ATT-009`. The calendar's
-daily total still mixes both blocks with the operator's editorial weight (`ATT-011`), because its
-approved colour bands apply to that sum. The weight no longer changes any order.
+**One read keeps its own order.** Views of Spanish-developed games follow `ATT-009`. The calendar's
+colours read the stored attention too since
+[ADR-0060](0060-colour-the-calendar-by-its-most-anticipated-game.md), which removed the editorial
+weight.
 
 ## Alternatives considered
 
@@ -103,4 +104,3 @@ seconds. Production was not measured with this change.
 
 - The annual lists often miss games that clearly matter.
 - The delay after loading a list confuses the operator.
-- The calendar's colours need to follow the same order as the views.

@@ -47,9 +47,7 @@ class ProductSettingsServiceTest {
         assertThat(settings.integer(ProductSetting.RANKINGS_IGDB_MINIMUM_RATINGS)).isEqualTo(50);
         assertThat(settings.integer(ProductSetting.RANKINGS_COMMUNITY_MINIMUM_RATINGS))
                 .isEqualTo(1);
-        assertThat(settings.calendarMinimumHypes()).isEqualTo(10);
-        assertThat(settings.interestBands()).containsExactly(10L, 30L, 100L, 150L);
-        assertThat(settings.attention().editorial()).isEqualTo(0.5d);
+        assertThat(settings.expectationThresholds()).containsExactly(25L, 45L, 65L, 90L);
         assertThat(entry(service.overview(), ProductSetting.SYNCHRONIZATION_UPCOMING_FUTURE_DAYS))
                 .satisfies(
                         entry -> {
@@ -148,7 +146,7 @@ class ProductSettingsServiceTest {
                                 0,
                                 List.of(
                                         change(
-                                                ProductSetting.ATTENTION_EDITORIAL_WEIGHT,
+                                                ProductSetting.ATTENTION_INHERITED_SHARE,
                                                 "1.00001")),
                                 OPERATOR))
                 .isEqualTo(new UpdateOutcome.ValueInvalid(0));
@@ -172,28 +170,21 @@ class ProductSettingsServiceTest {
         assertThat(
                         service.update(
                                 0,
-                                List.of(
-                                        change(
-                                                ProductSetting.CALENDAR_MODERATE_INTEREST_HYPES,
-                                                "100")),
+                                List.of(change(ProductSetting.CALENDAR_MODERATE_EXPECTATION, "65")),
                                 OPERATOR))
-                .isEqualTo(new UpdateOutcome.Inconsistent(Rule.INTEREST_THRESHOLDS_ASCENDING));
+                .isEqualTo(new UpdateOutcome.Inconsistent(Rule.EXPECTATION_THRESHOLDS_ASCENDING));
         assertThat(store.audit).isEmpty();
         // The same thresholds raised together keep their order and are accepted.
         assertThat(
                         service.update(
                                 0,
                                 List.of(
-                                        change(
-                                                ProductSetting.CALENDAR_VERY_HIGH_INTEREST_HYPES,
-                                                "500"),
-                                        change(ProductSetting.CALENDAR_HIGH_INTEREST_HYPES, "300"),
-                                        change(
-                                                ProductSetting.CALENDAR_MODERATE_INTEREST_HYPES,
-                                                "150")),
+                                        change(ProductSetting.CALENDAR_VERY_HIGH_EXPECTATION, "95"),
+                                        change(ProductSetting.CALENDAR_HIGH_EXPECTATION, "80"),
+                                        change(ProductSetting.CALENDAR_MODERATE_EXPECTATION, "70")),
                                 OPERATOR))
                 .isInstanceOf(UpdateOutcome.Updated.class);
-        assertThat(service.current().interestBands()).containsExactly(10L, 150L, 300L, 500L);
+        assertThat(service.current().expectationThresholds()).containsExactly(25L, 70L, 80L, 95L);
     }
 
     @Test
@@ -232,22 +223,22 @@ class ProductSettingsServiceTest {
                 ProductSetting.UPCOMING_HIGHLIGHTS_HORIZON_MONTHS.key(),
                 new ProductSettingStore.StoredValue(new BigDecimal("99"), CLOCK.instant()));
         store.overrides.put(
-                "retired.setting",
+                "calendar.very-high-interest-hypes",
                 new ProductSettingStore.StoredValue(BigDecimal.ONE, CLOCK.instant()));
         // Stored thresholds that no longer ascend fall back to their defaults together.
         store.overrides.put(
-                ProductSetting.CALENDAR_HIGH_INTEREST_HYPES.key(),
-                new ProductSettingStore.StoredValue(new BigDecimal("20"), CLOCK.instant()));
+                ProductSetting.CALENDAR_HIGH_EXPECTATION.key(),
+                new ProductSettingStore.StoredValue(new BigDecimal("40"), CLOCK.instant()));
 
         var settings = service.current();
 
         assertThat(settings.integer(ProductSetting.UPCOMING_HIGHLIGHTS_HORIZON_MONTHS))
                 .isEqualTo(6);
-        assertThat(settings.interestBands()).containsExactly(10L, 30L, 100L, 150L);
+        assertThat(settings.expectationThresholds()).containsExactly(25L, 45L, 65L, 90L);
         Overview overview = service.overview();
         assertThat(entry(overview, ProductSetting.UPCOMING_HIGHLIGHTS_HORIZON_MONTHS).origin())
                 .isEqualTo(Origin.INVALID_OVERRIDE);
-        assertThat(entry(overview, ProductSetting.CALENDAR_HIGH_INTEREST_HYPES).origin())
+        assertThat(entry(overview, ProductSetting.CALENDAR_HIGH_EXPECTATION).origin())
                 .isEqualTo(Origin.INVALID_OVERRIDE);
 
         // Restoring the default clears the ignored override.

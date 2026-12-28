@@ -19,6 +19,13 @@ COPY docker/keycloak/brokered-terms/ ./
 RUN mkdir classes \
     && javac --release 21 -cp '/keycloak-libs/*' -d classes src/com/videogameplatform/keycloak/BrokeredTermsAuthenticatorFactory.java \
     && jar --create --file brokered-terms.jar --date=2026-11-14T00:00:00Z -C classes . -C resources .
+WORKDIR /verified-signups
+COPY docker/keycloak/verified-signups/ ./
+RUN mkdir classes \
+    && javac --release 21 -cp '/keycloak-libs/*' -d classes src/com/videogameplatform/keycloak/VerifiedSignups.java \
+    && javac --release 21 -cp 'classes:/keycloak-libs/*' -d checks test/VerifiedSignupsTest.java \
+    && java -ea -cp 'checks:classes:/keycloak-libs/*' com.videogameplatform.keycloak.VerifiedSignupsTest \
+    && jar --create --file verified-signups.jar --date=2026-12-27T00:00:00Z -C classes . -C resources .
 
 FROM keycloak-base
 
@@ -32,7 +39,7 @@ ENV KC_CACHE=local \
     KC_METRICS_ENABLED=true \
     KC_EVENT_METRICS_USER_ENABLED=${KEYCLOAK_EVENT_METRICS_USER_ENABLED}
 
-COPY --from=mapper-build --chown=keycloak:keycloak /mapper/remember-me-mapper.jar /brokered-terms/brokered-terms.jar /opt/keycloak/providers/
+COPY --from=mapper-build --chown=keycloak:keycloak /mapper/remember-me-mapper.jar /brokered-terms/brokered-terms.jar /verified-signups/verified-signups.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 
 # One theme source, with brand and font assets copied from their canonical frontend owners.
