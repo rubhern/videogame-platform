@@ -11,6 +11,8 @@ historical decision.
 
 ## Accepted
 
+- [ADR-0059: Count verified self-registrations by first verification week](0059-count-first-verified-signups.md) — a private Keycloak marker and an aggregate operator reading.
+
 - [ADR-0058: Measure first-week rating activation with temporary weekly timestamps](0058-measure-first-week-activation.md) — a restricted aggregate across the product and identity boundaries.
 
 - [ADR-0057: Rank every general view by one stored editorial order](0057-rank-every-general-view-by-one-stored-editorial-order.md) — the annual list leads, then the period list, then IGDB interest, in every general view; each launch release stores its attention, and amends ADR-0041 and ADR-0056.

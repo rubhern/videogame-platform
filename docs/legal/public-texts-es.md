@@ -1,6 +1,7 @@
 # Gameómetro: textos legales aprobados
 
 - **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance and approved by the owner on 2026-12-06; it took effect on deployment.
+- **Verified sign-ups (#778):** The owner approved the privacy paragraph on 2026-12-27 for publication with the listener.
 - **Activation (#779):** The owner approved the privacy paragraph on 2026-12-27 for publication with the measurement.
 - **Owner:** Rubén Hernández López; publication of the legal name and all five public text sections authorized.
 - **Scope:** Approved wording for a public, free, non-commercial service. This document is not evidence that production has been deployed or that supplier/operational claims have been independently validated.
@@ -148,6 +149,12 @@ y artículo 22.2 de la LSSI). Puedes retirarlo en cualquier momento desde «Conf
 cookies», al pie de cada página, sin que afecte a la licitud del tratamiento anterior;
 rechazar la analítica no limita ninguna función. No usamos la analítica para
 publicidad, perfiles comerciales ni decisiones automatizadas.
+
+Para contar cuántas cuentas se verifican cada semana, marcamos tu registro como
+pendiente hasta que se verifica tu correo. Entonces sustituimos esa marca por la
+semana de la primera verificación. Si tu proveedor ya confirma el correo al
+registrarte, usamos esa semana. Conservamos la marca o la semana hasta que
+elimines tu cuenta. El informe solo muestra totales.
 
 Para saber cuántas cuentas nuevas puntúan en sus primeras 168 horas, guardamos
 hasta 28 días tu identificador interno y la fecha y hora de tu primera puntuación

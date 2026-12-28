@@ -274,12 +274,22 @@ for database in ("videogame_platform", "videogame_keycloak"):
     dumps[database] = run(["docker", "exec", postgres, "pg_dump", "-U", "postgres", "--format=custom", database]).stdout
 
 # Export: the holder's profile, sessions and ratings only, in a private file; no ledger entry.
+# Admin-created fixture has no marker. Seed one to exercise subject access and erasure.
+def marker_count(subject):
+    return int(sql("videogame_keycloak", f"SELECT count(*) FROM user_attribute WHERE user_id='{subject}' "
+                   "AND name='gameometro.firstVerifiedWeek'"))
+
+
+assert marker_count(target_id) == 0
+sql("videogame_keycloak", "INSERT INTO user_attribute(id,user_id,name,value) "
+    f"VALUES (gen_random_uuid(),'{target_id}','gameometro.firstVerifiedWeek','2026-W48')")
 export_path = owner / "export-REQ-EXPORT-1.json"
 ledger_run("export", "--request", "REQ-EXPORT-1", "--keycloak-user-id", target_id, "--output", str(export_path))
 document = json.loads(export_path.read_text())
 assert export_path.stat().st_mode & 0o777 == 0o600
 assert document["account"]["email"] == accounts["target"]["email"] and document["productUserId"] == target_user
 assert [(rating["gameId"], rating["value"]) for rating in document["ratings"]] == [("30000000-0000-4000-8000-000000000005", 7)]
+assert document["account"]["firstVerifiedWeek"] == "2026-W48"
 assert len(document["weeklyFirstRatingTimes"]) == 1
 assert document["ratings"][0]["title"], document["ratings"][0]
 assert document["preferredPlatforms"] == {"configured": True, "platforms": [{"platformId": PS5, "name": "PlayStation 5"}]}
@@ -296,7 +306,7 @@ assert accounts["other"]["email"] not in export_path.read_text()
 # session identifier, whatever the Admin API returns for the account and its sessions.
 assert all(set(session) == {"startedAt", "lastAccessAt", "ipAddress"} for session in document["identitySessions"])
 assert set(document["account"]) <= {"keycloakUserId", "username", "email", "emailVerified", "enabled", "createdAt",
-                                    "firstName", "lastName", "attributes"}, document["account"]
+                                    "firstName", "lastName", "attributes", "firstVerifiedWeek"}, set(document["account"])
 
 
 def keys(value: object) -> list[str]:
@@ -360,6 +370,7 @@ ledger_run("retry")
 assert "INCOMPLETE" not in ledger_run("status").stdout.decode()
 assert admin.account(target_id) is None and ratings_of(target_user) == 0
 assert activation_of(target_user) == 0 and activation_of(other_user) == 1
+assert marker_count(target_id) == 0
 assert admin.account(other_id)["enabled"] is True and ratings_of(other_user) == 1
 assert preferences_of(target_user) == 0 and preferences_of(other_user) == 1
 assert wishes_of(target_user) == 0 and wishes_of(other_user) == 1
@@ -397,6 +408,7 @@ receipt = json.loads((receipts / "replay.json").read_text())
 assert receipt["entries"] == receipt["verified"] == 1 and receipt["outcome"] == "verified", receipt
 assert admin.account(target_id) is None and ratings_of(target_user) == 0
 assert activation_of(target_user) == 0 and activation_of(other_user) == 1
+assert marker_count(target_id) == 0
 assert preferences_of(target_user) == 0 and preferences_of(other_user) == 1
 assert wishes_of(target_user) == 0 and wishes_of(other_user) == 1
 assert rated_games_of(target_user) == 0

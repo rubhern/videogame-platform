@@ -157,9 +157,16 @@ class Runtime:
         found = self.keycloak("GET", f"/users/{keycloak_user_id}/federated-identity", missing_ok=True)
         return found if isinstance(found, list) else []
 
-    # Application database -------------------------------------------------------------------
+    def signup_marker(self, subject: str) -> str:
+        # The Admin API filters unmanaged attributes. Only the access export reads this one.
+        return self.sql("""
+            SELECT value FROM public.user_attribute
+            WHERE user_id = :'user_id' AND name = 'gameometro.firstVerifiedWeek' LIMIT 2;
+            """, subject, database="videogame_keycloak")
 
-    def sql(self, statement: str, user_id: str) -> str:
+    # Operator database access ---------------------------------------------------------------
+
+    def sql(self, statement: str, user_id: str, *, database: str | None = None) -> str:
         # psql variables are interpolated only in script input, so the statement goes on stdin
         # and the identifier is quoted by psql itself (:'user_id'); it is a validated UUID anyway.
         result = subprocess.run(
@@ -167,7 +174,7 @@ class Runtime:
                 "docker", "exec", "-i", self.postgres_container,
                 "gosu", "postgres", "psql", "--no-psqlrc", "--quiet", "--tuples-only", "--no-align",
                 "--set", "ON_ERROR_STOP=1", "--set", f"user_id={user_id}",
-                f"--dbname={APPLICATION_DATABASE}", "--file=-",
+                f"--dbname={APPLICATION_DATABASE if database is None else database}", "--file=-",
             ],
             input="SET statement_timeout = '20s'; SET lock_timeout = '5s';\n" + statement, capture_output=True, text=True, check=False, timeout=60,
         )
@@ -576,6 +583,11 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
     for name in ("firstName", "lastName"):
         if account.get(name):
             profile[name] = account[name]
+    marker = runtime.signup_marker(keycloak_user_id)
+    if marker:
+        if not re.fullmatch(r"pending|[0-9]{4}-W[0-9]{2}", marker):
+            raise ProvisioningError("Unexpected first verification marker")
+        profile["firstVerifiedWeek"] = marker
     if account.get("attributes"):
         profile["attributes"] = account["attributes"]
     sessions = [

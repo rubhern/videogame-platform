@@ -404,6 +404,7 @@ created = device.open(
         "firstName": "Synthetic",
         "lastName": "Person",
         "birthdate": "2000-01-01",
+        "user.attributes.gameometro.firstVerifiedWeek": "2000-W01",
         "user.attributes.birthdate": "2000-01-01",
         "password": smuggled_password,
         "password-confirm": smuggled_password,
@@ -413,8 +414,10 @@ assert not callback(created) and VERIFY_TITLE in page_text(created.body), page_t
 stored = account_details(player)
 assert stored["username"] == player and stored["email"] == player and stored["emailVerified"] is False
 assert set(stored.get("requiredActions", [])) >= {"VERIFY_EMAIL", "UPDATE_PASSWORD"}, stored.get("requiredActions")
-# The declaration gates creation itself; Keycloak stores nothing beyond the email for it.
-assert not stored.get("attributes") and "firstName" not in stored and "lastName" not in stored, stored
+# Registration input cannot supply the private verification marker or extra profile fields.
+SIGNUP_WEEK = "gameometro.firstVerifiedWeek"
+assert not stored.get("attributes")
+assert "firstName" not in stored and "lastName" not in stored, stored
 assert credentials(stored["id"]) == [], "no password exists before the email is verified"
 
 # 5. Verification mail leaves through authenticated STARTTLS (the sink accepts nothing else).
@@ -457,6 +460,7 @@ player_password = synthetic_password()
 done = choose_password(other_device, password_page, player, player_password)
 assert "Tu cuenta está lista. Ya puedes iniciar sesión." in page_text(done.body), page_text(done.body)[:300]
 verified = account_details(player)
+assert SIGNUP_WEEK not in verified.get("attributes", {})
 assert verified["emailVerified"] is True and verified.get("requiredActions", []) == []
 assert credentials(verified["id"]) == ["password"]
 reused = Browser().open(verification_link)
@@ -703,6 +707,7 @@ assert VERIFY_TITLE in page_text(reset_page.body) and "kc-passwd-update-form" no
 assert account_details(lost)["emailVerified"] is False
 password_page = recovering.open(action_link(messages(lost, "Verifica tu email", count=2)[0]))
 finished = choose_password(recovering, password_page, lost, synthetic_password())
+assert SIGNUP_WEEK not in account_details(lost).get("attributes", {})
 assert "code" in callback(finished) and account_details(lost)["emailVerified"] is True
 remember_code(callback(finished)["code"])
 
@@ -722,7 +727,13 @@ for attempt in range(1, 6):
     if attempt > 1:
         # Space failures after the previous asynchronous update has been observed.
         # Sleeping after only the HTTP response can let queued failures trigger quick-login.
-        time.sleep(2.5)
+        # Both disposable containers share the host clock. A VM clock correction
+        # can make a monotonic sleep shorter than the interval Keycloak observes.
+        deadline = time.monotonic() + 15
+        previous = state["lastFailure"]
+        while time.time() * 1000 - previous < 2500:
+            assert time.monotonic() < deadline, "test clock did not advance past the last failure"
+            time.sleep(0.1)
     answer, _, _ = sign_in(target, synthetic_password())
     assert not callback(answer) and INVALID_CREDENTIALS in page_text(answer.body)
     deadline = time.monotonic() + 10
@@ -732,6 +743,9 @@ for attempt in range(1, 6):
         time.sleep(0.1)
         state = lockout()
     assert state["numFailures"] == attempt, "a failure was counted more than once"
+    if attempt > 1:
+        spacing = state["lastFailure"] - previous
+        assert spacing >= realm["quickLoginCheckMilliSeconds"], ("test clock spacing in ms", spacing)
     assert state["disabled"] is (attempt == 5), (attempt, state)
 answer, _, _ = sign_in(target, target_password)
 assert not callback(answer) and INVALID_CREDENTIALS in page_text(answer.body), "the lockout is indistinguishable"

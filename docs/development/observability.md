@@ -460,6 +460,42 @@ inspect target health before interpreting freshness. Rating counters export zero
 once the application exporter runs. Seven-day retention is a maximum horizon, not a
 complete seven-day or lifetime ledger, especially after activation/retention eviction.
 
+### Verified sign-ups
+
+[ADR-0059](../decisions/0059-count-first-verified-signups.md) covers the listener
+in the shared Keycloak image. It filters by realm and successful event type.
+A new local or untrusted broker registration starts pending. A provider whose
+verified email Keycloak trusts can qualify during registration, even before
+the player finishes the terms step. This measures email verification only.
+Reverification and links leave the week unchanged. Test and operator accounts
+count only if self-registered. Imported accounts, service accounts, admin-created
+users and accounts already pending before installation have no qualifying registration.
+
+On the production host, use the existing Docker operator session in the deployed
+operations tree. Record the first **full** Monday–Sunday week in Europe/Madrid
+after confirming the listener image and registration flow. Use that week as
+the coverage boundary. Run the following for a closed week, with both arguments
+in ISO week-year format.
+
+```sh
+python3 -I deploy/public-production/bin/weekly-signups YYYY-Www --first-covered-week YYYY-Www
+```
+
+Only `status=ok` supplies `verifiedSignups`, including an observed zero. The
+boundary is operator evidence. The command checks the running provider file
+but cannot infer downtime, missing events or restores. After a gap, restart
+coverage at the next fully observed week. Never infer earlier values from
+current account totals. Keep the aggregate with its extraction date privately.
+Deletion removes the account's marker, so later readings can fall.
+
+The command uses a read-only transaction in the identity database. The native
+attribute name/value index selects a single week. Incomplete weeks, missing
+coverage, unavailable sources, duplicate matches, timeouts and more than
+50,000 matches yield no figure. Review the plan before raising that limit.
+The Keycloak Admin API hides the unmanaged attribute. The separate subject
+access procedure reads that account's value directly. No application or Grafana
+grant, event payload or additional metric dimension is required.
+
 ### First-week activation
 
 [ADR-0058](../decisions/0058-measure-first-week-activation.md) authorizes an
@@ -916,7 +952,8 @@ Prometheus rejects samples with sensitive dimensions before stripping labels, so
 unapproved dimension cannot collapse different counters into one retained series.
 Scrape body/sample/label limits, query limits and closed Keycloak event/error vocabularies
 bound collection. Never collect client IPs, email/names, account IDs, tokens, cookies,
-full URLs/queries or correlation IDs. Native Keycloak event storage/listeners remain off;
+full URLs/queries or correlation IDs. Keycloak event history and logging listeners remain off.
+The [verified sign-up listener](#verified-sign-ups) is scoped to the product realms;
 actual SMTP failure/redaction and relay quota acceptance still belong to #276.
 
 ### Production alert interpretation and calibration
@@ -1031,7 +1068,7 @@ access logs or `jboss-logging` to recover missing security samples. Exceptional
 personal investigation metadata needs the separately recorded purpose/access/expiry
 already required by this policy. Native SMTP transport failures may still produce
 technical logs; the actual relay failure/redaction test remains required before
-launch, independently of the no-event-listener proof.
+launch, independently of the checks for disabled event history and logging.
 
 Public-edge [request-limit](../architecture/deployment/mvp-platform-and-delivery.md#public-edge-request-limits)
 telemetry is prepared in the [production candidate](#production-response-origin-and-privacy).

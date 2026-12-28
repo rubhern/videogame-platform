@@ -109,12 +109,17 @@ run_case production-identity \
   'documentation,openapi,frontend,browser,backend,migrations,provider_fixtures,container,build,ci,dependencies,npm_dependencies,sonar,codeql_java,codeql_javascript'
 
 run_case social-sign-in \
-  $'deploy/private-dev/bin/configure-social-sign-in\nscripts/validate-social-sign-in.sh\nscripts/test-social-sign-in-keycloak.py\nscripts/production_social_sign_in.py\nscripts/test-production-social-sign-in.py' \
+  $'deploy/private-dev/bin/configure-social-sign-in\nscripts/validate-social-sign-in.sh\nscripts/test-weekly-signups.py\ndeploy/public-production/bin/weekly-signups\nscripts/test-social-sign-in-keycloak.py\nscripts/production_social_sign_in.py\nscripts/test-production-social-sign-in.py' \
   'identity,production_runtime' \
   'documentation,openapi,frontend,browser,backend,migrations,provider_fixtures,container,build,ci,dependencies,npm_dependencies,sonar,codeql_java,codeql_javascript'
 
 run_case brokered-terms-authenticator \
   'docker/keycloak/brokered-terms/src/com/videogameplatform/keycloak/BrokeredTermsAuthenticatorFactory.java' \
+  'identity,browser,backend,dependency_images' \
+  'documentation,openapi,frontend,migrations,provider_fixtures,production_runtime'
+
+run_case verified-signups \
+  'docker/keycloak/verified-signups/src/com/videogameplatform/keycloak/VerifiedSignups.java' \
   'identity,browser,backend,dependency_images' \
   'documentation,openapi,frontend,migrations,provider_fixtures,production_runtime'
 
