@@ -258,11 +258,12 @@ class FeaturedReleaseApiIntegrationTest {
         var genreId = java.util.UUID.randomUUID();
         var listId = java.util.UUID.randomUUID();
         try {
+            // A changed weight replaces the scale, so that it covers this fixture's own signals.
             jdbc.update(
                     """
                     INSERT INTO catalogue.product_setting
                         (setting_key, setting_value, revision, changed_at, changed_by)
-                    VALUES ('attention.editorial-weight', 1, 1, now(), ?)
+                    VALUES ('attention.inherited-share', 0.25, 1, now(), ?)
                     """,
                     listId);
             jdbc.update("UPDATE catalogue.product_setting_revision SET revision = 1");
@@ -443,7 +444,7 @@ class FeaturedReleaseApiIntegrationTest {
         } finally {
             jdbc.update("DELETE FROM catalogue.editorial_attention_list WHERE list_id = ?", listId);
             jdbc.update(
-                    "DELETE FROM catalogue.product_setting WHERE setting_key = 'attention.editorial-weight'");
+                    "DELETE FROM catalogue.product_setting WHERE setting_key = 'attention.inherited-share'");
             jdbc.update("UPDATE catalogue.product_setting_revision SET revision = 0");
             for (String table :
                     List.of(

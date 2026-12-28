@@ -57,8 +57,8 @@ complicate recovery.
   fails because of it.
 - **Validated, all-or-nothing updates guarded by a revision.** An update names the revision it
   was prepared from and applies every change or none: unknown or repeated keys, values outside
-  their kind or range, all three provider attention weights at zero, or calendar interest bands
-  that do not strictly ascend are refused. The revision row is locked, so of two updates
+  their kind or range, all three provider attention weights at zero, or calendar expectation
+  thresholds that do not strictly ascend are refused. The revision row is locked, so of two updates
   prepared from one revision exactly one wins and the other is a `409`.
 - **Operator-only API.** `GET` and `PUT /api/v1/admin/catalogue/product-settings` (`UC-024`) sit
   behind the existing operator authority, session CSRF and same-origin checks. The operator in
@@ -71,14 +71,14 @@ complicate recovery.
   changes.
 - **Public validators follow the settings.** Every affected public response is a function of the
   snapshot it read, and its strong ETag hashes the representation, so a change never revalidates
-  an old representation. The calendar now carries its interest bands and day preview size in the
+  an old representation. The calendar carries each day's level and its day preview size in the
   response instead of frontend constants.
 
 ## Configuration classification
 
 | Class | What | Where it stays |
 |---|---|---|
-| Editable product policy | Featured weeks and months back and forward; Próximos destacados horizon; release-attention weights and shares; TOPómetro minimum ratings per source, list, platform and genre; calendar minimum Hypes, day preview size and four interest bands | `ProductSetting` registry, PostgreSQL overrides, administration panel |
+| Editable product policy | Featured weeks and months back and forward; Próximos destacados horizon; release-attention weights and shares; TOPómetro minimum ratings per source, list, platform and genre; calendar day preview size and four expectation thresholds ([ADR-0060](0060-colour-the-calendar-by-its-most-anticipated-game.md)) | `ProductSetting` registry, PostgreSQL overrides, administration panel |
 | Editable operational window (owner decision) | Days back and forward of the daily (`near-term`) and weekly (`upcoming`) scheduled synchronizations | Registry and overrides; defaults in `application.yaml` |
 | Operational policy needing a separate safety decision | Synchronization cron expressions and the scheduling switch; IGDB page size, rate and retries; synchronization retention and abandonment; release freshness threshold; catalogue translation execution | `application.yaml` and the deployment's reviewed environment; candidates only through a new decision |
 | Runtime, deployment, security setting or secret | Database URLs and credentials, OIDC issuer and endpoints, session lifetime and cookies, SMTP and feedback mailboxes, IGDB credentials and endpoints, GA4 measurement ID, telemetry endpoints and switches, management address, admission limits, cache-control headers | `application.yaml`, environment files and the [platform and delivery design](../architecture/deployment/mvp-platform-and-delivery.md); never in the database |

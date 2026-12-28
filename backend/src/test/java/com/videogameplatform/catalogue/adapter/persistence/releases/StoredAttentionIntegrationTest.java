@@ -1,6 +1,7 @@
 package com.videogameplatform.catalogue.adapter.persistence.releases;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import com.videogameplatform.catalogue.adapter.persistence.attention.JdbcStoredAttentionStore;
 import com.videogameplatform.catalogue.application.attention.port.StoredAttentionStore.Scale;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +37,7 @@ class StoredAttentionIntegrationTest {
     private static final String PLATFORM = "10000000-0000-4000-8000-0000000000c1";
     private static final String EARLIER_PLATFORM = "10000000-0000-4000-8000-0000000000c2";
     private static final String REGION = "20000000-0000-4000-8000-0000000000c1";
-    private static final AttentionWeights WEIGHTS =
-            new AttentionWeights(2, 1, 0.5, 0.4, 0.25, 0.75);
+    private static final AttentionWeights WEIGHTS = new AttentionWeights(2, 1, 0.5, 0.25, 0.75);
 
     private JdbcTemplate admin;
     private String runtimeUrl;
@@ -73,7 +74,18 @@ class StoredAttentionIntegrationTest {
         settle();
 
         Map<String, BigDecimal> stored = stored();
-        assertThat(interests()).isEqualTo(ranged());
+        Map<String, BigDecimal> interests = interests();
+        Map<String, BigDecimal> ranged = ranged();
+        for (String signalled :
+                List.of("strongest", "same signals", "re-release", "cancelled before", "derived")) {
+            // Without a score, the provider block fills half of the ranged scale (ATT-009).
+            assertThat(interests.get(signalled))
+                    .as(signalled)
+                    .isCloseTo(
+                            ranged.get(signalled).multiply(BigDecimal.TWO),
+                            within(new BigDecimal("0.0001")));
+        }
+        assertThat(interests).containsEntry("silent", null).containsEntry("early access", null);
         assertThat(stored.get("strongest")).isEqualByComparingTo("100");
         assertThat(stored.get("editorial only")).isEqualByComparingTo("180");
         // The annual score wins for a launch; a re-release only keeps the shorter list's.
@@ -262,7 +274,7 @@ class StoredAttentionIntegrationTest {
                 """);
     }
 
-    /** What the calendar computes for the same releases without its editorial weight. */
+    /** What a read of Spanish-developed games computes for the same releases on its request. */
     private Map<String, BigDecimal> ranged() {
         return byName(
                 """
@@ -277,22 +289,12 @@ class StoredAttentionIntegrationTest {
                 """
                         .formatted(
                                 ReleaseAttentionSql.LAUNCH_STAGES,
-                                ReleaseAttentionSql.dailySignals("candidates", false)));
+                                ReleaseAttentionSql.spanishSignals("candidates")));
     }
 
     private Map<String, BigDecimal> byName(String sql) {
         Map<String, Object> parameters =
-                new HashMap<>(
-                        ReleaseAttentionSql.parameters(
-                                DAY,
-                                DAY,
-                                new AttentionWeights(
-                                        WEIGHTS.hypes(),
-                                        WEIGHTS.wantToPlay(),
-                                        WEIGHTS.visits(),
-                                        0,
-                                        WEIGHTS.inheritedShare(),
-                                        WEIGHTS.reReleaseShare())));
+                new HashMap<>(ReleaseAttentionSql.parameters(DAY, DAY, WEIGHTS));
         parameters.put("platform", PLATFORM);
         parameters.put("publicationId", PUBLICATION);
         Map<String, BigDecimal> attention = new HashMap<>();

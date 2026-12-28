@@ -318,14 +318,14 @@ class FeaturedReleaseServiceTest {
         var settings =
                 TestProductSettings.defaults()
                         .set(ProductSetting.ATTENTION_HYPES_WEIGHT, 2)
-                        .set(ProductSetting.ATTENTION_EDITORIAL_WEIGHT, 0.25);
+                        .set(ProductSetting.ATTENTION_INHERITED_SHARE, 0.25);
         service(
                         port(new FeaturedReleaseReadPort.Result("v1", false, List.of())),
                         Clock.fixed(MADRID_FIRST_OF_OCTOBER, MADRID),
                         settings)
                 .browse(Query.current(Granularity.MONTH));
         assertThat(captured.get().attention().hypes()).isEqualTo(2d);
-        assertThat(captured.get().attention().editorial()).isEqualTo(0.25d);
+        assertThat(captured.get().attention().inheritedShare()).isEqualTo(0.25d);
         assertThat(captured.get().attention().wantToPlay()).isEqualTo(1d);
     }
 

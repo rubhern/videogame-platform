@@ -2,11 +2,14 @@ package com.videogameplatform.catalogue.adapter.persistence.releases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.Taxonomy;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendarReadPort;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseCalendarReadPort.DayCount;
+import com.videogameplatform.catalogue.domain.AttentionWeights;
+import com.videogameplatform.catalogue.domain.ReleaseExpectationPolicy;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
 import java.time.LocalDate;
 import java.util.List;
@@ -97,6 +100,12 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
         period("13", "b", PS5, EUROPE, "year", 2028, null, null);
         period("14", "c", PS5, WORLDWIDE, "month", 2028, 3, null);
         unknown("15", "c", PC, WORLDWIDE);
+        settle();
+    }
+
+    /** The background step that stores the attention the calendar reads. */
+    private static void settle() {
+        StoredAttentionFixture.settle(jdbcTemplate.getDataSource(), AttentionWeights.DEFAULT);
     }
 
     @Test
@@ -106,39 +115,38 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
         // No day before the 10th, no approximate period and no other month is counted.
         assertThat(result.days())
                 .containsExactly(
-                        new DayCount(LocalDate.of(2028, 2, 14), 1, 10, 16.6667),
-                        new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334),
-                        new DayCount(LocalDate.of(2028, 2, 20), 1, 10, 16.6667),
-                        new DayCount(LocalDate.of(2028, 2, 29), 1, 10, 16.6667));
+                        new DayCount(LocalDate.of(2028, 2, 14), 1, 2, 1),
+                        new DayCount(LocalDate.of(2028, 2, 15), 2, 2, 2),
+                        new DayCount(LocalDate.of(2028, 2, 20), 1, 2, 1),
+                        new DayCount(LocalDate.of(2028, 2, 29), 1, 2, 1));
     }
 
     @Test
     void countsPastExactDatesWhenTheRequestedWindowIncludesThem() {
-        var fullMonth =
-                new ReleaseCalendarReadPort.Criteria(
-                        FROM.withDayOfMonth(1), TO, TODAY, List.of(PS5), List.of());
+        var fullMonth = criteria(FROM.withDayOfMonth(1), List.of(PS5), List.of());
         assertThat(adapter.countPublishedReleases(fullMonth).orElseThrow().days())
-                .contains(new DayCount(LocalDate.of(2028, 2, 5), 1, 10, 16.6667))
+                .contains(new DayCount(LocalDate.of(2028, 2, 5), 1, 2, 1))
                 .noneMatch(day -> day.date().equals(TODAY));
     }
 
     @Test
-    void anEarlyAccessCountsWithoutContributingInterest() {
-        // Game 2's early access counts, while only game 1 contributes to the day's interest
-        // (ATT-007).
+    void anEarlyAccessCountsWithoutBeingAnticipated() {
+        // Game 2's early access counts on the base level, while game 1 decides the day (ATT-007).
         jdbcTemplate.update(
                 "UPDATE catalogue.release_snapshot SET release_stage = 'early_access' WHERE release_id = ?::uuid",
                 releaseId("03"));
+        settle();
         try {
             var result =
                     adapter.countPublishedReleases(criteria(List.of(), List.of())).orElseThrow();
             assertThat(result.days())
-                    .contains(new DayCount(LocalDate.of(2028, 2, 15), 2, 10, 16.6667))
-                    .doesNotContain(new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334));
+                    .contains(new DayCount(LocalDate.of(2028, 2, 15), 2, 2, 1))
+                    .doesNotContain(new DayCount(LocalDate.of(2028, 2, 15), 2, 2, 2));
         } finally {
             jdbcTemplate.update(
                     "UPDATE catalogue.release_snapshot SET release_stage = 'unknown' WHERE release_id = ?::uuid",
                     releaseId("03"));
+            settle();
         }
     }
 
@@ -151,14 +159,77 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
                         .orElseThrow();
 
         assertThat(playStation.days())
-                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 2, 20, 33.3334));
+                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 2, 2, 2));
         // Game 1 is on PlayStation 5 only in Europe, so the worldwide selection leaves game 2.
         assertThat(playStationWorldwide.days())
-                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 1, 10, 16.6667));
+                .containsExactly(new DayCount(LocalDate.of(2028, 2, 15), 1, 2, 1));
         // Facets stay contextual: the region selection does not narrow its own options.
         assertThat(playStationWorldwide.regions())
                 .extracting(Taxonomy::id)
                 .containsExactlyInAnyOrder(WORLDWIDE, EUROPE);
+    }
+
+    @Test
+    void theMostAnticipatedGameDecidesTheDayWhateverItsNeighboursOrTheFilters() {
+        jdbcTemplate.update(
+                "INSERT INTO catalogue.editorial_attention_list (list_id, range_from, range_to, prompt_version, loaded_at) VALUES ('40000000-0000-4000-8000-0000000000a1', '2028-01-01', '2028-12-31', 'fixture', now()), ('40000000-0000-4000-8000-0000000000a2', '2028-02-01', '2028-02-29', 'fixture', now())");
+        // The annual list scores a new game on the threshold of the highest level; the month's list
+        // gives game 1 full marks, of which four fifths count.
+        jdbcTemplate.update(
+                "INSERT INTO catalogue.game (game_id, created_at) VALUES (?::uuid, now())",
+                gameId("f0"));
+        jdbcTemplate.update(
+                "INSERT INTO catalogue.game_snapshot (publication_id, game_id, canonical_title, slug, cover_reference, cover_source, cover_usage_mode, cover_alternative_text, cover_usage_status) VALUES ('00000000-0000-4000-8000-000000000001', ?::uuid, 'Annual pick', 'annual-pick', '/assets/covers/fallback.svg', 'VideoGame Platform', 'product_owned', 'Fixture cover', 'approved')",
+                gameId("f0"));
+        day("1f", "f0", PC, WORLDWIDE, "2028-02-29", "scheduled");
+        jdbcTemplate.update(
+                "INSERT INTO catalogue.editorial_attention_entry (list_id, game_id, entry_rank, score, file_title) VALUES ('40000000-0000-4000-8000-0000000000a1', ?::uuid, 1, 90, 'Annual'), ('40000000-0000-4000-8000-0000000000a2', ?::uuid, 1, 100, 'Monthly')",
+                gameId("f0"),
+                gameId("1"));
+        settle();
+        try {
+            for (List<String> platforms : List.of(List.<String>of(), List.of(PC))) {
+                assertThat(
+                                adapter.countPublishedReleases(criteria(platforms, List.of()))
+                                        .orElseThrow()
+                                        .days())
+                        .contains(new DayCount(LocalDate.of(2028, 2, 29), 2, 5, 1))
+                        .anySatisfy(
+                                day -> {
+                                    assertThat(day.date()).isEqualTo(LocalDate.of(2028, 2, 15));
+                                    assertThat(day.strongestLevel()).isEqualTo(4);
+                                    assertThat(day.gamesOnStrongestLevel()).isEqualTo(1);
+                                });
+            }
+            // The operator's thresholds move the levels.
+            var raised =
+                    new ReleaseCalendarReadPort.Criteria(
+                            FROM,
+                            TO,
+                            TODAY,
+                            List.of(),
+                            List.of(),
+                            List.of(50L, 60L, 81L, 91L),
+                            null,
+                            DiscoveryScope.ALL);
+            assertThat(adapter.countPublishedReleases(raised).orElseThrow().days())
+                    .containsExactly(
+                            new DayCount(LocalDate.of(2028, 2, 14), 1, 1, 1),
+                            new DayCount(LocalDate.of(2028, 2, 15), 2, 3, 1),
+                            new DayCount(LocalDate.of(2028, 2, 20), 1, 1, 1),
+                            new DayCount(LocalDate.of(2028, 2, 29), 2, 4, 1));
+        } finally {
+            jdbcTemplate.update(
+                    "DELETE FROM catalogue.editorial_attention_list WHERE prompt_version = 'fixture'");
+            jdbcTemplate.update(
+                    "DELETE FROM catalogue.release_snapshot WHERE game_id = ?::uuid", gameId("f0"));
+            for (String table : List.of("game_release", "game_snapshot", "game")) {
+                jdbcTemplate.update(
+                        "DELETE FROM catalogue." + table + " WHERE game_id = ?::uuid",
+                        gameId("f0"));
+            }
+            settle();
+        }
     }
 
     @Test
@@ -202,7 +273,7 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
     }
 
     @Test
-    void includesLowHypeInAttentionAndCountsGamesWithMissingEvidence() {
+    void countsGamesWithMissingEvidenceOnTheBaseLevel() {
         jdbcTemplate.update(
                 "UPDATE catalogue.game_featured_evidence SET hypes = 9 WHERE game_id = ?::uuid",
                 gameId("1"));
@@ -212,13 +283,14 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
         jdbcTemplate.update(
                 "DELETE FROM catalogue.game_featured_evidence WHERE game_id = ?::uuid",
                 gameId("6"));
+        settle();
         try {
             var result =
                     adapter.countPublishedReleases(criteria(List.of(), List.of())).orElseThrow();
             assertThat(result.days())
                     .contains(
-                            new DayCount(LocalDate.of(2028, 2, 15), 2, 0, 16.6667),
-                            new DayCount(LocalDate.of(2028, 2, 29), 1, 0, 0));
+                            new DayCount(LocalDate.of(2028, 2, 15), 2, 2, 1),
+                            new DayCount(LocalDate.of(2028, 2, 29), 1, 1, 1));
             var all =
                     explorer.findPublishedReleases(
                                     new ReleaseBrowseReadPort.Criteria(
@@ -242,12 +314,26 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
             jdbcTemplate.update(
                     "INSERT INTO catalogue.game_featured_evidence (game_id, hypes, eligible_product, source_name, observed_at) VALUES (?::uuid, 10, true, 'IGDB', now())",
                     gameId("6"));
+            settle();
         }
     }
 
     private static ReleaseCalendarReadPort.Criteria criteria(
             List<String> platformIds, List<String> regionIds) {
-        return new ReleaseCalendarReadPort.Criteria(FROM, TO, TODAY, platformIds, regionIds);
+        return criteria(FROM, platformIds, regionIds);
+    }
+
+    private static ReleaseCalendarReadPort.Criteria criteria(
+            LocalDate from, List<String> platformIds, List<String> regionIds) {
+        return new ReleaseCalendarReadPort.Criteria(
+                from,
+                TO,
+                TODAY,
+                platformIds,
+                regionIds,
+                ReleaseExpectationPolicy.DEFAULT_THRESHOLDS,
+                null,
+                DiscoveryScope.ALL);
     }
 
     private static String releaseId(String suffix) {
@@ -255,7 +341,7 @@ class JdbcReleaseCalendarReadAdapterIntegrationTest {
     }
 
     private static String gameId(String suffix) {
-        return "30000000-0000-4000-8000-00000000000" + suffix;
+        return "30000000-0000-4000-8000-" + "0".repeat(12 - suffix.length()) + suffix;
     }
 
     private static void day(

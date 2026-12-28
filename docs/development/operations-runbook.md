@@ -898,7 +898,7 @@ For base settings follow these steps.
 
    The same step picks up the games whose signals a synchronization or an editorial list changed.
    The views of **Videojuegos españoles** are computed on each request and never wait for it. The
-   editorial weight only changes the calendar's daily interest.
+   calendar's colours read the same stored values, so they change with the order (`ATT-011`).
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every

@@ -47,7 +47,6 @@ public final class JdbcStoredAttentionStore implements StoredAttentionStore {
                                         rs.getDouble("hype_weight"),
                                         rs.getDouble("want_weight"),
                                         rs.getDouble("visit_weight"),
-                                        rs.getDouble("editorial_weight"),
                                         rs.getDouble("inherited_share"),
                                         rs.getDouble("re_release_share")),
                                 new AttentionLevels(
@@ -79,7 +78,6 @@ public final class JdbcStoredAttentionStore implements StoredAttentionStore {
                             hype_level = :hypeLevel, want_level = :wantLevel,
                             visit_level = :visitLevel, hype_weight = :hypeWeight,
                             want_weight = :wantWeight, visit_weight = :visitWeight,
-                            editorial_weight = :editorialWeight,
                             inherited_share = :inheritedShare,
                             re_release_share = :reReleaseShare,
                             signals_checked_at = :synchronizedAt
@@ -92,7 +90,6 @@ public final class JdbcStoredAttentionStore implements StoredAttentionStore {
                                 .addValue("hypeWeight", weights.hypes())
                                 .addValue("wantWeight", weights.wantToPlay())
                                 .addValue("visitWeight", weights.visits())
-                                .addValue("editorialWeight", weights.editorial())
                                 .addValue("inheritedShare", weights.inheritedShare())
                                 .addValue("reReleaseShare", weights.reReleaseShare()));
         if (rows == 1) {

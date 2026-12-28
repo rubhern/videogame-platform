@@ -1,8 +1,8 @@
 package com.videogameplatform.catalogue.application.settings;
 
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
-import com.videogameplatform.catalogue.application.releases.ReleaseHighlightsPolicy;
 import com.videogameplatform.catalogue.domain.AttentionWeights;
+import com.videogameplatform.catalogue.domain.ReleaseExpectationPolicy;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Optional;
@@ -49,13 +49,6 @@ public enum ProductSetting {
             0,
             10,
             AttentionWeights.DEFAULT.visits()),
-    ATTENTION_EDITORIAL_WEIGHT(
-            "attention.editorial-weight",
-            Group.ATTENTION,
-            Kind.DECIMAL,
-            0,
-            1,
-            AttentionWeights.DEFAULT.editorial()),
     ATTENTION_INHERITED_SHARE(
             "attention.inherited-share",
             Group.ATTENTION,
@@ -140,22 +133,35 @@ public enum ProductSetting {
             1,
             100_000,
             RankGamesUseCase.Source.GAMEOMETRO_COMMUNITY.minimumRatings()),
-    CALENDAR_MINIMUM_HYPES(
-            "calendar.minimum-hypes",
+    CALENDAR_DAY_PREVIEW_SIZE("calendar.day-preview-size", Group.CALENDAR, Kind.INTEGER, 1, 10, 3),
+    CALENDAR_LOW_EXPECTATION(
+            "calendar.low-expectation",
             Group.CALENDAR,
             Kind.INTEGER,
             1,
-            1_000_000,
-            ReleaseHighlightsPolicy.MINIMUM_HYPES),
-    CALENDAR_DAY_PREVIEW_SIZE("calendar.day-preview-size", Group.CALENDAR, Kind.INTEGER, 1, 10, 3),
-    CALENDAR_LOW_INTEREST_HYPES(
-            "calendar.low-interest-hypes", Group.CALENDAR, Kind.INTEGER, 1, 10_000_000, 10),
-    CALENDAR_MODERATE_INTEREST_HYPES(
-            "calendar.moderate-interest-hypes", Group.CALENDAR, Kind.INTEGER, 1, 10_000_000, 30),
-    CALENDAR_HIGH_INTEREST_HYPES(
-            "calendar.high-interest-hypes", Group.CALENDAR, Kind.INTEGER, 1, 10_000_000, 100),
-    CALENDAR_VERY_HIGH_INTEREST_HYPES(
-            "calendar.very-high-interest-hypes", Group.CALENDAR, Kind.INTEGER, 1, 10_000_000, 150),
+            ReleaseExpectationPolicy.MAXIMUM,
+            ReleaseExpectationPolicy.DEFAULT_THRESHOLDS.get(0)),
+    CALENDAR_MODERATE_EXPECTATION(
+            "calendar.moderate-expectation",
+            Group.CALENDAR,
+            Kind.INTEGER,
+            1,
+            ReleaseExpectationPolicy.MAXIMUM,
+            ReleaseExpectationPolicy.DEFAULT_THRESHOLDS.get(1)),
+    CALENDAR_HIGH_EXPECTATION(
+            "calendar.high-expectation",
+            Group.CALENDAR,
+            Kind.INTEGER,
+            1,
+            ReleaseExpectationPolicy.MAXIMUM,
+            ReleaseExpectationPolicy.DEFAULT_THRESHOLDS.get(2)),
+    CALENDAR_VERY_HIGH_EXPECTATION(
+            "calendar.very-high-expectation",
+            Group.CALENDAR,
+            Kind.INTEGER,
+            1,
+            ReleaseExpectationPolicy.MAXIMUM,
+            ReleaseExpectationPolicy.DEFAULT_THRESHOLDS.get(3)),
     SYNCHRONIZATION_NEAR_TERM_PAST_DAYS(
             "synchronization.near-term.past-days", Group.SYNCHRONIZATION, Kind.INTEGER, 0, 366),
     SYNCHRONIZATION_NEAR_TERM_FUTURE_DAYS(

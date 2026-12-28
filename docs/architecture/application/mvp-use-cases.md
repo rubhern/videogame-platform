@@ -135,13 +135,13 @@ game with an eligible exact-day release under UC-001 and the same platform and r
 Multiple releases of a game on the same day count once. Approximate dates keep their original
 precision. The calendar's day count matches the explorer's total for the same day and filters.
 
-Only full and unknown-stage releases contribute to the day's interest signal (ATT-007). PostgreSQL
-sums the daily interest of `ATT-011` once per matching game and day, using the same candidates
-and filters as the chosen-day explorer. Games outside that interest calculation still count.
+Each day carries the expectation level of `ATT-011`, which its most anticipated game decides. Only
+full and unknown-stage releases have an expectation (ATT-007); other games still count. PostgreSQL
+reads the stored attention of the releases in range by key and applies the operator's thresholds.
 The month response contains at most 31 aggregate rows.
 The home timeline reads full months, including elapsed days, within the months intersecting the
 featured week or month bounds of UC-010. It applies the same rules using the current published
-catalogue and current local attention evidence. The dedicated calendar starts counting at the evaluation date.
+catalogue and current stored attention. A week takes the level of its strongest day. The dedicated calendar starts counting at the evaluation date.
 
 The chosen day's games use bounded UC-001 pages ordered by attention (ATT-005). The calendar
 offers all pages and a link to the explorer on the same day with the same filters.
@@ -1050,7 +1050,7 @@ read from the provider.
 An update names the settings revision it was prepared from and applies all its changes or none.
 A change names a registered setting once and either a value inside its kind and range or no value,
 which restores the default. The resulting settings keep at least one positive provider attention
-weight and strictly ascending calendar interest bands. A superseded revision is refused without
+weight and strictly ascending calendar expectation thresholds. A superseded revision is refused without
 change; a row lock serializes concurrent updates. Each accepted change is audited with the
 revision, the previous and new effective values, the time and the session's derived `UserId`.
 
@@ -1058,7 +1058,7 @@ Every affected public read (`UC-001`'s attention order, `UC-010`, `UC-016`, `UC-
 and each scheduled synchronization reads one snapshot of the settings when it starts, so a change
 applies from the next operation everywhere. The exception is the interest order outside `UC-030`: it
 is stored (`ATT-010`), and a background step scores the catalogue again after a signal weight or share
-changes. The editorial weight only affects the calendar's daily interest (`ATT-011`). A missing or
+changes. The calendar's thresholds apply at once to that stored value (`ATT-011`). A missing or
 invalid stored value never fails a read.
 The work is one primary-key read of a registry-bounded table per operation.
 

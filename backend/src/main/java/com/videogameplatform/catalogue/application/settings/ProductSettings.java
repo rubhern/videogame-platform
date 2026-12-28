@@ -43,7 +43,7 @@ public record ProductSettings(
         values = Collections.unmodifiableMap(copy);
         // Cross-setting invariants; the constructors throw on violation.
         attentionOf(values);
-        interestBandsOf(values);
+        expectationThresholdsOf(values);
     }
 
     public BigDecimal value(ProductSetting setting) {
@@ -58,13 +58,9 @@ public record ProductSettings(
         return attentionOf(values);
     }
 
-    /** The calendar's four ascending daily total-Hype thresholds: low to very high interest. */
-    public List<Long> interestBands() {
-        return interestBandsOf(values);
-    }
-
-    public long calendarMinimumHypes() {
-        return values.get(ProductSetting.CALENDAR_MINIMUM_HYPES).longValueExact();
+    /** The lowest expectation of the calendar's levels 2 to 5, strictly ascending (ATT-011). */
+    public List<Long> expectationThresholds() {
+        return expectationThresholdsOf(values);
     }
 
     private static AttentionWeights attentionOf(Map<ProductSetting, BigDecimal> values) {
@@ -72,25 +68,22 @@ public record ProductSettings(
                 values.get(ProductSetting.ATTENTION_HYPES_WEIGHT).doubleValue(),
                 values.get(ProductSetting.ATTENTION_WANT_TO_PLAY_WEIGHT).doubleValue(),
                 values.get(ProductSetting.ATTENTION_VISITS_WEIGHT).doubleValue(),
-                values.get(ProductSetting.ATTENTION_EDITORIAL_WEIGHT).doubleValue(),
                 values.get(ProductSetting.ATTENTION_INHERITED_SHARE).doubleValue(),
                 values.get(ProductSetting.ATTENTION_RE_RELEASE_SHARE).doubleValue());
     }
 
-    private static List<Long> interestBandsOf(Map<ProductSetting, BigDecimal> values) {
-        List<Long> bands =
+    private static List<Long> expectationThresholdsOf(Map<ProductSetting, BigDecimal> values) {
+        List<Long> thresholds =
                 List.of(
-                        values.get(ProductSetting.CALENDAR_LOW_INTEREST_HYPES).longValueExact(),
-                        values.get(ProductSetting.CALENDAR_MODERATE_INTEREST_HYPES)
-                                .longValueExact(),
-                        values.get(ProductSetting.CALENDAR_HIGH_INTEREST_HYPES).longValueExact(),
-                        values.get(ProductSetting.CALENDAR_VERY_HIGH_INTEREST_HYPES)
-                                .longValueExact());
-        for (int index = 1; index < bands.size(); index++) {
-            if (bands.get(index) <= bands.get(index - 1)) {
-                throw new IllegalArgumentException("Interest thresholds must strictly ascend");
+                        values.get(ProductSetting.CALENDAR_LOW_EXPECTATION).longValueExact(),
+                        values.get(ProductSetting.CALENDAR_MODERATE_EXPECTATION).longValueExact(),
+                        values.get(ProductSetting.CALENDAR_HIGH_EXPECTATION).longValueExact(),
+                        values.get(ProductSetting.CALENDAR_VERY_HIGH_EXPECTATION).longValueExact());
+        for (int index = 1; index < thresholds.size(); index++) {
+            if (thresholds.get(index) <= thresholds.get(index - 1)) {
+                throw new IllegalArgumentException("Expectation thresholds must strictly ascend");
             }
         }
-        return bands;
+        return thresholds;
     }
 }
