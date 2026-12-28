@@ -1,14 +1,12 @@
 package com.videogameplatform.api.delivery.feedback;
 
 import com.videogameplatform.api.delivery.ApiRequestException;
+import com.videogameplatform.api.delivery.BoundedBody;
 import com.videogameplatform.api.generated.model.FeedbackSubmission;
 import com.videogameplatform.api.generated.model.ProblemCode;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Type;
 import org.springframework.core.MethodParameter;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpInputMessage;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -22,7 +20,6 @@ import tools.jackson.databind.ObjectReader;
 @ControllerAdvice(assignableTypes = FeedbackController.class)
 class FeedbackBodyLimit extends RequestBodyAdviceAdapter {
 
-    private static final int MAX_BYTES = 32 * 1024;
     private final ObjectReader json;
 
     FeedbackBodyLimit(ObjectMapper mapper) {
@@ -47,16 +44,9 @@ class FeedbackBodyLimit extends RequestBodyAdviceAdapter {
             Type targetType,
             Class<? extends HttpMessageConverter<?>> converterType)
             throws IOException {
-        if (input.getHeaders().getContentLength() > MAX_BYTES) {
-            throw tooLarge();
-        }
-        byte[] bytes = input.getBody().readNBytes(MAX_BYTES + 1);
-        if (bytes.length > MAX_BYTES) {
-            throw tooLarge();
-        }
-
+        var body = BoundedBody.read(input);
         try {
-            var object = json.readTree(bytes);
+            var object = json.readTree(body.bytes());
             if (!object.isObject()) {
                 throw malformed();
             }
@@ -70,21 +60,7 @@ class FeedbackBodyLimit extends RequestBodyAdviceAdapter {
             throw malformed();
         }
 
-        return new HttpInputMessage() {
-            @Override
-            public HttpHeaders getHeaders() {
-                return input.getHeaders();
-            }
-
-            @Override
-            public InputStream getBody() {
-                return new ByteArrayInputStream(bytes);
-            }
-        };
-    }
-
-    private static ApiRequestException tooLarge() {
-        return new ApiRequestException(ProblemCode.REQUEST_TOO_LARGE, "/body");
+        return body;
     }
 
     private static ApiRequestException malformed() {

@@ -18,6 +18,7 @@
             "catalogue::sharing",
             "identity::application",
             "ratings::application",
+            "ratings::reviews",
             "feedback::application"
         })
 package com.videogameplatform.api;

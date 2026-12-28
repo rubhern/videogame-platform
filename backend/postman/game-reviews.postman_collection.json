@@ -1,0 +1,871 @@
+{
+  "info": {
+    "name": "VideoGame Platform Backend - Game Reviews",
+    "description": "UC-032 and UC-033 (#541). \"Public reads and reports\" needs no session and stores nothing. \"My review\" needs a synthetic BFF account with an alias, a rateable gameId without a review of that account and a disposable environment: it writes, edits and deletes one review, uses one of the account's five daily reviews and can send the owner one notice. \"Moderation\" needs the catalogue operator role and never decides on a real review or changes the held terms.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gameId",
+      "value": "30000000-0000-4000-8000-000000000005"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "reviewEtag",
+      "value": ""
+    },
+    {
+      "key": "staleEtag",
+      "value": ""
+    },
+    {
+      "key": "staleTermsRevision",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Public reads and reports",
+      "item": [
+        {
+          "name": "Public reviews of a game",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/games/{{gameId}}/reviews"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bounded page with its total\", () => {",
+                  "    pm.expect(body.items.length).to.be.at.most(body.page.size);",
+                  "    pm.expect(body.page.totalItems).to.be.at.least(body.items.length);",
+                  "});",
+                  "pm.test(\"Newest first, one entry per review\", () => {",
+                  "    const dates = body.items.map((review) => review.publishedAt);",
+                  "    pm.expect(dates).to.eql([...dates].sort().reverse());",
+                  "    pm.expect(new Set(body.items.map((review) => review.reviewId)).size).to.eql(body.items.length);",
+                  "});",
+                  "pm.test(\"No account or moderation data\", () => body.items.forEach((review) => {",
+                  "    pm.expect(review).not.to.have.any.keys(\"userId\", \"status\", \"moderation\", \"holdReasons\");",
+                  "    pm.expect(Object.keys(review.author).sort()).to.eql([\"alias\", \"profilePublic\"]);",
+                  "}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a page larger than 100",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/games/{{gameId}}/reviews?pageSize=101"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PAGINATION_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"PAGINATION_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an unknown parameter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/games/{{gameId}}/reviews?sort=score"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"REQUEST_PARAMETER_UNKNOWN\", () => pm.expect(pm.response.json().code).to.eql(\"REQUEST_PARAMETER_UNKNOWN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report a review nobody can read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reviews/00000000-0000-4000-8000-000000000000/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"spam\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Needs no session. The unknown identifier stores nothing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"REVIEW_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a report without a reason",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/reviews/00000000-0000-4000-8000-000000000000/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"REVIEW_REPORT_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_REPORT_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "My review",
+      "item": [
+        {
+          "name": "Bootstrap player session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/session"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"csrfToken\", pm.response.json().csrfToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign with an alias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/public-profile",
+            "description": "Run the public-profiles collection first when the synthetic account has no alias."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.test(\"The account has an alias to sign with\", () => pm.expect(pm.response.json().alias).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No review of mine yet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.test(\"REVIEW_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a review without CSRF",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "*"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Reseña sintética de Postman para comprobar el contrato. No es la opinión de nadie.\", \"containsSpoilers\": false, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a review shorter than 50 characters",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "*"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Muy corta.\", \"containsSpoilers\": false, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"REVIEW_TEXT_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_TEXT_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write my review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "*"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Reseña sintética de Postman para comprobar el contrato. No es la opinión de nadie.\", \"containsSpoilers\": false, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "pm.collectionVariables.set(\"reviewEtag\", pm.response.headers.get(\"ETag\"));",
+                  "const review = pm.response.json();",
+                  "pm.test(\"The first reviews of an account wait for approval\", () => {",
+                  "    pm.expect(review.status).to.eql(\"pending\");",
+                  "    pm.expect(review.publiclyVisible).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A second review of the same game is refused",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "*"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Reseña sintética de Postman para comprobar el contrato. No es la opinión de nadie.\", \"containsSpoilers\": false, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 412\", () => pm.response.to.have.status(412));",
+                  "pm.test(\"REVIEW_ALREADY_EXISTS\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_ALREADY_EXISTS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit my review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{reviewEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Reseña sintética de Postman para comprobar el contrato. No es la opinión de nadie. Corregida.\", \"containsSpoilers\": true, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"staleEtag\", pm.collectionVariables.get(\"reviewEtag\"));",
+                  "pm.collectionVariables.set(\"reviewEtag\", pm.response.headers.get(\"ETag\"));",
+                  "pm.test(\"A new version\", () => pm.expect(pm.response.headers.get(\"ETag\")).not.to.eql(pm.collectionVariables.get(\"staleEtag\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A stale edit overwrites nothing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{staleEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Reseña sintética de Postman para comprobar el contrato. No es la opinión de nadie. Tarde.\", \"containsSpoilers\": false, \"showScore\": false}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 412\", () => pm.response.to.have.status(412));",
+                  "pm.test(\"REVIEW_WRITE_CONFLICT\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_WRITE_CONFLICT\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete my review",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{reviewEtag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/me/reviews/{{gameId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Moderation",
+      "item": [
+        {
+          "name": "Reviews waiting for the operator",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bounded page with its total\", () => {",
+                  "    pm.expect(body.items.length).to.be.at.most(body.page.size);",
+                  "    pm.expect(body.page.totalItems).to.be.at.least(body.items.length);",
+                  "});",
+                  "pm.test(\"Each one says why it waits\", () => body.items.forEach((review) => pm.expect(review.holdReasons.length + review.openReports.length).to.be.at.least(1)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Published reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews?view=published"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bounded page with its total\", () => {",
+                  "    pm.expect(body.items.length).to.be.at.most(body.page.size);",
+                  "    pm.expect(body.page.totalItems).to.be.at.least(body.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected and hidden reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews?view=withdrawn"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bounded page with its total\", () => {",
+                  "    pm.expect(body.items.length).to.be.at.most(body.page.size);",
+                  "    pm.expect(body.page.totalItems).to.be.at.least(body.items.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an unknown view",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews?view=otra"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"FILTER_INVALID\", () => pm.expect(pm.response.json().code).to.eql(\"FILTER_INVALID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a decision without CSRF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"x\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews/00000000-0000-4000-8000-000000000000/decisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"action\": \"approve\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Decide on a review that does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"00000000-0000-4000-8000-000000000000\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/reviews/00000000-0000-4000-8000-000000000000/decisions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"action\": \"approve\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"REVIEW_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Held terms",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/review-held-terms"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Never stored\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"staleTermsRevision\", String(body.revision + 1));",
+                  "pm.test(\"At most 300 terms\", () => pm.expect(body.terms.length).to.be.at.most(300));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A superseded revision changes no term",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/catalogue/review-held-terms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"terms\":[],\"revision\":{{staleTermsRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"REVIEW_HELD_TERMS_CONFLICT\", () => pm.expect(pm.response.json().code).to.eql(\"REVIEW_HELD_TERMS_CONFLICT\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

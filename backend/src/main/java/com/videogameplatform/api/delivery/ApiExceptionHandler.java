@@ -31,6 +31,7 @@ import com.videogameplatform.ratings.application.RatingScoreSourceInvalidExcepti
 import com.videogameplatform.ratings.application.RatingValueInvalidException;
 import com.videogameplatform.ratings.application.RatingWriteConflictException;
 import com.videogameplatform.ratings.application.RatingWriteException;
+import com.videogameplatform.ratings.application.reviews.ReviewRejectedException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -623,6 +624,165 @@ public class ApiExceptionHandler {
         return result;
     }
 
+    @ExceptionHandler(ReviewRejectedException.class)
+    ResponseEntity<Problem> reviewRejected(
+            ReviewRejectedException rejection, HttpServletResponse response) {
+        return switch (rejection.reason()) {
+            case NOT_FOUND ->
+                    problem(
+                            response,
+                            HttpStatus.NOT_FOUND,
+                            ProblemCode.REVIEW_NOT_FOUND,
+                            "Review was not found",
+                            "No review in this scope has this identity.",
+                            ErrorCategory.NOT_FOUND,
+                            "/path",
+                            "Use the identity of an existing review.");
+            case TEXT_INVALID -> reviewTextInvalid(response);
+            case ALIAS_REQUIRED ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            ProblemCode.REVIEW_ALIAS_REQUIRED,
+                            "A public alias is required",
+                            "Choose a public alias before publishing a review.",
+                            ErrorCategory.BUSINESS_RULE,
+                            "/alias",
+                            "Save an alias in the public profile settings.");
+            case DAILY_LIMIT_REACHED ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            ProblemCode.REVIEW_DAILY_LIMIT_REACHED,
+                            "Daily review limit reached",
+                            "Five new reviews can be created each day. Try again tomorrow.",
+                            ErrorCategory.BUSINESS_RULE,
+                            "/review",
+                            "Existing reviews can still be edited.");
+            case NOT_ELIGIBLE -> reviewNotEligible(rejection.eligibility(), response);
+            case ALREADY_EXISTS ->
+                    problem(
+                            response,
+                            HttpStatus.PRECONDITION_FAILED,
+                            ProblemCode.REVIEW_ALREADY_EXISTS,
+                            "Review already exists",
+                            "Read the existing review before editing it.",
+                            ErrorCategory.CONFLICT,
+                            "/headers/If-None-Match",
+                            "Use the current strong ETag to edit.");
+            case WRITE_CONFLICT ->
+                    problem(
+                            response,
+                            HttpStatus.PRECONDITION_FAILED,
+                            ProblemCode.REVIEW_WRITE_CONFLICT,
+                            "Review write conflict",
+                            "The review changed; read it again before retrying.",
+                            ErrorCategory.CONFLICT,
+                            "/headers/If-Match",
+                            "Use the current strong ETag.");
+            case REPORT_INVALID ->
+                    reviewCommandInvalid(ProblemCode.REVIEW_REPORT_INVALID, response);
+            case DECISION_INVALID ->
+                    reviewCommandInvalid(ProblemCode.REVIEW_DECISION_INVALID, response);
+            case HELD_TERMS_INVALID ->
+                    reviewCommandInvalid(ProblemCode.REVIEW_HELD_TERMS_INVALID, response);
+            case HELD_TERMS_CONFLICT ->
+                    problem(
+                            response,
+                            HttpStatus.CONFLICT,
+                            ProblemCode.REVIEW_HELD_TERMS_CONFLICT,
+                            "Held terms changed meanwhile",
+                            "Read the list again, then repeat the change.",
+                            ErrorCategory.CONFLICT,
+                            "/revision",
+                            "Use the current revision.");
+        };
+    }
+
+    private static ResponseEntity<Problem> reviewTextInvalid(HttpServletResponse response) {
+        return problem(
+                response,
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                ProblemCode.REVIEW_TEXT_INVALID,
+                "Review text is invalid",
+                "Write between 50 and 2000 characters.",
+                ErrorCategory.VALIDATION,
+                "/text",
+                "Use plain text of 50 to 2000 characters without surrounding blanks.");
+    }
+
+    private static ResponseEntity<Problem> reviewNotEligible(
+            String eligibility, HttpServletResponse response) {
+        boolean review = "RELEASE_REVIEW_REQUIRED".equals(eligibility);
+        ResponseEntity<Problem> result =
+                problem(
+                        response,
+                        HttpStatus.UNPROCESSABLE_CONTENT,
+                        review
+                                ? ProblemCode.RELEASE_DATA_REVIEW_REQUIRED
+                                : ProblemCode.REVIEW_NOT_ELIGIBLE,
+                        review ? "Release data requires review" : "Review is not eligible",
+                        "The game does not currently have qualifying release evidence.",
+                        ErrorCategory.BUSINESS_RULE,
+                        GAME_ID_PATH_POINTER,
+                        "Choose a game with qualifying release evidence.");
+        result.getBody().setEligibilityReason(Problem.EligibilityReasonEnum.valueOf(eligibility));
+        return result;
+    }
+
+    private static ResponseEntity<Problem> reviewCommandInvalid(
+            ProblemCode code, HttpServletResponse response) {
+        return switch (code) {
+            case REVIEW_TEXT_INVALID -> reviewTextInvalid(response);
+            case REVIEW_REPORT_INVALID ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            code,
+                            "Review report is invalid",
+                            "Choose a reason and use at most 500 characters.",
+                            ErrorCategory.VALIDATION,
+                            "/body",
+                            "Correct the reason or the details.");
+            case REVIEW_DECISION_INVALID ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            code,
+                            "Review decision rejected",
+                            "The action does not apply to the current state or lacks its reason.",
+                            ErrorCategory.BUSINESS_RULE,
+                            "/action",
+                            "Read the review again and choose an action it accepts.");
+            default ->
+                    problem(
+                            response,
+                            HttpStatus.UNPROCESSABLE_CONTENT,
+                            code,
+                            "Held terms rejected",
+                            "Use at most 300 terms of 2 to 60 letters, digits or spaces.",
+                            ErrorCategory.VALIDATION,
+                            "/terms",
+                            "Correct the list; nothing changed.");
+        };
+    }
+
+    /** The Problem code of a review command body that fails its schema. */
+    private static Optional<ProblemCode> reviewBodyCode(Class<?> type) {
+        if (com.videogameplatform.api.generated.model.ReviewWrite.class.equals(type)) {
+            return Optional.of(ProblemCode.REVIEW_TEXT_INVALID);
+        }
+        if (com.videogameplatform.api.generated.model.ReviewReportSubmission.class.equals(type)) {
+            return Optional.of(ProblemCode.REVIEW_REPORT_INVALID);
+        }
+        if (com.videogameplatform.api.generated.model.ReviewDecision.class.equals(type)) {
+            return Optional.of(ProblemCode.REVIEW_DECISION_INVALID);
+        }
+        return com.videogameplatform.api.generated.model.ReviewHeldTerms.class.equals(type)
+                ? Optional.of(ProblemCode.REVIEW_HELD_TERMS_INVALID)
+                : Optional.empty();
+    }
+
     @ExceptionHandler(RatingValueInvalidException.class)
     ResponseEntity<Problem> ratingValueInvalid(
             RatingValueInvalidException exception, HttpServletResponse response) {
@@ -934,6 +1094,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<Problem> requestBodyInvalid(
             MethodArgumentNotValidException exception, HttpServletResponse response) {
+        var reviewCode = reviewBodyCode(exception.getParameter().getParameterType());
+        if (reviewCode.isPresent()) {
+            return reviewCommandInvalid(reviewCode.get(), response);
+        }
         var fields = exception.getBindingResult().getFieldErrors();
         if (exception.getParameter().getParameterType() == PublicProfileSettingsCommand.class
                 && exception.getBindingResult().hasFieldErrors("alias")) {
@@ -1087,6 +1251,15 @@ public class ApiExceptionHandler {
                                                 == PublicProfileSettingsCommand.class
                                         && errors.hasFieldErrors("alias"))) {
             return invalidAlias(response);
+        }
+        var reviewCode =
+                exception.getParameterValidationResults().stream()
+                        .map(result -> result.getMethodParameter().getParameterType())
+                        .map(ApiExceptionHandler::reviewBodyCode)
+                        .flatMap(Optional::stream)
+                        .findFirst();
+        if (reviewCode.isPresent()) {
+            return reviewCommandInvalid(reviewCode.get(), response);
         }
         if ("ratingWrite".equals(parameter)) {
             return ratingWriteInvalid(

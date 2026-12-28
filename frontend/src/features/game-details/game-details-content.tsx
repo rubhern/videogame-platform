@@ -11,6 +11,7 @@ import { thermalBand, thermalLabels } from "../../shared/score/thermal-band";
 import { CatalogueCover } from "../../shared/ui/catalogue-cover";
 import { StageLight } from "../../shared/ui/stage-light";
 import { GameRatingPanel } from "../ratings/game-rating-panel";
+import { GameReviews, ReviewsLink } from "../reviews/game-reviews";
 import { CommunityPlatformScores } from "./community-platform-scores";
 import type { GameDetails } from "./game-details-api";
 import { GameInformation } from "./game-information";
@@ -48,7 +49,8 @@ const decimal = (value: number) =>
  * The community reading, the most prominent score on the page: the G-meter beside the mean, its
  * temperature in words and the count. The empty reading is quieter and smaller.
  */
-function CommunityScore({ statistics, eligible, title }: {
+function CommunityScore({ gameId, statistics, eligible, title }: {
+  gameId: string;
   statistics: GameDetails["ratingStatistics"];
   eligible: GameDetails["ratingEligibility"]["eligible"];
   title: string;
@@ -98,15 +100,17 @@ function CommunityScore({ statistics, eligible, title }: {
           Ahora no tenemos disponibles las estadísticas del juego. Pero puedes revisar todo lo demás
         </p>
       ) : mean === null ? (
-        <p className="game-reading-description">
-          {eligible === true ? "Sé el primero en puntuar este juego" : "Aún no se puede puntuar"}
-        </p>
+        <div className="game-reading-description">
+          <p>{eligible === true ? "Sé el primero en puntuar este juego" : "Aún no se puede puntuar"}</p>
+          <ReviewsLink gameId={gameId} />
+        </div>
       ) : (
         <div className="game-reading-description">
           <p>
             Basada en <strong>{available.count.toLocaleString("es-ES")}</strong>{" "}
             {available.count === 1 ? "puntuación" : "puntuaciones"}
           </p>
+          <ReviewsLink gameId={gameId} />
           <CommunityPlatformScores platforms={available.platforms} title={title} />
         </div>
       )}
@@ -188,8 +192,9 @@ function GameDetailState({ game }: { game: GameDetails }) {
 /**
  * The game's page as a stage lit by its own cover. The canonical title is set as Gameómetro's
  * wordmark, the cover stands beside it, and the readings follow, the community's leading; the
- * summary and the information close the page. Source order is the phone's reading order —
- * title, cover, readings, summary, information — so keyboard navigation follows it everywhere.
+ * summary, the information and the players' reviews close the page. Source order is the phone's
+ * reading order — title, cover, readings, summary, information, reviews — so keyboard navigation
+ * follows it everywhere.
  */
 export function GameDetailsContent({ game }: { game: GameDetails }) {
   const externalScore = toExternalPlayerScore(game.externalScore);
@@ -250,6 +255,7 @@ export function GameDetailsContent({ game }: { game: GameDetails }) {
       <div className="game-scores" data-sources={externalScore === null ? 1 : 2}>
         <CommunityScore
           eligible={game.ratingEligibility.eligible}
+          gameId={game.gameId}
           statistics={game.ratingStatistics}
           title={game.canonicalTitle}
         />
@@ -266,6 +272,8 @@ export function GameDetailsContent({ game }: { game: GameDetails }) {
       <GameSummary summary={game.summary} />
 
       <GameInformation game={game} />
+
+      <GameReviews game={game} />
     </div>
   );
 }

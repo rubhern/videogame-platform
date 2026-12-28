@@ -339,6 +339,7 @@ KINDS = {
     "search": ("GET", APPLICATION_HOST, "/api/v1/games?q=synthetic", None),
     "releases": ("GET", APPLICATION_HOST, "/api/v1/releases", None),
     "feedback": ("POST", APPLICATION_HOST, "/api/v1/feedback", b'{"category":"other","message":"Synthetic probe"}'),
+    "review-report": ("POST", APPLICATION_HOST, "/api/v1/reviews/00000000-0000-4000-8000-000000000001/reports", b'{"reason":"spam"}'),
     "write": ("PUT", APPLICATION_HOST, RATING, b'{"value":8}'),
     "identity-page": ("GET", IDENTITY_HOST, REALM + "/protocol/openid-connect/auth?client_id=videogame-platform-bff", None),
     "identity-resource": ("GET", IDENTITY_HOST, "/resources/abc12/login/gameometro/css/login.css", None),
@@ -406,7 +407,7 @@ class Limits(Probe):
         retry = headers.get("retry-after", "")
         # Within the limiter window plus 20% jitter. Other contract scenarios scale up to five minutes.
         max_retry = 361
-        if kind == "feedback":
+        if kind in ("feedback", "review-report"):
             max_retry = 103_681 if expected == "overloaded" else 721
         self.expect(f"{name} Retry-After",
                     retry.isdigit() and (retry == "300" if expected == "maintenance" else 1 <= int(retry) <= max_retry),

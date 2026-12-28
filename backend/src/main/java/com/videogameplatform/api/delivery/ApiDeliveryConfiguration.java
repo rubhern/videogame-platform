@@ -3,6 +3,7 @@ package com.videogameplatform.api.delivery;
 import com.videogameplatform.api.delivery.catalogue.release.ReleaseHttpProperties;
 import com.videogameplatform.api.delivery.catalogue.search.GameSearchHttpProperties;
 import com.videogameplatform.api.generated.model.LibraryState;
+import com.videogameplatform.api.generated.model.ReviewModerationView;
 import com.videogameplatform.api.generated.model.StudioFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -31,5 +32,7 @@ class ApiDeliveryConfiguration implements WebMvcConfigurer {
         // Query enums bind by their contract value, not their generated constant name.
         registry.addConverter(String.class, LibraryState.class, LibraryState::fromValue);
         registry.addConverter(String.class, StudioFilter.class, StudioFilter::fromValue);
+        registry.addConverter(
+                String.class, ReviewModerationView.class, ReviewModerationView::fromValue);
     }
 }

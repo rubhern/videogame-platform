@@ -172,7 +172,7 @@ describe("Catalogue administration", () => {
     const { router } = renderApp("/administracion/catalogo");
     const groups = await screen.findByRole("navigation", { name: "Grupos de administración" });
     expect(within(groups).getAllByRole("link").map(link => link.textContent))
-      .toEqual(["Sincronización y cobertura", "Interés editorial", "Configuración"]);
+      .toEqual(["Sincronización y cobertura", "Interés editorial", "Comunidad", "Configuración"]);
     const sync = within(screen.getByRole("navigation", { name: "Sincronización y cobertura" }));
     const runs = sync.getByRole("link", { name: "Ejecuciones" });
     expect(runs).toHaveAttribute("aria-current", "page");

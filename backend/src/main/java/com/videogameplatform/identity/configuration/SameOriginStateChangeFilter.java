@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
@@ -24,6 +25,9 @@ final class SameOriginStateChangeFilter extends OncePerRequestFilter {
     private static final String FETCH_SITE_HEADER = "Sec-Fetch-Site";
 
     private static final String FEEDBACK_PATH = "/api/v1/feedback";
+
+    private static final Pattern REVIEW_REPORT =
+            Pattern.compile("/api/v1/reviews/[0-9A-Fa-f-]{36}/reports");
 
     private static final String PERSONAL_API_PATH = "/api/v1/me/";
 
@@ -49,6 +53,7 @@ final class SameOriginStateChangeFilter extends OncePerRequestFilter {
                 && !isSessionMutation(request)
                 && !isFeedbackSubmission(request)
                 && !isGameDetailVisit(request)
+                && !isReviewReport(request)
                 && !isRatingIntentStart(request);
     }
 
@@ -99,6 +104,17 @@ final class SameOriginStateChangeFilter extends OncePerRequestFilter {
                         .equals(request.getRequestURI());
     }
 
+    /** Exactly {@code POST /api/v1/reviews/{reviewId}/reports}; no other path may match. */
+    static boolean isReviewReport(HttpServletRequest request) {
+        return HttpMethod.POST.matches(request.getMethod())
+                && request.getRequestURI().startsWith(request.getContextPath())
+                && REVIEW_REPORT
+                        .matcher(
+                                request.getRequestURI()
+                                        .substring(request.getContextPath().length()))
+                        .matches();
+    }
+
     private static boolean isRatingIntentStart(HttpServletRequest request) {
         return HttpMethod.POST.matches(request.getMethod())
                 && (request.getContextPath() + "/auth/rating-intent/start")
@@ -109,6 +125,7 @@ final class SameOriginStateChangeFilter extends OncePerRequestFilter {
         return isSessionMutation(request)
                 || isFeedbackSubmission(request)
                 || isGameDetailVisit(request)
+                || isReviewReport(request)
                 || isRatingIntentStart(request)
                 || (isPersonalApi(request)
                         && (HttpMethod.POST.matches(request.getMethod())
