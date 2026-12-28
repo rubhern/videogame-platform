@@ -73,7 +73,8 @@ remains always needs the owner's approval before it is scheduled:
 - **Monthly:** at most one **Lanzamientos destacados** carousel a month. The ChatGPT
   department prepares the selection and the hook, and checks the slides exported with the
   [social carousel tool](../development/operations-runbook.md#weekly-and-monthly-social-carousels).
-- **Specials:** one-off carousels for a specific occasion, with no fixed cadence.
+- **Specials:** one-off carousels for a specific occasion, with no fixed cadence. The
+  owner decides case by case which department produces each one.
 
 The Claude department's [weekly release video](#weekly-release-video) is now the fixed
 weekly format about releases.
