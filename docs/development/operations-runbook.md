@@ -950,11 +950,15 @@ valid publication keeps serving.
 
 ## Weekly and monthly social carousels
 
+The tool stays available for weeks and months, but it has no weekly use: the weekly carousel
+was retired on 2026-12-28. Use it for the monthly carousel and for approved specials, as
+[departments](../marketing/departments.md#carousels) sets out.
+
 Gameómetro prepares a snapshot from the same public selection as Destacados. The browser
 loads the images from IGDB's CDN. Scheduling and publication stay outside Gameómetro.
 
 1. As a catalogue operator, open **Redes sociales** in `/administracion/catalogo`.
-   The default is the current week. For a month launch, choose **Mes** and **Mes siguiente**
+   The default is the current week. For the monthly carousel, choose **Mes** and **Mes siguiente**
    from the current period. Check the displayed month and year, especially in December.
 2. Select **Instagram** or **X**. Review the dates, artwork and ordering. The slides follow
    Destacados rank. The caption lists day-precision releases in calendar order. An empty
