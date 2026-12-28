@@ -17,8 +17,7 @@ import org.junit.jupiter.api.Test;
 class StoredAttentionServiceTest {
 
     private static final AttentionLevels LEVELS = new AttentionLevels(7, 7, 7);
-    private static final AttentionWeights OTHER_WEIGHTS =
-            new AttentionWeights(2, 1, 1, 0.5, 0.5, 0.5);
+    private static final AttentionWeights OTHER_WEIGHTS = new AttentionWeights(2, 1, 1, 0.5, 0.5);
 
     private final RecordingStore store = new RecordingStore();
     private final SteppingClock clock = new SteppingClock();

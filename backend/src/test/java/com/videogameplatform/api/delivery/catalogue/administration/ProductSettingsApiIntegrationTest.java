@@ -113,37 +113,37 @@ class ProductSettingsApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.revision").value(0))
-                        .andExpect(jsonPath("$.settings.length()").value(31))
+                        .andExpect(jsonPath("$.settings.length()").value(29))
                         .andExpect(
                                 jsonPath("$.settings[4].key")
                                         .value("upcoming-highlights.horizon-months"))
                         .andExpect(jsonPath("$.settings[4].value").value(6))
                         .andExpect(jsonPath("$.settings[4].origin").value("default"))
                         .andExpect(
-                                jsonPath("$.settings[13].key")
+                                jsonPath("$.settings[12].key")
                                         .value("rankings.annual-igdb-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[13].value").value(50))
+                        .andExpect(jsonPath("$.settings[12].value").value(50))
+                        .andExpect(
+                                jsonPath("$.settings[13].key")
+                                        .value("rankings.annual-community-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[13].value").value(1))
                         .andExpect(
                                 jsonPath("$.settings[14].key")
-                                        .value("rankings.annual-community-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[14].value").value(1))
+                                        .value("rankings.annual-indie-igdb-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[14].value").value(50))
                         .andExpect(
                                 jsonPath("$.settings[15].key")
-                                        .value("rankings.annual-indie-igdb-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[15].value").value(50))
+                                        .value("rankings.annual-indie-community-minimum-ratings"))
+                        .andExpect(jsonPath("$.settings[15].value").value(1))
                         .andExpect(
                                 jsonPath("$.settings[16].key")
-                                        .value("rankings.annual-indie-community-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[16].value").value(1))
-                        .andExpect(
-                                jsonPath("$.settings[17].key")
                                         .value("rankings.spanish-igdb-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[17].value").value(50))
+                        .andExpect(jsonPath("$.settings[16].value").value(50))
                         .andExpect(
-                                jsonPath("$.settings[20].key")
+                                jsonPath("$.settings[19].key")
                                         .value("rankings.annual-spanish-community-minimum-ratings"))
-                        .andExpect(jsonPath("$.settings[20].value").value(1))
-                        .andExpect(jsonPath("$.settings[30].origin").value("deployment"))
+                        .andExpect(jsonPath("$.settings[19].value").value(1))
+                        .andExpect(jsonPath("$.settings[28].origin").value("deployment"))
                         .andExpect(jsonPath("$.recentChanges").isEmpty())
                         .andReturn()
                         .getResponse();
@@ -338,7 +338,7 @@ class ProductSettingsApiIntegrationTest {
         assertRejected(update(1, horizon(25)), "/changes/0/value");
         assertRejected(update(1, horizon(7.5)), "/changes/0/value");
         assertRejected(
-                update(1, List.of(Map.of("key", "calendar.moderate-interest-hypes", "value", 200))),
+                update(1, List.of(Map.of("key", "calendar.moderate-expectation", "value", 70))),
                 "/changes");
         assertRejected(update(1, List.of()), "/changes");
         mockMvc.perform(
@@ -406,11 +406,10 @@ class ProductSettingsApiIntegrationTest {
     }
 
     @Test
-    void thePublicCalendarPresentsTheOperatorsThresholdsFromTheNextRequest() throws Exception {
+    void thePublicCalendarPresentsTheOperatorsPreviewFromTheNextRequest() throws Exception {
         MockHttpServletResponse before =
                 mockMvc.perform(get("/api/v1/release-calendar").accept(MediaType.APPLICATION_JSON))
                         .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.presentation.interestThresholds[3]").value(150))
                         .andExpect(jsonPath("$.presentation.dayPreviewSize").value(3))
                         .andReturn()
                         .getResponse();
@@ -423,9 +422,9 @@ class ProductSettingsApiIntegrationTest {
                                         List.of(
                                                 Map.of(
                                                         "key",
-                                                        "calendar.very-high-interest-hypes",
+                                                        "calendar.very-high-expectation",
                                                         "value",
-                                                        400),
+                                                        95),
                                                 Map.of(
                                                         "key",
                                                         "calendar.day-preview-size",
@@ -440,7 +439,6 @@ class ProductSettingsApiIntegrationTest {
                                 .accept(MediaType.APPLICATION_JSON)
                                 .header(HttpHeaders.IF_NONE_MATCH, tag))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.presentation.interestThresholds[3]").value(400))
                 .andExpect(jsonPath("$.presentation.dayPreviewSize").value(5));
     }
 

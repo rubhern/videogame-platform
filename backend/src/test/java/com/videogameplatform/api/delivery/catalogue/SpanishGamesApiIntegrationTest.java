@@ -282,10 +282,9 @@ class SpanishGamesApiIntegrationTest {
                 .andExpect(status().is4xxClientError());
     }
 
-    /** ATT-009, with the setting that gives the editorial block of the general views everything. */
+    /** ATT-009. */
     @Test
     void aSpanishListLeadsEverySpanishViewAndInterestOrdersTheRest() throws Exception {
-        settings(Map.of("attention.editorial-weight", 1.0));
         // Interest grows against the identifier, the order an unscored tie would fall back to.
         String quiet = upcoming(1, 1);
         String known = upcoming(2, 10);

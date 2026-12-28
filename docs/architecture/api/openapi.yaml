@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.8.0
+  version: 7.0.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -792,8 +792,8 @@ paths:
         By default a month must lie between the
         current month and the operator's months-forward bound (`UC-024`, 5 by default), the same
         forward bound featured months use; the current month is always accepted. The bound never
-        states that the local catalogue is complete. `presentation` carries the operator's
-        interest thresholds and day preview size.
+        states that the local catalogue is complete. `presentation` carries the operator's day
+        preview size.
 
         By default, days are counted from the evaluation date onward. With includePast=true, the
         whole requested month is counted. That mode accepts months intersecting any period
@@ -808,9 +808,12 @@ paths:
         alpha. The day's gameCount equals the explorer's total for that day and filters. The calendar
         reads one bounded page at a time from GET /releases with sort=hype.
 
-        totalAttention is the sum of the game scores from the same exact-day attention policy as
-        GET /releases with sort=hype and the same filters. Only full or unknown-stage releases
-        contribute. totalHype retains the legacy Hypes aggregate for existing clients.
+        `expectationLevel` places the day on five levels by its most anticipated game, never by
+        how many games it holds (`ATT-011`). A game's expectation never depends on the day or on
+        the filters. Only full or unknown-stage releases have one. Since 7.0.0 it replaces
+        `totalHype`, `totalAttention` and `presentation.interestThresholds`: a client shows the
+        level it receives and adds nothing up. A period of several days takes the highest level of
+        its days.
 
         A release known only to its month, quarter or year, or with an unknown (TBA) date, never
         belongs to a day and is not counted; nothing is attributed to an invented day or month.
@@ -863,11 +866,11 @@ paths:
                         - { regionId: region_europe, name: Europa }
                         - { regionId: region_worldwide, name: Mundial }
                     days:
-                      - { date: '2026-10-21', gameCount: 1, totalHype: 20, totalAttention: 26.6667 }
-                      - { date: '2026-10-22', gameCount: 2, totalHype: 0, totalAttention: 45 }
-                      - { date: '2026-10-23', gameCount: 3, totalHype: 60, totalAttention: 85 }
-                      - { date: '2026-10-30', gameCount: 12, totalHype: 240, totalAttention: 240 }
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                      - { date: '2026-10-21', gameCount: 1, expectationLevel: 5 }
+                      - { date: '2026-10-22', gameCount: 2, expectationLevel: 1 }
+                      - { date: '2026-10-23', gameCount: 3, expectationLevel: 3 }
+                      - { date: '2026-10-30', gameCount: 12, expectationLevel: 2 }
+                    presentation: { dayPreviewSize: 3 }
                 filteredFutureMonth:
                   summary: A later month filtered by platform
                   description: Requested with `month=2027-02&platformIds=platform_ps5`.
@@ -884,8 +887,8 @@ paths:
                       regions:
                         - { regionId: region_worldwide, name: Mundial }
                     days:
-                      - { date: '2027-02-26', gameCount: 2, totalHype: 40, totalAttention: 55 }
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                      - { date: '2027-02-26', gameCount: 2, expectationLevel: 4 }
+                    presentation: { dayPreviewSize: 3 }
                 empty:
                   summary: The last month inside the horizon holds nothing yet
                   value:
@@ -896,7 +899,7 @@ paths:
                     activeFilters: { platformIds: [], regionIds: [] }
                     availableFilters: { platforms: [], regions: [] }
                     days: []
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                    presentation: { dayPreviewSize: 3 }
         '304': { $ref: '#/components/responses/PublicNotModified' }
         '400': { $ref: '#/components/responses/MalformedRequest' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
@@ -4857,7 +4860,7 @@ components:
         Orders by release attention change with it (`ATT-009`): games scored by the operator's
         annual list of Spanish games come first, highest score first, and the rest follow by
         provider-observed interest. A year without that list uses the general annual list. Period
-        lists and the configured editorial weight never apply.
+        lists never apply.
       schema: { type: boolean, default: false }
     ScopeGenreId:
       name: genreId
@@ -6374,18 +6377,11 @@ components:
         presentation: { $ref: '#/components/schemas/ReleaseCalendarPresentation' }
     ReleaseCalendarPresentation:
       type: object
-      required: [interestThresholds, dayPreviewSize]
+      required: [dayPreviewSize]
       description: |
         How the month is presented, from the operator's product settings (`UC-024`). Identical
         for every visitor; it changes only when the operator changes a setting.
       properties:
-        interestThresholds:
-          type: array
-          minItems: 4
-          maxItems: 4
-          description: |
-            The four strictly ascending daily totalAttention thresholds above the base band for days with releases.
-          items: { type: integer, format: int64, minimum: 1 }
         dayPreviewSize:
           type: integer
           minimum: 1
@@ -6406,7 +6402,7 @@ components:
         next: { $ref: '#/components/schemas/CalendarMonth' }
     ReleaseCalendarDay:
       type: object
-      required: [date, gameCount, totalHype]
+      required: [date, gameCount, expectationLevel]
       properties:
         date: { type: string, format: date }
         gameCount:
@@ -6414,22 +6410,14 @@ components:
           format: int64
           minimum: 1
           description: Games with at least one qualifying release on exactly this day.
-        totalHype:
+        expectationLevel:
           type: integer
-          format: int64
-          minimum: 0
+          minimum: 1
+          maximum: 5
           description: |
-            Sum of local Hypes at or above the operator's minimum (10 by default) for games with
-            a matching full or unknown-stage release that day. Each game contributes once.
-            Retained for compatibility with older calendar clients.
-        totalAttention:
-          type: number
-          format: double
-          minimum: 0
-          description: |
-            Sum of the shared release-attention scores, once per qualifying game on the day.
-            Each game's score uses the same candidates, filters and weights as the chosen-day
-            explorer. The value is zero if no game draws attention.
+            How anticipated the day's games are, from 1, the base level of a day without any
+            anticipated game, to 5. The most anticipated game decides it; three or more games on
+            that same level raise a day from level 3 or 4 by one (`ATT-011`).
       unevaluatedProperties: false
     GameRankingPage:
       type: object
@@ -7840,8 +7828,11 @@ components:
         must handle two new annual Indie keys. Existing annual keys now govern only the
         general annual ranking. The upgrade copies existing annual overrides to the Indie
         keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
-        the Spanish keys are the base minimums of the rankings of Spanish-developed games. Since
-        6.8.0, `attention.editorial-weight` applies only to the release calendar's daily interest.
+        the Spanish keys are the base minimums of the rankings of Spanish-developed games. 7.0.0
+        removes `attention.editorial-weight`, `calendar.minimum-hypes` and the four
+        `calendar.*-interest-hypes` keys. The `calendar.*-expectation` keys are the lowest game
+        expectation, from 1 to 100, of levels 2 to 5. Overrides of removed keys are ignored, never
+        converted, because they applied to a daily total.
       enum:
         - featured.weeks-back
         - featured.weeks-forward
@@ -7851,7 +7842,6 @@ components:
         - attention.hypes-weight
         - attention.want-to-play-weight
         - attention.visits-weight
-        - attention.editorial-weight
         - attention.inherited-share
         - attention.re-release-share
         - rankings.igdb-minimum-ratings
@@ -7864,12 +7854,11 @@ components:
         - rankings.spanish-community-minimum-ratings
         - rankings.annual-spanish-igdb-minimum-ratings
         - rankings.annual-spanish-community-minimum-ratings
-        - calendar.minimum-hypes
         - calendar.day-preview-size
-        - calendar.low-interest-hypes
-        - calendar.moderate-interest-hypes
-        - calendar.high-interest-hypes
-        - calendar.very-high-interest-hypes
+        - calendar.low-expectation
+        - calendar.moderate-expectation
+        - calendar.high-expectation
+        - calendar.very-high-expectation
         - synchronization.near-term.past-days
         - synchronization.near-term.future-days
         - synchronization.upcoming.past-days

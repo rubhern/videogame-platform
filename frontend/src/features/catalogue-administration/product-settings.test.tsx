@@ -26,7 +26,7 @@ function overview(horizon = 6, revision = 0): ProductSettingsOverview {
         defaultValue: 6, minimum: 1,
         ...(horizon === 6 ? {} : { origin: "operator", changedAt: "2026-11-12T10:00:00Z" }),
       }),
-      setting("attention.editorial-weight", "attention", 0.5, { kind: "decimal", maximum: 1 }),
+      setting("attention.inherited-share", "attention", 0.5, { kind: "decimal", maximum: 1 }),
       setting("synchronization.upcoming.future-days", "synchronization", 180, { origin: "deployment", maximum: 730 }),
     ],
     coverage: {
@@ -117,7 +117,7 @@ describe("product settings administration", () => {
     const user = userEvent.setup();
     renderApp("/administracion/catalogo?tab=ajustes");
 
-    const editorial = await screen.findByLabelText("Peso editorial en el calendario");
+    const editorial = await screen.findByLabelText("Parte heredada por ports y remakes");
     await user.clear(editorial);
     await user.type(editorial, "0,25");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
@@ -131,7 +131,7 @@ describe("product settings drafts", () => {
   const horizon = setting("upcoming-highlights.horizon-months", "upcoming_highlights", 8, {
     defaultValue: 6, minimum: 1, origin: "operator",
   });
-  const weight = setting("attention.editorial-weight", "attention", 0.5, { kind: "decimal", maximum: 1 });
+  const weight = setting("attention.inherited-share", "attention", 0.5, { kind: "decimal", maximum: 1 });
 
   it("rejects values outside the setting's kind and range", () => {
     expect(draftError(horizon, "6.5")).toBe("Indica un número entero.");
@@ -143,7 +143,7 @@ describe("product settings drafts", () => {
 
   it("sends only real changes, and a restored default without a value", () => {
     expect(changesOf([horizon, weight], { "upcoming-highlights.horizon-months": "8" })).toEqual([]);
-    expect(changesOf([horizon, weight], { "upcoming-highlights.horizon-months": null, "attention.editorial-weight": "0,3" }))
-      .toEqual([{ key: "upcoming-highlights.horizon-months" }, { key: "attention.editorial-weight", value: 0.3 }]);
+    expect(changesOf([horizon, weight], { "upcoming-highlights.horizon-months": null, "attention.inherited-share": "0,3" }))
+      .toEqual([{ key: "upcoming-highlights.horizon-months" }, { key: "attention.inherited-share", value: 0.3 }]);
   });
 });

@@ -5,11 +5,11 @@ import {
   chosenDay,
   dayHeading,
   defaultDay,
-  densityLevel,
   formatMonth,
   monthWindow,
   monthsBetween,
   shiftMonth,
+  strongestDensity,
   toReleaseCalendarModel,
 } from "./release-calendar-model";
 
@@ -22,7 +22,7 @@ function calendar(overrides: Partial<ReleaseCalendar> = {}): ReleaseCalendar {
     activeFilters: { platformIds: [], regionIds: [] },
     availableFilters: { platforms: [], regions: [] },
     days: [],
-    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 },
+    presentation: { dayPreviewSize: 3 },
     ...overrides,
   };
 }
@@ -31,36 +31,24 @@ const dates = (weeks: ReturnType<typeof toReleaseCalendarModel>["weeks"]) =>
   weeks.map((week) => week.map((day) => day?.day ?? null));
 
 describe("release calendar model", () => {
-  it.each([
-    [0, 0], [9, 0], [10, 1], [29, 1], [30, 2], [99, 2],
-    [100, 3], [149, 3], [150, 4], [1102, 4],
-  ])("places total attention %i at colour level %i", (attention, level) => {
-    expect(densityLevel(attention)).toBe(level);
-  });
-
-  it("colours by the operator's thresholds and carries the preview size", () => {
+  it("colours a day by the level the API serves, whatever its game count", () => {
     const model = toReleaseCalendarModel(calendar({
       days: [
-        { date: "2026-11-01", gameCount: 1, totalHype: 0, totalAttention: 150 },
-        { date: "2026-11-02", gameCount: 5, totalHype: 20, totalAttention: 400 },
-        { date: "2026-11-03", gameCount: 1, totalHype: 500, totalAttention: 25 },
-        { date: "2026-11-04", gameCount: 1, totalHype: 500, totalAttention: 0 },
+        { date: "2026-11-01", gameCount: 150, expectationLevel: 1 },
+        { date: "2026-11-02", gameCount: 1, expectationLevel: 5 },
+        { date: "2026-11-03", gameCount: 4, expectationLevel: 3 },
       ],
-      presentation: { interestThresholds: [25, 50, 200, 400], dayPreviewSize: 5 },
+      presentation: { dayPreviewSize: 5 },
     }));
-    expect(model.days.slice(0, 4).map((day) => day.density)).toEqual([2, 4, 1, 0]);
+    expect(model.days.slice(0, 4).map((day) => day.density)).toEqual([0, 4, 2, 0]);
     expect(model.dayPreviewSize).toBe(5);
   });
 
-  it("accepts the legacy aggregate when an older API does not provide total attention", () => {
-    const model = toReleaseCalendarModel(calendar({ days: [
-      { date: "2026-11-01", gameCount: 1, totalHype: 1102 },
-      { date: "2026-11-02", gameCount: 4, totalHype: 40 },
-      { date: "2026-11-03", gameCount: 1, totalHype: 40 },
-    ] }));
-    expect(model.days[0]).toMatchObject({ gameCount: 1, density: 4 });
-    expect(model.days[1]).toMatchObject({ gameCount: 4, density: 2 });
-    expect(model.days[2]).toMatchObject({ gameCount: 1, density: 2 });
+  it("colours several days by the most anticipated one and never adds them up", () => {
+    const quiet = Array.from({ length: 7 }, () => ({ density: 2 as const }));
+    expect(strongestDensity(quiet)).toBe(2);
+    expect(strongestDensity([...quiet, { density: 4 }])).toBe(4);
+    expect(strongestDensity([])).toBe(0);
   });
 
   it("lays a month out in Monday-to-Sunday weeks without days of other months", () => {
@@ -96,9 +84,9 @@ describe("release calendar model", () => {
         evaluatedOn: "2026-10-21",
         window: { from: "2026-10-01", to: "2026-10-31" },
         days: [
-          { date: "2026-10-21", gameCount: 17, totalHype: 170 },
-          { date: "2026-10-23", gameCount: 35, totalHype: 350 },
-          { date: "2026-10-31", gameCount: 5, totalHype: 50 },
+          { date: "2026-10-21", gameCount: 17, expectationLevel: 5 },
+          { date: "2026-10-23", gameCount: 35, expectationLevel: 5 },
+          { date: "2026-10-31", gameCount: 5, expectationLevel: 3 },
         ],
       }),
     );
@@ -118,7 +106,7 @@ describe("release calendar model", () => {
 
   it("opens on the first day with releases, or on none", () => {
     expect(
-      defaultDay(toReleaseCalendarModel(calendar({ days: [{ date: "2026-11-13", gameCount: 1, totalHype: 10 }] }))),
+      defaultDay(toReleaseCalendarModel(calendar({ days: [{ date: "2026-11-13", gameCount: 1, expectationLevel: 1 }] }))),
     ).toBe("2026-11-13");
     expect(defaultDay(toReleaseCalendarModel(calendar()))).toBeNull();
   });

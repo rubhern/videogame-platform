@@ -15,25 +15,39 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
- * PostgreSQL read adapter for the release calendar: per-day game counts of a month's remaining
- * days, classified by the release explorer's own range rules without approximate dates.
- * PostgreSQL groups once per exact game/day and applies shared attention per day. Only the month's
- * daily aggregates cross the application boundary.
+ * PostgreSQL read adapter for the release calendar: per-day game counts and expectation of a
+ * month's remaining days, classified by the release explorer's own range rules without approximate
+ * dates. PostgreSQL groups once per game and exact day and reads each release's stored attention by
+ * key. Only the month's daily aggregates cross the application boundary.
  */
 public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarReadPort {
 
     private static final String DAY_COUNTS =
             """
-            WITH day_game AS (
-                SELECT rs.exact_date, rs.game_id, bool_or(rs.release_stage IN %s) AS full_launch
+            WITH day_release AS (
+                SELECT rs.publication_id, rs.release_id, rs.exact_date, rs.game_id
                 FROM catalogue.release_snapshot rs
                 WHERE %s
-                GROUP BY rs.exact_date, rs.game_id
-            ), %s
-            SELECT exact_date, count(*) AS game_count,
-                   coalesce(sum(local_hypes) FILTER (WHERE full_launch AND local_hypes >= :minimumHypes), 0) AS total_hype,
-                   coalesce(sum(attention), 0) AS total_attention
-            FROM game_signal
+            ), game_level AS (
+                SELECT source.exact_date,
+                       1 + width_bucket(coalesce(max(%s), 0), CAST(:thresholds AS numeric[]))
+                           AS level
+                FROM day_release source
+                LEFT JOIN LATERAL (
+                    SELECT attention.attention, attention.interest
+                    FROM catalogue.release_attention attention
+                    WHERE attention.publication_id = source.publication_id
+                      AND attention.release_id = source.release_id
+                    LIMIT 1
+                ) stored ON true
+                GROUP BY source.exact_date, source.game_id
+            ), ranked AS (
+                SELECT exact_date, level, max(level) OVER (PARTITION BY exact_date) AS strongest
+                FROM game_level
+            )
+            SELECT exact_date, count(*) AS game_count, max(strongest) AS strongest_level,
+                   count(*) FILTER (WHERE level = strongest) AS strongest_games
+            FROM ranked
             GROUP BY exact_date
             ORDER BY exact_date
             """;
@@ -115,10 +129,7 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
         predicates.add(ReleaseRangeSql.PUBLICATION_PREDICATE);
         parameters.put("publicationId", publicationId);
         predicates.add(range.predicate());
-        parameters.put("minimumHypes", criteria.minimumHypes());
-        parameters.putAll(
-                ReleaseAttentionSql.parameters(
-                        criteria.from(), criteria.to(), criteria.attention()));
+        parameters.put("thresholds", ReleaseRangeSql.arrayLiteral(thresholds(criteria)));
         if (!validPlatformIds.isEmpty()) {
             predicates.add(ReleaseRangeSql.PLATFORM_PREDICATE);
             parameters.put("platformIds", ReleaseRangeSql.arrayLiteral(validPlatformIds));
@@ -131,18 +142,18 @@ public final class JdbcReleaseCalendarReadAdapter implements ReleaseCalendarRead
 
         List<DayCount> days =
                 jdbcOperations.query(
-                        DAY_COUNTS.formatted(
-                                ReleaseAttentionSql.LAUNCH_STAGES,
-                                where,
-                                ReleaseAttentionSql.dailySignals(
-                                        "day_game", criteria.scope().spanishOnly())),
+                        DAY_COUNTS.formatted(where, ReleaseAttentionSql.expectation("stored")),
                         parameters,
                         (resultSet, rowNumber) ->
                                 new DayCount(
                                         resultSet.getObject("exact_date", LocalDate.class),
                                         resultSet.getLong("game_count"),
-                                        resultSet.getLong("total_hype"),
-                                        resultSet.getDouble("total_attention")));
+                                        resultSet.getInt("strongest_level"),
+                                        resultSet.getLong("strongest_games")));
         return Optional.of(new Result(platforms, regions, days));
+    }
+
+    private static List<String> thresholds(Criteria criteria) {
+        return criteria.thresholds().stream().map(String::valueOf).toList();
     }
 }

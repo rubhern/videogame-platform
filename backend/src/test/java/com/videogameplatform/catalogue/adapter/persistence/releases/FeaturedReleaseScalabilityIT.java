@@ -353,7 +353,6 @@ class FeaturedReleaseScalabilityIT {
                 .replace(":attentionHypeWeight", "1.0")
                 .replace(":attentionWantToPlayWeight", "1.0")
                 .replace(":attentionVisitsWeight", "1.0")
-                .replace(":attentionEditorialWeight", "0.5")
                 .replace(":attentionInheritedShare", "0.5")
                 .replace(":attentionReReleaseShare", "0.5")
                 .replace(":evaluatedOn", "'" + criteria.evaluatedOn() + "'")

@@ -587,9 +587,10 @@ The ADR owns the routes, tags and image rules.
 - Thermal colours belong to score readings, the keypad and its key (the hosted sign-in repeats
   that key) and the edge of a `Mis puntuaciones` line, which takes its own personal score's
   temperature; never to navigation, controls or states, and each reading shows one temperature.
-  The [release calendar](#release-calendar)'s blue, yellow, orange and red day densities are
-  their own roles (`density-1` to `density-4`, owner decision #250), never the thermal ones: a
-  count of games is no score and no temperature.
+  The [release calendar](#release-calendar)'s blue, yellow, orange and red day colours are
+  their own roles (`density-1` to `density-4`, owner decision #250), never the thermal ones: how
+  anticipated a day is ([ADR-0060](../decisions/0060-colour-the-calendar-by-its-most-anticipated-game.md))
+  is no score and no temperature.
   The community meter carries its temperature as a close, faint light of its own; no reading
   adds a climate, a particle or a perpetual motion. The thermal semantic roles live in global
   styles and their paint in [thermal styles](../../frontend/src/styles/thermal.css).
@@ -874,9 +875,9 @@ platform releases and player ratings lead into **Semana | Mes**, the API's adjac
 periods and a **Plataforma** selector. The home opens on the current month (owner decision,
 2026-12-23), the default Destacados shares. The timeline shows
 seven days for a week and Monday-to-Sunday groups clipped to the selected month for a month.
-Past and upcoming dates use the calendar's release counts and aggregate expectation from the
-current catalogue. Each weekly group sums its daily counts and Hype and uses seven times the
-daily thresholds. Selecting a day or
+Past and upcoming dates use the calendar's release counts and expectation levels from the
+current catalogue. Each weekly group adds up its daily counts and takes the colour of its most
+anticipated day. Selecting a day or
 group reads up to five releases ordered by interest from Explorar, with the same artwork
 [Destacados](#featured-releases) gives them, and updates the panorama and cards. The complete period uses the selection from Destacados. Approximate releases
 stay at their stated precision. A date slot has a visible focus ring and pressed state.
@@ -977,9 +978,9 @@ the filters kept.
 The grid uses Monday-to-Sunday columns. Days outside the month are blank and dates before
 the evaluation day are inactive. A day button announces its date, release count and expectation
 level. The legend pairs five points with their levels, grey through blue, yellow, orange and
-red. Grey represents releases below the first configured band. A day without releases carries
-no point. The bands describe aggregate attention for the date. The home uses the same legend
-and the higher weekly thresholds described in [Home](#home).
+red. A day takes the level the API serves for its most anticipated game; grey means that none
+reaches the first level. A day without releases carries no point. The home uses the same legend, and
+its weeks follow [Home](#home).
 
 Choosing a day opens its games below the grid, ordered by interest, with a total and native
 pagination. The day and its page travel with the month and filters in the URL. A change of day,

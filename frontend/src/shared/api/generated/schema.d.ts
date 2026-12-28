@@ -353,8 +353,8 @@ export interface paths {
          *     By default a month must lie between the
          *     current month and the operator's months-forward bound (`UC-024`, 5 by default), the same
          *     forward bound featured months use; the current month is always accepted. The bound never
-         *     states that the local catalogue is complete. `presentation` carries the operator's
-         *     interest thresholds and day preview size.
+         *     states that the local catalogue is complete. `presentation` carries the operator's day
+         *     preview size.
          *
          *     By default, days are counted from the evaluation date onward. With includePast=true, the
          *     whole requested month is counted. That mode accepts months intersecting any period
@@ -369,9 +369,12 @@ export interface paths {
          *     alpha. The day's gameCount equals the explorer's total for that day and filters. The calendar
          *     reads one bounded page at a time from GET /releases with sort=hype.
          *
-         *     totalAttention is the sum of the game scores from the same exact-day attention policy as
-         *     GET /releases with sort=hype and the same filters. Only full or unknown-stage releases
-         *     contribute. totalHype retains the legacy Hypes aggregate for existing clients.
+         *     `expectationLevel` places the day on five levels by its most anticipated game, never by
+         *     how many games it holds (`ATT-011`). A game's expectation never depends on the day or on
+         *     the filters. Only full or unknown-stage releases have one. Since 7.0.0 it replaces
+         *     `totalHype`, `totalAttention` and `presentation.interestThresholds`: a client shows the
+         *     level it receives and adds nothing up. A period of several days takes the highest level of
+         *     its days.
          *
          *     A release known only to its month, quarter or year, or with an unknown (TBA) date, never
          *     belongs to a day and is not counted; nothing is attributed to an invented day or month.
@@ -3003,8 +3006,6 @@ export interface components {
          *     for every visitor; it changes only when the operator changes a setting.
          */
         ReleaseCalendarPresentation: {
-            /** @description The four strictly ascending daily totalAttention thresholds above the base band for days with releases. */
-            interestThresholds: number[];
             /** @description How many leading games a chosen day previews before the full list. */
             dayPreviewSize: number;
         };
@@ -3028,19 +3029,11 @@ export interface components {
              */
             gameCount: number;
             /**
-             * Format: int64
-             * @description Sum of local Hypes at or above the operator's minimum (10 by default) for games with
-             *     a matching full or unknown-stage release that day. Each game contributes once.
-             *     Retained for compatibility with older calendar clients.
+             * @description How anticipated the day's games are, from 1, the base level of a day without any
+             *     anticipated game, to 5. The most anticipated game decides it; three or more games on
+             *     that same level raise a day from level 3 or 4 by one (`ATT-011`).
              */
-            totalHype: number;
-            /**
-             * Format: double
-             * @description Sum of the shared release-attention scores, once per qualifying game on the day.
-             *     Each game's score uses the same candidates, filters and weights as the chosen-day
-             *     explorer. The value is zero if no game draws attention.
-             */
-            totalAttention?: number;
+            expectationLevel: number;
         };
         /**
          * @description One page of one source's ranking. Items follow their `position`, consecutive from
@@ -4065,11 +4058,14 @@ export interface components {
          *     must handle two new annual Indie keys. Existing annual keys now govern only the
          *     general annual ranking. The upgrade copies existing annual overrides to the Indie
          *     keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
-         *     the Spanish keys are the base minimums of the rankings of Spanish-developed games. Since
-         *     6.8.0, `attention.editorial-weight` applies only to the release calendar's daily interest.
+         *     the Spanish keys are the base minimums of the rankings of Spanish-developed games. 7.0.0
+         *     removes `attention.editorial-weight`, `calendar.minimum-hypes` and the four
+         *     `calendar.*-interest-hypes` keys. The `calendar.*-expectation` keys are the lowest game
+         *     expectation, from 1 to 100, of levels 2 to 5. Overrides of removed keys are ignored, never
+         *     converted, because they applied to a daily total.
          * @enum {string}
          */
-        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.editorial-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "rankings.spanish-igdb-minimum-ratings" | "rankings.spanish-community-minimum-ratings" | "rankings.annual-spanish-igdb-minimum-ratings" | "rankings.annual-spanish-community-minimum-ratings" | "calendar.minimum-hypes" | "calendar.day-preview-size" | "calendar.low-interest-hypes" | "calendar.moderate-interest-hypes" | "calendar.high-interest-hypes" | "calendar.very-high-interest-hypes" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
+        ProductSettingKey: "featured.weeks-back" | "featured.weeks-forward" | "featured.months-back" | "featured.months-forward" | "upcoming-highlights.horizon-months" | "attention.hypes-weight" | "attention.want-to-play-weight" | "attention.visits-weight" | "attention.inherited-share" | "attention.re-release-share" | "rankings.igdb-minimum-ratings" | "rankings.community-minimum-ratings" | "rankings.annual-igdb-minimum-ratings" | "rankings.annual-community-minimum-ratings" | "rankings.annual-indie-igdb-minimum-ratings" | "rankings.annual-indie-community-minimum-ratings" | "rankings.spanish-igdb-minimum-ratings" | "rankings.spanish-community-minimum-ratings" | "rankings.annual-spanish-igdb-minimum-ratings" | "rankings.annual-spanish-community-minimum-ratings" | "calendar.day-preview-size" | "calendar.low-expectation" | "calendar.moderate-expectation" | "calendar.high-expectation" | "calendar.very-high-expectation" | "synchronization.near-term.past-days" | "synchronization.near-term.future-days" | "synchronization.upcoming.past-days" | "synchronization.upcoming.future-days";
         ProductSettingsOverview: {
             /** @description Explicit source minimums for the requested rankingScope. Absent values inherit the applicable base. */
             rankingMinimums?: {
@@ -5294,7 +5290,7 @@ export interface components {
          *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
          *     annual list of Spanish games come first, highest score first, and the rest follow by
          *     provider-observed interest. A year without that list uses the general annual list. Period
-         *     lists and the configured editorial weight never apply.
+         *     lists never apply.
          */
         SpanishOnly: boolean;
         /**
@@ -6129,7 +6125,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6215,7 +6211,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6315,7 +6311,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6397,7 +6393,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6492,7 +6488,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6564,7 +6560,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
@@ -6719,7 +6715,7 @@ export interface operations {
                  *     Orders by release attention change with it (`ATT-009`): games scored by the operator's
                  *     annual list of Spanish games come first, highest score first, and the rest follow by
                  *     provider-observed interest. A year without that list uses the general annual list. Period
-                 *     lists and the configured editorial weight never apply.
+                 *     lists never apply.
                  */
                 spanishOnly?: components["parameters"]["SpanishOnly"];
             };
