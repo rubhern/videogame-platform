@@ -166,7 +166,7 @@ class Runtime:
 
     # Operator database access ---------------------------------------------------------------
 
-    def sql(self, statement: str, user_id: str, *, database: str = APPLICATION_DATABASE) -> str:
+    def sql(self, statement: str, user_id: str, *, database: str | None = None) -> str:
         # psql variables are interpolated only in script input, so the statement goes on stdin
         # and the identifier is quoted by psql itself (:'user_id'); it is a validated UUID anyway.
         result = subprocess.run(
@@ -174,7 +174,7 @@ class Runtime:
                 "docker", "exec", "-i", self.postgres_container,
                 "gosu", "postgres", "psql", "--no-psqlrc", "--quiet", "--tuples-only", "--no-align",
                 "--set", "ON_ERROR_STOP=1", "--set", f"user_id={user_id}",
-                f"--dbname={database}", "--file=-",
+                f"--dbname={APPLICATION_DATABASE if database is None else database}", "--file=-",
             ],
             input="SET statement_timeout = '20s'; SET lock_timeout = '5s';\n" + statement, capture_output=True, text=True, check=False, timeout=60,
         )
