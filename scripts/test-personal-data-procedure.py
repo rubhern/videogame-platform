@@ -71,6 +71,10 @@ def sql(database: str, statement: str) -> str:
     return run(["docker", "exec", postgres, "psql", "-U", "postgres", "-d", database, "-tAc", statement]).stdout.decode().strip()
 
 
+def months_of(user_id: str) -> int:
+    return int(sql("videogame_platform", f"SELECT count(*) FROM catalogue.monthly_return WHERE user_id = '{user_id}'"))
+
+
 def activation_of(user_id: str) -> int:
     return int(sql("videogame_platform", f"SELECT count(*) FROM ratings.weekly_first_rating WHERE user_id = '{user_id}'"))
 
@@ -290,6 +294,7 @@ assert export_path.stat().st_mode & 0o777 == 0o600
 assert document["account"]["email"] == accounts["target"]["email"] and document["productUserId"] == target_user
 assert [(rating["gameId"], rating["value"]) for rating in document["ratings"]] == [("30000000-0000-4000-8000-000000000005", 7)]
 assert document["account"]["firstVerifiedWeek"] == "2026-W48"
+assert len(document["monthlyReturn"]) == 1 and set(document["monthlyReturn"][0]) == {"month", "activity"}
 assert len(document["weeklyFirstRatingTimes"]) == 1
 assert document["ratings"][0]["title"], document["ratings"][0]
 assert document["preferredPlatforms"] == {"configured": True, "platforms": [{"platformId": PS5, "name": "PlayStation 5"}]}
@@ -369,6 +374,7 @@ assert devices_authenticated() == {"other": True, "target-laptop": False, "targe
 ledger_run("retry")
 assert "INCOMPLETE" not in ledger_run("status").stdout.decode()
 assert admin.account(target_id) is None and ratings_of(target_user) == 0
+assert months_of(target_user) == 0 and months_of(other_user) == 1
 assert activation_of(target_user) == 0 and activation_of(other_user) == 1
 assert marker_count(target_id) == 0
 assert admin.account(other_id)["enabled"] is True and ratings_of(other_user) == 1
@@ -407,6 +413,7 @@ ledger_run("replay", "--receipt", str(receipts / "replay.json"))
 receipt = json.loads((receipts / "replay.json").read_text())
 assert receipt["entries"] == receipt["verified"] == 1 and receipt["outcome"] == "verified", receipt
 assert admin.account(target_id) is None and ratings_of(target_user) == 0
+assert months_of(target_user) == 0 and months_of(other_user) == 1
 assert activation_of(target_user) == 0 and activation_of(other_user) == 1
 assert marker_count(target_id) == 0
 assert preferences_of(target_user) == 0 and preferences_of(other_user) == 1

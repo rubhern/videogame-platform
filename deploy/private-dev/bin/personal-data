@@ -185,6 +185,18 @@ class Runtime:
     def rating_count(self, user_id: str) -> int:
         return int(self.sql("SELECT count(*) FROM ratings.rating WHERE user_id = :'user_id';\n", user_id))
 
+    def monthly_return(self, user_id: str) -> list[dict[str, object]]:
+        if self.sql("SELECT to_regclass('catalogue.monthly_return') IS NOT NULL;", user_id) != "t":
+            return []
+        return json.loads(self.sql("""
+            SELECT coalesce(json_agg(json_build_object(
+                'month', to_char(month_start, 'YYYY-MM'),
+                'activity', coalesce(to_char(first_week, 'IYYY-"W"IW'), 'returning'))
+                ORDER BY month_start), '[]')
+            FROM (SELECT month_start, first_week FROM catalogue.monthly_return
+                  WHERE user_id = :'user_id' ORDER BY month_start DESC LIMIT 2) retained;
+            """, user_id))
+
     def activation_times(self, user_id: str) -> list[str]:
         # A restore may predate activation. Only the subject's first timestamps are exportable.
         if self.sql("SELECT to_regclass('ratings.weekly_first_rating') IS NOT NULL;", user_id) != "t":
@@ -616,6 +628,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
         "identitySessions": sessions,
         "linkedSignIn": linked,
         "ratings": runtime.ratings(user_id),
+        "monthlyReturn": runtime.monthly_return(user_id),
         "weeklyFirstRatingTimes": runtime.activation_times(user_id),
         "preferredPlatforms": runtime.preferred_platforms(user_id),
         "wishlist": runtime.wishlist(user_id),
@@ -672,6 +685,8 @@ def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_
     require_application_state(runtime, must_be_stopped)
     if runtime.rating_count(user_id) or runtime.preference_count(user_id):
         raise ProvisioningError("The account still has ratings; delete them before the identity")
+    if runtime.monthly_return(user_id):
+        raise ProvisioningError("Erase monthly activity before deleting the identity")
     if runtime.activation_times(user_id):
         raise ProvisioningError("Erase weekly rating timestamps before deleting the identity")
     if runtime.wish_count(user_id):
@@ -695,6 +710,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("Keycloak still lists sessions")
     if runtime.rating_count(user_id):
         failures.append("ratings remain")
+    if runtime.monthly_return(user_id):
+        failures.append("monthly activity remains")
     if runtime.activation_times(user_id):
         failures.append("weekly rating timestamps remain")
     if runtime.preference_count(user_id):

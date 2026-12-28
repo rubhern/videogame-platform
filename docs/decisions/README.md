@@ -11,6 +11,8 @@ historical decision.
 
 ## Accepted
 
+- [ADR-0061: Measure monthly return across distinct weeks](0061-measure-monthly-return.md) — a temporary player-month marker and a restricted aggregate.
+
 - [ADR-0060: Colour the calendar by its most anticipated game](0060-colour-the-calendar-by-its-most-anticipated-game.md) — a day takes the level of its strongest game and a week that of its strongest day; amends ADR-0041, ADR-0042 and ADR-0057.
 
 - [ADR-0059: Count verified self-registrations by first verification week](0059-count-first-verified-signups.md) — a private Keycloak marker and an aggregate operator reading.

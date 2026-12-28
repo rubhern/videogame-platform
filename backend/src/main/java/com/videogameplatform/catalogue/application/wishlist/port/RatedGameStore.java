@@ -8,6 +8,8 @@ public interface RatedGameStore {
 
     void rated(UUID userId, UUID gameId);
 
+    void recordActivity(UUID userId);
+
     void unrated(UUID userId, UUID gameId);
 
     void backfill(List<Pair> pairs);

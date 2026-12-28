@@ -82,6 +82,25 @@ class JdbcPersonalRatingStoreIntegrationTest {
     }
 
     @Test
+    void returnTracksRealChangesEvenWhenThePlatformMeanStaysTheSame() {
+        String first = UUID.randomUUID().toString();
+        String second = UUID.randomUUID().toString();
+        String third = UUID.randomUUID().toString();
+        String count = "SELECT count(*) FROM catalogue.monthly_return WHERE user_id = ?::uuid";
+        String clear = "DELETE FROM catalogue.monthly_return WHERE user_id = ?::uuid";
+        store.create(user, game, platforms(scored(ps5, 9), scored(pc, 7)), labels(), NOW, first);
+        assertThat(admin.update(clear, user)).isOne();
+        store.update(
+                user, game, platforms(scored(pc, 7), scored(ps5, 9)), labels(), NOW, first, second);
+        assertThat(admin.queryForObject(count, Integer.class, user)).isZero();
+        store.update(
+                user, game, platforms(scored(pc, 9), scored(ps5, 7)), labels(), NOW, second, third);
+        assertThat(admin.update(clear, user)).isOne();
+        store.delete(user, game, third);
+        assertThat(admin.queryForObject(count, Integer.class, user)).isOne();
+    }
+
+    @Test
     void eachUserCastsOneVoteWhateverTheNumberOfScoredPlatforms() {
         RatingCommandResult platforms =
                 store.create(

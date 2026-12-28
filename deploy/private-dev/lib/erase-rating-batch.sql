@@ -4,6 +4,10 @@ BEGIN;
 CREATE TEMP TABLE erasure_owner ON COMMIT DROP AS SELECT :'user_id'::uuid AS id;
 DO $$
 BEGIN
+    IF to_regclass('catalogue.monthly_return') IS NOT NULL THEN
+        DELETE FROM catalogue.monthly_return
+        WHERE user_id = (SELECT id FROM erasure_owner);
+    END IF;
     IF to_regclass('ratings.weekly_first_rating') IS NOT NULL THEN
         DELETE FROM ratings.weekly_first_rating
         WHERE user_id = (SELECT id FROM erasure_owner);
