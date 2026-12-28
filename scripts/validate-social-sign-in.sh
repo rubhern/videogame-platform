@@ -14,6 +14,7 @@ mailpit_image="$(sed -n 's/^ *image: //p' "$repository_root/deploy/private-dev/c
 run_id="${RANDOM}-$$"
 network="videogame-platform-social-sign-in-${run_id}"
 keycloak_container="videogame-platform-social-sign-in-keycloak-${run_id}"
+postgres_container="videogame-platform-social-postgres-${run_id}"
 mailpit_container="videogame-platform-social-sign-in-mailpit-${run_id}"
 test_failed=false
 
@@ -22,7 +23,7 @@ cleanup() {
     printf '%s\n' 'Keycloak diagnostics:' >&2
     docker logs "$keycloak_container" 2>&1 | tail -120 >&2 || true
   fi
-  docker rm --force "$keycloak_container" "$mailpit_container" >/dev/null 2>&1 || true
+  docker rm --force "$postgres_container" "$keycloak_container" "$mailpit_container" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
 }
 
@@ -37,6 +38,7 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 python3 -I scripts/test-production-social-sign-in.py
+python3 -I scripts/test-weekly-signups.py
 
 free_port() {
   python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'
@@ -56,11 +58,19 @@ docker network create "$network" >/dev/null
 docker run --detach --name "$mailpit_container" --network "$network" --network-alias mail-sink \
   --publish "127.0.0.1:${mailpit_port}:8025" --user 65534:65534 "$mailpit_image" >/dev/null
 
-# Development mode with an embedded store: the realm import and the image are the production
-# ones; the database, TLS and edge are proven by scripts/validate-production-identity.sh.
+# Verify private signup attributes directly in disposable PostgreSQL. They are
+# intentionally absent from the editable user profile.
+db_password="$(random_secret)"
+docker run --detach --name "$postgres_container" --network "$network" --network-alias postgres \
+  --env POSTGRES_DB=videogame_keycloak --env POSTGRES_PASSWORD="$db_password" postgres:18.4-bookworm >/dev/null
+for _ in $(seq 1 30); do
+  if docker exec "$postgres_container" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
+  sleep 1
+done
 docker run --detach --name "$keycloak_container" --network "$network" \
   --publish "127.0.0.1:${keycloak_port}:8080" \
-  --env KC_DB=dev-file \
+  --env KC_DB=postgres --env KC_DB_URL=jdbc:postgresql://postgres:5432/videogame_keycloak \
+  --env KC_DB_USERNAME=postgres --env KC_DB_PASSWORD="$db_password" \
   --env KC_BOOTSTRAP_ADMIN_USERNAME=social-sign-in-admin \
   --env KC_BOOTSTRAP_ADMIN_PASSWORD="$admin_password" \
   --env KEYCLOAK_BFF_CLIENT_SECRET="$(random_secret)" \
@@ -82,6 +92,7 @@ for _ in $(seq 1 90); do
 done
 docker logs "$keycloak_container" 2>&1 | grep -q "Listening on" || { echo "Keycloak did not start." >&2; false; }
 
+SIGNUP_TEST_POSTGRES="$postgres_container" \
 KEYCLOAK_TEST_ORIGIN="http://localhost:${keycloak_port}" \
 KEYCLOAK_TEST_ADMIN_USERNAME=social-sign-in-admin \
 KEYCLOAK_TEST_ADMIN_PASSWORD="$admin_password" \

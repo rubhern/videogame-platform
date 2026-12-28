@@ -590,7 +590,9 @@ local harness:
   start when one is empty: startup import keeps an unresolved placeholder literally.
 - Use the themed image built from the shared Dockerfile at a pinned identity; set the
   canonical HTTPS hostname, proxy trust and TLS; keep `info` logging, the HTTP access
-  log off and no event listener added outside the realm.
+  log off and realm event storage and logging listeners disabled. The only approved
+  custom image-level event listener is the realm-scoped
+  [verified sign-up listener](../../decisions/0059-count-first-verified-signups.md).
 - Startup import applies only when the realm is absent. A later policy change needs a
   reviewed apply step against the live realm, never a re-import over accounts.
 

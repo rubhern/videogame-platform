@@ -323,7 +323,8 @@ for host loss and stale backup checks under #276.
 
 ## Product growth
 
-For the owner-only weekly cohort reading and recovery checks, follow
+For the owner-only [verified sign-up count](observability.md#verified-sign-ups),
+use the week of verification. For the separate creation cohort and recovery checks, follow
 [first-week activation](observability.md#first-week-activation).
 
 Open **Gameómetro · Growth** for observed registrations, verification actions and

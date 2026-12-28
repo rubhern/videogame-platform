@@ -147,9 +147,9 @@ owner or was dropped, blockers, and the plan for the next week. Facts
 and figures stay apart from opinions, and it holds no third-party personal data.
 
 **Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
-activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
-*Gameómetro · Growth* dashboard ([operations runbook](../development/operations-runbook.md#product-growth))
-that the owner supplies. Use the owner's [activation reading](../development/observability.md#first-week-activation)
+activation, as [D2](#measurement) requires. Use the owner's [verified sign-ups](../development/observability.md#verified-sign-ups)
+for the week of verification. Keep historical dashboard estimates separate.
+Use the owner's [activation reading](../development/observability.md#first-week-activation)
 for its creation week only. Keep missing or immature cohorts marked *sin medir*.
 
 **Reports.** After each run the week's strategist and visibility reports are copied to

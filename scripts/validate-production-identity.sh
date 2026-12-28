@@ -281,6 +281,24 @@ fi
 
 run_python scripts/test-production-identity-keycloak.py
 
+# The Admin API intentionally hides this unmanaged attribute. Check durable
+# registration and recovery outcomes without passing any subject out of SQL.
+docker exec -i --user postgres "$postgres_container" psql -XqAt -v ON_ERROR_STOP=1 -d videogame_keycloak <<'SIGNUPS'
+DO $$
+DECLARE verified integer; pending integer;
+BEGIN
+  SELECT count(*) FILTER (WHERE a.value ~ '^[0-9]{4}-W[0-9]{2}$' AND u.email_verified),
+         count(*) FILTER (WHERE a.value = 'pending' AND NOT u.email_verified)
+  INTO verified, pending
+  FROM user_attribute a JOIN user_entity u ON u.id = a.user_id
+  JOIN realm r ON r.id = u.realm_id
+  WHERE r.name = 'gameometro' AND a.name = 'gameometro.firstVerifiedWeek';
+  IF verified < 2 OR pending < 1 THEN
+    RAISE EXCEPTION 'Missing verification or pending signup evidence';
+  END IF;
+END $$;
+SIGNUPS
+
 # The packaged BFF with the production contract: canonical issuer, explicit callback and
 # post-logout address, host-only Secure cookie, and verified TLS to the identity server.
 bff_environment=(

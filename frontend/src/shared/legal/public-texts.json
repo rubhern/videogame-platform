@@ -61,6 +61,10 @@
         },
         {
           "kind": "paragraph",
+          "text": "Para contar cuántas cuentas se verifican cada semana, marcamos tu registro como pendiente hasta que se verifica tu correo. Entonces sustituimos esa marca por la semana de la primera verificación. Si tu proveedor ya confirma el correo al registrarte, usamos esa semana. Conservamos la marca o la semana hasta que elimines tu cuenta. El informe solo muestra totales."
+        },
+        {
+          "kind": "paragraph",
           "text": "Para saber cuántas cuentas nuevas puntúan en sus primeras 168 horas, guardamos hasta 28 días tu identificador interno y la fecha y hora de tu primera puntuación de cada semana, aunque la retires. Este registro no incluye el juego ni la nota. Lo comparamos con la fecha de creación de tu cuenta mediante un proceso de acceso restringido que solo devuelve totales. Si eliminas tu cuenta, borramos también estos registros."
         },
         {

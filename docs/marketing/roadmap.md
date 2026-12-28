@@ -49,15 +49,15 @@ uses the restricted operator reading after deployment. Record each mature
 creation cohort while its coverage is complete. Removed accounts and synthetic
 human accounts affect the result.
 
-The following operational counts are **pending**. Use Europe/Madrid calendar
-boundaries and aggregate results only. The
-[Growth dashboard](../development/observability.md#registered-account-count)
-provides context while these gaps remain.
+[Verified sign-ups](../development/observability.md#verified-sign-ups) use
+the first verification week after deployment. Record the private operator
+reading for each closed week. A delayed verification can belong to a different
+week than the activation cohort. Avoid dividing the two weekly counts.
 
-| Indicator | Proposed production reading | Why it is unavailable |
-|---|---|---|
-| [Sign-up](https://github.com/rubhern/videogame-platform/issues/778) | Count self-registered accounts once in the week of first successful verification. | Verification actions can repeat. Changes in verified totals include deletions and test accounts. Keep owner estimates separate. |
-| [Return](https://github.com/rubhern/videogame-platform/issues/780) | For each closed calendar month count players with a rating or library change in at least two ISO weeks inside that month. | Activity totals cannot distinguish repeat players. Current state loses earlier changes. |
+[Return](https://github.com/rubhern/videogame-platform/issues/780) remains
+**pending**. For each closed Madrid calendar month count players with a rating
+or library change in at least two ISO weeks inside that month. Activity totals
+cannot distinguish repeat players. Current state loses earlier changes.
 
 ### Expected shape (hypothesis)
 
