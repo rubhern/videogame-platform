@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
+import { AvatarSettings } from "./avatar-settings";
 import { ProfileError } from "./profile-api";
 import { ProfileShareImage } from "./profile-share-image";
 import {
@@ -12,6 +13,7 @@ import {
   publicProfilePath,
   updateMyPublicProfileSettings,
   type PublicProfileChange,
+  type PublicProfileSettings,
 } from "./public-profile-api";
 
 function settingsError(error: Error) {
@@ -27,6 +29,14 @@ function settingsError(error: Error) {
   }
   return "No se pudo confirmar el guardado. Comprueba los ajustes e inténtalo de nuevo.";
 }
+
+/** The saved switches as a command; the avatar itself is saved apart. */
+function savedChange(saved: PublicProfileSettings): PublicProfileChange {
+  const { alias = "", revision, published, shareRatings, shareWishlist, shareAvatar } = saved;
+  return { alias, published, shareRatings, shareWishlist, shareAvatar, ...(revision ? { revision } : {}) };
+}
+
+const allPrivate = { published: false, shareRatings: false, shareWishlist: false, shareAvatar: false };
 
 export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken: string; zoneIndex: ReactNode }) {
   const client = useQueryClient();
@@ -45,7 +55,7 @@ export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken
     },
   });
   const saved = settings.data;
-  const initial = saved ? { ...saved, alias: saved.alias ?? "" } : null;
+  const initial = saved ? savedChange(saved) : null;
   const current = draft ?? initial;
   const canPublish = current && current.published && (current.shareRatings || current.shareWishlist)
     && isPlayerAlias(current.alias);
@@ -83,8 +93,10 @@ export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken
           <p role="alert">No se pudieron cargar los ajustes de publicación.</p>
           <button type="button" className="button" onClick={() => void settings.refetch()}>Reintentar</button>
         </>
-      ) : current && initial ? (
+      ) : saved && current && initial ? (
         <>
+          <AvatarSettings settings={saved} csrfToken={csrfToken}
+            onRemoved={() => setDraft(edited => edited && { ...edited, shareAvatar: false })} />
           <form className="public-profile-form" onSubmit={event => {
             event.preventDefault();
             if (draft && canPublish && !save.isPending) save.mutate(draft);
@@ -106,11 +118,13 @@ export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken
               <label><input type="checkbox" checked={current.published}
                 onChange={event => edit(event.target.checked
                   ? { published: true }
-                  : { published: false, shareRatings: false, shareWishlist: false })} /> Publicar mi perfil</label>
+                  : allPrivate)} /> Publicar mi perfil</label>
               <label><input type="checkbox" checked={current.shareRatings} disabled={!current.published}
                 onChange={event => edit({ shareRatings: event.target.checked })} /> Mostrar mis puntuaciones</label>
               <label><input type="checkbox" checked={current.shareWishlist} disabled={!current.published}
                 onChange={event => edit({ shareWishlist: event.target.checked })} /> Mostrar mis deseados</label>
+              <label><input type="checkbox" checked={current.shareAvatar} disabled={!current.published || !saved.avatar}
+                onChange={event => edit({ shareAvatar: event.target.checked })} /> Mostrar mi avatar</label>
             </fieldset>
             {current.published && !current.shareRatings && !current.shareWishlist
               ? <p>Marca al menos una sección para publicar.</p>
@@ -121,9 +135,7 @@ export function PublicProfileSettingsPanel({ csrfToken, zoneIndex }: { csrfToken
               </button>
               {initial.published ? (
                 <button type="button" className="button" disabled={save.isPending}
-                  onClick={() => save.mutate({
-                    ...initial, published: false, shareRatings: false, shareWishlist: false,
-                  })}>Hacer privado</button>
+                  onClick={() => save.mutate({ ...initial, ...allPrivate })}>Hacer privado</button>
               ) : null}
             </div>
           </form>

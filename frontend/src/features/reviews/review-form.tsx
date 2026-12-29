@@ -106,6 +106,7 @@ export function ReviewForm({ game, review, authenticated, onSaved, onCancel }: {
             published: false,
             shareRatings: false,
             shareWishlist: false,
+            shareAvatar: false,
             ...(settings.data.revision === undefined ? {} : { revision: settings.data.revision }),
           },
           session.csrfToken,

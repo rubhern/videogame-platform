@@ -18,7 +18,7 @@ const firstGame = {
 const secondGame = { ...firstGame, gameId: "30000000-0000-4000-8000-000000000002", canonicalTitle: "Otro juego" };
 
 test("requires a section to publish, reports alias errors and withdraws sharing", async ({ page }) => {
-  let settings: Settings = { published: false, shareRatings: false, shareWishlist: false };
+  let settings: Settings = { published: false, shareRatings: false, shareWishlist: false, shareAvatar: false };
   const writes: Command[] = [];
   const publicReads: string[] = [];
   const missing = { status: 404, json: { code: "PUBLIC_PROFILE_NOT_FOUND" } };
@@ -111,7 +111,7 @@ test("requires a section to publish, reports alias errors and withdraws sharing"
   await save.click();
   await expect(sharing.getByRole("status").filter({ hasText: "Ajustes de publicación guardados" })).toBeVisible();
   expect(writes[0]).toEqual({
-    alias: alias.toUpperCase(), published: true, shareRatings: true, shareWishlist: false,
+    alias: alias.toUpperCase(), published: true, shareRatings: true, shareWishlist: false, shareAvatar: false,
   });
 
   await sharing.getByRole("button", { name: "Compartir perfil" }).click();
@@ -275,4 +275,109 @@ test("separates both shared sections into keyboard tabs and only loads the activ
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
     await statistics.screenshot({ path: test.info().outputPath(`public-statistics-${width}.png`) });
   }
+});
+
+test("chooses, shares and removes an avatar by keyboard on a phone and on a desktop", async ({ page }) => {
+  type Avatar = components["schemas"]["PlayerAvatar"];
+  let settings: Settings = {
+    alias, revision: crypto.randomUUID(), published: true, shareRatings: true, shareWishlist: false, shareAvatar: false,
+  };
+  await page.route("**/api/v1/session", route => route.fulfill({
+    json: { authenticated: true, csrfToken: "browser-proof" },
+  }));
+  await page.route("**/api/v1/me/profile", route => route.fulfill({
+    json: { email: "private@example.test", deletionAvailable: true },
+  }));
+  await page.route("**/api/v1/me/public-profile", route => {
+    if (route.request().method() === "PUT") {
+      settings = { ...settings, ...(route.request().postDataJSON() as Command), revision: crypto.randomUUID() };
+    }
+    return route.fulfill({ json: settings });
+  });
+  await page.route("**/api/v1/me/public-profile/avatar", route => {
+    expect(route.request().headers()["x-csrf-token"]).toBe("browser-proof");
+    if (route.request().method() === "DELETE") {
+      delete settings.avatar;
+      settings.shareAvatar = false;
+    } else {
+      settings.avatar = route.request().postDataJSON() as Avatar;
+    }
+    return route.fulfill({ json: settings });
+  });
+  await page.route(`**/api/v1/profiles/${alias}`, route => route.fulfill({ json: {
+    alias, sections: ["ratings"], ...(settings.shareAvatar && settings.avatar ? { avatar: settings.avatar } : {}),
+  } }));
+  await page.route(`**/api/v1/profiles/${alias}/sections/**`, route => route.fulfill({ json: {
+    items: [firstGame], page: { number: 1, size: 12, totalItems: 1, totalPages: 1 },
+  } }));
+  await page.addInitScript(() => {
+    const choice = JSON.stringify({ version: 1, choice: "denied", decidedAt: new Date().toISOString() });
+    localStorage.setItem("gameometro_analytics_consent", choice);
+    localStorage.setItem("gameometro_visit_ranking_consent", choice);
+  });
+  const fits = () => expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.goto("/mi-perfil");
+  const sharing = page.getByRole("region", { name: "Perfil público" });
+  const share = sharing.getByRole("checkbox", { name: "Mostrar mi avatar" });
+  await expect(share).toBeDisabled();
+  await sharing.getByRole("button", { name: "Elegir avatar" }).focus();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog", { name: "Tu avatar" });
+  const motifs = picker.getByRole("group", { name: "Ilustración" });
+  const grounds = picker.getByRole("group", { name: "Fondo" });
+  await expect(motifs.getByRole("radio")).toHaveCount(12);
+  await motifs.getByRole("radio", { name: "Mando" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(motifs.getByRole("radio", { name: "Cruceta" })).toBeChecked();
+  await motifs.getByRole("radio", { name: "Nave" }).check();
+  for (const ground of ["Noche", "Menta", "Arena", "Coral", "Niebla", "Hielo"]) {
+    await grounds.getByRole("radio", { name: ground }).check();
+  }
+  for (const width of [320, 390, 1320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fits();
+    for (const option of await picker.getByRole("radio").all()) {
+      const box = await option.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`avatar-picker-${width}.png`) });
+  }
+  await picker.getByRole("button", { name: "Guardar avatar" }).click();
+  await expect(picker).toHaveCount(0);
+  await expect(sharing.getByRole("button", { name: "Cambiar avatar" })).toBeFocused();
+  await expect(sharing.getByText("Solo lo ves tú.", { exact: false })).toBeVisible();
+
+  await page.goto(`/u/${alias}`);
+  await expect(page.getByRole("heading", { name: `@${alias}` })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Avatar: nave" })).toHaveCount(0);
+  await page.goto("/mi-perfil");
+  await share.check();
+  await sharing.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(sharing.getByText("Se ve junto a tu alias en tu perfil público.")).toBeVisible();
+  for (const width of [320, 1320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fits();
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    await sharing.screenshot({ path: test.info().outputPath(`avatar-settings-${width}.png`) });
+  }
+  await page.goto(`/u/${alias}`);
+  await expect(page.getByRole("img", { name: "Avatar: nave" })).toBeVisible();
+  for (const width of [320, 390, 1320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fits();
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath(`avatar-profile-${width}.png`) });
+  }
+
+  await page.goto("/mi-perfil");
+  await sharing.getByRole("button", { name: "Quitar avatar" }).click();
+  await expect(sharing.getByRole("button", { name: "Elegir avatar" })).toBeFocused();
+  await expect(share).toBeDisabled();
+  await expect(share).not.toBeChecked();
+  await page.goto(`/u/${alias}`);
+  await expect(page.getByRole("heading", { name: `@${alias}` })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Avatar/ })).toHaveCount(0);
 });

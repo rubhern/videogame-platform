@@ -3154,6 +3154,6 @@ and must opt in again. A retired public alias cannot be claimed by another accou
 When recovering a candidate that can predate visibility changes, keep public
 ingress fenced until replay and profile review are complete. If current opt-ins
 cannot be established, withdraw the candidate's published settings before reopening.
-Clear both section switches in the same write and let players explicitly republish. A reviewed restoration source must include
+Clear both section switches and `identity.player_avatar.shared` in the same write and let players explicitly republish. A reviewed restoration source must include
 the alias reservations it is expected to preserve. Reserving a spelling absent
 from every recoverable snapshot requires separate evidence of that spelling.

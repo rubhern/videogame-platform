@@ -10,7 +10,7 @@ for (const width of [1320, 834, 390, 320]) {
     await page.route("**/api/v1/session", route => route.fulfill({ json: { authenticated, csrfToken: "browser-proof" } }));
     await page.route("**/api/v1/me/profile", route => route.fulfill({ json: { email: "private@example.test", deletionAvailable } }));
     await page.route("**/api/v1/me/public-profile", route => route.fulfill({
-      json: { published: false, shareRatings: false, shareWishlist: false },
+      json: { published: false, shareRatings: false, shareWishlist: false, shareAvatar: false },
     }));
     await page.route("**/api/v1/me/notifications", route => route.fulfill({ json: { items: [] } }));
     await page.route("**/api/v1/me/notifications/preferences", route => route.fulfill({

@@ -1,0 +1,240 @@
+/* Player avatars (#620): Gameómetro's own illustrations on one of six grounds. */
+@layer components {
+  .player-avatar,
+  .avatar-grounds i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--avatar-ground);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent);
+    color: var(--avatar-ink);
+  }
+
+  .player-avatar {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .player-avatar svg {
+    width: 68%;
+    height: 68%;
+  }
+
+  /* Each ground carries the ink its motifs are drawn with, at 7:1 or more. */
+  [data-ground="night"] { --avatar-ground: #1b2536; --avatar-ink: #dbe7ff; }
+  [data-ground="ice"] { --avatar-ground: #9db3ff; --avatar-ink: #0b1020; }
+  [data-ground="mint"] { --avatar-ground: #8fd6bf; --avatar-ink: #0c1f1a; }
+  [data-ground="sand"] { --avatar-ground: #e9c98f; --avatar-ink: #241a0a; }
+  [data-ground="coral"] { --avatar-ground: #ef8f7f; --avatar-ink: #2a0f0b; }
+  [data-ground="mist"] { --avatar-ground: #dfe5ef; --avatar-ink: #141a25; }
+
+  .player-avatar-empty {
+    border: 1px dashed var(--line-ice-strong);
+    background: color-mix(in srgb, var(--color-ice) 7%, var(--color-night));
+    box-shadow: none;
+    color: var(--color-ice-light);
+  }
+
+  .player-avatar-empty svg {
+    width: 46%;
+    height: 46%;
+  }
+
+  /* ---------------------------------------------------------------- Mi perfil */
+
+  .avatar-settings {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.875rem, 2vw, 1.375rem);
+    margin-block: 0.25rem 0.5rem;
+    border-block: 1px solid var(--color-line);
+    padding-block: 1rem;
+  }
+
+  .avatar-settings > .player-avatar,
+  .avatar-preview > .player-avatar {
+    width: clamp(4.75rem, 9vw, 6rem);
+  }
+
+  .avatar-settings > div {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .avatar-settings h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .avatar-settings p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .avatar-settings .profile-feedback-error {
+    color: var(--color-danger);
+  }
+
+  /* ---------------------------------------------------------------- Picker */
+
+  .avatar-preview {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .avatar-preview p {
+    display: grid;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .avatar-preview strong {
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .avatar-preview p > span {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .avatar-choices {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .avatar-choices legend {
+    margin-bottom: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+
+  .avatar-choices label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  /* The native radio covers its option, so touch and assistive technology find it in place. */
+  .avatar-choices input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .avatar-motifs,
+  .avatar-grounds {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .avatar-motifs label {
+    border: 2px solid transparent;
+    border-radius: 50%;
+    padding: 3px;
+  }
+
+  .avatar-motifs label:has(:checked) {
+    border-color: var(--color-ice-light);
+  }
+
+  .avatar-grounds label {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+  }
+
+  .avatar-grounds i {
+    width: 2.25rem;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+  }
+
+  .avatar-grounds label:has(:checked) {
+    color: var(--color-ink);
+    font-weight: 650;
+  }
+
+  .avatar-grounds label:has(:checked) i {
+    outline-color: var(--color-ice-light);
+  }
+
+  .avatar-choices label:has(:focus-visible) {
+    border-radius: 6px;
+    outline: 2px solid var(--color-ice);
+    outline-offset: 3px;
+  }
+
+  .avatar-motifs label:has(:focus-visible) {
+    border-radius: 50%;
+  }
+
+  @media (max-width: 619px) {
+    .avatar-motifs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem 1rem;
+    }
+  }
+
+  /* Six grounds in one row would fall below the 44px target here. */
+  @media (max-width: 419px) {
+    .avatar-grounds {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* ---------------------------------------------------------------- Public profile */
+
+  .public-profile-identity:has(.player-avatar) {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: clamp(0.875rem, 2.2vw, 1.625rem);
+  }
+
+  .public-profile-identity > .player-avatar {
+    width: clamp(4rem, 9vw, 7rem);
+  }
+
+  .public-profile-name {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+
+  @media (forced-colors: active) {
+    .player-avatar,
+    .avatar-grounds i {
+      border: 1px solid;
+      forced-color-adjust: none;
+    }
+
+    .avatar-motifs label:has(:checked),
+    .avatar-grounds label:has(:checked) i {
+      border-color: Highlight;
+      outline-color: Highlight;
+    }
+  }
+}

@@ -1860,6 +1860,20 @@ short message with the link. Only shared lists have their own tabs. Keyboard
 arrows move between available tabs. Enter or Space opens the focused tab, and only
 the selected section loads its games.
 
+**Avatar.** Post-MVP (#620). A shared avatar opens the head beside the alias, centred with
+it; without one the head keeps its plain opening and reserves no space. An avatar is one of
+the product's own motifs, drawn as a flat shape on a 64-unit square and set in a circle, in
+the single dark or light ink its ground prescribes at 7:1 or more. The six grounds —
+**Noche**, **Hielo**, **Menta**, **Arena**, **Coral**, **Niebla** — are avatar colours only:
+no other surface borrows them, and none is a thermal reading. The avatar never glows or
+moves. In **Mi perfil → Perfil público** it stands above the alias with **Elegir avatar**, or
+**Cambiar** and **Quitar**, and one line in words saying who can see it. The picker is the
+shared modal sheet: a live preview with the alias, then native radio groups for
+**Ilustración** and **Fondo**, each option at least 44px, with the selected one ringed in
+light ice. Six motifs share a row, four on phones. It saves on its own; whether visitors see
+it stays a switch of the form, **Mostrar mi avatar**, disabled without an avatar or a
+published profile. Removing it returns focus to **Elegir avatar**.
+
 **Puntuaciones** uses the visual language of the personal ratings ledger: linked
 covers and titles, a thermal edge per row, and the G-meter with the score and its
 temperature in words. The score is a static reading. The active page's displayed
