@@ -367,7 +367,9 @@ public final class JdbcReviewStore implements ReviewStore {
                     switch (decision.action()) {
                         case APPROVE -> countApproval(author, current);
                         case REJECT, HIDE -> withdrawTrust(author);
-                        case RESTORE, DISMISS_REPORTS -> {}
+                        case RESTORE, DISMISS_REPORTS -> {
+                            // Neither changes how much the author is trusted.
+                        }
                     }
                     jdbc.update(
                             """
@@ -773,7 +775,7 @@ public final class JdbcReviewStore implements ReviewStore {
 
     private static MapSqlParameterSource page(int page, int pageSize) {
         return new MapSqlParameterSource("size", pageSize)
-                .addValue("offset", (long) (page - 1) * pageSize);
+                .addValue("offset", (page - 1L) * pageSize);
     }
 
     private static Optional<UUID> uuid(String value) {

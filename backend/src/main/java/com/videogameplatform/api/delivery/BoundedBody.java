@@ -8,8 +8,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpInputMessage;
 
 /** Reads a small command body within a fixed budget, also when its length is not declared. */
-public record BoundedBody(HttpHeaders headers, byte[] bytes) implements HttpInputMessage {
+public final class BoundedBody implements HttpInputMessage {
     public static final int MAX_BYTES = 32 * 1024;
+
+    private final HttpHeaders headers;
+    private final byte[] bytes;
+
+    private BoundedBody(HttpHeaders headers, byte[] bytes) {
+        this.headers = headers;
+        this.bytes = bytes;
+    }
 
     public static BoundedBody read(HttpInputMessage input) throws IOException {
         if (input.getHeaders().getContentLength() > MAX_BYTES) {

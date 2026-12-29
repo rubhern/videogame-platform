@@ -46,7 +46,7 @@ class FeedbackBodyLimit extends RequestBodyAdviceAdapter {
             throws IOException {
         var body = BoundedBody.read(input);
         try {
-            var object = json.readTree(body.bytes());
+            var object = json.readTree(body.getBody());
             if (!object.isObject()) {
                 throw malformed();
             }
