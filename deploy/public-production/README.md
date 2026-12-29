@@ -202,7 +202,8 @@ block real-data operation and public exposure. A local pass authorizes neither.
 
 Feedback delivery is off by default. The [secret inventory](#secret-inventory)
 lists the application relay files, which also serve [wishlist launch emails](#wishlist-launch-emails).
-They can remain empty only while both channels are disabled.
+They can remain empty only while both channels are disabled. The same switch and inbox
+turn on the [notices of reviews that wait](../../docs/development/operations-runbook.md#written-reviews-541).
 
 To enable it, first complete the [privacy review](../../docs/development/data-protection.md)
 and operator acceptance. Use the existing application relay credentials. The relay

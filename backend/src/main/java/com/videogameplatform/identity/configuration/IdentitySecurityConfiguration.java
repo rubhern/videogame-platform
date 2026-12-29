@@ -283,12 +283,14 @@ public class IdentitySecurityConfiguration {
     @SuppressWarnings("java:S4502")
     private static void configureCsrf(
             CsrfConfigurer<HttpSecurity> csrf, HttpSessionCsrfTokenRepository csrfTokens) {
-        // Feedback accepts no session authority and only JSON. Its exact POST matcher is also
-        // used by SameOriginStateChangeFilter to reject cross-origin browser submissions.
+        // Feedback and review reports accept no session authority and only JSON. Their exact POST
+        // matchers are also used by SameOriginStateChangeFilter to reject cross-origin browser
+        // submissions.
         csrf.csrfTokenRepository(csrfTokens)
                 .ignoringRequestMatchers(
                         SameOriginStateChangeFilter::isFeedbackSubmission,
                         SameOriginStateChangeFilter::isGameDetailVisit,
+                        SameOriginStateChangeFilter::isReviewReport,
                         request ->
                                 "POST".equals(request.getMethod())
                                         && (request.getContextPath()

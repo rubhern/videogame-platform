@@ -1579,7 +1579,7 @@ short, even measure. Aliases follow as quiet text. The stage's light gathers beh
 desaturated and capped, and the copy's side returns to deep night, so a bright or saturated cover
 tints the atmosphere without washing the title, the readings or the text. The readings follow the
 title between two hairlines, without boxes, in their order of authority; the summary reads
-directly on the stage; a spec sheet closes the page. Each company role is stated separately, even
+directly on the stage; a spec sheet follows and [written reviews](#written-reviews) close the page. Each company role is stated separately, even
 when its value matches another role.
 
 From 1024px the large cover, in the shared frame with its shadow, holds the left column. The
@@ -1757,6 +1757,27 @@ notice when any of them is pending review. The block closes with its attribution
 release sources. Further provenance timestamps and the
 provider-only verification default stay out of the primary hierarchy. A game without releases
 says “No hay lanzamientos comerciales registrados.”.
+
+### Written reviews
+
+Post-MVP (#541, layout approved by the owner on 2026-12-28), **Reseñas** closes the page on the
+spec sheet's two columns: the heading, the count and **Escribir reseña** under the cover's column,
+the reviews in the other at a reading measure. Below 1024px it is one column. A `Leer N reseñas`
+link under the community score's count moves there. Without reviews, both places stay calm: the count
+reads **Todavía no hay ninguna**.
+
+Each review is an entry between hairlines, without a card: the alias (a link only to a public
+profile), the date and `Editada`, and opposite them the author's score, when shown, as a small
+G-meter with its band in words. A text with spoilers is replaced by one sentence and **Mostrar
+spoilers**. **Denunciar** is a quiet text action that opens a modal sheet with the reasons as radio
+buttons. **Siguiente** and **Anterior** page the list and move focus to it.
+
+The visitor's own review comes first, in a panel named **Tu reseña**. Its state in words, the reason for a rejection
+or hiding, and what happens next stand above the text. Writing and editing happen in that place, not in
+a dialog: the alias only when none exists, the text with its counter, the two choices, a line on
+prior approval, **Enviar reseña** and **Cancelar**. An error is stated beside its field and never
+clears the draft. Leaving with unsaved text asks first. A visitor without a session goes through sign-in and
+returns to the game page.
 
 ## Personal ratings collection
 
@@ -1952,6 +1973,7 @@ announcements. Both rows wrap on narrow screens.
 |---|---|
 | Sincronización y cobertura | Ejecuciones, Cobertura, Sincronización histórica, Traducciones |
 | Interés editorial | Destacados por periodo, Lo mejor del año, Españoles del año, GOTY, Videojuegos españoles |
+| Comunidad | Reseñas |
 | Configuración | Ajustes, Redes sociales |
 
 The console opens on **Ejecuciones**. A different group opens on its first section.
@@ -2097,6 +2119,15 @@ status region: success says public pages use the values from their next read; a 
 an invalid combination, a lost CSRF proof or a lost role is a `warning` saying nothing changed, and
 any other failure a `danger` notice with its support reference. **Cambios recientes** follows as
 hairline cards, newest first: the setting, the time and the previous and new values.
+
+Post-MVP (#541, implemented; awaiting owner review), **Reseñas** under **Comunidad** opens with
+the rule in words and a labelled **Mostrar** select: **Por revisar** (default, oldest first),
+**Publicadas**, **Rechazadas y ocultas**. Each review is a hairline card with the game, the alias,
+its state and time, a `warning` line saying why it waits, its open reports as a list, and the new
+and the visible text whole, each labelled. **Rechazar** and **Ocultar** open, in place, a reason
+select that takes focus and an optional explanation, both shown to the author, with a line saying the author returns
+to prior approval. The result is announced in one status region that takes focus. Below, **Palabras que esperan
+revisión** edits the held terms, one per line.
 
 Post-MVP (#589, #687, implemented), **Redes sociales** sits under **Configuración**.
 **Carrusel de destacados** offers **Semana** and **Mes**, followed by previous, current

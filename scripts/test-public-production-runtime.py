@@ -702,6 +702,8 @@ BURSTS = [
     ("product write per-source", [("source-a", "write:30:ok", "write:1:limited", "read:1:ok")]),
     ("feedback per-source", [("source-a", "feedback:3:ok", "feedback:1:limited", "write:1:ok"),
                              ("source-b", "feedback:3:ok")]),
+    ("review report per-source", [("source-a", "review-report:5:ok", "review-report:1:limited", "feedback:1:ok", "write:1:ok"),
+                                  ("source-b", "review-report:5:ok")]),
     ("identity per-source", [("source-a", "identity-page:60:ok", "identity-resource:1:limited")]),
     ("login per-source", [("source-a", "login:10:ok", "login:1:limited", "token:1:limited", "link-login:1:limited")]),
     ("registration per-source", [("source-a", "registration:3:ok", "registration-slashes:3:ok", "registration:1:limited",
