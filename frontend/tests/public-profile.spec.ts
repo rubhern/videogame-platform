@@ -348,6 +348,23 @@ test("chooses, shares and removes an avatar by keyboard on a phone and on a desk
   await picker.getByRole("button", { name: "Guardar avatar" }).click();
   await expect(picker).toHaveCount(0);
   await expect(sharing.getByRole("button", { name: "Cambiar avatar" })).toBeFocused();
+  // The header wears it at once, before anyone else can see it.
+  const account = page.getByRole("button", { name: "Mi cuenta", exact: true });
+  for (const width of [320, 1320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(account.locator(".player-avatar")).toBeVisible();
+    await account.click();
+    const entry = page.getByRole("link", { name: "Mi perfil" }).locator(".player-avatar");
+    await expect(entry).toBeVisible();
+    // The menu tints its icons ice; the motif keeps the ink of its ground, or it would vanish.
+    await expect(entry.locator("svg")).toHaveCSS("color", "rgb(11, 16, 32)");
+    await entry.evaluate(() => Promise.allSettled(document.getAnimations()
+      .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
+      .map(animation => animation.finished)));
+    await fits();
+    await page.screenshot({ path: test.info().outputPath(`avatar-account-${width}.png`) });
+    await page.keyboard.press("Escape");
+  }
   await expect(sharing.getByText("Solo lo ves tú.", { exact: false })).toBeVisible();
 
   await page.goto(`/u/${alias}`);
@@ -375,6 +392,7 @@ test("chooses, shares and removes an avatar by keyboard on a phone and on a desk
   await page.goto("/mi-perfil");
   await sharing.getByRole("button", { name: "Quitar avatar" }).click();
   await expect(sharing.getByRole("button", { name: "Elegir avatar" })).toBeFocused();
+  await expect(account.locator(".player-avatar")).toHaveCount(0);
   await expect(share).toBeDisabled();
   await expect(share).not.toBeChecked();
   await page.goto(`/u/${alias}`);

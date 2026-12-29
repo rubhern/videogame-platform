@@ -42,6 +42,25 @@
     height: 46%;
   }
 
+  /* ---------------------------------------------------------------- Mi cuenta */
+
+  /* The chosen avatar takes the generic figure's place, at the size each surface gives it. */
+  .account-avatar.account-avatar-chosen {
+    background: none;
+  }
+
+  .account-avatar-chosen::before,
+  .account-avatar-chosen::after {
+    content: none;
+  }
+
+  /* The menu tints and sizes its own icons; a motif keeps its ground's ink and proportion. */
+  .account-option .account-avatar-chosen svg {
+    width: 68%;
+    height: 68%;
+    color: inherit;
+  }
+
   /* ---------------------------------------------------------------- Mi perfil */
 
   .avatar-settings {

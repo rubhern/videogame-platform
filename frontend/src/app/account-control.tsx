@@ -3,6 +3,8 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { useInterestsSwitch } from "../features/platform-preferences/interests-switch";
 import { useInterests } from "../features/platform-preferences/use-platform-preferences";
+import { PlayerAvatar } from "../features/profile/player-avatar";
+import { useMyAvatar } from "../features/profile/use-my-avatar";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import {
   CALENDAR_PATH,
@@ -82,7 +84,7 @@ export function AccountControl() {
         ref={triggerRef}
         type="button"
       >
-        <span className="account-avatar" aria-hidden="true"><span /></span>
+        <AccountAvatar />
         <span className="account-label">Mi cuenta</span>
         <span className="account-chevron" aria-hidden="true" />
       </button>
@@ -131,13 +133,21 @@ export function AccountSheet() {
 
   return (
     <HeaderSheet className="account-sheet" label="Mi cuenta" triggerClassName="account-sheet-avatar"
-      trigger={<span className="account-avatar" aria-hidden="true"><span /></span>}>
+      trigger={<AccountAvatar />}>
       <div className="account-sheet-actions" role="group" aria-labelledby={titleId}>
         <h2 className="sr-only" id={titleId}>Mi cuenta</h2>
         <AccountActions capabilities={session.data.capabilities} csrfToken={session.data.csrfToken} />
       </div>
     </HeaderSheet>
   );
+}
+
+/** The player's own avatar (#620), or the generic figure while there is none to show. */
+function AccountAvatar() {
+  const avatar = useMyAvatar();
+  return avatar
+    ? <span className="account-avatar account-avatar-chosen" aria-hidden="true"><PlayerAvatar avatar={avatar} /></span>
+    : <span className="account-avatar" aria-hidden="true" />;
 }
 
 /** The anonymous entry: BFF/OIDC navigation that returns to the current page. */
@@ -176,7 +186,7 @@ export function AccountActions({ capabilities, csrfToken, onNavigate }: AccountA
     <>
       <div className="account-group">
         <NavLink end className="account-option account-profile" onClick={onNavigate} to="/mi-perfil">
-          <span className="account-avatar" aria-hidden="true" />
+          <AccountAvatar />
           Mi perfil
         </NavLink>
       </div>

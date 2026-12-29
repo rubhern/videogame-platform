@@ -324,7 +324,9 @@ scale: an opaque night panel with an ice top edge, uniform rows of at least 44px
 condensed group labels and hairlines, and the current page's fire rule at its row's edge. With a
 pointer a destination shows the sheets' trailing chevron only while it is hovered or focused, so
 the panel stays quiet until a row is chosen; logout carries none. **Mi perfil** leads the account
-panel with the round ice avatar that the `Mi cuenta` trigger also wears. Plataformas keeps its
+panel with the round avatar that the `Mi cuenta` trigger also wears: the player's own
+[avatar](#public-player-profile), shared or not, or the generic ice figure without one or while
+it cannot be read. Plataformas keeps its
 lead above the tiles and **Ver todas las plataformas →** beneath them, and its panel stays within
 the viewport from 720px.
 
