@@ -63,3 +63,8 @@ export function gameDetailsFixture(): GameDetails {
     },
   };
 }
+
+/** The reviews read of a game nobody has written about yet. */
+export function emptyReviewPage(): components["schemas"]["GameReviewPage"] {
+  return { items: [], page: { number: 1, size: 10, totalItems: 0, totalPages: 0 } };
+}

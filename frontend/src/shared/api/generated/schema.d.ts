@@ -1340,6 +1340,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/games/{gameId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the public player reviews of one game
+         * @description `UC-032`. A bounded page of the published reviews, newest first by publication, then by
+         *     `reviewId`. Never varies by session and never contains a pending, rejected or hidden text,
+         *     a user identifier, or why a review was moderated. A review leaves this read as soon as it
+         *     is hidden or deleted, so the response is never stored. Reviews never change the rating
+         *     statistics. A game without reviews, or outside the catalogue, returns an empty page.
+         */
+        get: operations["listGameReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reviews/{reviewId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The review to act on.
+                 * @example 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+                 */
+                reviewId: components["parameters"]["ReviewIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report a published review
+         * @description `UC-033`. Anonymous JSON command: no account is needed, and cookies and identity are
+         *     irrelevant and never recorded. Cross-origin browser requests are rejected. A report asks
+         *     the operator to look at the review; it never hides it. Each review keeps a bounded number
+         *     of open reports, so a further one is accepted without being stored. The client never
+         *     replays automatically.
+         */
+        post: operations["reportReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/reviews/{gameId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the current user's review of one game
+         * @description `UC-032`. The author's latest text with its moderation state, including a pending,
+         *     rejected or hidden one. Scoped absence never reveals another user's state.
+         */
+        get: operations["getMyReview"];
+        /**
+         * Publish or edit the current user's review of one game
+         * @description `UC-032`. Creation requires `If-None-Match: *`; an edit requires the current `If-Match`, so
+         *     a concurrent edit is never overwritten. Exactly one precondition is allowed.
+         *
+         *     Creation needs a public alias, a qualifying commercial release (the rating eligibility)
+         *     and at most five new reviews per user and day (Europe/Madrid). A rating is not needed. The
+         *     author of an existing review may still edit it when eligibility later changes.
+         *
+         *     The text is plain text. Its line endings and surrounding blanks are normalized, invisible
+         *     control characters are removed, and 50 to 2,000 characters must remain. It is stored and
+         *     returned as text, never as markup.
+         *
+         *     The response states whether the text is public. The first two reviews of an author wait
+         *     for the operator, as does any text with a link, an email address, a telephone number or a
+         *     held term. While an edit waits, the previously approved text stays public. Rejecting or
+         *     hiding a review returns its author to prior approval.
+         */
+        put: operations["putMyReview"];
+        post?: never;
+        /**
+         * Delete the current user's review of one game
+         * @description `UC-032`. Removes the review, its earlier text and its reports in any moderation state.
+         *     Current eligibility never blocks deletion. The rating is unaffected.
+         */
+        delete: operations["deleteMyReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/platform-preferences": {
         parameters: {
             query?: never;
@@ -2114,6 +2224,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/catalogue/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the reviews of one moderation view
+         * @description `UC-033`. Requires the catalogue operator authority. `attention` holds every review with a
+         *     text waiting for approval or an open report, longest waiting first; `published` and
+         *     `withdrawn` (rejected or hidden) list the latest change first. `reviewId` breaks ties.
+         *     Each item states the author's public alias, never an internal user identifier.
+         */
+        get: operations["listModeratedReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/reviews/{reviewId}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The review to act on.
+                 * @example 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+                 */
+                reviewId: components["parameters"]["ReviewIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve, reject, hide or restore a review, or dismiss its reports
+         * @description `UC-033`. Requires the catalogue operator authority, session-bound CSRF proof and the
+         *     `If-Match` of the review the operator read, so a decision never applies to a text edited
+         *     meanwhile.
+         *
+         *     `approve` publishes the waiting text, replaces the earlier one and closes open reports.
+         *     `reject` refuses the waiting text and keeps the earlier approved one public, if any.
+         *     `hide` removes the review from public reads at once and closes its reports. `restore`
+         *     returns a hidden review. `dismiss_reports` closes the open reports and changes nothing
+         *     else. `reject` and `hide` need a reason, which the author reads with the note. An action
+         *     that does not apply to the current state is refused and changes nothing.
+         */
+        post: operations["decideReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/catalogue/review-held-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the words that hold a review for approval
+         * @description `UC-033`. Requires the catalogue operator authority. The list is private to the operator.
+         */
+        get: operations["getReviewHeldTerms"];
+        /**
+         * Replace the words that hold a review for approval
+         * @description `UC-033`. Requires the catalogue operator authority and session-bound CSRF proof. Terms are
+         *     compared as whole words, without case or accents. The new list applies to texts saved from
+         *     then on. `revision` names the list that was read; an outdated one is refused.
+         */
+        put: operations["replaceReviewHeldTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/catalogue/product-settings": {
         parameters: {
             query?: never;
@@ -2183,6 +2377,154 @@ export interface components {
              * @description Optional single ASCII email address with a dot-atom local part and a fully qualified DNS domain. Omit when absent.
              */
             email?: string;
+        };
+        /** @description Opaque strong entity tag of one review version. */
+        ReviewEntityTagValue: string;
+        /**
+         * @description Plain text with line breaks. After normalization it has 50 to 2,000 characters, counted
+         *     as Unicode code points. Never markup.
+         */
+        ReviewText: string;
+        /**
+         * @description `insults` covers insults and harassment, `spam` covers advertising, and `spoilers` means
+         *     spoilers without a warning.
+         * @enum {string}
+         */
+        ReviewReason: "insults" | "spam" | "spoilers" | "illegal_content" | "other";
+        GameReview: {
+            /** Format: uuid */
+            reviewId: string;
+            author: components["schemas"]["ReviewAuthor"];
+            text: components["schemas"]["ReviewText"];
+            /** @description The author warns that the text has spoilers. */
+            containsSpoilers: boolean;
+            /**
+             * @description The author's current personal score to one decimal. Present only when the author chose
+             *     to show it and has a rating.
+             */
+            score?: number;
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description When a later version became public. Absent for a text never edited.
+             */
+            editedAt?: string;
+        };
+        ReviewAuthor: {
+            /** @description Current public alias. Absent when the author no longer has one. */
+            alias?: components["schemas"]["PublicProfileAliasValue"];
+            /** @description Whether the public profile of this alias can be opened. */
+            profilePublic: boolean;
+        };
+        /** @description `items` may be shorter than the page while an author's account deletion is in progress. */
+        GameReviewPage: {
+            items: components["schemas"]["GameReview"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        ReviewReportSubmission: {
+            reason: components["schemas"]["ReviewReason"];
+            /** @description Optional plain text for the operator. It must not contain contact details. */
+            details?: string;
+        };
+        ReviewWrite: {
+            text: components["schemas"]["ReviewText"];
+            containsSpoilers: boolean;
+            /**
+             * @description Shows the author's current score beside the review. It applies at once and also when
+             *     the author has no rating yet.
+             */
+            showScore: boolean;
+        };
+        /** @enum {string} */
+        PersonalReviewStatus: "published" | "pending" | "rejected" | "hidden";
+        PersonalReview: {
+            /** Format: uuid */
+            reviewId: string;
+            gameId: components["schemas"]["GameId"];
+            text: components["schemas"]["ReviewText"];
+            containsSpoilers: boolean;
+            showScore: boolean;
+            status: components["schemas"]["PersonalReviewStatus"];
+            /**
+             * @description Whether visitors currently read a version of this review. With `pending` or
+             *     `rejected`, that version is the earlier approved text.
+             */
+            publiclyVisible: boolean;
+            moderation?: components["schemas"]["ReviewModeration"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            entityTag: components["schemas"]["ReviewEntityTagValue"];
+        };
+        /** @description Why the latest text was rejected or the review hidden. */
+        ReviewModeration: {
+            reason: components["schemas"]["ReviewReason"];
+            note?: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        /** @enum {string} */
+        ReviewModerationView: "attention" | "published" | "withdrawn";
+        /**
+         * @description Why a text waits. `hidden` marks a new text for a review the operator hid.
+         * @enum {string}
+         */
+        ReviewHoldReason: "new_author" | "link" | "email" | "phone" | "held_term" | "hidden";
+        ReviewReport: {
+            reason: components["schemas"]["ReviewReason"];
+            details?: string;
+            /** Format: date-time */
+            reportedAt: string;
+        };
+        ModeratedReview: {
+            /** Format: uuid */
+            reviewId: string;
+            game: components["schemas"]["ReviewedGame"];
+            author: components["schemas"]["ReviewAuthor"];
+            status: components["schemas"]["PersonalReviewStatus"];
+            publiclyVisible: boolean;
+            /** @description The operator hid this review and has not restored it. */
+            hidden: boolean;
+            publishedText?: components["schemas"]["ReviewVersion"];
+            /** @description The waiting or rejected text, as `status` states. */
+            draft?: components["schemas"]["ReviewVersion"];
+            holdReasons: components["schemas"]["ReviewHoldReason"][];
+            openReports: components["schemas"]["ReviewReport"][];
+            moderation?: components["schemas"]["ReviewModeration"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            entityTag: components["schemas"]["ReviewEntityTagValue"];
+        };
+        ReviewVersion: {
+            text: components["schemas"]["ReviewText"];
+            containsSpoilers: boolean;
+        };
+        ReviewedGame: {
+            gameId: components["schemas"]["GameId"];
+            slug: string;
+            title: string;
+        };
+        ModeratedReviewPage: {
+            items: components["schemas"]["ModeratedReview"][];
+            page: components["schemas"]["PageMetadata"];
+        };
+        /** @enum {string} */
+        ReviewDecisionAction: "approve" | "reject" | "hide" | "restore" | "dismiss_reports";
+        ReviewDecision: {
+            action: components["schemas"]["ReviewDecisionAction"];
+            /** @description Required by `reject` and `hide`; refused with any other action. */
+            reason?: components["schemas"]["ReviewReason"];
+            /** @description Optional explanation. The author reads it after `reject` or `hide`. */
+            note?: string;
+        };
+        ReviewHeldTerms: {
+            terms: string[];
+            /** Format: int64 */
+            revision: number;
         };
         PublicProfileAliasValue: string;
         /** @enum {string} */
@@ -4309,7 +4651,7 @@ export interface components {
             decidedGames: number;
         };
         /** @enum {string} */
-        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "GAME_OF_THE_YEAR_FILE_INVALID" | "GAME_OF_THE_YEAR_EDITION_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT" | "STUDIO_NOT_FOUND" | "SPANISH_ORIGIN_EVIDENCE_INVALID";
+        ProblemCode: "HISTORICAL_SYNCHRONIZATION_RANGE_INVALID" | "HISTORICAL_SYNCHRONIZATION_NOT_FOUND" | "TRANSLATION_EXECUTION_CONFLICT" | "HISTORICAL_SYNCHRONIZATION_CONFLICT" | "RECENT_AUTHENTICATION_REQUIRED" | "ACCOUNT_OPERATION_UNAVAILABLE" | "FEEDBACK_INVALID" | "FEEDBACK_UNAVAILABLE" | "REQUEST_MALFORMED" | "REQUEST_PROPERTY_UNKNOWN" | "REQUEST_PARAMETER_UNKNOWN" | "PAGINATION_INVALID" | "PRECONDITION_REQUIRED" | "CSRF_VALIDATION_FAILED" | "SERVICE_OVERLOADED" | "SERVICE_MAINTENANCE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "MEDIA_TYPE_UNSUPPORTED" | "REPRESENTATION_NOT_ACCEPTABLE" | "METHOD_NOT_ALLOWED" | "INTERNAL_ERROR" | "AUTHENTICATION_REQUIRED" | "PUBLIC_PROFILE_NOT_FOUND" | "PUBLIC_PROFILE_SECTION_REQUIRED" | "PUBLIC_ALIAS_UNAVAILABLE" | "PUBLIC_ALIAS_INVALID" | "PUBLIC_ALIAS_CHANGE_TOO_SOON" | "PUBLIC_PROFILE_REVISION_CONFLICT" | "GAME_NOT_FOUND" | "WISHLIST_GAME_NOT_FOUND" | "GAME_NOT_RELEASED" | "REVIEW_NOT_FOUND" | "REVIEW_TEXT_INVALID" | "REVIEW_NOT_ELIGIBLE" | "REVIEW_ALIAS_REQUIRED" | "REVIEW_DAILY_LIMIT_REACHED" | "REVIEW_ALREADY_EXISTS" | "REVIEW_WRITE_CONFLICT" | "REVIEW_REPORT_INVALID" | "REVIEW_DECISION_INVALID" | "REVIEW_HELD_TERMS_INVALID" | "REVIEW_HELD_TERMS_CONFLICT" | "RATING_NOT_FOUND" | "RATING_VALUE_INVALID" | "RATING_PLATFORMS_INVALID" | "RATING_SCORE_SOURCE_INVALID" | "RATING_NOT_ELIGIBLE" | "RELEASE_DATA_REVIEW_REQUIRED" | "SEARCH_QUERY_INVALID" | "FILTER_INVALID" | "PLATFORM_NOT_SUPPORTED" | "REGION_NOT_SUPPORTED" | "SORT_INVALID" | "RATING_ALREADY_EXISTS" | "RATING_WRITE_CONFLICT" | "CATALOGUE_NOT_READY" | "CATALOGUE_READ_FAILED" | "RATING_STATISTICS_READ_FAILED" | "PERSONAL_RATINGS_READ_FAILED" | "RATING_WRITE_FAILED" | "ACCESS_DENIED" | "COVERAGE_RANGE_INVALID" | "SYNCHRONIZATION_RANGE_INVALID" | "SYNCHRONIZATION_ALREADY_RUNNING" | "SYNCHRONIZATION_DISABLED" | "SYNCHRONIZATION_RUN_NOT_FOUND" | "SYNCHRONIZATION_RUN_FINISHED" | "SYNCHRONIZATION_RUN_NOT_STALE" | "EDITORIAL_ATTENTION_FILE_INVALID" | "EDITORIAL_ATTENTION_RANGE_CONFLICT" | "EDITORIAL_ATTENTION_LIST_NOT_FOUND" | "GAME_OF_THE_YEAR_FILE_INVALID" | "GAME_OF_THE_YEAR_EDITION_NOT_FOUND" | "PRODUCT_SETTING_INVALID" | "PRODUCT_SETTINGS_REVISION_CONFLICT" | "STUDIO_NOT_FOUND" | "SPANISH_ORIGIN_EVIDENCE_INVALID";
         /** @enum {string} */
         ErrorCategory: "validation" | "authentication" | "authorization" | "not_found" | "business_rule" | "conflict" | "dependency" | "technical";
         Violation: {
@@ -4336,6 +4678,127 @@ export interface components {
         };
     };
     responses: {
+        /** @description No review exists in the requested scope. */
+        ReviewNotFound: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The game, or the review an edit names, does not exist. */
+        GameOrReviewNotFound: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The page is not valid, or a query parameter is not declared. */
+        ReviewPageRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The view or page is not valid, or a query parameter is not declared. */
+        ReviewModerationPageRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The text, alias, daily limit or current eligibility does not allow the command; nothing changed. */
+        ReviewValidationFailed: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The review to create exists, or the edited one changed after it was read. */
+        ReviewPreconditionFailed: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The review changed after it was read; the winning state is preserved. */
+        ReviewWriteConflict: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The reason or details are not valid; nothing was recorded. */
+        ReviewReportRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The action does not apply, or its reason or note is not valid; nothing changed. */
+        ReviewDecisionRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The list changed after it was read; nothing changed. */
+        ReviewHeldTermsConflict: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description A term is not valid or the list is too long; nothing changed. */
+        ReviewHeldTermsRejected: {
+            headers: {
+                "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description The game is in the requested library state. */
         LibraryUpdated: {
             headers: {
@@ -5468,9 +5931,39 @@ export interface components {
         IfMatchRating: components["schemas"]["StrongEntityTag"];
         /** @example "rating-version-opaque" */
         RequiredIfMatchRating: components["schemas"]["StrongEntityTag"];
+        /**
+         * @description The review to act on.
+         * @example 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+         */
+        ReviewIdPath: string;
+        /**
+         * @description The moderation view; `attention` when absent.
+         * @example attention
+         */
+        ReviewModerationViewQuery: components["schemas"]["ReviewModerationView"];
+        /**
+         * @description Required for an edit and cannot be combined with `If-None-Match`.
+         * @example "review-version-opaque"
+         */
+        IfMatchReview: components["schemas"]["ReviewEntityTagValue"];
+        /**
+         * @description The strong tag of the review that was read.
+         * @example "review-version-opaque"
+         */
+        RequiredIfMatchReview: components["schemas"]["ReviewEntityTagValue"];
     };
     requestBodies: never;
     headers: {
+        /**
+         * @description Strong tag identical to body `entityTag` and suitable for `If-Match`.
+         * @example "review-version-opaque"
+         */
+        ReviewEntityTag: components["schemas"]["ReviewEntityTagValue"];
+        /**
+         * @description Same-origin URI of the new review.
+         * @example /api/v1/me/reviews/game_example
+         */
+        ReviewLocation: string;
         /**
          * @description Opaque correlation ID, matching Problem Details when present.
          * @example correlation-opaque
@@ -7901,6 +8394,258 @@ export interface operations {
             503: components["responses"]["ServiceOverloaded"];
         };
     };
+    listGameReviews: {
+        parameters: {
+            query?: {
+                /**
+                 * @description One-based page; a page beyond the last returns an empty page.
+                 * @example 1
+                 */
+                page?: components["parameters"]["Page"];
+                /** @example 20 */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of published reviews, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameReviewPage"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["ReviewPageRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    reportReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The review to act on.
+                 * @example 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+                 */
+                reviewId: components["parameters"]["ReviewIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "spoilers",
+                 *       "details": "Cuenta el final sin avisar."
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReviewReportSubmission"];
+            };
+        };
+        responses: {
+            /** @description The report was received. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            403: components["responses"]["CsrfValidationFailed"];
+            404: components["responses"]["ReviewNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ReviewReportRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getMyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current user's review. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    ETag: components["headers"]["ReviewEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalReview"];
+                };
+            };
+            401: components["responses"]["AuthenticationRequired"];
+            404: components["responses"]["ReviewNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    putMyReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /**
+                 * @description Must be `*` for create and cannot be combined with `If-Match`.
+                 * @example *
+                 */
+                "If-None-Match"?: components["parameters"]["IfNoneMatchCreate"];
+                /**
+                 * @description Required for an edit and cannot be combined with `If-None-Match`.
+                 * @example "review-version-opaque"
+                 */
+                "If-Match"?: components["parameters"]["IfMatchReview"];
+            };
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "text": "Una aventura que respeta tu tiempo: explorar siempre tiene premio.",
+                 *       "containsSpoilers": false,
+                 *       "showScore": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReviewWrite"];
+            };
+        };
+        responses: {
+            /** @description Review edited. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    ETag: components["headers"]["ReviewEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalReview"];
+                };
+            };
+            /** @description Review created, public or waiting for approval. */
+            201: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    ETag: components["headers"]["ReviewEntityTag"];
+                    Location: components["headers"]["ReviewLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalReview"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            404: components["responses"]["GameOrReviewNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            412: components["responses"]["ReviewPreconditionFailed"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ReviewValidationFailed"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["CatalogueUnavailable"];
+        };
+    };
+    deleteMyReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /**
+                 * @description The strong tag of the review that was read.
+                 * @example "review-version-opaque"
+                 */
+                "If-Match": components["parameters"]["RequiredIfMatchReview"];
+            };
+            path: {
+                /**
+                 * @description Opaque, provider-independent product game identifier.
+                 * @example game_example
+                 */
+                gameId: components["parameters"]["GameIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review deleted. */
+            204: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            404: components["responses"]["ReviewNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            412: components["responses"]["ReviewWriteConflict"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
     getMyPlatformPreferences: {
         parameters: {
             query?: never;
@@ -9226,6 +9971,193 @@ export interface operations {
             403: components["responses"]["AdministrationCommandForbidden"];
             404: components["responses"]["GameNotFoundAdministration"];
             422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    listModeratedReviews: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The moderation view; `attention` when absent.
+                 * @example attention
+                 */
+                view?: components["parameters"]["ReviewModerationViewQuery"];
+                /**
+                 * @description One-based page; a page beyond the last returns an empty page.
+                 * @example 1
+                 */
+                page?: components["parameters"]["Page"];
+                /** @example 20 */
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of reviews, possibly empty. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeratedReviewPage"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["ReviewModerationPageRejected"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    decideReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                /**
+                 * @description The strong tag of the review that was read.
+                 * @example "review-version-opaque"
+                 */
+                "If-Match": components["parameters"]["RequiredIfMatchReview"];
+            };
+            path: {
+                /**
+                 * @description The review to act on.
+                 * @example 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+                 */
+                reviewId: components["parameters"]["ReviewIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "action": "hide",
+                 *       "reason": "insults",
+                 *       "note": "Insulta a otras personas."
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReviewDecision"];
+            };
+        };
+        responses: {
+            /** @description The review after the decision. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    ETag: components["headers"]["ReviewEntityTag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeratedReview"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            404: components["responses"]["ReviewNotFound"];
+            406: components["responses"]["NotAcceptable"];
+            412: components["responses"]["ReviewWriteConflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ReviewDecisionRejected"];
+            428: components["responses"]["PreconditionRequired"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    getReviewHeldTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current list and its revision. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewHeldTerms"];
+                };
+            };
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AccessDenied"];
+            406: components["responses"]["NotAcceptable"];
+            422: components["responses"]["AdministrationValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    replaceReviewHeldTerms: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "terms": [
+                 *         "ejemplo"
+                 *       ],
+                 *       "revision": 3
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReviewHeldTerms"];
+            };
+        };
+        responses: {
+            /** @description The saved list and its new revision. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewHeldTerms"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["AdministrationCommandForbidden"];
+            406: components["responses"]["NotAcceptable"];
+            409: components["responses"]["ReviewHeldTermsConflict"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ReviewHeldTermsRejected"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceOverloaded"];

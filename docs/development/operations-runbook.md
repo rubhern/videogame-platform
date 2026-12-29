@@ -1176,6 +1176,18 @@ bounce evidence and the mailbox before retrying an ambiguous smoke test. Review
 and minimize real correspondence according to the
 [processing record](data-protection.md).
 
+## Written reviews (#541)
+
+**Something waits.** Open **Administración del catálogo → Comunidad → Reseñas** as a
+catalogue operator. The queue shows what waits, oldest first; the email only announces it.
+
+**Take a review down now.** Choose **Publicadas**, find the review and hide it with a reason. It leaves the
+public page on the next read. **Rechazadas y ocultas** lists it, and **Volver a mostrar** restores it.
+
+**No email arrives.** Notices use the [feedback mail channel](#visitor-feedback-mail) and
+do not exist while it is disabled. A refused send is retried every five minutes and logged
+without the text. The queue does not depend on mail, so check it directly meanwhile.
+
 ## Personal-data requests and account revocation
 
 **#274 locally prepared, pending owner review and CI:** the

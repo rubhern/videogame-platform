@@ -27,6 +27,8 @@
 | `UC-029` | Read the Game of the Year and load its editions | Visitor; catalogue operator | Post-MVP (#615): read one edition of The Game Awards' Game of the Year, the newest by default, among the ten latest loaded, with its winner first and each catalogued nominee's scores and rating eligibility; the operator previews a file of up to 20 yearly editions against the catalogue, corrects matches and loads it, replacing only the years it names; see [the rules](#game-of-the-year-uc-029-post-mvp-615) |
 | `UC-030` | Discover Spanish-developed games (Videojuegos españoles) | Visitor | Post-MVP (#614): the featured, upcoming, release, catalogue and ranking reads of `UC-001`, `UC-010`, `UC-016`, `UC-018`, `UC-019` and `UC-020` restricted to the games classified as Spanish-developed (`ORI-001`–`ORI-004`) before ranking, counting and paging; the game page states a Spanish origin; never a provider call |
 | `UC-031` | Review and correct the evidence of Spanish origin | Catalogue operator | Post-MVP (#614): read how much country evidence exists, find studios by name or evidence with the provider's country, the correction and the effective country kept apart, and read a studio's developed games; set, change or remove a studio's country and a game's inclusion or exclusion with a justification and an optional https source; every change reclassifies the affected games in its transaction |
+| `UC-032` | Write and read game reviews | Visitor; signed-in player | Post-MVP (#541): read a game's public reviews, newest first and paged in PostgreSQL; write, change and delete one's own single review per game, with its moderation state; see [the rules](#written-reviews-uc-032-and-uc-033-post-mvp-541) |
+| `UC-033` | Report and moderate reviews | Visitor; catalogue operator | Post-MVP (#541): report a public review without an account; the operator reads the reviews that wait, approves, rejects, hides or restores them, dismisses their reports and keeps the held terms; see [the rules](#written-reviews-uc-032-and-uc-033-post-mvp-541) |
 | `UC-022` | Send feedback | Visitor | Post-MVP (#383): send one categorized message and optional reply address to the configured receiving channel |
 | `UC-017` | Orchestrate historical catalogue synchronization | Catalogue operator | Post-MVP (#246): explicitly start, stop, resume and inspect one durable target through sequential calendar-month UC-009 runs; preserve completed months, separate data-quality completion from operational failures and yield to scheduled updates; see [historical guarantees](#historical-catalogue-synchronization-uc-017-post-mvp-246) |
 
@@ -694,7 +696,7 @@ clears it on session changes and re-reads after rating mutations. HTTP responses
 | Validation             | `COVERAGE_RANGE_INVALID`, `SEARCH_QUERY_INVALID`, `FILTER_INVALID` (including a malformed or out-of-bounds featured week or month), `PLATFORM_NOT_SUPPORTED` (also an unknown preferred platform or a rating's newly named platform outside the game's releases), `REGION_NOT_SUPPORTED`, `SORT_INVALID`, `RATING_VALUE_INVALID`, `RATING_PLATFORMS_INVALID`, `RATING_SCORE_SOURCE_INVALID`; do not execute invalid work |
 | Authentication/replay  | `AUTHENTICATION_REQUIRED/FAILED/CANCELLED`, `RETURN_CONTEXT_INVALID/EXPIRED/REPLAYED`; no duplicate logical command                                                                                                                   |
 | Authorization          | `ACCESS_DENIED` for a signed-in session without the operation's authority; decided before validation or any read                                                                                                                       |
-| Domain/conflict        | `GAME_NOT_FOUND`, `RATING_NOT_ELIGIBLE`, `RATING_ALREADY_EXISTS`, `RATING_NOT_FOUND`, `RATING_WRITE_CONFLICT`, `RELEASE_DATA_REVIEW_REQUIRED`; preserve valid state                                                                   |
+| Domain/conflict        | `GAME_NOT_FOUND`, `RATING_NOT_ELIGIBLE`, `RATING_ALREADY_EXISTS`, `RATING_NOT_FOUND`, `RATING_WRITE_CONFLICT`, `RELEASE_DATA_REVIEW_REQUIRED` and the `REVIEW_*` codes of `UC-032` and `UC-033`; preserve valid state                                                                   |
 | Local reads            | `CATALOGUE_NOT_READY`, `CATALOGUE_READ_FAILED`, `RATING_STATISTICS_READ_FAILED`, `PERSONAL_RATINGS_READ_FAILED`; never request-path provider fallback or cross-user partial data                                                      |
 | Writes                 | `RATING_WRITE_FAILED`, `SYNCHRONIZATION_WRITE_FAILED`; previous valid state remains                                                                                                                                                   |
 | Provider normalization | `PROVIDER_AUTHENTICATION_FAILED/RATE_LIMITED/UNAVAILABLE/RESPONSE_INVALID/MAPPING_FAILED`, `EXTERNAL_REFERENCE_CONFLICT`, `RELEASE_DATA_INVALID`, `COVER_REFERENCE_INVALID`; isolate the affected Game and keep last valid local data |
@@ -1108,3 +1110,44 @@ receives nor stores the image, and no new HTTP operation exists for it.
 
 See the [HTTP contract](../api/openapi.yaml) and
 [ADR-0053](../../decisions/0053-publish-revocable-player-profiles-by-alias.md).
+
+### Written reviews (UC-032 and UC-033, post-MVP #541)
+
+**Writing.** A review is plain text of 50 to 2,000 characters after trimming, with line
+breaks kept. Creating one needs a session, an alias and a game that is
+[eligible for rating](../domain/mvp-domain-model.md#rating-policies). Its author can edit
+or delete it even if the game stops being eligible. A user writes at most five new reviews
+per Madrid day, and deleting one does not return its place. Creating names the absence of a
+review and changing names the version read, so a concurrent change is refused instead of
+overwritten. Ratings and reviews never create, change or delete each other.
+
+**Publication.** The first two reviews of an author wait for approval. Afterwards a text
+publishes at once unless it carries a link, an email address, a phone number or a held
+term, or its review is hidden. Changing only the spoiler warning or whether the score is shown needs no
+approval. While an edit waits or is refused, the last approved text stays public.
+Approvals count once per review. A rejection or a hiding returns the author to prior
+approval, and restoring a review does not undo that.
+
+**Reading.** The public list carries the alias, the text, the spoiler warning, the
+publication and edit times, and the author's current score only when the author shows it. It links to the profile only
+if that profile is public. Order is publication time descending, then review ID. An
+unknown game reads as an empty page. Only the author sees a waiting, refused or hidden
+review, with the operator's reason and note.
+
+**Reports.** A visitor chooses a reason and may add up to 500 characters. A report never
+hides a review nor changes its version. Beyond 20 open reports on one review, further ones are
+accepted and not stored. The public edge limits reports per source and in total.
+
+**Moderation.** The queue lists what waits, oldest first, with both texts, the reasons for
+waiting and the open reports. A decision names the version read. Rejecting and hiding need a
+reason, which the author reads. The decision log names no user and copies no review text.
+Held terms match whole words regardless of case and accents, and apply to later texts.
+
+**Notices.** When something starts to wait, one email goes to the feedback inbox; what
+arrives within the next hour is grouped into the following one. It names the games and links to the queue, never
+the text. A failed send is retried and never affects the review.
+
+See the [HTTP contract](../api/openapi.yaml),
+[ADR-0062](../../decisions/0062-publish-moderated-player-reviews.md) and the
+[data-protection record](../../development/data-protection.md#record-of-processing-activities)
+for retention, export and erasure.

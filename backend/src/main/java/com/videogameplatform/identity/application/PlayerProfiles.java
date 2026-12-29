@@ -1,7 +1,9 @@
 package com.videogameplatform.identity.application;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Owns the public alias and consent. Scope owner IDs are for internal application use only. */
@@ -11,6 +13,18 @@ public interface PlayerProfiles {
     Settings save(String userId, Change change);
 
     Optional<Published> published(String alias);
+
+    /**
+     * How the given accounts sign what they publish, in one bounded read. An account whose deletion
+     * was requested is absent, so its content must not be shown.
+     */
+    Map<String, Author> authors(Set<String> userIds);
+
+    /**
+     * @param alias the current alias, or null when the account has none
+     * @param published whether the alias opens a public profile
+     */
+    record Author(String alias, boolean published) {}
 
     record Settings(
             String alias,
