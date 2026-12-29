@@ -33,7 +33,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "attention",
     title: "Fórmula de interés",
-    lead: "Las tres señales de IGDB pesan entre sí. En todas las vistas van primero los juegos de la lista anual, después los de la lista del periodo y al final el resto por esas señales. El peso editorial solo regula el color del calendario. Videojuegos españoles usa su propia lista del año.",
+    lead: "Las tres señales de IGDB pesan entre sí. En todas las vistas van primero los juegos de la lista anual, después los de la lista del periodo y al final el resto por esas señales. Videojuegos españoles usa su propia lista del año.",
   },
   {
     id: "rankings",
@@ -43,7 +43,7 @@ const GROUPS: { id: Group; title: string; lead: string }[] = [
   {
     id: "calendar",
     title: "Calendario",
-    lead: "Cuántos juegos se muestran al elegir un día y a partir de qué suma de puntos de interés se colorea cada nivel. Los umbrales deben crecer de azul a rojo.",
+    lead: "Cuántos juegos se muestran al elegir un día y desde qué nota de expectación, de 1 a 100, se colorea cada nivel. El color lo pone el juego más esperado del día, no la cantidad: con tres o más en amarillo o en naranja, el día sube un nivel. La semana toma el color de su día más esperado. Los umbrales deben crecer de azul a rojo.",
   },
   {
     id: "synchronization",
@@ -61,7 +61,6 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "attention.hypes-weight": { label: "Peso de Hypes", unit: "" },
   "attention.want-to-play-weight": { label: "Peso de Want to Play", unit: "" },
   "attention.visits-weight": { label: "Peso de Visits", unit: "" },
-  "attention.editorial-weight": { label: "Peso editorial en el calendario", unit: "de 0 a 1" },
   "attention.inherited-share": { label: "Parte heredada por ports y remakes", unit: "de 0 a 1" },
   "attention.re-release-share": { label: "Parte que conserva un relanzamiento", unit: "de 0 a 1" },
   "rankings.igdb-minimum-ratings": { label: "TOPómetro general y por plataforma: mínimo de valoraciones IGDB", unit: "valoraciones" },
@@ -74,12 +73,11 @@ const SETTINGS: Record<ProductSettingKey, { label: string; unit: string }> = {
   "rankings.spanish-community-minimum-ratings": { label: "TOPómetro español: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
   "rankings.annual-spanish-igdb-minimum-ratings": { label: "Mejores españoles del año: mínimo de valoraciones IGDB", unit: "valoraciones" },
   "rankings.annual-spanish-community-minimum-ratings": { label: "Mejores españoles del año: mínimo de puntuaciones Gameómetro", unit: "puntuaciones" },
-  "calendar.minimum-hypes": { label: "Hypes mínimos para el cálculo antiguo del calendario", unit: "Hypes" },
   "calendar.day-preview-size": { label: "Juegos mostrados al elegir un día", unit: "juegos" },
-  "calendar.low-interest-hypes": { label: "Interés bajo (azul) desde", unit: "Puntos de interés al día" },
-  "calendar.moderate-interest-hypes": { label: "Interés moderado (amarillo) desde", unit: "Puntos de interés al día" },
-  "calendar.high-interest-hypes": { label: "Interés alto (naranja) desde", unit: "Puntos de interés al día" },
-  "calendar.very-high-interest-hypes": { label: "Interés muy alto (rojo) desde", unit: "Puntos de interés al día" },
+  "calendar.low-expectation": { label: "Expectación baja (azul) desde", unit: "de 1 a 100" },
+  "calendar.moderate-expectation": { label: "Expectación moderada (amarillo) desde", unit: "de 1 a 100" },
+  "calendar.high-expectation": { label: "Expectación alta (naranja) desde", unit: "de 1 a 100" },
+  "calendar.very-high-expectation": { label: "Expectación muy alta (rojo) desde", unit: "de 1 a 100" },
   "synchronization.near-term.past-days": { label: "Diaria: días hacia atrás", unit: "días" },
   "synchronization.near-term.future-days": { label: "Diaria: días hacia delante", unit: "días" },
   "synchronization.upcoming.past-days": { label: "Semanal: días hacia atrás", unit: "días" },

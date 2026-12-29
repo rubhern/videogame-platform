@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 6.8.0
+  version: 7.1.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -52,6 +52,10 @@ tags:
     description: Public reads from the bounded local catalogue.
   - name: Ratings
     description: Current-user personal-rating reads and commands.
+  - name: Reviews
+    description: |
+      Players' written reviews of a game (`UC-032`): public reads of the published texts, the
+      current user's own review, and anonymous reports. Independent of the ratings.
   - name: Rankings
     description: |
       Public player-rating rankings of the released games in the local catalogue (TOPómetro),
@@ -99,6 +103,10 @@ tags:
       studios with the country the provider reports, the operator's correction of a studio's
       country, and the decision that includes or excludes one game. Public reads use the
       resulting classification through `spanishOnly`.
+  - name: Review moderation
+    description: |
+      The catalogue operator's review queue (`UC-033`): the texts waiting for approval, the open
+      reports, the decisions about them and the words that hold a text.
   - name: Product settings
     description: |
       The catalogue operator's product settings (`UC-024`): the closed, typed list of
@@ -792,8 +800,8 @@ paths:
         By default a month must lie between the
         current month and the operator's months-forward bound (`UC-024`, 5 by default), the same
         forward bound featured months use; the current month is always accepted. The bound never
-        states that the local catalogue is complete. `presentation` carries the operator's
-        interest thresholds and day preview size.
+        states that the local catalogue is complete. `presentation` carries the operator's day
+        preview size.
 
         By default, days are counted from the evaluation date onward. With includePast=true, the
         whole requested month is counted. That mode accepts months intersecting any period
@@ -808,9 +816,12 @@ paths:
         alpha. The day's gameCount equals the explorer's total for that day and filters. The calendar
         reads one bounded page at a time from GET /releases with sort=hype.
 
-        totalAttention is the sum of the game scores from the same exact-day attention policy as
-        GET /releases with sort=hype and the same filters. Only full or unknown-stage releases
-        contribute. totalHype retains the legacy Hypes aggregate for existing clients.
+        `expectationLevel` places the day on five levels by its most anticipated game, never by
+        how many games it holds (`ATT-011`). A game's expectation never depends on the day or on
+        the filters. Only full or unknown-stage releases have one. Since 7.0.0 it replaces
+        `totalHype`, `totalAttention` and `presentation.interestThresholds`: a client shows the
+        level it receives and adds nothing up. A period of several days takes the highest level of
+        its days.
 
         A release known only to its month, quarter or year, or with an unknown (TBA) date, never
         belongs to a day and is not counted; nothing is attributed to an invented day or month.
@@ -863,11 +874,11 @@ paths:
                         - { regionId: region_europe, name: Europa }
                         - { regionId: region_worldwide, name: Mundial }
                     days:
-                      - { date: '2026-10-21', gameCount: 1, totalHype: 20, totalAttention: 26.6667 }
-                      - { date: '2026-10-22', gameCount: 2, totalHype: 0, totalAttention: 45 }
-                      - { date: '2026-10-23', gameCount: 3, totalHype: 60, totalAttention: 85 }
-                      - { date: '2026-10-30', gameCount: 12, totalHype: 240, totalAttention: 240 }
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                      - { date: '2026-10-21', gameCount: 1, expectationLevel: 5 }
+                      - { date: '2026-10-22', gameCount: 2, expectationLevel: 1 }
+                      - { date: '2026-10-23', gameCount: 3, expectationLevel: 3 }
+                      - { date: '2026-10-30', gameCount: 12, expectationLevel: 2 }
+                    presentation: { dayPreviewSize: 3 }
                 filteredFutureMonth:
                   summary: A later month filtered by platform
                   description: Requested with `month=2027-02&platformIds=platform_ps5`.
@@ -884,8 +895,8 @@ paths:
                       regions:
                         - { regionId: region_worldwide, name: Mundial }
                     days:
-                      - { date: '2027-02-26', gameCount: 2, totalHype: 40, totalAttention: 55 }
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                      - { date: '2027-02-26', gameCount: 2, expectationLevel: 4 }
+                    presentation: { dayPreviewSize: 3 }
                 empty:
                   summary: The last month inside the horizon holds nothing yet
                   value:
@@ -896,7 +907,7 @@ paths:
                     activeFilters: { platformIds: [], regionIds: [] }
                     availableFilters: { platforms: [], regions: [] }
                     days: []
-                    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 }
+                    presentation: { dayPreviewSize: 3 }
         '304': { $ref: '#/components/responses/PublicNotModified' }
         '400': { $ref: '#/components/responses/MalformedRequest' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
@@ -3266,6 +3277,195 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/RatingWriteFailed' }
         '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /games/{gameId}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/GameIdPath'
+    get:
+      tags: [Reviews]
+      operationId: listGameReviews
+      summary: Read the public player reviews of one game
+      description: |
+        `UC-032`. A bounded page of the published reviews, newest first by publication, then by
+        `reviewId`. Never varies by session and never contains a pending, rejected or hidden text,
+        a user identifier, or why a review was moderated. A review leaves this read as soon as it
+        is hidden or deleted, so the response is never stored. Reviews never change the rating
+        statistics. A game without reviews, or outside the catalogue, returns an empty page.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of published reviews, possibly empty.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GameReviewPage' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/ReviewPageRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /reviews/{reviewId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/ReviewIdPath'
+    post:
+      tags: [Reviews]
+      operationId: reportReview
+      summary: Report a published review
+      description: |
+        `UC-033`. Anonymous JSON command: no account is needed, and cookies and identity are
+        irrelevant and never recorded. Cross-origin browser requests are rejected. A report asks
+        the operator to look at the review; it never hides it. Each review keeps a bounded number
+        of open reports, so a further one is accepted without being stored. The client never
+        replays automatically.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewReportSubmission' }
+            example: { reason: spoilers, details: Cuenta el final sin avisar. }
+      responses:
+        '204':
+          description: The report was received.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '404': { $ref: '#/components/responses/ReviewNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ReviewReportRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /me/reviews/{gameId}:
+    parameters:
+      - $ref: '#/components/parameters/GameIdPath'
+    get:
+      tags: [Reviews]
+      operationId: getMyReview
+      summary: Read the current user's review of one game
+      description: |
+        `UC-032`. The author's latest text with its moderation state, including a pending,
+        rejected or hidden one. Scoped absence never reveals another user's state.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current user's review.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+            ETag: { $ref: '#/components/headers/ReviewEntityTag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalReview' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '404': { $ref: '#/components/responses/ReviewNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    put:
+      tags: [Reviews]
+      operationId: putMyReview
+      summary: Publish or edit the current user's review of one game
+      description: |
+        `UC-032`. Creation requires `If-None-Match: *`; an edit requires the current `If-Match`, so
+        a concurrent edit is never overwritten. Exactly one precondition is allowed.
+
+        Creation needs a public alias, a qualifying commercial release (the rating eligibility)
+        and at most five new reviews per user and day (Europe/Madrid). A rating is not needed. The
+        author of an existing review may still edit it when eligibility later changes.
+
+        The text is plain text. Its line endings and surrounding blanks are normalized, invisible
+        control characters are removed, and 50 to 2,000 characters must remain. It is stored and
+        returned as text, never as markup.
+
+        The response states whether the text is public. The first two reviews of an author wait
+        for the operator, as does any text with a link, an email address, a telephone number or a
+        held term. While an edit waits, the previously approved text stays public. Rejecting or
+        hiding a review returns its author to prior approval.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IfNoneMatchCreate'
+        - $ref: '#/components/parameters/IfMatchReview'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewWrite' }
+            example: { text: 'Una aventura que respeta tu tiempo: explorar siempre tiene premio.', containsSpoilers: false, showScore: true }
+      responses:
+        '200':
+          description: Review edited.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+            ETag: { $ref: '#/components/headers/ReviewEntityTag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalReview' }
+        '201':
+          description: Review created, public or waiting for approval.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+            ETag: { $ref: '#/components/headers/ReviewEntityTag' }
+            Location: { $ref: '#/components/headers/ReviewLocation' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalReview' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '404': { $ref: '#/components/responses/GameOrReviewNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '412': { $ref: '#/components/responses/ReviewPreconditionFailed' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ReviewValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/CatalogueUnavailable' }
+    delete:
+      tags: [Reviews]
+      operationId: deleteMyReview
+      summary: Delete the current user's review of one game
+      description: |
+        `UC-032`. Removes the review, its earlier text and its reports in any moderation state.
+        Current eligibility never blocks deletion. The rating is unaffected.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/RequiredIfMatchReview'
+      responses:
+        '204':
+          description: Review deleted.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '404': { $ref: '#/components/responses/ReviewNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '412': { $ref: '#/components/responses/ReviewWriteConflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
   /me/platform-preferences:
     get:
       tags: [Platform preferences]
@@ -4605,6 +4805,154 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
         '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/reviews:
+    get:
+      tags: [Review moderation]
+      operationId: listModeratedReviews
+      summary: List the reviews of one moderation view
+      description: |
+        `UC-033`. Requires the catalogue operator authority. `attention` holds every review with a
+        text waiting for approval or an open report, longest waiting first; `published` and
+        `withdrawn` (rejected or hidden) list the latest change first. `reviewId` breaks ties.
+        Each item states the author's public alias, never an internal user identifier.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ReviewModerationViewQuery'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of reviews, possibly empty.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeratedReviewPage' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/ReviewModerationPageRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/reviews/{reviewId}/decisions:
+    parameters:
+      - $ref: '#/components/parameters/ReviewIdPath'
+    post:
+      tags: [Review moderation]
+      operationId: decideReview
+      summary: Approve, reject, hide or restore a review, or dismiss its reports
+      description: |
+        `UC-033`. Requires the catalogue operator authority, session-bound CSRF proof and the
+        `If-Match` of the review the operator read, so a decision never applies to a text edited
+        meanwhile.
+
+        `approve` publishes the waiting text, replaces the earlier one and closes open reports.
+        `reject` refuses the waiting text and keeps the earlier approved one public, if any.
+        `hide` removes the review from public reads at once and closes its reports. `restore`
+        returns a hidden review. `dismiss_reports` closes the open reports and changes nothing
+        else. `reject` and `hide` need a reason, which the author reads with the note. An action
+        that does not apply to the current state is refused and changes nothing.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/RequiredIfMatchReview'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewDecision' }
+            example: { action: hide, reason: insults, note: Insulta a otras personas. }
+      responses:
+        '200':
+          description: The review after the decision.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+            ETag: { $ref: '#/components/headers/ReviewEntityTag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModeratedReview' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '404': { $ref: '#/components/responses/ReviewNotFound' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '412': { $ref: '#/components/responses/ReviewWriteConflict' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ReviewDecisionRejected' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+  /admin/catalogue/review-held-terms:
+    get:
+      tags: [Review moderation]
+      operationId: getReviewHeldTerms
+      summary: Read the words that hold a review for approval
+      description: |
+        `UC-033`. Requires the catalogue operator authority. The list is private to the operator.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The current list and its revision.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewHeldTerms' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '422': { $ref: '#/components/responses/AdministrationValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+    put:
+      tags: [Review moderation]
+      operationId: replaceReviewHeldTerms
+      summary: Replace the words that hold a review for approval
+      description: |
+        `UC-033`. Requires the catalogue operator authority and session-bound CSRF proof. Terms are
+        compared as whole words, without case or accents. The new list applies to texts saved from
+        then on. `revision` names the list that was read; an outdated one is refused.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewHeldTerms' }
+            example: { terms: [ejemplo], revision: 3 }
+      responses:
+        '200':
+          description: The saved list and its new revision.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewHeldTerms' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/AdministrationCommandForbidden' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '409': { $ref: '#/components/responses/ReviewHeldTermsConflict' }
+        '413': { $ref: '#/components/responses/RequestTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ReviewHeldTermsRejected' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
   /admin/catalogue/product-settings:
     get:
       tags: [Product settings]
@@ -4857,7 +5205,7 @@ components:
         Orders by release attention change with it (`ATT-009`): games scored by the operator's
         annual list of Spanish games come first, highest score first, and the rest follow by
         provider-observed interest. A year without that list uses the general annual list. Period
-        lists and the configured editorial weight never apply.
+        lists never apply.
       schema: { type: boolean, default: false }
     ScopeGenreId:
       name: genreId
@@ -5147,7 +5495,46 @@ components:
       schema: { $ref: '#/components/schemas/StrongEntityTag' }
       example: '"rating-version-opaque"'
 
+    ReviewIdPath:
+      name: reviewId
+      in: path
+      required: true
+      description: The review to act on.
+      schema: { type: string, format: uuid }
+      example: 6f0c1c1e-7f0b-4a55-9a51-2f6f2f5e0c11
+    ReviewModerationViewQuery:
+      name: view
+      in: query
+      required: false
+      description: The moderation view; `attention` when absent.
+      schema: { $ref: '#/components/schemas/ReviewModerationView' }
+      example: attention
+    IfMatchReview:
+      name: If-Match
+      in: header
+      required: false
+      description: Required for an edit and cannot be combined with `If-None-Match`.
+      schema: { $ref: '#/components/schemas/ReviewEntityTagValue' }
+      example: '"review-version-opaque"'
+    RequiredIfMatchReview:
+      name: If-Match
+      in: header
+      required: true
+      description: The strong tag of the review that was read.
+      schema: { $ref: '#/components/schemas/ReviewEntityTagValue' }
+      example: '"review-version-opaque"'
+
   headers:
+    ReviewEntityTag:
+      description: Strong tag identical to body `entityTag` and suitable for `If-Match`.
+      required: true
+      schema: { $ref: '#/components/schemas/ReviewEntityTagValue' }
+      example: '"review-version-opaque"'
+    ReviewLocation:
+      description: Same-origin URI of the new review.
+      required: true
+      schema: { type: string, format: uri-reference }
+      example: /api/v1/me/reviews/game_example
     XCorrelationId:
       description: Opaque correlation ID, matching Problem Details when present.
       required: true
@@ -5236,6 +5623,216 @@ components:
           format: email
           maxLength: 254
           description: Optional single ASCII email address with a dot-atom local part and a fully qualified DNS domain. Omit when absent.
+    ReviewEntityTagValue:
+      type: string
+      minLength: 3
+      maxLength: 80
+      description: Opaque strong entity tag of one review version.
+    ReviewText:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: |
+        Plain text with line breaks. After normalization it has 50 to 2,000 characters, counted
+        as Unicode code points. Never markup.
+    ReviewReason:
+      type: string
+      enum: [insults, spam, spoilers, illegal_content, other]
+      description: |
+        `insults` covers insults and harassment, `spam` covers advertising, and `spoilers` means
+        spoilers without a warning.
+    GameReview:
+      type: object
+      additionalProperties: false
+      required: [reviewId, author, text, containsSpoilers, publishedAt]
+      properties:
+        reviewId: { type: string, format: uuid }
+        author: { $ref: '#/components/schemas/ReviewAuthor' }
+        text: { $ref: '#/components/schemas/ReviewText' }
+        containsSpoilers: { type: boolean, description: The author warns that the text has spoilers. }
+        score:
+          type: number
+          minimum: 1
+          maximum: 10
+          description: |
+            The author's current personal score to one decimal. Present only when the author chose
+            to show it and has a rating.
+        publishedAt: { type: string, format: date-time }
+        editedAt:
+          type: string
+          format: date-time
+          description: When a later version became public. Absent for a text never edited.
+    ReviewAuthor:
+      type: object
+      additionalProperties: false
+      required: [profilePublic]
+      properties:
+        alias:
+          $ref: '#/components/schemas/PublicProfileAliasValue'
+          description: Current public alias. Absent when the author no longer has one.
+        profilePublic:
+          type: boolean
+          description: Whether the public profile of this alias can be opened.
+    GameReviewPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/GameReview' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+      description: |
+        `items` may be shorter than the page while an author's account deletion is in progress.
+    ReviewReportSubmission:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { $ref: '#/components/schemas/ReviewReason' }
+        details:
+          type: string
+          maxLength: 500
+          description: Optional plain text for the operator. It must not contain contact details.
+    ReviewWrite:
+      type: object
+      additionalProperties: false
+      required: [text, containsSpoilers, showScore]
+      properties:
+        text: { $ref: '#/components/schemas/ReviewText' }
+        containsSpoilers: { type: boolean }
+        showScore:
+          type: boolean
+          description: |
+            Shows the author's current score beside the review. It applies at once and also when
+            the author has no rating yet.
+    PersonalReviewStatus:
+      type: string
+      enum: [published, pending, rejected, hidden]
+    PersonalReview:
+      type: object
+      additionalProperties: false
+      required: [reviewId, gameId, text, containsSpoilers, showScore, status, publiclyVisible, createdAt, updatedAt, entityTag]
+      properties:
+        reviewId: { type: string, format: uuid }
+        gameId: { $ref: '#/components/schemas/GameId' }
+        text: { $ref: '#/components/schemas/ReviewText' }
+        containsSpoilers: { type: boolean }
+        showScore: { type: boolean }
+        status: { $ref: '#/components/schemas/PersonalReviewStatus' }
+        publiclyVisible:
+          type: boolean
+          description: |
+            Whether visitors currently read a version of this review. With `pending` or
+            `rejected`, that version is the earlier approved text.
+        moderation: { $ref: '#/components/schemas/ReviewModeration' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        entityTag: { $ref: '#/components/schemas/ReviewEntityTagValue' }
+    ReviewModeration:
+      type: object
+      additionalProperties: false
+      required: [reason, decidedAt]
+      description: Why the latest text was rejected or the review hidden.
+      properties:
+        reason: { $ref: '#/components/schemas/ReviewReason' }
+        note: { type: string, minLength: 1, maxLength: 500 }
+        decidedAt: { type: string, format: date-time }
+    ReviewModerationView:
+      type: string
+      enum: [attention, published, withdrawn]
+    ReviewHoldReason:
+      type: string
+      enum: [new_author, link, email, phone, held_term, hidden]
+      description: Why a text waits. `hidden` marks a new text for a review the operator hid.
+    ReviewReport:
+      type: object
+      additionalProperties: false
+      required: [reason, reportedAt]
+      properties:
+        reason: { $ref: '#/components/schemas/ReviewReason' }
+        details: { type: string, minLength: 1, maxLength: 500 }
+        reportedAt: { type: string, format: date-time }
+    ModeratedReview:
+      type: object
+      additionalProperties: false
+      required: [reviewId, game, author, status, publiclyVisible, hidden, holdReasons, openReports, createdAt, updatedAt, entityTag]
+      properties:
+        reviewId: { type: string, format: uuid }
+        game: { $ref: '#/components/schemas/ReviewedGame' }
+        author: { $ref: '#/components/schemas/ReviewAuthor' }
+        status: { $ref: '#/components/schemas/PersonalReviewStatus' }
+        publiclyVisible: { type: boolean }
+        hidden: { type: boolean, description: The operator hid this review and has not restored it. }
+        publishedText: { $ref: '#/components/schemas/ReviewVersion' }
+        draft:
+          $ref: '#/components/schemas/ReviewVersion'
+          description: The waiting or rejected text, as `status` states.
+        holdReasons:
+          type: array
+          maxItems: 6
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/ReviewHoldReason' }
+        openReports:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ReviewReport' }
+        moderation: { $ref: '#/components/schemas/ReviewModeration' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        entityTag: { $ref: '#/components/schemas/ReviewEntityTagValue' }
+    ReviewVersion:
+      type: object
+      additionalProperties: false
+      required: [text, containsSpoilers]
+      properties:
+        text: { $ref: '#/components/schemas/ReviewText' }
+        containsSpoilers: { type: boolean }
+    ReviewedGame:
+      type: object
+      additionalProperties: false
+      required: [gameId, slug, title]
+      properties:
+        gameId: { $ref: '#/components/schemas/GameId' }
+        slug: { type: string, minLength: 1 }
+        title: { type: string, minLength: 1 }
+    ModeratedReviewPage:
+      type: object
+      additionalProperties: false
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ModeratedReview' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    ReviewDecisionAction:
+      type: string
+      enum: [approve, reject, hide, restore, dismiss_reports]
+    ReviewDecision:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { $ref: '#/components/schemas/ReviewDecisionAction' }
+        reason:
+          $ref: '#/components/schemas/ReviewReason'
+          description: Required by `reject` and `hide`; refused with any other action.
+        note:
+          type: string
+          maxLength: 500
+          description: Optional explanation. The author reads it after `reject` or `hide`.
+    ReviewHeldTerms:
+      type: object
+      additionalProperties: false
+      required: [terms, revision]
+      properties:
+        terms:
+          type: array
+          maxItems: 300
+          items: { type: string, minLength: 2, maxLength: 60 }
+        revision: { type: integer, format: int64, minimum: 0 }
     PublicProfileAliasValue:
       type: string
       minLength: 3
@@ -6374,18 +6971,11 @@ components:
         presentation: { $ref: '#/components/schemas/ReleaseCalendarPresentation' }
     ReleaseCalendarPresentation:
       type: object
-      required: [interestThresholds, dayPreviewSize]
+      required: [dayPreviewSize]
       description: |
         How the month is presented, from the operator's product settings (`UC-024`). Identical
         for every visitor; it changes only when the operator changes a setting.
       properties:
-        interestThresholds:
-          type: array
-          minItems: 4
-          maxItems: 4
-          description: |
-            The four strictly ascending daily totalAttention thresholds above the base band for days with releases.
-          items: { type: integer, format: int64, minimum: 1 }
         dayPreviewSize:
           type: integer
           minimum: 1
@@ -6406,7 +6996,7 @@ components:
         next: { $ref: '#/components/schemas/CalendarMonth' }
     ReleaseCalendarDay:
       type: object
-      required: [date, gameCount, totalHype]
+      required: [date, gameCount, expectationLevel]
       properties:
         date: { type: string, format: date }
         gameCount:
@@ -6414,22 +7004,14 @@ components:
           format: int64
           minimum: 1
           description: Games with at least one qualifying release on exactly this day.
-        totalHype:
+        expectationLevel:
           type: integer
-          format: int64
-          minimum: 0
+          minimum: 1
+          maximum: 5
           description: |
-            Sum of local Hypes at or above the operator's minimum (10 by default) for games with
-            a matching full or unknown-stage release that day. Each game contributes once.
-            Retained for compatibility with older calendar clients.
-        totalAttention:
-          type: number
-          format: double
-          minimum: 0
-          description: |
-            Sum of the shared release-attention scores, once per qualifying game on the day.
-            Each game's score uses the same candidates, filters and weights as the chosen-day
-            explorer. The value is zero if no game draws attention.
+            How anticipated the day's games are, from 1, the base level of a day without any
+            anticipated game, to 5. The most anticipated game decides it; three or more games on
+            that same level raise a day from level 3 or 4 by one (`ATT-011`).
       unevaluatedProperties: false
     GameRankingPage:
       type: object
@@ -7840,8 +8422,11 @@ components:
         must handle two new annual Indie keys. Existing annual keys now govern only the
         general annual ranking. The upgrade copies existing annual overrides to the Indie
         keys once. Subsequent updates and resets affect only the named keys. Since 6.7.0,
-        the Spanish keys are the base minimums of the rankings of Spanish-developed games. Since
-        6.8.0, `attention.editorial-weight` applies only to the release calendar's daily interest.
+        the Spanish keys are the base minimums of the rankings of Spanish-developed games. 7.0.0
+        removes `attention.editorial-weight`, `calendar.minimum-hypes` and the four
+        `calendar.*-interest-hypes` keys. The `calendar.*-expectation` keys are the lowest game
+        expectation, from 1 to 100, of levels 2 to 5. Overrides of removed keys are ignored, never
+        converted, because they applied to a daily total.
       enum:
         - featured.weeks-back
         - featured.weeks-forward
@@ -7851,7 +8436,6 @@ components:
         - attention.hypes-weight
         - attention.want-to-play-weight
         - attention.visits-weight
-        - attention.editorial-weight
         - attention.inherited-share
         - attention.re-release-share
         - rankings.igdb-minimum-ratings
@@ -7864,12 +8448,11 @@ components:
         - rankings.spanish-community-minimum-ratings
         - rankings.annual-spanish-igdb-minimum-ratings
         - rankings.annual-spanish-community-minimum-ratings
-        - calendar.minimum-hypes
         - calendar.day-preview-size
-        - calendar.low-interest-hypes
-        - calendar.moderate-interest-hypes
-        - calendar.high-interest-hypes
-        - calendar.very-high-interest-hypes
+        - calendar.low-expectation
+        - calendar.moderate-expectation
+        - calendar.high-expectation
+        - calendar.very-high-expectation
         - synchronization.near-term.past-days
         - synchronization.near-term.future-days
         - synchronization.upcoming.past-days
@@ -8233,6 +8816,17 @@ components:
         - GAME_NOT_FOUND
         - WISHLIST_GAME_NOT_FOUND
         - GAME_NOT_RELEASED
+        - REVIEW_NOT_FOUND
+        - REVIEW_TEXT_INVALID
+        - REVIEW_NOT_ELIGIBLE
+        - REVIEW_ALIAS_REQUIRED
+        - REVIEW_DAILY_LIMIT_REACHED
+        - REVIEW_ALREADY_EXISTS
+        - REVIEW_WRITE_CONFLICT
+        - REVIEW_REPORT_INVALID
+        - REVIEW_DECISION_INVALID
+        - REVIEW_HELD_TERMS_INVALID
+        - REVIEW_HELD_TERMS_CONFLICT
         - RATING_NOT_FOUND
         - RATING_VALUE_INVALID
         - RATING_PLATFORMS_INVALID
@@ -8303,6 +8897,129 @@ components:
       description: RFC 9457 Problem Details with stable product extensions.
 
   responses:
+    ReviewNotFound:
+      description: No review exists in the requested scope.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewNotFound: { $ref: '#/components/examples/ReviewNotFound' }
+    GameOrReviewNotFound:
+      description: The game, or the review an edit names, does not exist.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            gameNotFound: { $ref: '#/components/examples/GameNotFound' }
+            reviewNotFound: { $ref: '#/components/examples/ReviewNotFound' }
+    ReviewPageRejected:
+      description: The page is not valid, or a query parameter is not declared.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            paginationInvalid: { $ref: '#/components/examples/PaginationInvalid' }
+            requestParameterUnknown: { $ref: '#/components/examples/RequestParameterUnknown' }
+    ReviewModerationPageRejected:
+      description: The view or page is not valid, or a query parameter is not declared.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            paginationInvalid: { $ref: '#/components/examples/PaginationInvalid' }
+            filterInvalid: { $ref: '#/components/examples/FilterInvalid' }
+            requestParameterUnknown: { $ref: '#/components/examples/RequestParameterUnknown' }
+    ReviewValidationFailed:
+      description: The text, alias, daily limit or current eligibility does not allow the command; nothing changed.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewTextInvalid: { $ref: '#/components/examples/ReviewTextInvalid' }
+            reviewAliasRequired: { $ref: '#/components/examples/ReviewAliasRequired' }
+            reviewDailyLimitReached: { $ref: '#/components/examples/ReviewDailyLimitReached' }
+            reviewNotEligible: { $ref: '#/components/examples/ReviewNotEligible' }
+            releaseDataReviewRequired: { $ref: '#/components/examples/ReleaseDataReviewRequired' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
+    ReviewPreconditionFailed:
+      description: The review to create exists, or the edited one changed after it was read.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewAlreadyExists: { $ref: '#/components/examples/ReviewAlreadyExists' }
+            reviewWriteConflict: { $ref: '#/components/examples/ReviewWriteConflict' }
+    ReviewWriteConflict:
+      description: The review changed after it was read; the winning state is preserved.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewWriteConflict: { $ref: '#/components/examples/ReviewWriteConflict' }
+    ReviewReportRejected:
+      description: The reason or details are not valid; nothing was recorded.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewReportInvalid: { $ref: '#/components/examples/ReviewReportInvalid' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
+    ReviewDecisionRejected:
+      description: The action does not apply, or its reason or note is not valid; nothing changed.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewDecisionInvalid: { $ref: '#/components/examples/ReviewDecisionInvalid' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
+    ReviewHeldTermsConflict:
+      description: The list changed after it was read; nothing changed.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewHeldTermsConflict: { $ref: '#/components/examples/ReviewHeldTermsConflict' }
+    ReviewHeldTermsRejected:
+      description: A term is not valid or the list is too long; nothing changed.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+        Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reviewHeldTermsInvalid: { $ref: '#/components/examples/ReviewHeldTermsInvalid' }
+            requestPropertyUnknown: { $ref: '#/components/examples/RequestPropertyUnknown' }
     LibraryUpdated:
       description: The game is in the requested library state.
       headers:
@@ -9102,6 +9819,116 @@ components:
             internalError: { $ref: '#/components/examples/InternalError' }
 
   examples:
+    ReviewNotFound:
+      value:
+        type: urn:videogame-platform:problem:review-not-found
+        title: Review was not found
+        status: 404
+        detail: No review in this scope has this identity.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_NOT_FOUND
+        category: not_found
+        correlationId: correlation-opaque
+    ReviewTextInvalid:
+      value:
+        type: urn:videogame-platform:problem:review-text-invalid
+        title: Review text is invalid
+        status: 422
+        detail: Write between 50 and 2000 characters.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_TEXT_INVALID
+        category: validation
+        correlationId: correlation-opaque
+    ReviewNotEligible:
+      value:
+        type: urn:videogame-platform:problem:review-not-eligible
+        title: Review is not eligible
+        status: 422
+        detail: The game does not currently have qualifying release evidence.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_NOT_ELIGIBLE
+        category: business_rule
+        correlationId: correlation-opaque
+    ReviewAliasRequired:
+      value:
+        type: urn:videogame-platform:problem:review-alias-required
+        title: A public alias is required
+        status: 422
+        detail: Choose a public alias before publishing a review.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_ALIAS_REQUIRED
+        category: business_rule
+        correlationId: correlation-opaque
+    ReviewDailyLimitReached:
+      value:
+        type: urn:videogame-platform:problem:review-daily-limit-reached
+        title: Daily review limit reached
+        status: 422
+        detail: Five new reviews can be created each day. Try again tomorrow.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_DAILY_LIMIT_REACHED
+        category: business_rule
+        correlationId: correlation-opaque
+    ReviewAlreadyExists:
+      value:
+        type: urn:videogame-platform:problem:review-already-exists
+        title: Review already exists
+        status: 412
+        detail: Read the existing review before editing it.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_ALREADY_EXISTS
+        category: conflict
+        correlationId: correlation-opaque
+    ReviewWriteConflict:
+      value:
+        type: urn:videogame-platform:problem:review-write-conflict
+        title: Review write conflict
+        status: 412
+        detail: The review changed; read it again before retrying.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_WRITE_CONFLICT
+        category: conflict
+        correlationId: correlation-opaque
+    ReviewReportInvalid:
+      value:
+        type: urn:videogame-platform:problem:review-report-invalid
+        title: Review report is invalid
+        status: 422
+        detail: Choose a reason and use at most 500 characters.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_REPORT_INVALID
+        category: validation
+        correlationId: correlation-opaque
+    ReviewDecisionInvalid:
+      value:
+        type: urn:videogame-platform:problem:review-decision-invalid
+        title: Review decision rejected
+        status: 422
+        detail: The action does not apply to the current state or lacks its reason.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_DECISION_INVALID
+        category: business_rule
+        correlationId: correlation-opaque
+    ReviewHeldTermsInvalid:
+      value:
+        type: urn:videogame-platform:problem:review-held-terms-invalid
+        title: Held terms rejected
+        status: 422
+        detail: Use at most 300 terms of 2 to 60 letters, digits or spaces.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_HELD_TERMS_INVALID
+        category: validation
+        correlationId: correlation-opaque
+    ReviewHeldTermsConflict:
+      value:
+        type: urn:videogame-platform:problem:review-held-terms-conflict
+        title: Held terms changed meanwhile
+        status: 409
+        detail: Read the list again, then repeat the change.
+        instance: urn:videogame-platform:problem-instance:opaque
+        code: REVIEW_HELD_TERMS_CONFLICT
+        category: conflict
+        correlationId: correlation-opaque
     FeedbackOriginRejected:
       value:
         type: urn:videogame-platform:problem:csrf-validation-failed

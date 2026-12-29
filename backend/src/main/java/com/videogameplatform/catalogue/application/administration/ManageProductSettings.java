@@ -124,6 +124,6 @@ public interface ManageProductSettings {
         /** At least one of the Hypes, Want to Play and Visits weights must be positive. */
         ATTENTION_PROVIDER_WEIGHT,
         /** The calendar interest thresholds must strictly ascend from low to very high. */
-        INTEREST_THRESHOLDS_ASCENDING
+        EXPECTATION_THRESHOLDS_ASCENDING
     }
 }

@@ -64,8 +64,8 @@ department that already holds its inputs, so the two departments do not duplicat
 | **Strategist** | Both, one loop | Both departments' reports and the experiment log | Experiments to stop or keep, and at most three new ones | Weekly | [#690](https://github.com/rubhern/videogame-platform/issues/690) |
 | **SEO** | Claude | The sitemap, a monthly sample of public pages, Search Console and URL inspections ([SEO audit collector](../../tools/seo-audit/README.md)), the weekly PageSpeed results and the route inventory | Private monthly audit with at most five proposals; accepted ones become issues and pull requests | Monthly | [#694](https://github.com/rubhern/videogame-platform/issues/694), [#695](https://github.com/rubhern/videogame-platform/issues/695) |
 | **Data stories** | Claude | Public product data | One story per month (page, post or image) and its outreach list | Monthly | [#697](https://github.com/rubhern/videogame-platform/issues/697) |
-| **Video** | Both propose; the owner picks who produces | The live site, that week's public data and each department's own ideas ([video ideas](departments.md#video-ideas)) | Four ideas a week per department, one per block; two or three approved 9:16 videos a week | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
-| **Social content** | ChatGPT | Weekly carousel export, chosen videos, community ideas | Captions and pieces for approval | Weekly | — |
+| **Video** | Both propose; the owner picks who produces. Claude produces the weekly release video | The live site, that week's public data and each department's own ideas ([video ideas](departments.md#video-ideas)) | Four ideas a week per department, one per block; two or three approved 9:16 videos a week, one of them Claude's [weekly release video](departments.md#weekly-release-video) | Weekly | [#693](https://github.com/rubhern/videogame-platform/issues/693) |
+| **Social content** | ChatGPT | Chosen videos, community ideas and, once a month at most, the [carousel](departments.md#carousels) export | Captions and pieces for approval | Weekly | — |
 | **Publishing** | Both, each for the pieces it produces ([scheduling](departments.md#scheduling)) | Approved pieces and the shared calendar | Scheduled posts; ChatGPT's delivery checks and measurements at +24 h and +7 days | Per piece | [#692](https://github.com/rubhern/videogame-platform/issues/692) (rescoped) |
 | **Community** | Both draft; the owner posts, or approves and Claude posts on open networks | Public conversations ([community radar](departments.md#community-radar)) | Up to ten conversations a week per department, each naming the department that found it, with drafted replies | Twice a week | [#696](https://github.com/rubhern/videogame-platform/issues/696) |
 | **Press, creators and directories** | Both | Story pieces, directory lists, creator radar | Contacts sent and answers, recorded privately | Weekly | [#697](https://github.com/rubhern/videogame-platform/issues/697), [#698](https://github.com/rubhern/videogame-platform/issues/698) |
@@ -147,10 +147,12 @@ owner or was dropped, blockers, and the plan for the next week. Facts
 and figures stay apart from opinions, and it holds no third-party personal data.
 
 **Weekly figures.** One row per ISO week with visits (GA4 sessions), sign-ups and
-activation, as [D2](#measurement) requires. Sign-ups are an estimate from the
-*Gameómetro · Growth* dashboard ([operations runbook](../development/operations-runbook.md#product-growth))
-that the owner supplies. Use the owner's [activation reading](../development/observability.md#first-week-activation)
+activation, as [D2](#measurement) requires. Use the owner's [verified sign-ups](../development/observability.md#verified-sign-ups)
+for the week of verification. Keep historical dashboard estimates separate.
+Use the owner's [activation reading](../development/observability.md#first-week-activation)
 for its creation week only. Keep missing or immature cohorts marked *sin medir*.
+
+For the monthly review, request the owner’s [monthly return total](../development/observability.md#monthly-return) during days 1–6. Keep it separate from weekly rows. Record missing coverage as *sin medir*.
 
 **Reports.** After each run the week's strategist and visibility reports are copied to
 *Informes del estratega*, one row per week, so agents outside the workstation read them
@@ -287,8 +289,9 @@ once its condition holds.
 |---|---|---|---|
 | Visibility report, SEO audit, strategist report | Private | Read and propose | Read and propose |
 | SEO fixes | Repository | Delivery lifecycle (pull request, owner merges) | Unchanged |
-| Lanzamientos destacados carousel | Instagram | Draft and approve | **Publish recurring formats** once it qualifies under D3 |
-| Videos from the weekly [video ideas](departments.md#video-ideas) | TikTok, Reels, Shorts | Draft and approve | Draft and approve until a format has run for a month, then the same rule as the carousel |
+| [Carousels](departments.md#carousels): at most one a month, and specials | Any | Draft and approve | Draft and approve: always approved first (D13) |
+| [Weekly release video](departments.md#weekly-release-video) | TikTok, Reels, Shorts | Draft and approve | Draft and approve: each video is approved (D13) |
+| Videos from the weekly [video ideas](departments.md#video-ideas) | TikTok, Reels, Shorts | Draft and approve | Draft and approve until a format has run for a month, then **Publish recurring formats** once it qualifies under D3 |
 | Original or humour pieces (Oficina de excusas, GOTY) | Any | Draft and approve | Draft and approve |
 | Data stories | Website or social | Draft and approve | Draft and approve |
 | Outreach to creators, press, curators and directories | Email, forms, professional DMs | Act and report | Act and report |
@@ -403,7 +406,7 @@ In order of expected reach per effort. Each one says what it needs from the owne
 |---|---|---|---|---|
 | 1 | Weekly strategist loop and the shared experiment log in the handoff folder | #690 | M | D1, D4 |
 | 2 | Free directories and curated lists, acting and reporting | #698 | S | None beyond the recorded outreach decision |
-| 3 | Weekly video ideas from both departments in four blocks; the owner picks what is produced and by whom | #693 | M | Pick the ideas and approve each video |
+| 3 | Weekly video ideas from both departments in four blocks, where the owner picks what is produced and by whom, and Claude's weekly release video | #693 | M | Pick the ideas and approve each video |
 | 4 | Monthly SEO audit, first run after the Search Console baseline (2026-12-15), feeding the weekly SEO quota | #694 | M | Accept proposals; merge the fixes |
 | 5 | Monthly data story with outreach | #697 | M | None beyond the recorded outreach decision (D6) |
 | 6 | Platform pages in the sitemap | #695 | M | Merge |
@@ -428,5 +431,6 @@ Decided by the owner on 2026-12-07, except where a date says otherwise.
 | D10 | Default approval (2026-12-12) | As in the [autonomy matrix](#autonomy-matrix): zero-cost planned items inside the guardrails are approved unless vetoed within 24 hours; running them still needs the owner's "adelante" |
 | D11 | Video ideas (2026-12-13) | Both departments propose one idea a week in each of four blocks (feature, information with the site, humour, free), with no technical limit; the owner picks what is produced and by whom, and the producing department publishes it ([video ideas](departments.md#video-ideas)) |
 | D12 | Daily summary (2026-12-26) | Only the Claude department's [daily digest](#daily-digest). ChatGPT sends none and keeps its Sunday review and the measurements at +24 h and +7 days |
+| D13 | Carousels and release video (2026-12-28) | The weekly releases carousel is retired on every network. At most one [carousel](departments.md#carousels) a month (ChatGPT) and specials remain, always approved first. Claude produces and schedules one [weekly video about a single release](departments.md#weekly-release-video) for Reels, TikTok and Shorts, approved one by one, within the existing two or three videos a week. D3 does not apply to either |
 
 Bluesky is set aside for now ([channels](#channels)).

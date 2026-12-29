@@ -154,7 +154,7 @@ for path in "${changed_paths[@]}"; do
       enable identity browser backend dependency_images
       matched=true
       ;;
-    docker/keycloak/remember-me-mapper/* | docker/keycloak/brokered-terms/* | scripts/probe-remember-me-trust.*)
+    docker/keycloak/remember-me-mapper/* | docker/keycloak/brokered-terms/* | docker/keycloak/verified-signups/* | scripts/probe-remember-me-trust.*)
       enable identity browser backend dependency_images
       matched=true
       ;;
@@ -167,7 +167,7 @@ for path in "${changed_paths[@]}"; do
       enable identity production_runtime
       matched=true
       ;;
-    deploy/private-dev/bin/configure-social-sign-in | scripts/validate-social-sign-in.sh | scripts/test-social-sign-in-keycloak.py | scripts/production_social_sign_in.py | scripts/test-production-social-sign-in.py)
+    deploy/private-dev/bin/configure-social-sign-in | scripts/validate-social-sign-in.sh | scripts/test-weekly-signups.py | deploy/public-production/bin/weekly-signups | scripts/test-social-sign-in-keycloak.py | scripts/production_social_sign_in.py | scripts/test-production-social-sign-in.py)
       # Social sign-in (ADR-0045): the actor's journeys run on real Keycloak; the host tool is an operation.
       enable identity production_runtime
       matched=true
@@ -224,7 +224,7 @@ for path in "${changed_paths[@]}"; do
       enable documentation build backend migrations identity container private_dev_runtime dependency_images
       matched=true
       ;;
-    deploy/private-dev/bin/personal-data | deploy/private-dev/bin/personal-data-ledger | deploy/private-dev/bin/personal-data-self-service | deploy/private-dev/bin/personal-data-self-service-runner | deploy/private-dev/lib/personal_data_cloud.py | deploy/private-dev/lib/personal_data_archive.py | scripts/test-personal-data-cloud.py)
+    scripts/test-monthly-return.py | deploy/public-production/bin/monthly-return | deploy/private-dev/bin/personal-data | deploy/private-dev/bin/personal-data-ledger | deploy/private-dev/bin/personal-data-self-service | deploy/private-dev/bin/personal-data-self-service-runner | deploy/private-dev/lib/personal_data_cloud.py | deploy/private-dev/lib/personal_data_archive.py | scripts/test-personal-data-cloud.py)
       enable documentation build backend migrations identity container private_dev_runtime production_runtime
       matched=true
       ;;

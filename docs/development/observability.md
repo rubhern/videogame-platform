@@ -460,6 +460,42 @@ inspect target health before interpreting freshness. Rating counters export zero
 once the application exporter runs. Seven-day retention is a maximum horizon, not a
 complete seven-day or lifetime ledger, especially after activation/retention eviction.
 
+### Verified sign-ups
+
+[ADR-0059](../decisions/0059-count-first-verified-signups.md) covers the listener
+in the shared Keycloak image. It filters by realm and successful event type.
+A new local or untrusted broker registration starts pending. A provider whose
+verified email Keycloak trusts can qualify during registration, even before
+the player finishes the terms step. This measures email verification only.
+Reverification and links leave the week unchanged. Test and operator accounts
+count only if self-registered. Imported accounts, service accounts, admin-created
+users and accounts already pending before installation have no qualifying registration.
+
+On the production host, use the existing Docker operator session in the deployed
+operations tree. Record the first **full** Monday–Sunday week in Europe/Madrid
+after confirming the listener image and registration flow. Use that week as
+the coverage boundary. Run the following for a closed week, with both arguments
+in ISO week-year format.
+
+```sh
+python3 -I deploy/public-production/bin/weekly-signups YYYY-Www --first-covered-week YYYY-Www
+```
+
+Only `status=ok` supplies `verifiedSignups`, including an observed zero. The
+boundary is operator evidence. The command checks the running provider file
+but cannot infer downtime, missing events or restores. After a gap, restart
+coverage at the next fully observed week. Never infer earlier values from
+current account totals. Keep the aggregate with its extraction date privately.
+Deletion removes the account's marker, so later readings can fall.
+
+The command uses a read-only transaction in the identity database. The native
+attribute name/value index selects a single week. Incomplete weeks, missing
+coverage, unavailable sources, duplicate matches, timeouts and more than
+50,000 matches yield no figure. Review the plan before raising that limit.
+The Keycloak Admin API hides the unmanaged attribute. The separate subject
+access procedure reads that account's value directly. No application or Grafana
+grant, event payload or additional metric dimension is required.
+
 ### First-week activation
 
 [ADR-0058](../decisions/0058-measure-first-week-activation.md) authorizes an
@@ -498,6 +534,38 @@ Record only the aggregate and reading date in the private growth report.
   in the product database until no expired rows remain. Check oldest age with
   `SELECT min(first_at) FROM ratings.weekly_first_rating;`. Existing protected
   backups follow their own lifecycle. Replay account erasures as usual.
+
+### Monthly return
+
+On the protected production host, the owner runs
+`python3 -I deploy/public-production/bin/monthly-return YYYY-MM --first-covered-month YYYY-MM`
+on days 1–6 after the measured month closes. Supply the first **full**
+calendar month after both migration and application rollout with uninterrupted
+coverage. After a restore, missing writes or a rollback, mark the gap unmeasured
+and restart at the next full month. Confirm all closing transactions have settled.
+There is no backfill. Keep only the total and reading date in the private review.
+
+- Count a player once for two or more distinct ISO weeks within that Madrid
+  month. Both partial weeks count. Use the local date of the recording statement
+  in each successful transaction. The same ISO week can span two months.
+- Include human players using the authenticated product, including human test
+  accounts. Count rating creation, changes and removal, library additions,
+  state changes, removal and actual reordering. Exclude unchanged submissions,
+  reads, notification updates, rollbacks and operator erasure. Service operations
+  do not use player commands. Account deletion removes the player's contribution
+  to future readings. See [ADR-0061](../decisions/0061-measure-monthly-return.md).
+- Only `ok` has a count, including zero. Record `before_coverage`, `incomplete`,
+  `expired` and `unavailable` as missing. The read-only query checks migration
+  coverage and limits the indexed count to 50,000 players plus one overflow row.
+  Overflow, host failures and timeouts yield no figure. No period or player labels.
+- From day 7 at Madrid midnight the report refuses the month. Cleanup processes
+  up to 5,000 rows per minute per worker, skipping locks. Check
+  `SELECT min(month_start) FROM catalogue.monthly_return;` that day. If behind,
+  run `SELECT catalogue.prune_monthly_return();` in separate transactions until
+  expired rows are gone before day 8. Escalate a missed deadline as a retention
+  incident. During downtime physical cleanup can lag. After recovery replay
+  erasures and finish cleanup before reopening. Protected backups keep their
+  existing lifecycle.
 
 ### Informational registration-window notices
 
@@ -916,7 +984,8 @@ Prometheus rejects samples with sensitive dimensions before stripping labels, so
 unapproved dimension cannot collapse different counters into one retained series.
 Scrape body/sample/label limits, query limits and closed Keycloak event/error vocabularies
 bound collection. Never collect client IPs, email/names, account IDs, tokens, cookies,
-full URLs/queries or correlation IDs. Native Keycloak event storage/listeners remain off;
+full URLs/queries or correlation IDs. Keycloak event history and logging listeners remain off.
+The [verified sign-up listener](#verified-sign-ups) is scoped to the product realms;
 actual SMTP failure/redaction and relay quota acceptance still belong to #276.
 
 ### Production alert interpretation and calibration
@@ -1031,7 +1100,7 @@ access logs or `jboss-logging` to recover missing security samples. Exceptional
 personal investigation metadata needs the separately recorded purpose/access/expiry
 already required by this policy. Native SMTP transport failures may still produce
 technical logs; the actual relay failure/redaction test remains required before
-launch, independently of the no-event-listener proof.
+launch, independently of the checks for disabled event history and logging.
 
 Public-edge [request-limit](../architecture/deployment/mvp-platform-and-delivery.md#public-edge-request-limits)
 telemetry is prepared in the [production candidate](#production-response-origin-and-privacy).

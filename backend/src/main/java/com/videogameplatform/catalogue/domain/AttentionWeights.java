@@ -7,8 +7,7 @@ package com.videogameplatform.catalogue.domain;
  * <p>The provider block is the weighted mean of the three provider signals, each already on its
  * log scale relative to the strongest candidate: {@code hypes}, {@code wantToPlay} and {@code
  * visits} weigh against each other, so only their proportions matter, and at least one must be
- * positive. {@code editorial} is the share of the 0–100 attention the editorial block takes; the
- * provider block takes the rest. {@code inheritedShare} is the part of a parent product's signal a
+ * positive. {@code inheritedShare} is the part of a parent product's signal a
  * derived product may claim, and {@code reReleaseShare} the part of its own signals a re-release
  * keeps.
  */
@@ -16,17 +15,15 @@ public record AttentionWeights(
         double hypes,
         double wantToPlay,
         double visits,
-        double editorial,
         double inheritedShare,
         double reReleaseShare) {
 
-    /** The approved {@code attention-v1} weights: three equal signals and an even split. */
+    /** The approved {@code attention-v1} weights: three equal signals and half shares. */
     public static final AttentionWeights DEFAULT =
             new AttentionWeights(
                     1d,
                     1d,
                     1d,
-                    ReleaseAttentionPolicy.EDITORIAL_WEIGHT,
                     ReleaseAttentionPolicy.INHERITED_SHARE,
                     ReleaseAttentionPolicy.RE_RELEASE_SHARE);
 
@@ -37,7 +34,7 @@ public record AttentionWeights(
         if (hypes + wantToPlay + visits <= 0) {
             throw new IllegalArgumentException("At least one provider signal must weigh");
         }
-        if (!share(editorial) || !share(inheritedShare) || !share(reReleaseShare)) {
+        if (!share(inheritedShare) || !share(reReleaseShare)) {
             throw new IllegalArgumentException("A share lies between 0 and 1");
         }
     }

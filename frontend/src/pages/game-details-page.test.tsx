@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameDetails } from "../features/game-details/game-details-api";
-import { gameDetailsFixture } from "../test/game-details-fixture";
+import { emptyReviewPage, gameDetailsFixture } from "../test/game-details-fixture";
 import { renderApp } from "../test/render-app";
 
 const path =
@@ -28,6 +28,7 @@ function serve(game = gameDetailsFixture()) {
       if (url.includes("/auth/rating-intent")) {
         return new Response(null, { status: 404 });
       }
+      if (url.includes("/reviews")) return Response.json(emptyReviewPage());
       return Response.json(game);
     }),
   );
@@ -39,7 +40,7 @@ function gameRequests() {
     .mock.calls.map((call) => call[0])
     .filter(
       (input): input is Request =>
-        input instanceof Request && input.url.includes("/api/v1/games/"),
+        input instanceof Request && input.url.includes("/api/v1/games/") && !input.url.includes("/reviews"),
     );
 }
 
@@ -710,6 +711,7 @@ describe("public game details", () => {
         if (url.includes("/auth/rating-intent")) {
           return new Response(null, { status: 404 });
         }
+        if (url.includes("/reviews")) return Response.json(emptyReviewPage());
         gameAttempts += 1;
         if (gameAttempts === 1) {
           throw new TypeError("Network failure");

@@ -587,9 +587,10 @@ The ADR owns the routes, tags and image rules.
 - Thermal colours belong to score readings, the keypad and its key (the hosted sign-in repeats
   that key) and the edge of a `Mis puntuaciones` line, which takes its own personal score's
   temperature; never to navigation, controls or states, and each reading shows one temperature.
-  The [release calendar](#release-calendar)'s blue, yellow, orange and red day densities are
-  their own roles (`density-1` to `density-4`, owner decision #250), never the thermal ones: a
-  count of games is no score and no temperature.
+  The [release calendar](#release-calendar)'s blue, yellow, orange and red day colours are
+  their own roles (`density-1` to `density-4`, owner decision #250), never the thermal ones: how
+  anticipated a day is ([ADR-0060](../decisions/0060-colour-the-calendar-by-its-most-anticipated-game.md))
+  is no score and no temperature.
   The community meter carries its temperature as a close, faint light of its own; no reading
   adds a climate, a particle or a perpetual motion. The thermal semantic roles live in global
   styles and their paint in [thermal styles](../../frontend/src/styles/thermal.css).
@@ -874,9 +875,9 @@ platform releases and player ratings lead into **Semana | Mes**, the API's adjac
 periods and a **Plataforma** selector. The home opens on the current month (owner decision,
 2026-12-23), the default Destacados shares. The timeline shows
 seven days for a week and Monday-to-Sunday groups clipped to the selected month for a month.
-Past and upcoming dates use the calendar's release counts and aggregate expectation from the
-current catalogue. Each weekly group sums its daily counts and Hype and uses seven times the
-daily thresholds. Selecting a day or
+Past and upcoming dates use the calendar's release counts and expectation levels from the
+current catalogue. Each weekly group adds up its daily counts and takes the colour of its most
+anticipated day. Selecting a day or
 group reads up to five releases ordered by interest from Explorar, with the same artwork
 [Destacados](#featured-releases) gives them, and updates the panorama and cards. The complete period uses the selection from Destacados. Approximate releases
 stay at their stated precision. A date slot has a visible focus ring and pressed state.
@@ -977,9 +978,9 @@ the filters kept.
 The grid uses Monday-to-Sunday columns. Days outside the month are blank and dates before
 the evaluation day are inactive. A day button announces its date, release count and expectation
 level. The legend pairs five points with their levels, grey through blue, yellow, orange and
-red. Grey represents releases below the first configured band. A day without releases carries
-no point. The bands describe aggregate attention for the date. The home uses the same legend
-and the higher weekly thresholds described in [Home](#home).
+red. A day takes the level the API serves for its most anticipated game; grey means that none
+reaches the first level. A day without releases carries no point. The home uses the same legend, and
+its weeks follow [Home](#home).
 
 Choosing a day opens its games below the grid, ordered by interest, with a total and native
 pagination. The day and its page travel with the month and filters in the URL. A change of day,
@@ -1578,7 +1579,7 @@ short, even measure. Aliases follow as quiet text. The stage's light gathers beh
 desaturated and capped, and the copy's side returns to deep night, so a bright or saturated cover
 tints the atmosphere without washing the title, the readings or the text. The readings follow the
 title between two hairlines, without boxes, in their order of authority; the summary reads
-directly on the stage; a spec sheet closes the page. Each company role is stated separately, even
+directly on the stage; a spec sheet follows and [written reviews](#written-reviews) close the page. Each company role is stated separately, even
 when its value matches another role.
 
 From 1024px the large cover, in the shared frame with its shadow, holds the left column. The
@@ -1756,6 +1757,27 @@ notice when any of them is pending review. The block closes with its attribution
 release sources. Further provenance timestamps and the
 provider-only verification default stay out of the primary hierarchy. A game without releases
 says “No hay lanzamientos comerciales registrados.”.
+
+### Written reviews
+
+Post-MVP (#541, layout approved by the owner on 2026-12-28), **Reseñas** closes the page on the
+spec sheet's two columns: the heading, the count and **Escribir reseña** under the cover's column,
+the reviews in the other at a reading measure. Below 1024px it is one column. A `Leer N reseñas`
+link under the community score's count moves there. Without reviews, both places stay calm: the count
+reads **Todavía no hay ninguna**.
+
+Each review is an entry between hairlines, without a card: the alias (a link only to a public
+profile), the date and `Editada`, and opposite them the author's score, when shown, as a small
+G-meter with its band in words. A text with spoilers is replaced by one sentence and **Mostrar
+spoilers**. **Denunciar** is a quiet text action that opens a modal sheet with the reasons as radio
+buttons. **Siguiente** and **Anterior** page the list and move focus to it.
+
+The visitor's own review comes first, in a panel named **Tu reseña**. Its state in words, the reason for a rejection
+or hiding, and what happens next stand above the text. Writing and editing happen in that place, not in
+a dialog: the alias only when none exists, the text with its counter, the two choices, a line on
+prior approval, **Enviar reseña** and **Cancelar**. An error is stated beside its field and never
+clears the draft. Leaving with unsaved text asks first. A visitor without a session goes through sign-in and
+returns to the game page.
 
 ## Personal ratings collection
 
@@ -1951,6 +1973,7 @@ announcements. Both rows wrap on narrow screens.
 |---|---|
 | Sincronización y cobertura | Ejecuciones, Cobertura, Sincronización histórica, Traducciones |
 | Interés editorial | Destacados por periodo, Lo mejor del año, Españoles del año, GOTY, Videojuegos españoles |
+| Comunidad | Reseñas |
 | Configuración | Ajustes, Redes sociales |
 
 The console opens on **Ejecuciones**. A different group opens on its first section.
@@ -2096,6 +2119,15 @@ status region: success says public pages use the values from their next read; a 
 an invalid combination, a lost CSRF proof or a lost role is a `warning` saying nothing changed, and
 any other failure a `danger` notice with its support reference. **Cambios recientes** follows as
 hairline cards, newest first: the setting, the time and the previous and new values.
+
+Post-MVP (#541, implemented; awaiting owner review), **Reseñas** under **Comunidad** opens with
+the rule in words and a labelled **Mostrar** select: **Por revisar** (default, oldest first),
+**Publicadas**, **Rechazadas y ocultas**. Each review is a hairline card with the game, the alias,
+its state and time, a `warning` line saying why it waits, its open reports as a list, and the new
+and the visible text whole, each labelled. **Rechazar** and **Ocultar** open, in place, a reason
+select that takes focus and an optional explanation, both shown to the author, with a line saying the author returns
+to prior approval. The result is announced in one status region that takes focus. Below, **Palabras que esperan
+revisión** edits the held terms, one per line.
 
 Post-MVP (#589, #687, implemented), **Redes sociales** sits under **Configuración**.
 **Carrusel de destacados** offers **Semana** and **Mes**, followed by previous, current

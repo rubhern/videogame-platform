@@ -323,7 +323,10 @@ for host loss and stale backup checks under #276.
 
 ## Product growth
 
-For the owner-only weekly cohort reading and recovery checks, follow
+Read [monthly return](observability.md#monthly-return) on days 1–6 and verify cleanup on day 7, including after recovery.
+
+For the owner-only [verified sign-up count](observability.md#verified-sign-ups),
+use the week of verification. For the separate creation cohort and recovery checks, follow
 [first-week activation](observability.md#first-week-activation).
 
 Open **Gameómetro · Growth** for observed registrations, verification actions and
@@ -897,7 +900,7 @@ For base settings follow these steps.
 
    The same step picks up the games whose signals a synchronization or an editorial list changed.
    The views of **Videojuegos españoles** are computed on each request and never wait for it. The
-   editorial weight only changes the calendar's daily interest.
+   calendar's colours read the same stored values, so they change with the order (`ATT-011`).
 
 Recovery: **Restaurar por defecto** for one value. If a stored value no longer fits a later
 release, the page labels it as not valid and the default already applies. To return every
@@ -949,11 +952,15 @@ valid publication keeps serving.
 
 ## Weekly and monthly social carousels
 
+The tool stays available for weeks and months, but it has no weekly use: the weekly carousel
+was retired on 2026-12-28. Use it for the monthly carousel and for approved specials, as
+[departments](../marketing/departments.md#carousels) sets out.
+
 Gameómetro prepares a snapshot from the same public selection as Destacados. The browser
 loads the images from IGDB's CDN. Scheduling and publication stay outside Gameómetro.
 
 1. As a catalogue operator, open **Redes sociales** in `/administracion/catalogo`.
-   The default is the current week. For a month launch, choose **Mes** and **Mes siguiente**
+   The default is the current week. For the monthly carousel, choose **Mes** and **Mes siguiente**
    from the current period. Check the displayed month and year, especially in December.
 2. Select **Instagram** or **X**. Review the dates, artwork and ordering. The slides follow
    Destacados rank. The caption lists day-precision releases in calendar order. An empty
@@ -1168,6 +1175,18 @@ content. A relay acceptance only confirms handoff. Check the relay's delivery or
 bounce evidence and the mailbox before retrying an ambiguous smoke test. Review
 and minimize real correspondence according to the
 [processing record](data-protection.md).
+
+## Written reviews (#541)
+
+**Something waits.** Open **Administración del catálogo → Comunidad → Reseñas** as a
+catalogue operator. The queue shows what waits, oldest first; the email only announces it.
+
+**Take a review down now.** Choose **Publicadas**, find the review and hide it with a reason. It leaves the
+public page on the next read. **Rechazadas y ocultas** lists it, and **Volver a mostrar** restores it.
+
+**No email arrives.** Notices use the [feedback mail channel](#visitor-feedback-mail) and
+do not exist while it is disabled. A refused send is retried every five minutes and logged
+without the text. The queue does not depend on mail, so check it directly meanwhile.
 
 ## Personal-data requests and account revocation
 

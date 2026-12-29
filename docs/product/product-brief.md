@@ -86,7 +86,7 @@ policy. Manual curation of each new game is no
 longer a premise. See
 [ADR-0017](../decisions/0017-discover-catalogue-members-automatically-from-igdb.md).
 
-Outside the accepted MVP cut: written reviews/social features, libraries/lists/
+Outside the accepted MVP cut: written reviews (see [below](#written-reviews)), social features, libraries/lists/
 following, recommendations, external scores, prices/stores, exhaustive editions/DLC,
 native apps, multiple providers, exhaustive historical catalogue coverage, public
 production, and distributed infrastructure. Direction below does not add these to
@@ -218,7 +218,7 @@ off. The player can open the published page from **Mi perfil**. Making the profi
 private withdraws it and clears both section choices. The first release is unlisted by search
 engines and uses the Gameómetro share image. Account identity, month of joining,
 playing states other than Deseado, avatars, reviews, following and activity feeds
-are outside this release. Written reviews can reuse the alias under a separate decision.
+are outside this release. [Written reviews](#written-reviews) reuse the alias as a signature.
 
 An alias has 3–24 ASCII letters or digits, with single interior hyphens allowed.
 It is unique without regard to case. The player can change it 30 days after the
@@ -237,6 +237,25 @@ visitors to profiles is a hypothesis to observe.
 See the [use case](../architecture/application/mvp-use-cases.md#public-player-profile-uc-027-post-mvp-593)
 and [ADR-0053](../decisions/0053-publish-revocable-player-profiles-by-alias.md).
 Public activation awaits owner acceptance.
+
+## Written reviews
+
+**Post-MVP, owner direction confirmed on 2026-12-28 (#541).** A signed-in player can
+write one plain-text review of 50 to 2,000 characters per released game, separate from
+the rating, and edit or delete it. It is signed with the player's alias, can carry a
+spoiler warning, and shows the author's current score only if they choose so. Reviews
+close the game page, newest first, and anyone can read or report them without an account.
+
+The first two reviews of each player wait for the owner's approval, and so do texts with
+links, contact details or words the owner lists. The owner is told by email when
+something waits. Comments, likes, following, search over reviews, scores derived from
+them, media uploads and automated content analysis are outside this release.
+
+The hypothesis is that reading other players' reasons helps the priority player decide
+more than a mean alone does. No evidence supports it yet.
+[The decision](../decisions/0062-publish-moderated-player-reviews.md) and
+[the use cases](../architecture/application/mvp-use-cases.md#written-reviews-uc-032-and-uc-033-post-mvp-541)
+own the rules.
 
 ## Spanish-developed games
 

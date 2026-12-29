@@ -49,15 +49,14 @@ uses the restricted operator reading after deployment. Record each mature
 creation cohort while its coverage is complete. Removed accounts and synthetic
 human accounts affect the result.
 
-The following operational counts are **pending**. Use Europe/Madrid calendar
-boundaries and aggregate results only. The
-[Growth dashboard](../development/observability.md#registered-account-count)
-provides context while these gaps remain.
+[Verified sign-ups](../development/observability.md#verified-sign-ups) use
+the first verification week after deployment. Record the private operator
+reading for each closed week. A delayed verification can belong to a different
+week than the activation cohort. Avoid dividing the two weekly counts.
 
-| Indicator | Proposed production reading | Why it is unavailable |
-|---|---|---|
-| [Sign-up](https://github.com/rubhern/videogame-platform/issues/778) | Count self-registered accounts once in the week of first successful verification. | Verification actions can repeat. Changes in verified totals include deletions and test accounts. Keep owner estimates separate. |
-| [Return](https://github.com/rubhern/videogame-platform/issues/780) | For each closed calendar month count players with a rating or library change in at least two ISO weeks inside that month. | Activity totals cannot distinguish repeat players. Current state loses earlier changes. |
+[Return](../development/observability.md#monthly-return) counts each player with
+rating or library changes in at least two ISO weeks within a closed Madrid month.
+Use only fully covered months. Production coverage awaits deployment.
 
 ### Expected shape (hypothesis)
 
@@ -125,6 +124,7 @@ Owner decisions that change what an agent may do, for both [departments](departm
 | 2026-12-12 | Zero-cost items of the strategist's weekly action plan inside the guardrails are approved unless the owner vetoes them within 24 hours; spending, national or international media, a new place for the brand and legal, rights or privacy matters still need an explicit yes ([growth system D10](growth-system.md#owner-decisions)) | Unchanged levels; approval is by default and running still needs the owner's "adelante" |
 | 2026-12-15 | The Claude department may post a [community radar](departments.md#community-radar) reply in someone else's public thread from Gameómetro's own account on X, Instagram, TikTok or YouTube, once the owner approves that conversation in the daily digest session. Reddit, forums, Discord, groups and servers stay with the owner ([guardrail 5](README.md#guardrails)) | Draft and approve, per conversation |
 | 2026-12-26 | Each department [schedules in Buffer](departments.md#scheduling) every piece it produces, not only Claude's videos, once the owner has approved it | Unchanged: Draft and approve |
+| 2026-12-28 | The weekly releases carousel is retired on every network; at most one [carousel](departments.md#carousels) a month and specials remain. The Claude department produces and schedules a [weekly video about a single release](departments.md#weekly-release-video), within the existing two or three videos a week | Draft and approve, always: neither moves to publishing without per-post approval |
 
 Scheduling an approved post in the publishing tool stays at **Draft and approve**.
 No format has qualified yet.
@@ -161,7 +161,8 @@ No format has qualified yet.
   Buffer's free plan ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)),
   then automatic publishing of qualified formats.
 - [#693](https://github.com/rubhern/videogame-platform/issues/693) — weekly short vertical
-  video ideas from both departments, in four blocks ([video ideas](departments.md#video-ideas)).
+  video ideas from both departments, in four blocks ([video ideas](departments.md#video-ideas)),
+  and the [weekly release video](departments.md#weekly-release-video).
 - [#694](https://github.com/rubhern/videogame-platform/issues/694) — recurring SEO audit
   with prioritized fixes; it needs #649.
 - [#697](https://github.com/rubhern/videogame-platform/issues/697) — data stories and
@@ -183,5 +184,6 @@ No format has qualified yet.
 - [#536](https://github.com/rubhern/videogame-platform/issues/536) and
   [#619](https://github.com/rubhern/videogame-platform/issues/619) — branded share images
   that let players promote Gameómetro themselves.
-- [#589](https://github.com/rubhern/videogame-platform/issues/589) — the weekly social
-  carousel, already available to operators.
+- [#589](https://github.com/rubhern/videogame-platform/issues/589) — the social
+  carousel tool, available to operators and no longer used weekly
+  ([carousels](departments.md#carousels)).

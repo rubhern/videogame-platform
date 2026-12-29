@@ -11,6 +11,7 @@ import { GameOfTheYearEditions } from "../features/catalogue-administration/game
 import { HistoricalSynchronization } from "../features/catalogue-administration/historical-synchronization";
 import { ProductSettings } from "../features/catalogue-administration/product-settings";
 import { CoverageExplorer, MAX_YEAR, MIN_YEAR } from "../features/catalogue-administration/coverage-explorer";
+import { ReviewModeration } from "../features/catalogue-administration/review-moderation";
 import { SpanishOrigin } from "../features/catalogue-administration/spanish-origin";
 import { RunControls } from "../features/catalogue-administration/synchronization-control";
 import { SynchronizationRequest } from "../features/catalogue-administration/synchronization-request";
@@ -36,6 +37,9 @@ const ADMIN_GROUPS = [
     { id: "espanoles-anual", label: "Españoles del año" },
     { id: "goty", label: "GOTY" },
     { id: "espanoles", label: "Videojuegos españoles" },
+  ] },
+  { label: "Comunidad", sections: [
+    { id: "resenas", label: "Reseñas" },
   ] },
   { label: "Configuración", sections: [
     { id: "ajustes", label: "Ajustes" },
@@ -204,6 +208,7 @@ export function CatalogueAdministrationPage() {
                       : (active.id === "ajustes" || active.id === "topometro") && csrfToken ? <ProductSettings key={active.id} rankings={active.id === "topometro"} csrfToken={csrfToken} />
                       : active.id === "goty" && csrfToken ? <GameOfTheYearEditions csrfToken={csrfToken} now={now} />
                       : active.id === "espanoles" && csrfToken ? <SpanishOrigin csrfToken={csrfToken} />
+                      : active.id === "resenas" && csrfToken ? <ReviewModeration csrfToken={csrfToken} />
                       : active.id === "redes" ? <SocialCarousel />
                       : active.id === "historica" && csrfToken ? <HistoricalSynchronization csrfToken={csrfToken} ordinary={status.data} /> : <section className="admin-section" aria-labelledby="admin-coverage-title">
                       <h2 id="admin-coverage-title">Cobertura histórica</h2>

@@ -101,8 +101,8 @@ documented non-`Secure` local cookie only.
 
 `GET /session` reveals only authentication state and, when authenticated, opaque
 session-bound CSRF material. Session-authorized state changes require `X-CSRF-Token` and
-same-origin browser metadata. The anonymous feedback command uses no session
-authority, accepts JSON only, and rejects cross-origin browser metadata. CORS is
+same-origin browser metadata. The anonymous feedback and review-report commands use no
+session authority, accept JSON only, and reject cross-origin browser metadata. CORS is
 disabled by default. API fetches return `401`
 rather than redirecting, including the first request after a session is revoked or
 reaches its absolute lifetime. Login navigation and callback destinations are

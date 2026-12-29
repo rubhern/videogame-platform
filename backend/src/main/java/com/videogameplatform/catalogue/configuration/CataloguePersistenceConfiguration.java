@@ -163,6 +163,21 @@ class CataloguePersistenceConfiguration {
     }
 
     @Bean
+    MonthlyReturnRetention monthlyReturnRetention(
+            DataSource dataSource, CatalogueJdbcProperties properties) {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.setQueryTimeout(properties.readTimeoutSeconds());
+        return new MonthlyReturnRetention(jdbc);
+    }
+
+    record MonthlyReturnRetention(JdbcTemplate jdbc) {
+        @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60_000)
+        public void purgeExpiredBatch() {
+            jdbc.execute("SELECT catalogue.prune_monthly_return()");
+        }
+    }
+
+    @Bean
     ReleaseBrowseReadPort releaseBrowseReadPort(CatalogueReadExecution execution) {
         return new JdbcReleaseBrowseReadAdapter(
                 execution.jdbcOperations(), execution.readTransaction());

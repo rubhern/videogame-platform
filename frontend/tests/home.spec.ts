@@ -483,8 +483,8 @@ test("phone keeps the controls, month rail and summary compact and switches podi
     navigation: { first: "2026-10", last: "2027-03" },
     activeFilters: { platformIds: [], regionIds: [] },
     availableFilters: { platforms: [], regions: [] },
-    days: [{ date: "2026-11-30", gameCount: 16, totalHype: 0 }],
-    presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 },
+    days: [{ date: "2026-11-30", gameCount: 16, expectationLevel: 1 }],
+    presentation: { dayPreviewSize: 3 },
   } }));
   await page.goto("/");
   const rail = page.getByRole("list", { name: "Semanas del mes" });

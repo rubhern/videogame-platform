@@ -16,6 +16,7 @@
 @import "./game-of-the-year.css";
 @import "./ratings.css";
 @import "./game-details.css";
+@import "./reviews.css";
 @import "./my-ratings.css";
 @import "./rating-insights.css";
 @import "./preferences.css";
@@ -72,8 +73,8 @@
   --color-warm: #ffcf63;
   --color-hot: #ff9446;
   --color-burn: #ff5b3d;
-  /* Release density on the calendar (#250, owner decision): how many games a day holds, from the
-     quietest blue through yellow and orange to the busiest red. Calendar days only; never a
+  /* Expectation on the calendar (#250, ADR-0060): how anticipated a day's strongest game is,
+     from blue through yellow and orange to red; how many games it holds never decides. Calendar days only; never a
      score, a state or an action. */
   --color-density-1: #4f8dff;
   --color-density-2: #ffc94d;

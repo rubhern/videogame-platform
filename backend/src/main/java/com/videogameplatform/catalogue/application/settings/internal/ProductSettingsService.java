@@ -44,12 +44,12 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
                     ProductSetting.ATTENTION_WANT_TO_PLAY_WEIGHT,
                     ProductSetting.ATTENTION_VISITS_WEIGHT);
 
-    private static final Set<ProductSetting> INTEREST_THRESHOLDS =
+    private static final Set<ProductSetting> EXPECTATION_THRESHOLDS =
             EnumSet.of(
-                    ProductSetting.CALENDAR_LOW_INTEREST_HYPES,
-                    ProductSetting.CALENDAR_MODERATE_INTEREST_HYPES,
-                    ProductSetting.CALENDAR_HIGH_INTEREST_HYPES,
-                    ProductSetting.CALENDAR_VERY_HIGH_INTEREST_HYPES);
+                    ProductSetting.CALENDAR_LOW_EXPECTATION,
+                    ProductSetting.CALENDAR_MODERATE_EXPECTATION,
+                    ProductSetting.CALENDAR_HIGH_EXPECTATION,
+                    ProductSetting.CALENDAR_VERY_HIGH_EXPECTATION);
 
     private final ProductSettingStore store;
     private final Clock clock;
@@ -296,7 +296,7 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
     private static Set<ProductSetting> settingsOf(Rule rule) {
         return switch (rule) {
             case ATTENTION_PROVIDER_WEIGHT -> ATTENTION_PROVIDER_WEIGHTS;
-            case INTEREST_THRESHOLDS_ASCENDING -> INTEREST_THRESHOLDS;
+            case EXPECTATION_THRESHOLDS_ASCENDING -> EXPECTATION_THRESHOLDS;
         };
     }
 
@@ -317,13 +317,13 @@ public class ProductSettingsService implements CurrentProductSettings, ManagePro
                                     .reduce(BigDecimal.ZERO, BigDecimal::add)
                                     .signum()
                             <= 0;
-            case INTEREST_THRESHOLDS_ASCENDING -> {
+            case EXPECTATION_THRESHOLDS_ASCENDING -> {
                 List<BigDecimal> thresholds =
                         List.of(
-                                values.get(ProductSetting.CALENDAR_LOW_INTEREST_HYPES),
-                                values.get(ProductSetting.CALENDAR_MODERATE_INTEREST_HYPES),
-                                values.get(ProductSetting.CALENDAR_HIGH_INTEREST_HYPES),
-                                values.get(ProductSetting.CALENDAR_VERY_HIGH_INTEREST_HYPES));
+                                values.get(ProductSetting.CALENDAR_LOW_EXPECTATION),
+                                values.get(ProductSetting.CALENDAR_MODERATE_EXPECTATION),
+                                values.get(ProductSetting.CALENDAR_HIGH_EXPECTATION),
+                                values.get(ProductSetting.CALENDAR_VERY_HIGH_EXPECTATION));
                 boolean ascending = true;
                 for (int index = 1; index < thresholds.size(); index++) {
                     ascending &= thresholds.get(index).compareTo(thresholds.get(index - 1)) > 0;

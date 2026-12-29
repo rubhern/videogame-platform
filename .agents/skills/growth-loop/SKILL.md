@@ -52,10 +52,11 @@ written; this skill never redefines them.
    copy them into section 1 of the report, so the SEO audit can read them.
 4. **Week's figures.** Prepare the `weeks` row for the ISO week:
    - visits: GA4 sessions from the visibility data, noting the consent bias;
-   - sign-ups: only a figure the owner supplied from the *Gameómetro · Growth*
-     dashboard, marked as an estimate; otherwise leave it empty with a note;
+   - sign-ups: use the owner's [verified sign-up aggregate](../../../docs/development/observability.md#verified-sign-ups)
+     for that verification week only. Otherwise leave it empty with a note;
    - activation: use only an owner-supplied [mature aggregate](../../../docs/development/observability.md#first-week-activation)
      for its creation week. Otherwise record `sin medir`.
+   - monthly review only: use the owner-supplied [monthly return total](../../../docs/development/observability.md#monthly-return) for the closed month. Request it on days 1–6. Keep missing readings as `sin medir` outside weekly rows.
 5. **Review experiments.** For each `En curso` experiment whose review date has
    passed, compare its metric with its expected range. Record the result and one
    decision: `mantener` with a new review date, `ampliar`, or `parar`. Set the state

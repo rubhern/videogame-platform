@@ -237,6 +237,16 @@ gameometro.com {
 				window 10m
 				events 3
 			}
+			# Reports of written reviews (#541): anonymous, so the source is their only bound.
+			zone application-review-report-source {
+				match {
+					method POST
+					path /api/v1/reviews/*/reports
+				}
+				import source_zone
+				window 10m
+				events 5
+			}
 			zone application-write-source {
 				match {
 					not method GET HEAD
@@ -270,6 +280,15 @@ gameometro.com {
 				key static
 				window 24h
 				events 40
+			}
+			zone aggregate-application-review-report {
+				match {
+					method POST
+					path /api/v1/reviews/*/reports
+				}
+				key static
+				window 24h
+				events 200
 			}
 			zone aggregate-application-write {
 				match {

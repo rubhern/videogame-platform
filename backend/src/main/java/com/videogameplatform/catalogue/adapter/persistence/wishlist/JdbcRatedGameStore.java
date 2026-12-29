@@ -29,6 +29,14 @@ public final class JdbcRatedGameStore implements RatedGameStore {
     }
 
     @Override
+    public void recordActivity(UUID userId) {
+        jdbc.query(
+                "SELECT catalogue.record_monthly_activity(:player)",
+                Map.of("player", userId),
+                rs -> null);
+    }
+
+    @Override
     public void unrated(UUID userId, UUID gameId) {
         jdbc.update(
                 "DELETE FROM catalogue.library_rated_game WHERE user_id = :owner AND game_id = :game",

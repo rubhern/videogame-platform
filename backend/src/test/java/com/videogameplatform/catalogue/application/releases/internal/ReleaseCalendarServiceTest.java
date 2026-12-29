@@ -122,7 +122,7 @@ class ReleaseCalendarServiceTest {
                 new ReleaseCalendarReadPort.Result(
                         List.of(PS5),
                         List.of(EUROPE),
-                        List.of(new DayCount(LocalDate.of(2026, 10, 30), 12, 260, 182.25)));
+                        List.of(new DayCount(LocalDate.of(2026, 10, 30), 12, 4, 3)));
         ReleaseCalendarService calendar = service(port, "2026-10-21T10:00:00Z", 5);
 
         ReleaseCalendarResult current =
@@ -139,37 +139,31 @@ class ReleaseCalendarServiceTest {
         assertThat(current.window().from()).isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(current.activeFilters().platformIds()).containsExactly("platform-ps5");
         assertThat(current.days())
-                .containsExactly(
-                        new ReleaseCalendarResult.Day(LocalDate.of(2026, 10, 30), 12, 260, 182.25));
+                .containsExactly(new ReleaseCalendarResult.Day(LocalDate.of(2026, 10, 30), 12, 5));
 
         calendar.browse(query("2026-11"));
         assertThat(port.criteria.from()).isEqualTo(LocalDate.of(2026, 11, 1));
-        // The approved defaults decide what counts and how it is presented.
-        assertThat(port.criteria.minimumHypes()).isEqualTo(10);
-        assertThat(current.presentation())
-                .isEqualTo(
-                        new ReleaseCalendarResult.Presentation(List.of(10L, 30L, 100L, 150L), 3));
+        // The approved defaults decide the levels and the preview.
+        assertThat(port.criteria.thresholds()).containsExactly(25L, 45L, 65L, 90L);
+        assertThat(current.presentation().dayPreviewSize()).isEqualTo(3);
     }
 
     @Test
-    void theOperatorsHighlightMinimumThresholdsAndPreviewApplyFromTheNextRequest() {
+    void theOperatorsThresholdsAndPreviewApplyFromTheNextRequest() {
         FakePort port = new FakePort();
         TestProductSettings settings = TestProductSettings.defaults();
         ReleaseCalendarService calendar =
                 new ReleaseCalendarService(
                         port, Clock.fixed(Instant.parse("2026-10-21T10:00:00Z"), MADRID), settings);
         calendar.browse(query(null));
-        assertThat(port.criteria.minimumHypes()).isEqualTo(10);
+        assertThat(port.criteria.thresholds()).containsExactly(25L, 45L, 65L, 90L);
 
-        settings.set(ProductSetting.CALENDAR_MINIMUM_HYPES, 25)
-                .set(ProductSetting.CALENDAR_LOW_INTEREST_HYPES, 25)
-                .set(ProductSetting.CALENDAR_VERY_HIGH_INTEREST_HYPES, 400)
+        settings.set(ProductSetting.CALENDAR_LOW_EXPECTATION, 30)
+                .set(ProductSetting.CALENDAR_VERY_HIGH_EXPECTATION, 95)
                 .set(ProductSetting.CALENDAR_DAY_PREVIEW_SIZE, 5);
         ReleaseCalendarResult result = calendar.browse(query(null));
 
-        assertThat(port.criteria.minimumHypes()).isEqualTo(25);
-        assertThat(result.presentation().interestThresholds())
-                .containsExactly(25L, 30L, 100L, 400L);
+        assertThat(port.criteria.thresholds()).containsExactly(30L, 45L, 65L, 95L);
         assertThat(result.presentation().dayPreviewSize()).isEqualTo(5);
     }
 

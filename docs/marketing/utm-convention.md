@@ -21,9 +21,9 @@ in the same reviewed change as this table.
 | `utm_source` | `instagram`, `x`, `tiktok`, `youtube` | The network the link was published on |
 | `utm_medium` | `social` | Always `social`, so GA4's default channel grouping files every network as Organic Social |
 | `utm_campaign` | `bio` | The fixed link in a profile's bio or website field |
-| | `weekly-carousel` | The link that accompanies the [weekly social carousel](../development/operations-runbook.md#weekly-and-monthly-social-carousels) |
+| | `weekly-carousel` | The link the [social carousel tool](../development/operations-runbook.md#weekly-and-monthly-social-carousels) writes for a week. Kept valid, but no weekly carousel is published now ([carousels](departments.md#carousels)) |
 | | `monthly-carousel` | The monthly Destacados carousel |
-| | `video` | The link that accompanies a short vertical video ([video ideas](departments.md#video-ideas)) |
+| | `video` | The link that accompanies a short vertical video ([video ideas](departments.md#video-ideas) and the [weekly release video](departments.md#weekly-release-video)) |
 | | `radar` | The link in a [community radar](departments.md#community-radar) reply posted from Gameómetro's own account |
 
 Never add `utm_term`, `utm_content` or any value that names a person, post or account:

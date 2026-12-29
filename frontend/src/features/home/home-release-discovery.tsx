@@ -21,7 +21,7 @@ import { CalendarExpectationLegend } from "../releases/release-calendar-grid";
 import { FeaturedPeriodSelector } from "../releases/featured-period-selector";
 import type { ReleaseHighlight } from "../releases/featured-releases-view-model";
 import { featuredSearchPath, type FeaturedSearch } from "../releases/featured-search";
-import { countLabel, densityLevel, EXPECTATION_LABELS, toReleaseCalendarModel, type ReleaseCalendarModel } from "../releases/release-calendar-model";
+import { countLabel, EXPECTATION_LABELS, strongestDensity, toReleaseCalendarModel, type ReleaseCalendarModel } from "../releases/release-calendar-model";
 import { releaseCalendarQueryOptions } from "../releases/use-release-calendar-query";
 import { calendarSearchPath, defaultCalendarSearch, toCalendarQuery } from "../releases/release-calendar-search";
 import type { PeriodTimeline } from "../releases/period-timeline";
@@ -33,10 +33,8 @@ import { homeSearchPath, isoWeekForDay, readHomeSearch } from "./home-path";
 import { HomeNotice } from "./home-section";
 
 const PREVIEW_SIZE = 5;
-// Use a full week's scale for every group, including weeks cut by a month boundary.
-const WEEKLY_INTEREST_MULTIPLIER = 7;
 
-function timelineInterest(slot: { from: string; to: string }, calendars: readonly ReleaseCalendarModel[], weekly: boolean) {
+function timelineInterest(slot: { from: string; to: string }, calendars: readonly ReleaseCalendarModel[]) {
   if (!calendars.some(({ window }) => window.from <= slot.from && window.to >= slot.to)) {
     return null;
   }
@@ -45,12 +43,7 @@ function timelineInterest(slot: { from: string; to: string }, calendars: readonl
   ));
   const count = days.reduce((sum, day) => sum + day.gameCount, 0);
   if (count === 0) return null;
-  const thresholds = calendars[0]?.interestThresholds;
-  const density = densityLevel(
-    days.reduce((sum, day) => sum + day.totalAttention, 0),
-    weekly ? thresholds?.map((threshold) => threshold * WEEKLY_INTEREST_MULTIPLIER) : thresholds,
-  );
-  return { count, density };
+  return { count, density: strongestDensity(days) };
 }
 
 function platformMarks(group: ReleaseContextGroup): PlatformMark[] {
@@ -282,7 +275,7 @@ export function HomeReleaseDiscovery() {
       {slots.length > 0 && (
         <ul className="home-timeline" data-granularity={featured.granularity} aria-label={featured.granularity === "week" ? "Días de la semana" : "Semanas del mes"}>
           {slots.map((slot) => {
-            const interest = timelineInterest(slot, calendars, featured.granularity === "month");
+            const interest = timelineInterest(slot, calendars);
             return (
               <li key={slot.from}>
                 <button

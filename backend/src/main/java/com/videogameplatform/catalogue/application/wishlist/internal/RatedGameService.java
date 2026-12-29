@@ -17,11 +17,18 @@ public final class RatedGameService implements RecordRatedGamesUseCase {
     @Override
     public void rated(String userId, String gameId) {
         store.rated(UUID.fromString(userId), UUID.fromString(gameId));
+        ratingChanged(userId);
+    }
+
+    @Override
+    public void ratingChanged(String userId) {
+        store.recordActivity(UUID.fromString(userId));
     }
 
     @Override
     public void unrated(String userId, String gameId) {
         store.unrated(UUID.fromString(userId), UUID.fromString(gameId));
+        ratingChanged(userId);
     }
 
     @Override

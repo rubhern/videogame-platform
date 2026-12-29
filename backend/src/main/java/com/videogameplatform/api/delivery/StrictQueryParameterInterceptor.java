@@ -11,6 +11,8 @@ import com.videogameplatform.api.generated.RankingsApi;
 import com.videogameplatform.api.generated.RatingsApi;
 import com.videogameplatform.api.generated.ReleaseCalendarApi;
 import com.videogameplatform.api.generated.ReleasesApi;
+import com.videogameplatform.api.generated.ReviewModerationApi;
+import com.videogameplatform.api.generated.ReviewsApi;
 import com.videogameplatform.api.generated.WishlistApi;
 import com.videogameplatform.api.generated.model.ProblemCode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -143,6 +145,8 @@ final class StrictQueryParameterInterceptor implements HandlerInterceptor {
                 || CatalogueApi.class.isAssignableFrom(beanType)
                 || RatingsApi.class.isAssignableFrom(beanType)
                 || PlatformPreferencesApi.class.isAssignableFrom(beanType)
+                || ReviewsApi.class.isAssignableFrom(beanType)
+                || ReviewModerationApi.class.isAssignableFrom(beanType)
                 || CatalogueAdministrationApi.class.isAssignableFrom(beanType);
     }
 

@@ -4,20 +4,13 @@ import { calendarDay } from "./releases-search";
 
 /**
  * The release calendar's month (#250) as the page presents it: Monday-to-Sunday weeks of the API's
- * month, each day with its game count and total-Hype colour. The calendar is active from the API's
+ * month, each day with its game count and the colour of its expectation level. The calendar is active from the API's
  * evaluation date on: earlier days of the current month are shown inert, never counted. Pure
  * calendar arithmetic over contract strings; the browser's clock never decides "today".
  */
 
-/** The five calendar bands, from the grey base to the highest daily total Hype. */
+/** The five calendar colours, from the grey base to red: the API's expectation level less one. */
 export type DensityLevel = 0 | 1 | 2 | 3 | 4;
-
-/**
- * The approved daily total-Hype bands, blue, yellow, orange and red, independent of game count.
- * The API serves the operator's current thresholds with every month (#450); these only stand in
- * where no month has been read.
- */
-export const DEFAULT_INTEREST_THRESHOLDS: readonly number[] = [10, 30, 100, 150];
 
 /** The approved day preview size, standing in only where no month has been read. */
 export const DEFAULT_DAY_PREVIEW_SIZE = 3;
@@ -25,15 +18,12 @@ export const DEFAULT_DAY_PREVIEW_SIZE = 3;
 /** Qualitative equivalent of colour, also exposed as the day's accessible description. */
 export const EXPECTATION_LABELS = ["Expectación 1 de 5", "Expectación 2 de 5", "Expectación 3 de 5", "Expectación 4 de 5", "Expectación 5 de 5"] as const;
 
-export function densityLevel(
-  totalAttention: number,
-  thresholds: readonly number[] = DEFAULT_INTEREST_THRESHOLDS,
-): DensityLevel {
-  let level: DensityLevel = 0;
-  thresholds.slice(0, 4).forEach((threshold, index) => {
-    if (totalAttention >= threshold) level = (index + 1) as DensityLevel;
-  });
-  return level;
+/**
+ * The colour of a period of several days: its most anticipated day's, so a week is red only when one
+ * of its days is, however many games it holds.
+ */
+export function strongestDensity(days: readonly Pick<CalendarDay, "density">[]): DensityLevel {
+  return days.reduce<DensityLevel>((strongest, day) => (day.density > strongest ? day.density : strongest), 0);
 }
 
 export type CalendarDay = {
@@ -41,7 +31,6 @@ export type CalendarDay = {
   date: string;
   day: number;
   gameCount: number;
-  totalAttention: number;
   density: DensityLevel;
   /** Before the evaluation date: the day has gone by and the calendar shows it inert. */
   past: boolean;
@@ -65,7 +54,6 @@ export type ReleaseCalendarModel = {
   activeDays: CalendarDay[];
   /** Days holding at least one release. */
   daysWithReleases: number;
-  interestThresholds: readonly number[];
   /** How many leading games a chosen day previews, as the operator set it. */
   dayPreviewSize: number;
   /** Months that may be requested, oldest first, and the adjacent ones. */
@@ -201,13 +189,11 @@ export function toReleaseCalendarModel(calendar: ReleaseCalendar): ReleaseCalend
     const date = iso(time);
     const count = counts.get(date);
     const gameCount = count?.gameCount ?? 0;
-    const totalAttention = count?.totalAttention ?? count?.totalHype ?? 0;
     return {
       date,
       day: new Date(time).getUTCDate(),
       gameCount,
-      totalAttention,
-      density: densityLevel(totalAttention, calendar.presentation.interestThresholds),
+      density: ((count?.expectationLevel ?? 1) - 1) as DensityLevel,
       past: today !== null && time < today,
       today: time === today,
       label: `${WEEKDAYS[new Date(time).getUTCDay()] ?? ""}, ${formatCalendarDay(date)}`,
@@ -223,7 +209,6 @@ export function toReleaseCalendarModel(calendar: ReleaseCalendar): ReleaseCalend
     days,
     activeDays: days.filter((day) => !day.past),
     daysWithReleases: calendar.days.length,
-    interestThresholds: calendar.presentation.interestThresholds,
     dayPreviewSize: calendar.presentation.dayPreviewSize,
     months: monthsBetween(first, last),
     previous: previous ?? null,

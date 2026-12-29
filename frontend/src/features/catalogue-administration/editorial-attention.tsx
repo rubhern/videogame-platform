@@ -385,8 +385,8 @@ function LoadedLists({ lists, csrfToken, annual }: {
   return <section className="admin-section" aria-labelledby={`${id}-title`}>
     <Heading id={`${id}-title`}>Listas cargadas</Heading>
     <p className="admin-lead">
-      {annual ? ANNUAL_COPY[annual].use : <>En Destacados de la semana y del mes, los juegos con nota del periodo van primero. Las plazas restantes se cubren con el interés de IGDB.
-      Explorar, el calendario y Próximos destacados combinan ambas señales según el peso editorial de Ajustes.</>}
+      {annual ? ANNUAL_COPY[annual].use : <>En todas las vistas van primero los juegos de la lista anual, después los de la lista del periodo y al final el resto por el interés de IGDB.
+      En el calendario, la nota también ayuda a decidir el color del día.</>}
     </p>
     {remove.isError ? <Failure error={remove.error} /> : null}
     {lists.length === 0 ? <p className="admin-quiet">Todavía no hay listas cargadas.</p>

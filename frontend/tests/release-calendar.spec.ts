@@ -12,7 +12,7 @@ async function horizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test("the calendar counts the same releases as the explorer and colours by shared attention", async ({ page }) => {
+test("the calendar counts the same releases as the explorer and colours by its most anticipated game", async ({ page }) => {
   const calendarResponse = page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/v1/release-calendar",
   );
@@ -22,8 +22,7 @@ test("the calendar counts the same releases as the explorer and colours by share
   await expect(page.getByRole("heading", { level: 1, name: "Calendario de lanzamientos" })).toBeVisible();
   const grid = page.getByRole("table", { name: "Lanzamientos de Septiembre 2026" });
   await expect(grid).toBeVisible();
-  // The seeded launch scores in the first attention band even though its legacy Hypes
-  // would put it in the second.
+  // The seeded launch reaches the first level on the catalogue-wide scale.
   const friday = grid.getByRole("button", { name: /viernes, 25 de septiembre de 2026: 1 lanzamiento/ });
   await expect(friday).toBeVisible();
   await expect(friday).toHaveAttribute("data-density", "1");
@@ -32,11 +31,9 @@ test("the calendar counts the same releases as the explorer and colours by share
   await expect(page.getByRole("link", { name: "Ver todos los lanzamientos del día" })).toBeVisible();
   const calendarBody = await (await page.request.get("/api/v1/release-calendar?month=2026-09")).json();
   expect(calendarBody.days).toEqual([
-    { date: "2026-09-25", gameCount: 1, totalHype: 61, totalAttention: expect.any(Number) },
+    { date: "2026-09-25", gameCount: 1, expectationLevel: 2 },
   ]);
-  expect(calendarBody.days[0].totalAttention).toBeGreaterThanOrEqual(10);
-  expect(calendarBody.days[0].totalAttention).toBeLessThan(30);
-  expect(calendarBody.presentation).toEqual({ interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 });
+  expect(calendarBody.presentation).toEqual({ dayPreviewSize: 3 });
   await friday.focus();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowUp");

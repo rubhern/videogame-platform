@@ -95,11 +95,11 @@ export const homeCalendar: ReleaseCalendar = {
   activeFilters: { platformIds: [], regionIds: [] },
   availableFilters: { platforms: [PS5], regions: [WORLD] },
   days: [
-    { date: "2026-10-28", gameCount: 1, totalHype: 10 },
-    { date: "2026-10-29", gameCount: 5, totalHype: 284 },
-    { date: "2026-10-30", gameCount: 1, totalHype: 13 },
+    { date: "2026-10-28", gameCount: 1, expectationLevel: 2 },
+    { date: "2026-10-29", gameCount: 5, expectationLevel: 5 },
+    { date: "2026-10-30", gameCount: 1, expectationLevel: 2 },
   ],
-  presentation: { interestThresholds: [10, 30, 100, 150], dayPreviewSize: 3 },
+  presentation: { dayPreviewSize: 3 },
 };
 
 export const homeNextCalendar: ReleaseCalendar = {
@@ -108,8 +108,8 @@ export const homeNextCalendar: ReleaseCalendar = {
   window: { from: "2026-11-01", to: "2026-11-30" },
   navigation: { first: "2026-10", last: "2027-03", previous: "2026-10", next: "2026-12" },
   days: [
-    { date: "2026-11-03", gameCount: 2, totalHype: 54 },
-    { date: "2026-11-05", gameCount: 2, totalHype: 89 },
+    { date: "2026-11-03", gameCount: 2, expectationLevel: 3 },
+    { date: "2026-11-05", gameCount: 2, expectationLevel: 3 },
   ],
 };
 
