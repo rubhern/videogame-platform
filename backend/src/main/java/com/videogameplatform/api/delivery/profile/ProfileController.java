@@ -14,6 +14,7 @@ import com.videogameplatform.identity.application.CurrentUserUnavailableExceptio
 import com.videogameplatform.identity.application.DeletionExecutorAvailability;
 import com.videogameplatform.identity.application.PlayerProfiles;
 import com.videogameplatform.ratings.application.ExportPersonalRatings;
+import com.videogameplatform.ratings.application.reviews.PlayerReviews;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +40,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.ObjectMapper;
 
 /** Principal-only private delivery. A successful download is completely prepared before headers. */
@@ -57,6 +59,7 @@ public class ProfileController implements ProfileApi {
     private final ExportPersonalRatings ratings;
     private final ExportPlatformPreferences preferences;
     private final Wishlist wishlist;
+    private final PlayerReviews reviews;
     private final WishlistEmail wishlistEmail;
     private final com.videogameplatform.catalogue.application.wishlist.GameLibrary library;
     private final HttpServletRequest request;
@@ -70,6 +73,7 @@ public class ProfileController implements ProfileApi {
             DeletionExecutorAvailability erasure,
             PlayerProfiles playerProfiles,
             ExportPersonalRatings ratings,
+            PlayerReviews reviews,
             ExportPlatformPreferences preferences,
             Wishlist wishlist,
             WishlistEmail wishlistEmail,
@@ -83,6 +87,7 @@ public class ProfileController implements ProfileApi {
         this.erasure = erasure;
         this.playerProfiles = playerProfiles;
         this.ratings = ratings;
+        this.reviews = reviews;
         this.preferences = preferences;
         this.wishlist = wishlist;
         this.wishlistEmail = wishlistEmail;
@@ -175,6 +180,9 @@ public class ProfileController implements ProfileApi {
                             generator.writeNumberProperty("position", item.position());
                             generator.writeEndObject();
                         });
+                generator.writeEndArray();
+                generator.writeArrayPropertyStart("reviews");
+                reviews.export(owner, item -> writeReview(generator, item));
                 generator.writeEndArray();
                 generator.writeArrayPropertyStart("library");
                 library.export(
@@ -285,6 +293,39 @@ public class ProfileController implements ProfileApi {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new AccountDeletionStatus(AccountDeletionStatus.StateEnum.fromValue(state)));
+    }
+
+    /** Both texts when an edit waits, and the moderation the author can already read. */
+    private static void writeReview(JsonGenerator generator, PlayerReviews.Exported item) {
+        var review = item.review();
+        var state = review.state();
+        generator.writeStartObject();
+        generator.writeStringProperty(GAME_ID, review.gameId());
+        generator.writePOJOProperty(TITLE, item.title());
+        generator.writeStringProperty("status", state.status().toLowerCase(Locale.ROOT));
+        generator.writeBooleanProperty("publiclyVisible", state.publiclyVisible());
+        generator.writeBooleanProperty("showScore", review.showScore());
+        if (state.published() != null) {
+            generator.writeStringProperty("approvedText", state.published().text());
+            generator.writeBooleanProperty(
+                    "approvedTextContainsSpoilers", state.published().containsSpoilers());
+            generator.writeStringProperty("publishedAt", state.publishedAt().toString());
+        }
+        if (state.draft() != null) {
+            generator.writeStringProperty("latestText", state.draft().text());
+            generator.writeBooleanProperty(
+                    "latestTextContainsSpoilers", state.draft().containsSpoilers());
+        }
+        if (state.moderation() != null) {
+            generator.writeStringProperty(
+                    "moderationReason", state.moderation().reason().toLowerCase(Locale.ROOT));
+            if (state.moderation().note() != null)
+                generator.writeStringProperty("moderationNote", state.moderation().note());
+            generator.writeStringProperty("moderatedAt", state.moderation().decidedAt().toString());
+        }
+        generator.writeStringProperty("createdAt", review.createdAt().toString());
+        generator.writeStringProperty("updatedAt", review.updatedAt().toString());
+        generator.writeEndObject();
     }
 
     private PrivateProfile profile() {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { forgetMyRatingsQueries } from "../features/ratings/my-ratings-memory";
 import type { components } from "../shared/api/generated/schema";
-import { gameDetailsFixture } from "../test/game-details-fixture";
+import { emptyReviewPage, gameDetailsFixture } from "../test/game-details-fixture";
 import { renderApp } from "../test/render-app";
 
 type ReleasePage = components["schemas"]["ReleasePage"];
@@ -122,6 +122,7 @@ function serve(authenticated = false) {
       case "/api/v1/me/ratings":
         return Response.json(ratingsPage);
       default:
+        if (url.pathname.endsWith("/reviews")) return Response.json(emptyReviewPage());
         if (url.pathname === `/api/v1/games/${GAME_ID}`) return Response.json(gameDetailsFixture());
         return new Response(null, { status: 404 });
     }

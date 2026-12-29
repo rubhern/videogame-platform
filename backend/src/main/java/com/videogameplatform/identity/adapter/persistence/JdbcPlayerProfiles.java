@@ -10,9 +10,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
 import org.springframework.transaction.support.TransactionOperations;
@@ -64,6 +66,29 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
                                                                                 "share_wishlist")))
                                         .stream()
                                         .findFirst());
+    }
+
+    @Override
+    public Map<String, Author> authors(Set<String> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        var authors = new HashMap<String, Author>();
+        jdbc.query(
+                """
+                SELECT u.user_id, a.alias, coalesce(a.published, false) AS published
+                FROM unnest(CAST(:users AS uuid[])) u(user_id)
+                LEFT JOIN identity.player_alias a ON a.user_id = u.user_id
+                WHERE NOT EXISTS (SELECT 1 FROM identity.account_deletion d
+                                  WHERE d.user_id = u.user_id)
+                """,
+                Map.of("users", "{" + String.join(",", userIds) + "}"),
+                rs -> {
+                    authors.put(
+                            rs.getString("user_id"),
+                            new Author(rs.getString("alias"), rs.getBoolean("published")));
+                });
+        return Map.copyOf(authors);
     }
 
     @Override

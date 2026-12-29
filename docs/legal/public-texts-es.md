@@ -1,6 +1,8 @@
 # Gameómetro: textos legales aprobados
 
 - **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance and approved by the owner on 2026-12-06; it took effect on deployment.
+- **Written reviews (#541):** The review, moderation, retention and export wording in the privacy policy and the terms was drafted with agent assistance on 2026-12-28 from the owner's product decisions and approved by the owner on the same date for publication with the feature.
+- **Monthly return (#780):** The owner approved the privacy paragraph on 2026-12-28 for publication with the measurement.
 - **Verified sign-ups (#778):** The owner approved the privacy paragraph on 2026-12-27 for publication with the listener.
 - **Activation (#779):** The owner approved the privacy paragraph on 2026-12-27 for publication with the measurement.
 - **Owner:** Rubén Hernández López; publication of the legal name and all five public text sections authorized.
@@ -102,7 +104,23 @@ retirar una sección y conservar la otra, o hacer privado todo el perfil. Pedimo
 indexen el perfil. Las personas que ya lo vieron y los servicios que mostraron
 una vista previa pueden conservar sus propias copias.
 
-La gestión de la cuenta, verificación, recuperación, puntuaciones, juegos deseados y estados de tus juegos se basa en la
+Si escribes una reseña, guardamos el texto, el juego, si contiene spoilers, si quieres
+mostrar tu puntuación, sus fechas y su estado de revisión. También guardamos cuántas
+reseñas tuyas se han aprobado y cuántas has enviado en tu último día de actividad, para
+aplicar los límites. La reseña publicada es visible para cualquiera junto a tu alias y,
+solo si lo eliges, tu puntuación actual. Pueden mostrarla los buscadores. El perfil
+solo se enlaza si lo has hecho público. Puedes editarla o eliminarla desde la ficha del
+juego. Quienes ya la vieron pueden conservar sus propias copias.
+
+Las dos primeras reseñas de cada persona esperan la aprobación del titular, y también las
+que contienen enlaces, datos de contacto o palabras de una lista que mantiene. Una
+comprobación automática las aparta, pero siempre decide el titular. Si se
+rechaza u oculta una reseña, te mostramos el motivo. Revisamos las reseñas y las denuncias
+por nuestro interés legítimo en evitar abusos y proteger a otras personas (artículo 6.1.f
+RGPD). Cualquiera puede denunciar una reseña sin cuenta. Guardamos el motivo y los
+detalles que escriba, sin registrar quién la envía.
+
+La gestión de la cuenta, verificación, recuperación, puntuaciones, juegos deseados, estados de tus juegos y reseñas se basa en la
 prestación del servicio que solicitas al aceptar las condiciones (artículo 6.1.b
 RGPD). Las sesiones incluyen identificadores, fechas de acceso, dirección IP y datos
 del navegador o dispositivo en Keycloak; el BFF mantiene la sesión y sus credenciales
@@ -162,6 +180,13 @@ de cada semana, aunque la retires. Este registro no incluye el juego ni la nota.
 Lo comparamos con la fecha de creación de tu cuenta mediante un proceso de acceso
 restringido que solo devuelve totales. Si eliminas tu cuenta, borramos también
 estos registros.
+
+Para contar cuántas personas vuelven en semanas distintas de un mismo mes,
+guardamos tu identificador interno, el mes y la semana de tu primera actividad
+al puntuar o modificar tu biblioteca. Si vuelves a hacerlo otra semana de ese mes,
+sustituimos la semana por una marca de recurrencia. Este registro no incluye juegos
+ni notas. Lo borramos si eliminas tu cuenta o, como máximo, siete días después de
+terminar el mes. El informe solo muestra totales.
 
 Si aceptas participar en el ranking de visitas, Gameómetro registra el juego,
 la hora de la visita y un código aleatorio para evitar duplicar el mismo envío.
@@ -242,7 +267,7 @@ solicites su supresión, salvo una obligación legal aplicable. La inactividad n
 el borrado de una cuenta verificada. Puedes borrar cada puntuación desde
 el producto, quitar juegos de «Mis deseados» y quitar el estado de un juego. Desde «Mi cuenta → Mi perfil» puedes
 solicitar la eliminación de la cuenta, sus puntuaciones (también las de cada
-plataforma), tus plataformas preferidas, tus juegos deseados, los estados de tus juegos y tu perfil público.
+plataforma), tus reseñas, tus plataformas preferidas, tus juegos deseados, los estados de tus juegos y tu perfil público.
 La solicitud requiere confirmación expresa, autenticación reciente y protección de
 la sesión. Al aceptar la solicitud se cierra tu sesión de Gameómetro y vuelves al inicio;
 el borrado continúa automáticamente. El acceso queda bloqueado mientras se completa; recibir la solicitud no
@@ -273,6 +298,12 @@ conservamos el contenido y el correo opcional mientras sean necesarios para
 revisar el aviso y resolver la consulta. Después, eliminamos lo que ya no haga
 falta, salvo los datos que debamos conservar para cumplir una obligación legal
 o atender una reclamación.
+
+Tus reseñas se conservan hasta que las elimines o elimines tu cuenta. El recuento de
+reseñas aprobadas y enviadas se conserva hasta que elimines la cuenta. Las denuncias
+resueltas y el registro de decisiones sobre reseñas se borran a los doce meses; ese
+registro no contiene tu identificador ni el texto. Si eliminas una reseña, se borran
+también sus denuncias.
 
 Los datos de analítica asociados a la cookie se conservan en Google Analytics un
 máximo de 14 meses; después solo pueden quedar informes agregados que no identifican
@@ -310,7 +341,7 @@ producto, tus puntuaciones y las de cada plataforma, sus juegos y fechas, y tus
 plataformas preferidas, los juegos que guardaste en «Mis deseados» con sus fechas y
 el estado de cada juego en «Mis juegos» con la fecha de su último cambio y la
 fecha de lanzamiento del último aviso marcado como leído por juego, si la hay.
-Incluye también tu elección sobre avisos por email y el alias y los ajustes del
+Incluye también tus reseñas con su estado y sus fechas, tu elección sobre avisos por email y el alias y los ajustes del
 perfil público si los has guardado.
 La descarga es privada y no se almacena en cachés; si no puede
 prepararse completa, se informa del error. No incluye contraseñas, tokens ni secretos
@@ -372,6 +403,17 @@ una revisión por correo. Cuando un alias que fue público se retira por cambio,
 moderación o borrado, conservamos solo el alias sin asociarlo a tu cuenta para
 impedir que otra persona ocupe ese enlace. La reserva no tiene un vencimiento fijo.
 
+Puedes escribir una reseña por juego, de 50 a 2.000 caracteres, firmada con tu alias.
+Es un texto tuyo: conservas tus derechos y nos autorizas a mostrarlo en Gameómetro, de
+forma gratuita, mientras no lo elimines. Escribe sobre el juego y con respeto. No se
+permiten insultos, acoso, spam, publicidad, contenido ilegal, datos personales de otras
+personas ni textos copiados sin permiso. Marca «Contiene spoilers» si cuentas detalles
+de la historia. El titular puede esperar a revisar una reseña antes de publicarla,
+rechazarla u ocultarla, y te mostrará el motivo. Puedes corregirla y volver a enviarla,
+o pedir una revisión escribiendo a [hola@gameometro.com](mailto:hola@gameometro.com).
+Usa «Denunciar» para avisar de una reseña que incumpla estas condiciones. Las reseñas
+expresan la opinión de quien las escribe.
+
 No intentes acceder a cuentas ajenas, eludir protecciones ni perjudicar la
 disponibilidad del servicio.
 
@@ -394,7 +436,7 @@ Puedes dejar de usarlo en cualquier momento y borrar tus puntuaciones. Puedes so
 la baja y el borrado desde «Mi cuenta → Mi perfil», con confirmación y autenticación
 reciente, o pedir asistencia por email. El acceso queda bloqueado durante el proceso;
 una solicitud pendiente no acredita que haya terminado. La eliminación verificada
-retira tus puntuaciones y sus contribuciones a las medias, y cierra tus sesiones. Las reglas de conservación y derechos figuran en
+retira tus puntuaciones y sus contribuciones a las medias, retira tus reseñas y cierra tus sesiones. Las reglas de conservación y derechos figuran en
 la política de privacidad. Ante abuso, se podrán aplicar restricciones proporcionadas;
 puedes solicitar revisión por email. Los cambios sustanciales de estas condiciones
 se comunicarán antes de aplicarse; si alteran lo aceptado se evaluará una nueva

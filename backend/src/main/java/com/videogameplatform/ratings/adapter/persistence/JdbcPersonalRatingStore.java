@@ -154,7 +154,11 @@ public final class JdbcPersonalRatingStore implements PersonalRatingStore {
                 () -> {
                     UUID user = UUID.fromString(userId);
                     UUID game = UUID.fromString(gameId);
-                    requireCurrentVersion(user, game, expectedVersion);
+                    RatingScore previous = requireCurrentVersion(user, game, expectedVersion);
+                    boolean changed =
+                            !Objects.equals(previous.direct(), score.direct())
+                                    || !java.util.Set.copyOf(previous.platforms())
+                                            .equals(java.util.Set.copyOf(score.platforms()));
                     recordLabels(labels);
                     int updated =
                             jdbc.update(
@@ -171,6 +175,7 @@ public final class JdbcPersonalRatingStore implements PersonalRatingStore {
                                     + " WHERE user_id = :user AND game_id = :game",
                             parameters(userId, gameId));
                     recordPlatforms(userId, gameId, score);
+                    if (changed) ratedGames.ratingChanged(userId);
                     return result(userId, gameId);
                 });
     }
@@ -262,7 +267,7 @@ public final class JdbcPersonalRatingStore implements PersonalRatingStore {
         return aggregate.statistics();
     }
 
-    private void requireCurrentVersion(UUID userId, UUID gameId, String expectedVersion) {
+    private RatingScore requireCurrentVersion(UUID userId, UUID gameId, String expectedVersion) {
         Optional<PersonalRating> current = find(userId, gameId);
         if (current.isEmpty()) {
             throw new RatingNotFoundException();
@@ -270,6 +275,7 @@ public final class JdbcPersonalRatingStore implements PersonalRatingStore {
         if (!current.get().versionToken().equals(expectedVersion)) {
             throw new RatingWriteConflictException();
         }
+        return current.get().score();
     }
 
     private Optional<PersonalRating> find(UUID userId, UUID gameId) {

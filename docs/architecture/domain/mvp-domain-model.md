@@ -40,6 +40,7 @@ calculation. Identity supplies only authenticated
 | `Rating` | One active rating identified by `UserId + GameId`: a direct integer 1–10, or, post-MVP (#359), the integer scores its user gave the platforms they played on; either way one contribution to the community |
 | Played platform | Post-MVP (#359): a taxonomy platform a user declares having played a rated game on, optionally with that user's own integer 1–10 score there; personal experience of the rating, never an ownership claim or an inference |
 | Contribution | A rating's one community vote: its direct value, or the arithmetic mean of its scored platforms, kept unrounded |
+| Review | Post-MVP (#541): one player's plain text about one game, identified for the public by its own ID, with the text visitors read and at most one later text that waits or was refused; never part of a rating or a statistic |
 | `RatingStatistics` | Unweighted mean of one contribution per rating, the count of ratings, a 1–10 distribution of contributions and, post-MVP (#359), each platform's own reading |
 
 A provider result becomes a `Game` only when it satisfies the explicit import policy;
@@ -231,6 +232,13 @@ Downstream documents may reference these IDs but must not redefine them.
 | `AGG-004` | Mean is the unweighted arithmetic mean of one unrounded contribution per rating. |
 | `AGG-005` | Exposed mean is half-up to one decimal. |
 | `AGG-006` | A platform's reading averages only explicit scores for that platform and counts users who gave one; platform counts are never voters. |
+| `REV-001` | At most one review exists per user and game, whatever its moderation state; only its author writes or deletes it. |
+| `REV-002` | A review text is plain text of 50 to 2,000 characters. |
+| `REV-003` | Creating a review requires rating eligibility and an alias; editing and deleting one's own does not require eligibility. |
+| `REV-004` | Visitors read only an approved text of a review that is not hidden. A waiting or refused text never replaces it. |
+| `REV-005` | No review affects a rating, a mean, a count of ratings or a ranking. |
+| `REV-006` | A report never changes a review's visibility; only an operator's decision does. |
+| `REV-007` | An author publishes without approval only after two approved reviews since their last rejection or hiding. |
 | `USR-001` | `Mis puntuaciones` exposes only the authenticated user's ratings. |
 | `USR-002` | User scoping precedes personal search/sort/pagination. |
 

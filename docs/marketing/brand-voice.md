@@ -47,16 +47,18 @@ helps them decide what to play, even before they use the site.
 
 | Section | What it is for | Recurring formats |
 |---|---|---|
-| **Qué jugar** | Releases and recommendations that help someone choose | *Lanzamientos destacados* every Monday; upcoming highlights; TOPómetro movements |
+| **Qué jugar** | Releases and recommendations that help someone choose | the [weekly release video](departments.md#weekly-release-video); *Lanzamientos destacados*, a carousel once a month at most; upcoming highlights; TOPómetro movements |
 | **Lo que jugamos** | Library, pending games and humour you would send to a friend even without the logo | *Oficina de excusas*: an impeccably serious file that justifies a stupid purchase. A recurring section, not a template for everything |
 | **Lo que compartimos** | Personal GOTYs, profiles, wishlists and statistics | A question that invites people to tell something of their own; one real use of the product per piece |
 
-### Lanzamientos destacados (Mondays)
+### Lanzamientos destacados (monthly carousel)
 
-- It is the week's selection, not an exhaustive list, and never a judgement of quality.
+[Departments](departments.md#carousels) owns when a carousel is published.
+
+- It is the month's selection, not an exhaustive list, and never a judgement of quality.
   [Destacados](../product/glossary.md) ranks by attention, so never call these games the
   best.
-- **Opening:** why one or two games matter this week, in a sentence or two. Only facts
+- **Opening:** why one or two games matter this month, in a sentence or two. Only facts
   from Gameómetro's data or the publisher's own announcement.
 - **Body:** date and title only, one line each. No platforms and no explanation of how a
   date was checked. The slides carry the platforms and the credits.
@@ -151,7 +153,10 @@ the owner's posts of December 2026. A new post uses that week's data, never thes
 Example 1 leaves out a game whose date differed between stores that week, as the
 facts rule above requires.
 
-### 1. Lanzamientos destacados (Monday)
+### 1. Lanzamientos destacados
+
+This caption is from the weekly carousel, retired on 2026-12-28. The monthly one keeps the
+same voice and structure.
 
 > Path of Exile 2 sale por fin del acceso anticipado, y Attack on Titan 3 llega el
 > miércoles. Tu backlog ya puede ir haciendo sitio.

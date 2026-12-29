@@ -272,17 +272,16 @@ public final class JdbcWishlistStore implements WishlistStore {
                                     jdbc.query(
                                             "SELECT position_key "
                                                     + OWNER_ROWS
-                                                    + " AND game_id <> :game AND position_key "
+                                                    + " AND position_key "
                                                     + direction
                                                     + " LIMIT 1",
-                                            Map.of(
-                                                    "owner",
-                                                    userId,
-                                                    "game",
-                                                    gameId,
-                                                    "reference",
-                                                    reference),
+                                            Map.of("owner", userId, "reference", reference),
                                             (rs, row) -> rs.getBigDecimal(1));
+                            // Already adjacent on the requested side. Keep the existing key.
+                            if (!neighbor.isEmpty()
+                                    && keys.get(gameId).compareTo(neighbor.getFirst()) == 0) {
+                                return true;
+                            }
                             BigDecimal next =
                                     neighbor.isEmpty()
                                             ? reference.add(

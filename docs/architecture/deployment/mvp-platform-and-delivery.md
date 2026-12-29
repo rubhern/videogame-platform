@@ -1013,7 +1013,7 @@ and read/write/idle time.
 
 | Class | Per source | Aggregate |
 |---|---|---|
-| Product host | All requests; BFF identity navigation (`/auth/*`, `/login*`); catalogue reads; search and release exploration; writes; feedback | All requests; API; API writes; feedback |
+| Product host | All requests; BFF identity navigation (`/auth/*`, `/login*`); catalogue reads; search and release exploration; writes; feedback; review reports | All requests; API; API writes; feedback; review reports |
 | Identity host | All requests except the BFF's issuer calls; login submissions and non-BFF token requests; registration; recovery; the verification step; emailed action links and required actions | All requests except BFF calls; login; every mail-triggering path; BFF issuer calls |
 
 The thresholds started from the #274 candidates (reads 10/s with burst 40, login
@@ -1030,6 +1030,11 @@ edge. Its budget is separate from identity-mail requests. The two consume relay 
 when both use the same provider account, so the operator must verify their combined
 volume before enabling feedback. Local and private-dev use the bounded capture sink
 without this public edge.
+
+Review reports (#541) have their own rolling per-source quota and aggregate budget,
+because they need no account. They send no mail by themselves: the notices they cause are
+[grouped by the application](../application/mvp-use-cases.md#written-reviews-uc-032-and-uc-033-post-mvp-541)
+and share the feedback relay.
 
 - **Source identity.** Only the TCP peer keys a limit: one IPv4 address, or one IPv6
   /64 so a client cannot rotate addresses inside its prefix. No proxy is trusted, so no

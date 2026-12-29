@@ -86,7 +86,7 @@ remain owned by [OpenAPI](api/openapi.yaml); presentation remains owned by the
 | Module/boundary | Owns |
 |---|---|
 | Catalogue and Releases | Bounded catalogue, games, aliases, covers, commercial releases, taxonomies, provenance/freshness, local reads, provider synchronization, and each user's preferred platforms over its taxonomy (#295) |
-| Ratings | Personal rating lifecycle, eligibility, ownership, aggregate policy, `Mis puntuaciones`, and personal statistics |
+| Ratings | Personal rating lifecycle, eligibility, ownership, aggregate policy, `Mis puntuaciones`, personal statistics, and written reviews with their moderation (#541) |
 | Identity | BFF session and external OIDC integration; not product credentials or authorization |
 | API | Same-origin HTTP delivery and mapping; no business policy |
 | Feedback | Anonymous message submission and the outbound receiving-channel port |
@@ -96,6 +96,7 @@ Post-MVP (#383, implemented for review), API delivery calls the Feedback applica
 contract. The Feedback module owns validation and synchronous acceptance and keeps
 SMTP behind its outbound port. It depends on no other business module. See
 [UC-022](application/mvp-use-cases.md#visitor-feedback-uc-022-post-mvp-383).
+The Ratings review notice reuses that channel's configuration and mail sender, not the module.
 
 Ratings evaluates release eligibility from a narrow Catalogue application context.
 It never reads Catalogue tables or provider types. Catalogue does not depend on

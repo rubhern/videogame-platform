@@ -224,7 +224,7 @@ for path in "${changed_paths[@]}"; do
       enable documentation build backend migrations identity container private_dev_runtime dependency_images
       matched=true
       ;;
-    deploy/private-dev/bin/personal-data | deploy/private-dev/bin/personal-data-ledger | deploy/private-dev/bin/personal-data-self-service | deploy/private-dev/bin/personal-data-self-service-runner | deploy/private-dev/lib/personal_data_cloud.py | deploy/private-dev/lib/personal_data_archive.py | scripts/test-personal-data-cloud.py)
+    scripts/test-monthly-return.py | deploy/public-production/bin/monthly-return | deploy/private-dev/bin/personal-data | deploy/private-dev/bin/personal-data-ledger | deploy/private-dev/bin/personal-data-self-service | deploy/private-dev/bin/personal-data-self-service-runner | deploy/private-dev/lib/personal_data_cloud.py | deploy/private-dev/lib/personal_data_archive.py | scripts/test-personal-data-cloud.py)
       enable documentation build backend migrations identity container private_dev_runtime production_runtime
       matched=true
       ;;

@@ -65,10 +65,19 @@ All times are Europe/Madrid.
 The department sends no daily summary. The only one is the Claude department's
 [daily digest](growth-system.md#daily-digest) (owner decision, 2026-12-26).
 
-The **Lanzamientos destacados** carousel on Mondays is an editorial slot, not unattended
-publishing. The department prepares the selection and the hook, checks the exported
-slides from the [weekly social carousel](../development/operations-runbook.md#weekly-and-monthly-social-carousels)
-and waits for approval before scheduling.
+### Carousels
+
+There is no weekly releases carousel on any network (owner decision, 2026-12-28). What
+remains always needs the owner's approval before it is scheduled:
+
+- **Monthly:** at most one **Lanzamientos destacados** carousel a month. The ChatGPT
+  department prepares the selection and the hook, and checks the slides exported with the
+  [social carousel tool](../development/operations-runbook.md#weekly-and-monthly-social-carousels).
+- **Specials:** one-off carousels for a specific occasion, with no fixed cadence. The
+  owner decides case by case which department produces each one.
+
+The Claude department's [weekly release video](#weekly-release-video) is now the fixed
+weekly format about releases.
 
 ### Data and assets
 
@@ -104,7 +113,7 @@ and waits for approval before scheduling.
 | Buffer (free plan) | Scheduled publishing of approved posts to Instagram, TikTok and YouTube Shorts through Buffer's connector, ten queued posts per channel ([ADR-0054](../decisions/0054-publish-social-posts-through-buffer-free.md)). Media go in by public link. Only for the pieces this department produces ([scheduling](#scheduling)) |
 | Metricool (free plan) | Social analytics and delivery checks. Publishes, within its cap of 20 posts a month, only the formats Buffer cannot publish automatically. A paid plan is a spend decision ([guardrail 1](README.md#guardrails)) |
 | Gameómetro's official social accounts and a dedicated browser profile | Brand accounts only, never personal ones. Cloud tools and connectors come first, the browser profile second and manual work last. Credentials never appear in handoffs |
-| Catalogue operator account and the public site | Exporting the weekly carousel and verifying features. No catalogue, synchronization, configuration or administration changes |
+| Catalogue operator account and the public site | Exporting [carousels](#carousels) and verifying features. No catalogue, synchronization, configuration or administration changes |
 | Dedicated marketing Google identity | Read-only GA4 and restricted Search Console access, the analytics export script, and the private drive |
 | ChatGPT workspace | Drafting, the private operating manual, dashboard and action inbox, scheduled routines, and recording original product demos. GitHub is read-only reference |
 
@@ -124,6 +133,8 @@ runs:
 - the [daily digest](growth-system.md#daily-digest), the only daily summary the owner
   receives ([#705](https://github.com/rubhern/videogame-platform/issues/705));
 - the [scheduling](#scheduling) in Buffer of the pieces it produces, once approved;
+- the [weekly release video](#weekly-release-video), produced and scheduled once the owner
+  approves it;
 - four [video ideas](#video-ideas) a week, in the Friday daily digest
   ([#693](https://github.com/rubhern/videogame-platform/issues/693));
 - the [community radar](#community-radar), in the Tuesday and Thursday daily digests
@@ -226,15 +237,28 @@ Each department proposes **one idea per block** every week:
   is decided when the owner picks it.
 - **Idea.** Each idea has its block, the hook for the first second, a short script, what
   is seen on screen, where its facts come from and why it could work.
-- **Choice.** The owner picks the ideas to make, usually two or three a week, and who
-  produces each one: either department, or the owner. An idea handed to the other
+- **Choice.** The owner picks the ideas to make and who produces each one: either
+  department, or the owner. Two or three videos are made a week in total, and the
+  [weekly release video](#weekly-release-video) is one of them, so one or two come from
+  the ideas. An idea handed to the other
   department goes to it through the *Entregas* folder.
 - **Publishing.** Every video is approved before it goes out. The department that
   produced it schedules it, as with any other piece ([scheduling](#scheduling)).
-- **Measurement.** Each published video carries its block and the department that
-  proposed it. The weekly summary reports its views, non-follower reach and social
-  sessions by [campaign](utm-convention.md). Experiment E5 compares the blocks and the
-  departments.
+- **Measurement.** Each published video that comes from an idea carries its block and
+  the department that proposed it. The weekly summary reports its views, non-follower
+  reach and social sessions by [campaign](utm-convention.md). Experiment E5 compares the
+  blocks and the departments.
+
+## Weekly release video
+
+Every week the Claude department produces one short vertical video about a **single
+release**, for Reels, TikTok and Shorts (owner decision, 2026-12-28).
+
+- **Quota.** It counts towards the existing two or three videos a week; it does not add
+  one.
+- **Approval.** The owner approves each video before Claude [schedules](#scheduling) it.
+- **Facts and images.** The same [release checks and image rules](#data-and-assets) apply
+  as to any other piece, and links use the `video` [campaign](utm-convention.md).
 
 ## Measurement
 

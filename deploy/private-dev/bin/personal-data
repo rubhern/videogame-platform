@@ -185,6 +185,18 @@ class Runtime:
     def rating_count(self, user_id: str) -> int:
         return int(self.sql("SELECT count(*) FROM ratings.rating WHERE user_id = :'user_id';\n", user_id))
 
+    def monthly_return(self, user_id: str) -> list[dict[str, object]]:
+        if self.sql("SELECT to_regclass('catalogue.monthly_return') IS NOT NULL;", user_id) != "t":
+            return []
+        return json.loads(self.sql("""
+            SELECT coalesce(json_agg(json_build_object(
+                'month', to_char(month_start, 'YYYY-MM'),
+                'activity', coalesce(to_char(first_week, 'IYYY-"W"IW'), 'returning'))
+                ORDER BY month_start), '[]')
+            FROM (SELECT month_start, first_week FROM catalogue.monthly_return
+                  WHERE user_id = :'user_id' ORDER BY month_start DESC LIMIT 2) retained;
+            """, user_id))
+
     def activation_times(self, user_id: str) -> list[str]:
         # A restore may predate activation. Only the subject's first timestamps are exportable.
         if self.sql("SELECT to_regclass('ratings.weekly_first_rating') IS NOT NULL;", user_id) != "t":
@@ -435,6 +447,52 @@ class Runtime:
         return self.has_public_profiles(user_id) and self.sql(
             "SELECT identity.retire_player_alias(:'user_id'::uuid, NULL);\n", user_id) == "t"
 
+    def has_reviews(self, user_id: str) -> bool:
+        # Restore candidates can predate written reviews (#541).
+        return self.sql("SELECT to_regclass('ratings.game_review') IS NOT NULL;\n", user_id) == "t"
+
+    def review_count(self, user_id: str) -> int:
+        """Every row that still ties the account to a review or to its authorship."""
+        if not self.has_reviews(user_id):
+            return 0
+        return int(self.sql("""
+            SELECT (SELECT count(*) FROM ratings.game_review WHERE user_id = :'user_id')
+                 + (SELECT count(*) FROM ratings.review_author WHERE user_id = :'user_id');
+            """, user_id))
+
+    def reviews(self, user_id: str) -> list[dict[str, object]]:
+        # The author's own texts, current state and any reason given; never who reported them.
+        if not self.has_reviews(user_id):
+            return []
+        return json.loads(self.sql("""
+            SELECT coalesce(json_agg(jsonb_strip_nulls(jsonb_build_object(
+                'gameId', r.game_id, 'title', g.canonical_title,
+                'approvedText', r.published_text, 'latestText', coalesce(r.draft_text, r.published_text),
+                'containsSpoilers', coalesce(r.draft_spoilers, r.published_spoilers),
+                'hidden', r.hidden, 'showScore', r.show_score,
+                'moderationReason', r.moderation_reason, 'moderationNote', r.moderation_note,
+                'createdAt', to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+                'updatedAt', to_char(r.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')))
+                ORDER BY r.created_at, r.game_id), '[]'::json)
+            FROM ratings.game_review r
+            LEFT JOIN ratings.game_listing g ON g.game_id = r.game_id
+            WHERE r.user_id = :'user_id';
+            """, user_id))
+
+    def delete_reviews(self, user_id: str) -> int:
+        if not self.has_reviews(user_id):
+            return 0
+        statement = (repository_root / "deploy/private-dev/lib/erase-review-batch.sql").read_text()
+        total, deadline = 0, time.monotonic() + 60
+        for _ in range(100):
+            if time.monotonic() >= deadline:
+                break
+            deleted = int(self.sql(statement, user_id))
+            total += deleted
+            if deleted < 100:
+                return total
+        raise ProvisioningError("Review erasure budget reached; retry the same ledger entry")
+
     # BFF sessions ----------------------------------------------------------------------------
 
     def application_running(self) -> bool:
@@ -616,10 +674,12 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
         "identitySessions": sessions,
         "linkedSignIn": linked,
         "ratings": runtime.ratings(user_id),
+        "monthlyReturn": runtime.monthly_return(user_id),
         "weeklyFirstRatingTimes": runtime.activation_times(user_id),
         "preferredPlatforms": runtime.preferred_platforms(user_id),
         "wishlist": runtime.wishlist(user_id),
         "library": runtime.library(user_id),
+        "reviews": runtime.reviews(user_id),
         **({"wishlistEmail": wishlist_email} if wishlist_email is not None else {}),
         **({"publicProfile": public_profile} if public_profile is not None else {}),
     }
@@ -665,6 +725,7 @@ def delete_ratings(runtime: Runtime, keycloak_user_id: str, user_id: str, must_b
     return {"step": "delete-ratings", "deletedRatings": runtime.delete_ratings(user_id),
             "deletedPreferredPlatformChoices": runtime.delete_preferences(user_id),
             "deletedWishes": runtime.delete_wishes(user_id),
+            "deletedReviews": runtime.delete_reviews(user_id),
             "removedPlayerAlias": runtime.erase_player_alias(user_id)}
 
 
@@ -672,12 +733,16 @@ def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_
     require_application_state(runtime, must_be_stopped)
     if runtime.rating_count(user_id) or runtime.preference_count(user_id):
         raise ProvisioningError("The account still has ratings; delete them before the identity")
+    if runtime.monthly_return(user_id):
+        raise ProvisioningError("Erase monthly activity before deleting the identity")
     if runtime.activation_times(user_id):
         raise ProvisioningError("Erase weekly rating timestamps before deleting the identity")
     if runtime.wish_count(user_id):
         raise ProvisioningError("The account still has saved games; erase them before deleting its identity")
     if runtime.wishlist_email(user_id) is not None:
         raise ProvisioningError("The account still has a wishlist email subscription; erase it before deleting its identity")
+    if runtime.review_count(user_id):
+        raise ProvisioningError("The account still has written reviews; erase them before deleting its identity")
     if runtime.has_player_alias(user_id):
         raise ProvisioningError("The account still has a player alias; erase it before deleting its identity")
     if runtime.account(keycloak_user_id) is None:
@@ -695,6 +760,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("Keycloak still lists sessions")
     if runtime.rating_count(user_id):
         failures.append("ratings remain")
+    if runtime.monthly_return(user_id):
+        failures.append("monthly activity remains")
     if runtime.activation_times(user_id):
         failures.append("weekly rating timestamps remain")
     if runtime.preference_count(user_id):
@@ -703,6 +770,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("saved games remain")
     if runtime.wishlist_email(user_id) is not None:
         failures.append("a wishlist email subscription remains")
+    if runtime.review_count(user_id):
+        failures.append("written reviews remain")
     if runtime.has_player_alias(user_id):
         failures.append("a player alias is still linked to the account")
     if running and runtime.revoke_bff_sessions(user_id):

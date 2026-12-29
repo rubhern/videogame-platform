@@ -55,6 +55,19 @@ erDiagram
         smallint value "the user's optional score on a platform played"
     }
     rating_platform_label["ratings.platform_label"]
+    game_review["ratings.game_review"] {
+        text published_text "what visitors read; a waiting or refused text is kept apart"
+    }
+    review_author["ratings.review_author"] {
+        smallint approved_reviews "trust and daily count, kept when a review is deleted"
+    }
+    review_report["ratings.review_report"] {
+        timestamptz resolved_at "deleted twelve months later; nothing about the reporter"
+    }
+    review_decision["ratings.review_decision"] {
+        timestamptz decided_at "deleted twelve months later; names no user"
+    }
+    review_moderation["ratings.review_moderation"]
     game_listing["ratings.game_listing"]
     game_listing_alias["ratings.game_listing_alias"]
     rating_genre_label["ratings.genre_label"]
@@ -96,3 +109,7 @@ erDiagram
     rating ||--o{ rating_platform : "played on, removed with the rating"
     rating_platform_label ||--o{ rating_platform : "names"
     platform ||--o{ rating_platform_label : "labelled from the game's releases (FK only)"
+    game_review }o..o| game : "written about, by identifier"
+    game_review }o..|| review_author : "written by"
+    game_review ||--o{ review_report : "reported, removed with the review"
+    game_review |o..o{ review_decision : "moderated; outlives a deleted review"
