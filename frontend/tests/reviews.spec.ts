@@ -52,7 +52,7 @@ async function install(page: Page, { signedIn = false, own = null, items = revie
   await page.route("**/api/v1/me/reviews/*", (route) => own === null
     ? route.fulfill({ status: 404, json: { code: "REVIEW_NOT_FOUND" } }) : route.fulfill({ json: own }));
   await page.route("**/api/v1/me/public-profile", (route) =>
-    route.fulfill({ json: { published: false, shareRatings: false, shareWishlist: false } }));
+    route.fulfill({ json: { published: false, shareRatings: false, shareWishlist: false, shareAvatar: false } }));
   await page.route("**/api/v1/reviews/*/reports", (route) => route.fulfill({ status: 204 }));
 }
 

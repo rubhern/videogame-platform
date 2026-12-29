@@ -12,7 +12,7 @@ function bff({ authenticated = true, profile = {}, deletion = 202, deletionState
     const request = input as Request;
     const path = new URL(request.url).pathname;
     if (path.endsWith("/session")) return Response.json(authenticated ? { authenticated: true, csrfToken: "proof" } : { authenticated: false });
-    if (path.endsWith("/me/public-profile")) return Response.json({ published: false, shareRatings: false, shareWishlist: false });
+    if (path.endsWith("/me/public-profile")) return Response.json({ published: false, shareRatings: false, shareWishlist: false, shareAvatar: false });
     if (path.endsWith("/me/notifications/preferences")) return Response.json({ emailEnabled: false, canEnableEmail: true });
     if (path.endsWith("/me/profile")) return Response.json({ deletionAvailable: true, ...profile });
     if (path.endsWith("/me/account-deletion")) {

@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 7.1.0
+  version: 7.2.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -302,9 +302,11 @@ paths:
         3 to 24 characters; saved in lowercase. Reserved names are rejected. The alias can
         change once every 30 days. A previously published alias is never reassigned.
         Send the last settings revision, or omit it when claiming an initial alias.
-        Publishing requires at least one enabled section. Saving as private clears both
-        section switches regardless of their input values. Visibility and section changes
-        take effect together. No query parameters are accepted.
+        Publishing requires at least one enabled section; the avatar does not count as one.
+        Saving as private clears both section switches and the avatar switch regardless of
+        their input values. An omitted `shareAvatar`, or one sent without a chosen avatar,
+        is saved as off. Visibility, section and avatar changes take effect together.
+        No query parameters are accepted.
       security: [{ sessionCookie: [] }]
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
@@ -332,6 +334,72 @@ paths:
         '403': { $ref: '#/components/responses/CsrfValidationFailed' }
         '409': { $ref: '#/components/responses/PublicProfileConflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/PublicProfileValidationFailed' }
+  /me/public-profile/avatar:
+    put:
+      tags: [Public profiles]
+      operationId: chooseMyAvatar
+      summary: Choose my avatar
+      description: |
+        Owner comes from the session. The avatar is one of Gameómetro's own illustrations on
+        one of its backgrounds; no image is uploaded. Choosing one does not share it: a new
+        avatar starts unshared, and replacing a shared avatar keeps it shared, so the public
+        profile shows the new one from its next read. No alias is needed. The settings
+        revision does not change. No query parameters are accepted.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlayerAvatar' }
+            example: { motif: spaceship, ground: ice }
+      responses:
+        '200':
+          description: Private sharing settings with the chosen avatar.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicProfileSettings' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/PublicProfileValidationFailed' }
+    delete:
+      tags: [Public profiles]
+      operationId: removeMyAvatar
+      summary: Remove my avatar
+      description: |
+        Deletes the choice and its sharing switch, so an avatar chosen later starts unshared.
+        Removing an absent avatar succeeds. The settings revision does not change.
+        No query parameters are accepted.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Private sharing settings without an avatar.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/XCorrelationId' }
+            Cache-Control: { $ref: '#/components/headers/NoStoreCacheControl' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicProfileSettings' }
+        '400': { $ref: '#/components/responses/MalformedRequest' }
+        '406': { $ref: '#/components/responses/NotAcceptable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/ServiceOverloaded' }
+        '401': { $ref: '#/components/responses/AuthenticationRequired' }
+        '403': { $ref: '#/components/responses/CsrfValidationFailed' }
         '422': { $ref: '#/components/responses/PublicProfileValidationFailed' }
   /profiles/{alias}:
     get:
@@ -444,7 +512,8 @@ paths:
         (gameId, title, addedAt, and one-based position of each Deseado game), and library
         (gameId, title, state and stateChangedAt of every library entry, plus lastReleaseNoticeReadOn when recorded),
         wishlistEmail (preference and consent evidence when recorded), and publicProfile
-        (alias, current publication and section settings, and when the alias was chosen), when present. No credentials,
+        (alias, current publication and section settings, and when the alias was chosen), and avatar
+        (motif, ground and whether it is shared), when present. No credentials,
         tokens, provider payloads or other users' data. Reads one consistent local snapshot.
         Preparation is bounded to 10000 ratings, 10000 library entries, 16 MiB and 30 seconds; budget or source failure
         returns an error before any successful download, never a truncated successful export.
@@ -5869,12 +5938,16 @@ components:
     PublicProfileSettings:
       type: object
       additionalProperties: false
-      required: [published, shareRatings, shareWishlist]
+      required: [published, shareRatings, shareWishlist, shareAvatar]
       properties:
         alias: { $ref: '#/components/schemas/PublicProfileAliasValue' }
         published: { type: boolean }
         shareRatings: { type: boolean }
         shareWishlist: { type: boolean }
+        shareAvatar:
+          type: boolean
+          description: Whether the public profile currently shows the avatar.
+        avatar: { $ref: '#/components/schemas/PlayerAvatar' }
         revision: { type: string, format: uuid }
     PublicProfileSettingsCommand:
       type: object
@@ -5885,13 +5958,29 @@ components:
         published: { type: boolean }
         shareRatings: { type: boolean }
         shareWishlist: { type: boolean }
+        shareAvatar: { type: boolean, default: false }
         revision: { type: string, format: uuid }
+    PlayerAvatar:
+      type: object
+      additionalProperties: false
+      required: [motif, ground]
+      description: One of Gameómetro's own illustrations; the client owns its drawing and colours.
+      properties:
+        motif:
+          type: string
+          enum: [controller, dpad, joystick, cartridge, sword, shield, potion, die, spaceship, robot, gem, key]
+        ground:
+          type: string
+          enum: [night, ice, mint, sand, coral, mist]
     PublicPlayerProfile:
       type: object
       additionalProperties: false
       required: [alias, sections]
       properties:
         alias: { $ref: '#/components/schemas/PublicProfileAliasValue' }
+        avatar:
+          description: Present only while the player shares it.
+          $ref: '#/components/schemas/PlayerAvatar'
         sections:
           type: array
           minItems: 1

@@ -1,6 +1,7 @@
 # Gameómetro: textos legales aprobados
 
 - **Status:** All public-facing legal wording approved by owner on 2026-10-29 (registration notice, privacy policy, terms of use, legal notice, and cookies). The feedback-specific additions for #383 await owner review. Integration and links authorized for local, private-dev and production configurations. A public production go-live remains a separate release decision. The consent-gated analytics amendments to the privacy policy and cookies sections ([#507](https://github.com/rubhern/videogame-platform/issues/507)) were drafted with agent assistance on 2026-11-09 and approved by the owner on 2026-11-11; they take effect when production serves the configured measurement ID. The owner approved revised registration eligibility and acceptance in #472; the revised wording takes effect on deployment. The Google and Microsoft sign-in additions to the privacy policy ([#548](https://github.com/rubhern/videogame-platform/issues/548)) were drafted with agent assistance on 2026-11-14 and approved by the owner on 2026-11-16; they take effect when production enables either provider. The campaign-origin clause of the analytics paragraph ([#650](https://github.com/rubhern/videogame-platform/issues/650)) was drafted with agent assistance and approved by the owner on 2026-12-06; it took effect on deployment.
+- **Profile avatar (#620):** The avatar wording in the privacy policy was drafted with agent assistance on 2026-12-29 and approved by the owner on the same date for publication with the feature.
 - **Written reviews (#541):** The review, moderation, retention and export wording in the privacy policy and the terms was drafted with agent assistance on 2026-12-28 from the owner's product decisions and approved by the owner on the same date for publication with the feature.
 - **Monthly return (#780):** The owner approved the privacy paragraph on 2026-12-28 for publication with the measurement.
 - **Verified sign-ups (#778):** The owner approved the privacy paragraph on 2026-12-27 for publication with the listener.
@@ -97,7 +98,9 @@ ajustes de visibilidad. Para publicar el perfil, elige si compartes la puntuaci�
 general de cada juego, tus deseados o ambas secciones. Una vez publicado,
 cualquiera puede abrirlo mediante el enlace. El perfil incluye un resumen de las
 secciones que compartes, como el número de juegos deseados o la media y la
-distribución de tus puntuaciones. El correo, los identificadores de cuenta y
+distribución de tus puntuaciones. También puedes elegir un avatar entre las
+ilustraciones de Gameómetro: guardamos cuál has elegido y si quieres mostrarlo, y
+solo aparece en tu perfil si lo activas. El correo, los identificadores de cuenta y
 las fechas de tus juegos se mantienen en tu cuenta. La publicación se basa en tu
 consentimiento, que puedes retirar en cualquier momento. Desde «Mi perfil» puedes
 retirar una sección y conservar la otra, o hacer privado todo el perfil. Pedimos a los buscadores que no
@@ -267,7 +270,7 @@ solicites su supresión, salvo una obligación legal aplicable. La inactividad n
 el borrado de una cuenta verificada. Puedes borrar cada puntuación desde
 el producto, quitar juegos de «Mis deseados» y quitar el estado de un juego. Desde «Mi cuenta → Mi perfil» puedes
 solicitar la eliminación de la cuenta, sus puntuaciones (también las de cada
-plataforma), tus reseñas, tus plataformas preferidas, tus juegos deseados, los estados de tus juegos y tu perfil público.
+plataforma), tus reseñas, tus plataformas preferidas, tus juegos deseados, los estados de tus juegos, tu avatar y tu perfil público.
 La solicitud requiere confirmación expresa, autenticación reciente y protección de
 la sesión. Al aceptar la solicitud se cierra tu sesión de Gameómetro y vuelves al inicio;
 el borrado continúa automáticamente. El acceso queda bloqueado mientras se completa; recibir la solicitud no
@@ -342,7 +345,7 @@ plataformas preferidas, los juegos que guardaste en «Mis deseados» con sus fec
 el estado de cada juego en «Mis juegos» con la fecha de su último cambio y la
 fecha de lanzamiento del último aviso marcado como leído por juego, si la hay.
 Incluye también tus reseñas con su estado y sus fechas, tu elección sobre avisos por email y el alias y los ajustes del
-perfil público si los has guardado.
+perfil público, y tu avatar, si los has guardado.
 La descarga es privada y no se almacena en cachés; si no puede
 prepararse completa, se informa del error. No incluye contraseñas, tokens ni secretos
 de autenticación. Puedes pedir por email la información adicional de acceso, incluida

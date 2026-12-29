@@ -69,7 +69,7 @@ function serve({ items = [], pages = 1, own = null, signedIn = true, alias = "lu
     }
     if (url.pathname === `/api/v1/me/reviews/${GAME.gameId}`) return own ? Response.json(own) : problem(404, "REVIEW_NOT_FOUND");
     if (url.pathname === "/api/v1/me/public-profile") {
-      return Response.json({ ...(alias === null ? {} : { alias }), published: false, shareRatings: false, shareWishlist: false });
+      return Response.json({ ...(alias === null ? {} : { alias }), published: false, shareRatings: false, shareWishlist: false, shareAvatar: false });
     }
     return problem(404, "RESOURCE_NOT_FOUND");
   });
@@ -171,7 +171,7 @@ describe("game reviews", () => {
     expect(own).toHaveTextContent("Pendiente de revisión");
     expect(screen.getByText(/La revisaremos antes de publicarla/u)).toBeVisible();
     const [alias] = calls(fetchMock, "PUT", "/api/v1/me/public-profile");
-    expect(await only(alias).json()).toEqual({ alias: "luna", published: false, shareRatings: false, shareWishlist: false });
+    expect(await only(alias).json()).toEqual({ alias: "luna", published: false, shareRatings: false, shareWishlist: false, shareAvatar: false });
     const [put] = calls(fetchMock, "PUT", `/api/v1/me/reviews/${GAME.gameId}`);
     expect(only(put).headers.get("If-None-Match")).toBe("*");
     expect(only(put).headers.get("X-CSRF-Token")).toBe("proof");

@@ -9,10 +9,12 @@ import { HeroTitle } from "../../shared/ui/hero-title";
 import { StageLight } from "../../shared/ui/stage-light";
 import { formatPersonalScore } from "../ratings/personal-score";
 import { toCover } from "../search/game-search-view-model";
+import { PlayerAvatar } from "./player-avatar";
 import { ProfileError } from "./profile-api";
 import {
   getPublicProfileSection,
   PUBLIC_PROFILES_KEY,
+  type PlayerAvatar as Avatar,
   type PublicProfileRatingSort,
   type PublicProfileSection,
 } from "./public-profile-api";
@@ -43,10 +45,12 @@ function visibleCount(section: PublicProfileSection, count: number) {
 
 export function PublicProfileContent({
   alias,
+  avatar,
   sections,
   initialSection,
 }: {
   alias: string;
+  avatar: Avatar | undefined;
   sections: readonly PublicProfileSection[];
   initialSection: PublicProfileSection;
 }) {
@@ -102,10 +106,13 @@ export function PublicProfileContent({
       <div className="page-container profile-content">
         <header className="page-head public-profile-head">
           <div className="public-profile-identity">
-            <HeroTitle id="public-profile-title" title={`@${alias}`} />
-            <Link className="text-link public-profile-report" to={`/contacto?perfil=${encodeURIComponent(alias)}`}>
-              Denunciar perfil
-            </Link>
+            {avatar ? <PlayerAvatar avatar={avatar} named /> : null}
+            <div className="public-profile-name">
+              <HeroTitle id="public-profile-title" title={`@${alias}`} />
+              <Link className="text-link public-profile-report" to={`/contacto?perfil=${encodeURIComponent(alias)}`}>
+                Denunciar perfil
+              </Link>
+            </div>
           </div>
         </header>
         <div className="public-profile-tabs" role="tablist" aria-label="Contenido compartido" ref={tablist}

@@ -324,7 +324,9 @@ scale: an opaque night panel with an ice top edge, uniform rows of at least 44px
 condensed group labels and hairlines, and the current page's fire rule at its row's edge. With a
 pointer a destination shows the sheets' trailing chevron only while it is hovered or focused, so
 the panel stays quiet until a row is chosen; logout carries none. **Mi perfil** leads the account
-panel with the round ice avatar that the `Mi cuenta` trigger also wears. Plataformas keeps its
+panel with the round avatar that the `Mi cuenta` trigger also wears: the player's own
+[avatar](#public-player-profile), shared or not, or the generic ice figure without one or while
+it cannot be read. Plataformas keeps its
 lead above the tiles and **Ver todas las plataformas →** beneath them, and its panel stays within
 the viewport from 720px.
 
@@ -1859,6 +1861,20 @@ it. The named share icon lives in **Mi perfil → Perfil público** and includes
 short message with the link. Only shared lists have their own tabs. Keyboard
 arrows move between available tabs. Enter or Space opens the focused tab, and only
 the selected section loads its games.
+
+**Avatar.** Post-MVP (#620). A shared avatar opens the head beside the alias, centred with
+it; without one the head keeps its plain opening and reserves no space. An avatar is one of
+the product's own motifs, drawn as a flat shape on a 64-unit square and set in a circle, in
+the single dark or light ink its ground prescribes at 7:1 or more. The six grounds —
+**Noche**, **Hielo**, **Menta**, **Arena**, **Coral**, **Niebla** — are avatar colours only:
+no other surface borrows them, and none is a thermal reading. The avatar never glows or
+moves. In **Mi perfil → Perfil público** it stands above the alias with **Elegir avatar**, or
+**Cambiar** and **Quitar**, and one line in words saying who can see it. The picker is the
+shared modal sheet: a live preview with the alias, then native radio groups for
+**Ilustración** and **Fondo**, each option at least 44px, with the selected one ringed in
+light ice. Six motifs share a row, four on phones. It saves on its own; whether visitors see
+it stays a switch of the form, **Mostrar mi avatar**, disabled without an avatar or a
+published profile. Removing it returns focus to **Elegir avatar**.
 
 **Puntuaciones** uses the visual language of the personal ratings ledger: linked
 covers and titles, a thermal edge per row, and the G-meter with the score and its

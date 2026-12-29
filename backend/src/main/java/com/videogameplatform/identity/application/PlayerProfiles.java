@@ -2,6 +2,7 @@ package com.videogameplatform.identity.application;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,6 +14,15 @@ public interface PlayerProfiles {
     Settings save(String userId, Change change);
 
     Optional<Published> published(String alias);
+
+    /** The account's own avatar, which needs no alias. */
+    Optional<ChosenAvatar> avatar(String userId);
+
+    /** A first avatar starts unshared; replacing one keeps its sharing choice. */
+    void chooseAvatar(String userId, Avatar avatar);
+
+    /** Also withdraws the sharing choice. Removing an absent avatar does nothing. */
+    void removeAvatar(String userId);
 
     /**
      * How the given accounts sign what they publish, in one bounded read. An account whose deletion
@@ -39,18 +49,72 @@ public interface PlayerProfiles {
             UUID revision,
             boolean published,
             boolean shareRatings,
-            boolean shareWishlist) {
+            boolean shareWishlist,
+            boolean shareAvatar) {
         public Change {
             if (!published) {
                 shareRatings = false;
                 shareWishlist = false;
+                shareAvatar = false;
             } else if (!shareRatings && !shareWishlist) {
                 throw new Rejected(Rejected.Reason.SECTION_REQUIRED);
             }
         }
     }
 
-    record Published(String userId, String alias, boolean shareRatings, boolean shareWishlist) {}
+    /**
+     * @param avatar the shared avatar, or null when there is none to show
+     */
+    record Published(
+            String userId,
+            String alias,
+            boolean shareRatings,
+            boolean shareWishlist,
+            Avatar avatar) {
+        /** Whether both reads belong to one account that still shares the same sections. */
+        public boolean sharesTheSameAs(Published other) {
+            return userId.equals(other.userId)
+                    && shareRatings == other.shareRatings
+                    && shareWishlist == other.shareWishlist;
+        }
+    }
+
+    /** One of Gameómetro's own illustrations on one of its backgrounds. */
+    record Avatar(Motif motif, Ground ground) {
+        public Avatar {
+            Objects.requireNonNull(motif);
+            Objects.requireNonNull(ground);
+        }
+
+        public enum Motif {
+            CONTROLLER,
+            DPAD,
+            JOYSTICK,
+            CARTRIDGE,
+            SWORD,
+            SHIELD,
+            POTION,
+            DIE,
+            SPACESHIP,
+            ROBOT,
+            GEM,
+            KEY
+        }
+
+        public enum Ground {
+            NIGHT,
+            ICE,
+            MINT,
+            SAND,
+            CORAL,
+            MIST
+        }
+    }
+
+    /**
+     * @param shared the choice as visitors see it: false without a published profile
+     */
+    record ChosenAvatar(Avatar avatar, boolean shared) {}
 
     final class Rejected extends RuntimeException {
         private final Reason reason;

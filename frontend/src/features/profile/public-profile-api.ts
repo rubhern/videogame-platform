@@ -4,6 +4,7 @@ import { ProfileError } from "./profile-api";
 
 export type PublicProfileSettings = components["schemas"]["PublicProfileSettings"];
 export type PublicProfileChange = components["schemas"]["PublicProfileSettingsCommand"];
+export type PlayerAvatar = components["schemas"]["PlayerAvatar"];
 export type PublicProfileRatingSort = components["schemas"]["PublicProfileRatingSort"];
 export type PublicProfileSection = components["schemas"]["PublicProfileSection"];
 
@@ -33,6 +34,25 @@ export async function updateMyPublicProfileSettings(body: PublicProfileChange, c
   const { data, error, response } = await productApiClient.PUT("/me/public-profile", {
     params: { header: { "X-CSRF-Token": csrfToken } },
     body,
+    cache: "no-store",
+  });
+  if (!data) throw new ProfileError(response.status, error?.code);
+  return data;
+}
+
+export async function chooseMyAvatar(body: PlayerAvatar, csrfToken: string) {
+  const { data, error, response } = await productApiClient.PUT("/me/public-profile/avatar", {
+    params: { header: { "X-CSRF-Token": csrfToken } },
+    body,
+    cache: "no-store",
+  });
+  if (!data) throw new ProfileError(response.status, error?.code);
+  return data;
+}
+
+export async function removeMyAvatar(csrfToken: string) {
+  const { data, error, response } = await productApiClient.DELETE("/me/public-profile/avatar", {
+    params: { header: { "X-CSRF-Token": csrfToken } },
     cache: "no-store",
   });
   if (!data) throw new ProfileError(response.status, error?.code);

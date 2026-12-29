@@ -616,7 +616,7 @@ test("a signed-in player gets their own activity and no sign-in invitation", asy
   await expect(page.getByRole("button", { name: `La quiero: ${LEAD}` }))
     .toHaveAttribute("aria-pressed", "false");
 
-  // Three bounded first pages, the shared inbox, and the hearts' status read.
+  // Three bounded first pages, the shared inbox, the header's avatar and the hearts' status read.
   const personalReads = requests
     .map((path) => new URL(path, "https://gameometro.test"))
     .filter((url) => url.pathname.startsWith("/api/v1/me/") && url.pathname !== "/api/v1/me/platform-preferences");
@@ -624,6 +624,7 @@ test("a signed-in player gets their own activity and no sign-in invitation", asy
     .toEqual([
       "/api/v1/me/library?state=playing&page=1&pageSize=3",
       "/api/v1/me/notifications",
+      "/api/v1/me/public-profile",
       "/api/v1/me/ratings?page=1&pageSize=1",
       "/api/v1/me/wishlist?page=1&pageSize=3",
     ]);

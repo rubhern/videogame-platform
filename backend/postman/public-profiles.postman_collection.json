@@ -405,6 +405,244 @@
       ]
     },
     {
+      "name": "Choose an avatar without sharing it",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/me/public-profile/avatar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"motif\":\"spaceship\",\"ground\":\"ice\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json().avatar).to.eql({ motif: \"spaceship\", ground: \"ice\" });",
+              "pm.expect(pm.response.json().shareAvatar).to.eql(false);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unshared avatar is absent from the published profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/profiles/{{profileAlias}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json()).to.not.have.property(\"avatar\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "An avatar outside the published set is rejected",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/me/public-profile/avatar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"motif\":\"https://example.test/a.png\",\"ground\":\"ice\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.expect(pm.response.code).to.be.oneOf([400, 422]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Share the avatar",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/me/public-profile",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"alias\":\"{{profileAlias}}\",\"published\":true,\"shareRatings\":true,\"shareWishlist\":true,\"shareAvatar\":true{{revisionProperty}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json().shareAvatar).to.eql(true);",
+              "pm.collectionVariables.set(\"revisionProperty\", ', \"revision\": \"' + pm.response.json().revision + '\"');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Published profile includes the shared avatar",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/profiles/{{profileAlias}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json().avatar).to.eql({ motif: \"spaceship\", ground: \"ice\" });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove the avatar and its sharing choice",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/me/public-profile/avatar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json()).to.not.have.property(\"avatar\");",
+              "pm.expect(pm.response.json().shareAvatar).to.eql(false);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Removed avatar is absent from the published profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/profiles/{{profileAlias}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.response.to.have.status(200);",
+              "pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\");",
+              "pm.expect(pm.response.json()).to.not.have.property(\"avatar\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Public HTML contains a non-indexable share preview",
       "request": {
         "method": "GET",

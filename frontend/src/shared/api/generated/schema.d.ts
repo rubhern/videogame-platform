@@ -113,13 +113,45 @@ export interface paths {
          *     3 to 24 characters; saved in lowercase. Reserved names are rejected. The alias can
          *     change once every 30 days. A previously published alias is never reassigned.
          *     Send the last settings revision, or omit it when claiming an initial alias.
-         *     Publishing requires at least one enabled section. Saving as private clears both
-         *     section switches regardless of their input values. Visibility and section changes
-         *     take effect together. No query parameters are accepted.
+         *     Publishing requires at least one enabled section; the avatar does not count as one.
+         *     Saving as private clears both section switches and the avatar switch regardless of
+         *     their input values. An omitted `shareAvatar`, or one sent without a chosen avatar,
+         *     is saved as off. Visibility, section and avatar changes take effect together.
+         *     No query parameters are accepted.
          */
         put: operations["updateMyPublicProfileSettings"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/public-profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose my avatar
+         * @description Owner comes from the session. The avatar is one of Gameómetro's own illustrations on
+         *     one of its backgrounds; no image is uploaded. Choosing one does not share it: a new
+         *     avatar starts unshared, and replacing a shared avatar keeps it shared, so the public
+         *     profile shows the new one from its next read. No alias is needed. The settings
+         *     revision does not change. No query parameters are accepted.
+         */
+        put: operations["chooseMyAvatar"];
+        post?: never;
+        /**
+         * Remove my avatar
+         * @description Deletes the choice and its sharing switch, so an avatar chosen later starts unshared.
+         *     Removing an absent avatar succeeds. The settings revision does not change.
+         *     No query parameters are accepted.
+         */
+        delete: operations["removeMyAvatar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -213,7 +245,8 @@ export interface paths {
          *     (gameId, title, addedAt, and one-based position of each Deseado game), and library
          *     (gameId, title, state and stateChangedAt of every library entry, plus lastReleaseNoticeReadOn when recorded),
          *     wishlistEmail (preference and consent evidence when recorded), and publicProfile
-         *     (alias, current publication and section settings, and when the alias was chosen), when present. No credentials,
+         *     (alias, current publication and section settings, and when the alias was chosen), and avatar
+         *     (motif, ground and whether it is shared), when present. No credentials,
          *     tokens, provider payloads or other users' data. Reads one consistent local snapshot.
          *     Preparation is bounded to 10000 ratings, 10000 library entries, 16 MiB and 30 seconds; budget or source failure
          *     returns an error before any successful download, never a truncated successful export.
@@ -2549,6 +2582,9 @@ export interface components {
             published: boolean;
             shareRatings: boolean;
             shareWishlist: boolean;
+            /** @description Whether the public profile currently shows the avatar. */
+            shareAvatar: boolean;
+            avatar?: components["schemas"]["PlayerAvatar"];
             /** Format: uuid */
             revision?: string;
         };
@@ -2557,11 +2593,22 @@ export interface components {
             published: boolean;
             shareRatings: boolean;
             shareWishlist: boolean;
+            /** @default false */
+            shareAvatar: boolean;
             /** Format: uuid */
             revision?: string;
         };
+        /** @description One of Gameómetro's own illustrations; the client owns its drawing and colours. */
+        PlayerAvatar: {
+            /** @enum {string} */
+            motif: "controller" | "dpad" | "joystick" | "cartridge" | "sword" | "shield" | "potion" | "die" | "spaceship" | "robot" | "gem" | "key";
+            /** @enum {string} */
+            ground: "night" | "ice" | "mint" | "sand" | "coral" | "mist";
+        };
         PublicPlayerProfile: {
             alias: components["schemas"]["PublicProfileAliasValue"];
+            /** @description Present only while the player shares it. */
+            avatar?: components["schemas"]["PlayerAvatar"];
             sections: components["schemas"]["PublicProfileSection"][];
         };
         PublicProfileGamePage: {
@@ -6268,6 +6315,89 @@ export interface operations {
             406: components["responses"]["NotAcceptable"];
             409: components["responses"]["PublicProfileConflict"];
             415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["PublicProfileValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    chooseMyAvatar: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "motif": "spaceship",
+                 *       "ground": "ice"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PlayerAvatar"];
+            };
+        };
+        responses: {
+            /** @description Private sharing settings with the chosen avatar. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfileSettings"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            406: components["responses"]["NotAcceptable"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["PublicProfileValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceOverloaded"];
+        };
+    };
+    removeMyAvatar: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound anti-forgery token obtained from `/session`.
+                 * @example opaque-csrf-token
+                 */
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private sharing settings without an avatar. */
+            200: {
+                headers: {
+                    "X-Correlation-ID": components["headers"]["XCorrelationId"];
+                    "Cache-Control": components["headers"]["NoStoreCacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfileSettings"];
+                };
+            };
+            400: components["responses"]["MalformedRequest"];
+            401: components["responses"]["AuthenticationRequired"];
+            403: components["responses"]["CsrfValidationFailed"];
+            406: components["responses"]["NotAcceptable"];
             422: components["responses"]["PublicProfileValidationFailed"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
