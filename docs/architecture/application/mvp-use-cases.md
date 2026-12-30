@@ -141,16 +141,20 @@ Each day carries the expectation level of `ATT-011`, which its most anticipated 
 full and unknown-stage releases have an expectation (ATT-007); other games still count. PostgreSQL
 reads the stored attention of the releases in range by key and applies the operator's thresholds.
 The month response contains at most 31 aggregate rows.
-The home timeline reads full months, including elapsed days, within the months intersecting the
-featured week or month bounds of UC-010. It applies the same rules using the current published
-catalogue and current stored attention. A week takes the level of its strongest day. The dedicated calendar starts counting at the evaluation date.
+The dedicated calendar starts counting at the evaluation date. Full-month reads remain
+available inside the featured period bounds of UC-010. The [home timeline](../../development/frontend-design.md#home)
+now uses one bounded UC-001 page with featured media in attention order. It reads no calendar
+aggregates and changes the lead within the same page. A separate UC-001 page for recent
+arrivals requests only covers and standard game data. At most thirteen ranked candidates
+allow six cards after excluding up to seven games already shown in the upcoming selection.
+The browser arranges the two small previews by release date after selection.
 
 The chosen day's games use bounded UC-001 pages ordered by attention (ATT-005). The calendar
 offers all pages and a link to the explorer on the same day with the same filters.
 
 Post-MVP (#151, implemented; #329, implemented and awaiting owner review): `UC-010` is
 the featured view of release discovery, **Destacados** (#385), alongside **Explorar** (#285)
-and **Calendario** (#250) in the **Lanzamientos** navigation disclosure. It
+and **Calendario** (#250) in the **Lanzamientos** group of **Menú**. It
 represents one ISO week from Monday to Sunday, a calendar month or the current calendar year
 in `Europe/Madrid`. The URL carries the selection. The year (#624) covers January through
 December, rolls over at Madrid midnight on 1 January and has no adjacent years. It includes

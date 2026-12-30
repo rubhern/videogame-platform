@@ -6,7 +6,7 @@ import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH } from "../features/releases/f
 import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../features/releases/releases-search";
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
-import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
+import { useMadridDay } from "../features/releases/madrid-day";
 import { isSpanishGamesPath, spanishGamesDestinations } from "../features/spanish-games/spanish-games-path";
 import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
@@ -16,14 +16,14 @@ export { GOTY_PATH, PLATFORMS_PATH };
 export type ReleaseDestination = { label: string; path: string; to: string };
 
 /**
- * The primary sections, shared by the header's visible navigation and the compact menu so both
+ * The primary sections, shared by the desktop and phone menus so both
  * name, order and mark the same destinations: **Lanzamientos** (Destacados, Más esperados, Explorar,
  * Calendario), **Lo mejor** (general and annual rankings, and GOTY), **Plataformas** and
  * **Videojuegos españoles** (#614), whose five views each keep one plain address.
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
-  useAnnualRankingDay();
+  useMadridDay();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
     { label: "Próximos destacados", path: GLOBAL_UPCOMING_PATH, to: GLOBAL_UPCOMING_PATH },
@@ -63,6 +63,7 @@ export function usePrimaryDestinations() {
     releases,
     releasesActive: releases.some(destination => destination.path === location.pathname),
     rankings,
+    platformsActive: Boolean(current(PLATFORMS_PATH)),
     spanishGames: spanishGamesDestinations,
     spanishGamesActive: isSpanishGamesPath(location.pathname),
     bestActive: onAnnualRanking || onAward || location.pathname === TOPOMETRO_PATH,

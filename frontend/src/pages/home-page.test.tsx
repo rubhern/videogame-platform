@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  homeCalendar, homeDayReleases, homeFeatured, homeFeaturedMonth, homeLibrary, homeRanking, homeRatings, homeWishlist, requestedPaths, stubHomeApi, wishedGame,
+  homeFeatured, homeArrivals, homeReleases, homeLibrary, homeRanking, homeRatings, homeWishlist, requestedPaths, stubHomeApi, wishedGame,
 } from "../test/home-api";
 import { renderApp } from "../test/render-app";
 
@@ -90,7 +90,7 @@ describe("home page (#382)", () => {
     expect(await within(visits).findByText("Aún no hay visitas medidas en este periodo.")).toBeVisible();
     expect(await screen.findByRole("article", { name: "Phantom Blade Zero" })).toBeVisible();
   });
-  it("opens on the month's featured release with its way into the game and into Destacados", async () => {
+  it("opens on the most anticipated release with its way into the game and into Destacados", async () => {
     const user = userEvent.setup();
     stubHomeApi();
     const { router } = renderApp();
@@ -99,69 +99,69 @@ describe("home page (#382)", () => {
     const lead = await screen.findByRole("article", { name: "Phantom Blade Zero" });
     expect(within(lead).getByText("29 de octubre de 2026")).toBeVisible();
     expect(within(lead).getByRole("list", { name: "Plataformas" })).toHaveTextContent("PlayStation 5");
-    expect(screen.getByRole("link", { name: "Abrir Destacados" })).toHaveAttribute("href", "/lanzamientos/destacados");
-    expect(screen.getByRole("list", { name: "Más destacados" }).children).toHaveLength(4);
-    expect(screen.getByRole("link", { name: "Ver todos los lanzamientos" })).toHaveAttribute(
-      "href",
-      "/lanzamientos?from=2026-10-01&to=2026-10-31",
-    );
-    expect(screen.getByRole("list", { name: "Semanas del mes" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver destacados" })).toHaveAttribute("href", "/lanzamientos/destacados");
+    expect(screen.getByRole("list", { name: "Próximos lanzamientos" }).children).toHaveLength(6);
+    expect(screen.queryByRole("link", { name: "Ver todos los lanzamientos" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver calendario" })).toHaveAttribute("href", "/lanzamientos/calendario");
+    expect(screen.getByRole("list", { name: "Fechas de lanzamiento" })).toBeVisible();
 
     await user.click(within(lead).getByRole("link", { name: "Phantom Blade Zero" }));
     expect(router.state.location.pathname).toBe("/games/phantom/phantom");
     expect(router.state.location.state).toMatchObject({ returnTo: { path: "/" } });
   });
 
-  it("steps through periods and carries a platform and selected date into the next action", async () => {
+  it("ranks seven games once, keeps same-day markers distinct and restores the selected game", async () => {
     const user = userEvent.setup();
-    const ps5 = "10000000-0000-4000-8000-000000000001";
-    const fetchMock = stubHomeApi({
-      featured: (url) => {
-        if (url.searchParams.get("granularity") === "month") return Response.json(homeFeaturedMonth);
-        if (url.searchParams.get("week") === "2026-W45") {
-          return Response.json({
-            ...homeFeatured,
-            week: "2026-W45",
-            window: { from: "2026-11-02", to: "2026-11-08" },
-            navigation: { previous: "2026-W44" },
-          });
-        }
-        return Response.json({ ...homeFeatured, navigation: { next: "2026-W45" } });
-      },
-    });
+    const fetchMock = stubHomeApi();
     const { router } = renderApp();
+    const track = within(await screen.findByRole("list", { name: "Fechas de lanzamiento" }));
+    const markers = track.getAllByRole("button");
+    expect(markers).toHaveLength(7);
+    expect(markers[0]).toHaveTextContent("Phantom Blade Zero");
+    expect(markers[0]).toHaveAttribute("aria-pressed", "true");
+    expect(markers[6]).toHaveTextContent("Atmosfar");
+    const requests = requestedPaths(fetchMock);
+    expect(requests).toContain("/api/v1/releases?from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&page=1&pageSize=7");
+    await user.click(track.getByRole("button", { name: /The Wolf/ }));
+    expect(router.state.location.search).toBe("?juego=wolf");
+    const lead = await screen.findByRole("article", { name: /The Wolf/ });
+    expect(within(screen.getByRole("list", { name: "Próximos lanzamientos" })).queryByText(/The Wolf/)).toBeNull();
+    expect(requestedPaths(fetchMock).filter(path => path.startsWith("/api/v1/releases?")))
+      .toEqual(requests.filter(path => path.startsWith("/api/v1/releases?")));
+    await user.click(within(lead).getByRole("link", { name: "The Wolf Among Us Remastered" }));
+    expect(router.state.location.state).toMatchObject({ returnTo: { path: "/?juego=wolf" } });
+  });
 
-    const discovery = within(section("Lanzamientos"));
-    await user.click(await discovery.findByRole("link", { name: "Semana" }));
-    expect(router.state.location.search).toBe("?inicio=semana");
-    await discovery.findByRole("list", { name: "Días de la semana" });
-    await user.click(discovery.getByRole("button", { name: "Plataforma Todas" }));
-    expect(discovery.getByRole("button", { name: "Todas" })).toHaveAttribute("aria-pressed", "true");
-    expect(discovery.getByRole("button", { name: "Mis plataformas" })).toBeDisabled();
-    await user.click(discovery.getByRole("link", { name: "PlayStation 5" }));
-    expect(discovery.getByRole("button", { name: "Plataforma PlayStation 5" })).toHaveFocus();
-    await user.click(await discovery.findByRole("button", { name: /29 oct 2026/ }));
-    expect(await discovery.findByRole("article", { name: "Phantom Blade Zero" })).toBeVisible();
-    expect(requestedPaths(fetchMock)).toContain(
-      "/api/v1/releases?from=2026-10-29&to=2026-10-29&sort=hype&includeFeaturedMedia=true&platformIds=" + ps5 + "&page=1&pageSize=5",
-    );
-    expect(discovery.getByRole("link", { name: "Ver todos los lanzamientos" })).toHaveAttribute(
-      "href",
-      "/lanzamientos?from=2026-10-29&to=2026-10-29&platformIds=" + ps5,
-    );
-    expect(discovery.getByRole("link", { name: "Abrir Destacados" })).toHaveAttribute(
-      "href",
-      "/lanzamientos/destacados?granularity=week&plataforma=playstation-5",
-    );
-    await user.click(discovery.getByRole("link", { name: "Ver todo el periodo" }));
-    await user.click(discovery.getByRole("link", { name: /Semana siguiente/ }));
-    expect(await discovery.findByRole("button", { name: /2 nov 2026/ })).toBeVisible();
-    expect(router.state.location.search).toBe("?inicio=2026-W45&plataforma=playstation-5");
-    await user.click(discovery.getByRole("link", { name: "Semana actual" }));
-    await user.click(discovery.getByRole("link", { name: "Mes" }));
-    expect(await discovery.findByRole("list", { name: "Semanas del mes" })).toBeVisible();
-    expect(router.state.location.search).toBe("?plataforma=playstation-5");
-    expect(requestedPaths(fetchMock)).toContain("/api/v1/release-calendar?month=2026-10&platformIds=" + ps5 + "&includePast=true");
+  it("keeps the most anticipated lead, presents the other six by date and separates the past thirty days", async () => {
+    const fetchMock = stubHomeApi();
+    renderApp();
+    const arrivals = await screen.findByRole("list", { name: "Recién llegados" });
+    const future = screen.getByRole("list", { name: "Próximos lanzamientos" });
+    const titles = (list: HTMLElement) => within(list).getAllByRole("heading").map(node => node.textContent);
+    expect(titles(future)).toEqual([
+      "The Wolf Among Us Remastered", "Terrible Lizards", "Queen's Domain", "Star Wars: Galactic Racer",
+      "Remothered: Red Nun's Legacy", "Atmosfar",
+    ]);
+    expect(titles(arrivals)).toEqual(["Keeper", "Fable", "Ori"]);
+    expect(arrivals).toHaveTextContent("28 oct · Aventura");
+    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?from=2026-09-29&to=2026-10-28&sort=hype&page=1&pageSize=13");
+    expect(within(arrivals).getByRole("link", { name: /Añadir Keeper/ })).toHaveAttribute("href", "/auth/start?returnTo=%2F");
+  });
+
+  it("keeps the timeline usable when only the recent games fail", async () => {
+    const user = userEvent.setup();
+    let failed = true;
+    stubHomeApi({ releases: url => {
+      if (url.searchParams.has("includeFeaturedMedia")) return Response.json(homeReleases);
+      return failed ? Response.json({ code: "INTERNAL_ERROR" }, { status: 500 }) : Response.json(homeArrivals);
+    } });
+    renderApp();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("No se pudieron cargar los recién llegados");
+    expect(screen.getByRole("list", { name: "Fechas de lanzamiento" })).toBeVisible();
+    failed = false;
+    await user.click(within(alert).getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("list", { name: "Recién llegados" })).toBeVisible();
   });
 
   it("starts with saved platforms and carries an other platform into Destacados", async () => {
@@ -177,82 +177,8 @@ describe("home page (#382)", () => {
     await user.click(trigger);
     expect(discovery.getByRole("button", { name: "Mis plataformas" })).toHaveAttribute("aria-pressed", "true");
     await user.click(discovery.getByRole("link", { name: "PlayStation 4" }));
-    expect(discovery.getByRole("link", { name: "Abrir Destacados" })).toHaveAttribute("href", "/lanzamientos/destacados?plataforma=ps4");
-    expect(requestedPaths(fetchMock)).toContain("/api/v1/featured-releases?granularity=month&platformIds=ps4");
-  });
-
-  it("colours a day by its expectation and a week by its most anticipated day", async () => {
-    const user = userEvent.setup();
-    stubHomeApi();
-    renderApp("/?inicio=semana");
-
-    const discovery = within(section("Lanzamientos"));
-    expect(await discovery.findByRole("button", { name: /29 oct 2026.*5 lanzamientos.*Expectación 5 de 5/ })).toHaveAttribute("data-density", "4");
-    await user.click(discovery.getByRole("link", { name: "Mes" }));
-    expect(await discovery.findByRole("button", { name: /26–31 oct 2026.*Expectación 5 de 5/ })).toHaveAttribute("data-density", "4");
-  });
-
-  it("gives a week chosen inside the month the artwork Destacados gives it", async () => {
-    const user = userEvent.setup();
-    const artwork = (name: string) => ({
-      kind: "artwork",
-      presentation: "fill",
-      url: `https://images.igdb.com/igdb/image/upload/t_1080p/${name}.webp`,
-      compactUrl: `https://images.igdb.com/igdb/image/upload/t_720p/${name}.webp`,
-      alternativeText: `Arte de ${name}`,
-      attribution: { label: "IGDB", sourceUrl: "https://www.igdb.com/games/example" },
-    } as const);
-    // Neither game belongs to the month's featured releases, so only the week's own read has media.
-    const page = homeDayReleases("2026-10-27", ["Cast n Chill", "Demon Turf"]);
-    const fetchMock = stubHomeApi({
-      releases: () => Response.json({
-        ...page,
-        items: page.items.map((item, index) => ({
-          ...item,
-          featuredImage: artwork(index === 0 ? "cast" : "demon"),
-        })),
-      }),
-    });
-    renderApp();
-
-    const discovery = within(section("Lanzamientos"));
-    await user.click(await discovery.findByRole("button", { name: /26–31 oct 2026/ }));
-    const lead = await discovery.findByRole("article", { name: "Cast n Chill" });
-    expect(lead.querySelector("img")).toHaveAttribute("src", artwork("cast").url);
-    const others = discovery.getByRole("list", { name: "Más lanzamientos" });
-    expect(others.querySelector("img")).toHaveAttribute("src", artwork("demon").compactUrl);
-    expect(requestedPaths(fetchMock)).toContain(
-      "/api/v1/releases?from=2026-10-26&to=2026-10-31&sort=hype&includeFeaturedMedia=true&page=1&pageSize=5",
-    );
-  });
-
-  it("shows past days from both months when the previous week crosses a month boundary", async () => {
-    const fetchMock = stubHomeApi({
-      featured: () => Response.json({
-        ...homeFeatured,
-        evaluatedOn: "2026-11-13",
-      }),
-      calendar: (url) => {
-        const month = url.searchParams.get("month");
-        const november = month === "2026-11";
-        return Response.json({
-          ...homeCalendar,
-          month,
-          evaluatedOn: "2026-11-13",
-          window: november ? { from: "2026-11-01", to: "2026-11-30" } : homeCalendar.window,
-          days: [november ? { date: "2026-11-01", gameCount: 2, expectationLevel: 1 }
-            : { date: "2026-10-29", gameCount: 5, expectationLevel: 5 }],
-        });
-      },
-    });
-    renderApp("/?inicio=2026-W44");
-    const discovery = within(section("Lanzamientos"));
-    expect(await discovery.findByRole("button", { name: /29 oct 2026.*5 lanzamientos.*Expectación 5 de 5/ })).toBeVisible();
-    expect(await discovery.findByRole("button", { name: /1 nov 2026.*2 lanzamientos.*Expectación 1 de 5/ })).toBeVisible();
-    expect(requestedPaths(fetchMock).filter((path) => path.includes("/release-calendar?"))).toEqual([
-      "/api/v1/release-calendar?month=2026-10&includePast=true",
-      "/api/v1/release-calendar?month=2026-11&includePast=true",
-    ]);
+    expect(discovery.getByRole("link", { name: "Ver destacados" })).toHaveAttribute("href", "/lanzamientos/destacados?plataforma=ps4");
+    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&platformIds=ps4&page=1&pageSize=7");
   });
 
   it("shows both podiums independently, including an empty community podium", async () => {
@@ -432,7 +358,7 @@ describe("home page (#382)", () => {
     const user = userEvent.setup();
     let featuredFails = true;
     stubHomeApi({
-      featured: () =>
+      releases: url => !url.searchParams.has("includeFeaturedMedia") ? Response.json(homeArrivals) :
         featuredFails
           ? Response.json({ code: "INTERNAL_ERROR", correlationId: "corr-featured" }, { status: 500 })
           : Response.json({ code: "CATALOGUE_NOT_READY" }, { status: 503 }),
@@ -454,27 +380,16 @@ describe("home page (#382)", () => {
     expect(await within(section("Lanzamientos")).findByText("Datos en preparación")).toBeVisible();
   });
 
-  it("says so when the period has no featured release, with ways to every release", async () => {
+  it("keeps the calendar available when both selections are empty", async () => {
     stubHomeApi({
-      featured: () =>
-        Response.json({
-          granularity: "week",
-          week: "2026-W44",
-          evaluatedOn: "2026-10-28",
-          window: { from: "2026-10-26", to: "2026-11-01" },
-          navigation: {},
-          selection: { status: "popularity_unavailable" },
-          items: [],
-        }),
+      releases: () => Response.json({ ...homeReleases, items: [] }),
     });
     renderApp();
 
     const week = section("Lanzamientos");
-    expect(await within(week).findByText("Sin destacados para este periodo")).toBeVisible();
-    expect(within(week).getByRole("link", { name: "Ver todos los lanzamientos" })).toHaveAttribute(
-      "href",
-      "/lanzamientos?from=2026-10-26&to=2026-11-01",
-    );
+    expect(await within(week).findByText("Sin lanzamientos en estas fechas")).toBeVisible();
+    expect(within(week).getByRole("link", { name: "Ver calendario" })).toHaveAttribute("href", "/lanzamientos/calendario");
+    expect(await within(week).findByText("Sin estrenos recientes para esta selección.")).toBeVisible();
     expect(within(week).queryByRole("article")).not.toBeInTheDocument();
   });
 });

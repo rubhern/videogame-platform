@@ -26,50 +26,200 @@
     isolation: isolate;
   }
 
-  /* The stage keeps the opening and the release panorama on the shared page column. */
-  .home-stage > .page-container {
+  .home-feature {
     position: relative;
-    padding-block: 8px 0;
-  }
-
-  /* ---------------------------------------------------------------- Featured release */
-
-  /* The home's heading: one compact phrase and one line, secondary to the release beneath it. */
-  .home-intro {
-    position: relative;
-    z-index: 2;
+    isolation: isolate;
     display: grid;
-    gap: 4px;
-    max-width: 40rem;
+    align-items: end;
+    min-height: clamp(26rem, 56svh, 39rem);
+    touch-action: pan-y pinch-zoom;
   }
 
+  /* Keep the artwork full bleed, with the text aligned to the catalogue below. */
+  .home-feature-art {
+    position: absolute;
+    z-index: -1;
+    inset: -78px calc(50% - 50vw) -58px;
+    pointer-events: none;
+  }
 
-  .home-discovery-controls,
-  .home-discovery-readout,
-  .home-discovery-links {
+  /* Preserve the top of landscape artwork behind the single header row. */
+  .home-feature-art .featured-art-fill .featured-art-image { object-position: center top; }
+  .home-feature-art:has(.featured-art-contain) { inset: 0 calc(50% - 50vw) 0 42%; }
+
+  .home-feature-art::after {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(0deg, var(--color-canvas) 1%, transparent 42%),
+      linear-gradient(90deg, var(--color-canvas), rgb(5 10 18 / 76%) 29%, transparent 74%);
+    content: "";
+  }
+
+  .home-feature-art:has(.featured-art-contain)::after {
+    background: linear-gradient(90deg, var(--color-canvas), transparent 30%),
+      linear-gradient(0deg, var(--color-canvas), transparent 15%),
+      linear-gradient(180deg, var(--color-canvas), transparent 15%);
+  }
+
+  .home-feature-copy {
+    display: grid;
+    justify-items: start;
+    gap: 0.875rem;
+    max-width: min(58%, 46rem);
+    min-width: 0;
+    padding-block: 3rem 2rem;
+    text-shadow: 0 2px 12px rgb(0 0 0 / 65%);
+  }
+
+  .home-feature-copy .home-more-date {
+    font-size: 1rem;
+    color: var(--color-ink);
+    letter-spacing: 0.06em;
+  }
+
+  .home-feature-copy .home-more-needle { width: 14px; height: 18px; }
+
+  .home-feature-copy h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 5vw, 5rem);
+    font-weight: 800;
+    font-stretch: 114%;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .home-feature-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  .home-feature-game-link { color: inherit; text-decoration: none; }
+  .home-feature-game-link::after {
+    position: absolute;
+    z-index: 2;
+    inset: 0 calc(50% - 50vw);
+    content: "";
+  }
+
+  .home-feature:has(.home-feature-game-link:hover) h2 { color: var(--color-ice-light); }
+  .home-feature:has(.home-feature-game-link:focus-visible) {
+    outline: 2px solid var(--color-ice);
+    outline-offset: 3px;
+  }
+  .home-discovery .home-more-list { margin-top: 0.875rem; }
+
+  .home-timeline {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .home-track {
+    display: flex;
+    flex: 1;
+    overflow-x: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--g-edge) transparent;
+  }
+
+  .home-track li {
+    position: relative;
+    flex: 1 0 0;
+    min-width: 41px;
+  }
+
+  .home-track li + li::before {
+    position: absolute;
+    inset: 18px 50% auto -50%;
+    height: 1px;
+    background: var(--g-edge);
+    pointer-events: none;
+    content: "";
+  }
+
+  .home-timeline-slot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 100%;
+    justify-items: center;
+    gap: 10px;
+    padding: 13px 3px 8px;
+    border: 0;
+    background: none;
+    color: var(--g-numeral);
+    font-size: 0.875rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    outline-offset: -2px;
+  }
+
+  .home-pivot {
+    width: 11px;
+    height: 11px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: var(--color-canvas);
+  }
+
+  .home-timeline-slot:hover { color: white; }
+  .home-timeline-slot[aria-pressed=true] { color: var(--g-ember); }
+  .home-timeline-slot[aria-pressed=true] .home-pivot {
+    border-color: var(--g-fire);
+    background: var(--g-fire);
+    box-shadow: 0 0 0 5px rgb(255 104 48 / 18%), 0 0 16px var(--g-fire);
+  }
+
+  .home-timeline-slot[aria-pressed=true] .home-pivot::after {
+    position: absolute;
+    inset: 1px auto auto 50%;
+    width: 2px;
+    height: 15px;
+    transform: rotate(20deg);
+    transform-origin: bottom;
+    background: var(--g-fire);
+    content: "";
+  }
+
+  .home-arrows { display: flex; gap: 8px; }
+  .home-arrows button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid var(--g-edge);
+    border-radius: 50%;
+    background: var(--control);
+    color: var(--g-ice);
+    cursor: pointer;
+  }
+
+  .home-arrows button:hover { border-color: var(--g-ice); }
+  .home-arrows button:first-child { transform: rotate(180deg); }
+  .home-arrows .home-chevron { width: 10px; height: 10px; margin-right: 3px; }
+
+  .home-discovery-controls {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
   }
 
-  .home-discovery-controls { margin-block: 0.75rem; }
+  .home-discovery-controls > h2 { margin-inline-end: auto; }
 
-  .home-discovery-controls .featured-period {
-    flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
-  }
-
-  .home-discovery-controls .featured-period-step,
-  .home-discovery-controls .featured-granularity-option {
-    display: inline-grid;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    place-items: center;
-  }
-
-  /* Keep the open platform panel above the mobile expectation disclosure. */
   .home-discovery-controls .platform-switcher {
     z-index: 4;
   }
@@ -87,421 +237,52 @@
     color: var(--color-ice-light);
   }
 
-  .home-discovery-controls .platform-switcher-panel {
-    inset-inline: 0 auto;
+  .home-discovery-controls .platform-switcher-panel { inset-inline: auto 0; }
+
+  @media (max-width: 900px) {
+    .home-discovery-controls > h2 { flex-basis: 100%; }
+    .home-discovery-controls .platform-switcher { margin-inline-end: auto; }
+    .home-discovery-controls .platform-switcher-panel { inset-inline: 0 auto; }
   }
 
-  .home-discovery-controls .platform-switcher-mark .app-select-icon-logo svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .home-featured-entry.button {
-    gap: 0.75rem;
-    min-height: 48px;
-    padding-inline: 1rem;
-    border: 1px solid var(--line-ice-strong);
-    background: linear-gradient(120deg, var(--color-ice-light), var(--color-ice));
-    color: var(--color-night);
-    font-weight: 800;
-    text-decoration: none;
-  }
-
-  .home-featured-entry.button:hover {
-    background: var(--color-ice-light);
-    color: var(--color-night);
-  }
-
-  .home-featured-entry-needle { width: 18px; height: 18px; }
-
-  .home-timeline {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(48px, 1fr);
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0.25rem;
-    list-style: none;
-    overflow-x: auto;
-  }
-
-  .home-timeline-slot {
-    display: grid;
-    justify-items: start;
-    gap: 0.125rem;
-    width: 100%;
-    height: 100%;
-    min-height: 78px;
-    grid-template-rows: auto auto 1rem;
-    align-content: start;
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--color-line);
-    border-radius: 6px;
-    background: var(--control);
-    text-align: start;
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-
-  .home-timeline-slot strong {
-    font-size: 1.125rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .home-timeline-slot[data-density="1"] { --density: var(--color-density-1); }
-  .home-timeline-slot[data-density="2"] { --density: var(--color-density-2); }
-  .home-timeline-slot[data-density="3"] { --density: var(--color-density-3); }
-  .home-timeline-slot[data-density="4"] { --density: var(--color-density-4); }
-
-  .home-timeline-interest {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .home-timeline-slot[data-current] { color: var(--color-ice-light); }
-
-  .home-timeline-slot[aria-pressed="true"] {
-    border-color: var(--color-ice);
-    box-shadow: inset 0 -2px var(--color-ice);
-  }
-
-  .home-timeline-slot:hover { background: var(--control-hover); }
-
-  .home-discovery-readout {
-    min-height: 44px;
-    padding-inline: 0.25rem;
-    font-size: 0.875rem;
-  }
-
-  .home-expectation-disclosure { display: none; }
-
-  .home-discovery-readout > a { margin-inline-start: auto; }
-
-  .home-discovery-readout > a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--color-ice-light);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  .home-feature {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    align-items: end;
-    min-height: clamp(240px, 25vw, 330px);
-    overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 8px;
-    background-color: var(--color-night);
-  }
-
-  .home-feature-art {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 0 17%;
-  }
-
-  .home-feature-art .featured-art {
-    height: 100%;
-  }
-
-  .home-feature-art .featured-art-fill .featured-art-image {
-    object-position: center top;
-  }
-
-  .home-feature-art::after {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, var(--color-night), color-mix(in srgb, var(--color-night) 72%, transparent) 26%, transparent 68%),
-      linear-gradient(0deg, color-mix(in srgb, var(--color-night) 60%, transparent), transparent 65%);
-    content: "";
-    pointer-events: none;
-  }
-
-  .home-feature-copy {
-    display: grid;
-    justify-items: start;
-    gap: 0.625rem;
-    max-width: min(53%, 38rem);
-    padding: clamp(1rem, 3vw, 2.5rem);
-    min-width: 0;
-  }
-
-  .home-feature-copy h2 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 4vw, 3.75rem);
-    font-weight: 800;
-    letter-spacing: -0.045em;
-    line-height: 1;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-  }
-
-  .home-feature-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.625rem;
-    font-size: 0.8125rem;
-  }
-
-  .home-feature-copy .discovery-scores-hero {
-    grid-template-columns: repeat(2, minmax(0, max-content));
-    width: 100%;
-  }
-
-  .home-feature-copy .discovery-score {
-    grid-template-columns: 32px minmax(0, 1fr);
-    column-gap: 0.5rem;
-    row-gap: 0.125rem;
-  }
-
-  .home-feature-copy .discovery-score-mark {
-    width: 32px;
-    height: 28px;
-  }
-
-  .home-feature-copy .discovery-score-reading strong { font-size: 1.25rem; }
-  .home-feature-game-link { color: inherit; text-decoration: none; }
-  .home-feature-game-link::after {
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    content: "";
-  }
-
-  .home-feature:has(.home-feature-game-link:hover) h2 { text-decoration: underline; }
-  .home-feature:has(.home-feature-game-link:focus-visible) {
-    outline: 2px solid var(--color-ice);
-    outline-offset: 3px;
-  }
-  .home-discovery .home-more-list { margin-top: 0.875rem; }
-  .home-discovery-links { margin-top: 0.75rem; font-size: 0.875rem; }
-  .home-discovery-link.button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    gap: 0.625rem;
-    border-color: var(--color-line);
-    background: var(--color-surface);
-    color: var(--color-ice-light);
-  }
-
-  .home-discovery-link.button:hover { border-color: var(--line-ice-strong); }
-  .home-discovery-link svg { width: 16px; height: 16px; }
-
-  @media (min-width: 1024px) {
-    .home-intro .hero-title {
-      font-size: clamp(1.375rem, 1.9vw, 1.625rem);
+  @media (max-width: 719px) {
+    .home-feature { min-height: 0; }
+    .home-feature-art .featured-art-fill .featured-art-image { object-position: center 32%; }
+    .home-feature-art,
+    .home-feature-art:has(.featured-art-contain) {
+      inset: -60px calc(50% - 50vw) auto;
+      height: clamp(280px, 76vw, 420px);
     }
-
-    .home-discovery-controls {
-      justify-content: flex-start;
-      gap: 0.25rem 0.625rem;
-      margin-block: 0.25rem 0.375rem;
-    }
-
-    .home-discovery-controls .featured-period { margin-inline-end: auto; }
-    .home-discovery-controls .featured-period-label { font-size: 1.0625rem; }
-    .home-discovery-controls .platform-switcher-panel { inset-inline: auto 0; }
-
-    .home-discovery-controls .platform-switcher-trigger,
-    .home-featured-entry.button {
-      min-height: 44px;
-      padding-block: 0.375rem;
-    }
-
-    .home-timeline { grid-auto-columns: minmax(max-content, 1fr); }
-
-    .home-timeline-slot {
-      grid-template-columns: auto auto 1fr;
-      grid-template-rows: auto;
-      align-items: center;
-      align-content: center;
-      gap: 0.5rem;
-      min-height: 44px;
-    }
-
-    .home-timeline-interest { justify-self: end; }
-    .home-discovery-readout { min-height: 32px; }
-
-    .home-feature { min-height: clamp(26rem, 61svh, 42rem); }
-    .home-feature-art { inset-inline-start: 0; }
-
-    /* Centre a portrait beside the copy and fade only the join to its surrounding light. */
-    .home-feature:has(.featured-art-contain) { align-items: center; }
-    .home-feature-art:has(.featured-art-contain) { inset-inline-start: 42%; }
-
-    .home-feature-art .featured-art-fill .featured-art-image { object-position: center 24%; }
 
     .home-feature-art::after {
-      background:
-        linear-gradient(
-          90deg,
-          var(--color-night) 2%,
-          color-mix(in srgb, var(--color-night) 82%, transparent) 32%,
-          color-mix(in srgb, var(--color-night) 54%, transparent) 47%,
-          transparent 70%
-        ),
-        linear-gradient(0deg, color-mix(in srgb, var(--color-night) 62%, transparent), transparent 56%);
+      background: linear-gradient(0deg, var(--color-canvas) 1%, transparent 60%);
     }
 
-    .home-feature-art:has(.featured-art-contain)::after {
-      background: linear-gradient(90deg, var(--color-night), transparent 28%);
-    }
-
+    .home-feature-art:has(.featured-art-contain) { inset-block-start: 0; height: 200px; }
+    .home-feature:has(.featured-art-contain) .home-feature-copy { padding-top: 210px; }
     .home-feature-copy {
-      max-width: min(52%, 43rem);
-      padding: clamp(1.75rem, 3.6vw, 3.5rem);
+      max-width: 100%;
+      padding-block: clamp(158px, 76vw - 120px, 300px) 1rem;
+      gap: 0.625rem;
     }
 
-    .home-feature-copy h2 { font-size: clamp(2.625rem, 5.25vw, 5rem); }
-  }
-
-  @media (forced-colors: active) and (min-width: 1024px) {
-    .home-feature .home-feature-art { inset-inline-start: 52%; }
-  }
-
-  @media (max-width: 760px) {
-    .home-discovery-controls .featured-period { flex: 1 1 100%; }
-  }
-
-  @media (max-width: 619px) {
-    .home-discovery-controls {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-      align-items: stretch;
-      gap: 0.375rem;
-      margin-block: 0.5rem;
-    }
-
-    .home-discovery-controls .featured-period { grid-column: 1 / -1; }
-
-    .home-discovery-links {
-      display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-      align-items: stretch;
-      gap: 0.375rem;
-    }
-
-    .home-discovery-link.button {
-      gap: 0.375rem;
-      padding: 0.375rem 0.5rem;
-      white-space: normal;
-    }
-
-    .home-discovery-link svg { flex: none; }
-    .home-discovery-link .home-chevron { display: none; }
-
-    .home-discovery-controls .platform-switcher-trigger,
-    .home-featured-entry.button {
-      width: 100%;
-      height: 100%;
-      min-height: 44px;
-      padding: 0.375rem 0.5rem;
-      gap: 0.375rem;
-    }
-
-    .home-discovery-controls .platform-switcher-trigger {
-      justify-content: center;
-      white-space: normal;
-    }
-
-    .home-discovery-controls .platform-switcher-filter-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .home-discovery-controls .platform-switcher-trigger strong { margin-inline-start: 0; }
-    .home-featured-entry .home-chevron { display: none; }
-    .home-featured-entry-needle { width: 14px; flex: none; }
-
-    .home-timeline[data-granularity="month"] { grid-auto-columns: minmax(53px, 1fr); }
-
-    .home-timeline-slot {
-      min-height: 66px;
-      gap: 0;
-      padding-inline: 0.25rem;
-    }
-
-    .home-timeline-slot strong { font-size: 1rem; }
-    .home-timeline-interest { gap: 0.3rem; }
-
-    .home-discovery-readout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 0 0.375rem;
-      padding-inline: 0.125rem;
-      font-size: 0.8125rem;
-    }
-
-    .home-discovery-readout > a { grid-column: 1 / -1; }
-    .home-expectation-inline { display: none; }
-
-    .home-expectation-disclosure {
-      position: relative;
-      z-index: 3;
-      display: block;
-    }
-
-    .home-expectation-disclosure summary {
-      min-height: 44px;
-      padding: 0.375rem 0.5rem;
-      list-style: none;
-      cursor: pointer;
-    }
-
-    .home-expectation-disclosure summary::-webkit-details-marker { display: none; }
-
-    .home-expectation-panel {
-      position: absolute;
-      inset: calc(100% + 4px) 0 auto auto;
-      min-width: 12rem;
-      border: 1px solid var(--color-line);
-      border-radius: 6px;
-      padding: 0.5rem 0.75rem;
-      background: var(--color-surface);
-      box-shadow: var(--shadow-overlay);
-    }
-
-    .home-feature { display: block; }
-    .home-feature-art { position: relative; inset: auto; aspect-ratio: 16 / 9; }
-    .home-feature-art .featured-art-fill .featured-art-image { object-position: center; }
-
-    .home-feature-art::after {
-      background: linear-gradient(0deg, var(--color-night), transparent 24%);
-    }
-
-    .home-feature-copy { max-width: none; padding-top: 0; }
+    .home-feature-copy h2 { font-size: clamp(2rem, 8.8vw, 3rem); }
+    .home-feature-copy .home-more-date { font-size: 0.875rem; }
+    .home-timeline-slot { font-size: 0.75rem; padding-inline: 0; }
+    .home-arrows { display: none; }
+    .home-discovery-controls { gap: 0.375rem; }
+    .home-discovery-controls .platform-switcher-trigger { padding-inline: 0.5rem; }
   }
 
   @media (max-width: 359px) {
-    .home-feature-copy {
-      gap: 0.375rem;
-      padding-inline: 0.75rem;
-    }
-
-    .home-feature-copy h2 { font-size: 1.375rem; }
-    .home-feature-copy .discovery-scores-hero { column-gap: 0.5rem; }
-    .home-feature-copy .discovery-score { grid-template-columns: 23px minmax(0, 1fr); }
-    .home-feature-copy .discovery-score-mark { width: 23px; height: 20px; }
-    .home-feature-copy .discovery-score-reading strong { font-size: 1rem; }
+    .home-timeline-slot { font-size: 0.6875rem; }
+    .home-discovery .home-section-title { font-size: 1.125rem; }
   }
 
   @media (forced-colors: active) {
     .home-feature-art::after { display: none; }
-    .home-timeline-slot[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
-    .home-featured-entry.button { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
+    .home-feature-copy { background: Canvas; }
+    .home-timeline-slot[aria-pressed=true] { text-decoration: underline; }
   }
 
   .home-page .platform-marks :is(.app-select-icon-playstation-4, .app-select-icon-playstation-5, .app-select-icon-xbox-series-x-s) {
@@ -530,7 +311,7 @@
 
   .home-more-list {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 18px;
     margin: 0;
     padding: 0;
@@ -549,8 +330,7 @@
   .home-more-media {
     position: relative;
     display: block;
-    overflow: hidden;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: var(--cover-aspect);
     border-radius: 4px;
     background: var(--color-raised);
     box-shadow:
@@ -558,22 +338,8 @@
       0 22px 36px -24px #000;
   }
 
-  .home-more-logo {
-    position: absolute;
-    bottom: 10px;
-    left: 12px;
-    max-width: 48%;
-    max-height: 40%;
-    object-fit: contain;
-    object-position: left bottom;
-    filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.7));
-  }
-
-  .home-more-body {
-    display: grid;
-    gap: 5px;
-    min-width: 0;
-  }
+  .home-more-card .catalogue-cover { height: auto; }
+  .home-more-card .home-more-date { flex-wrap: wrap; }
 
   .home-more-date {
     display: inline-flex;
@@ -644,6 +410,44 @@
   }
 
   /* ---------------------------------------------------------------- Sections */
+
+  .home-arrivals { margin-block-start: clamp(2rem, 4vw, 3.5rem); }
+
+  .home-arrivals .home-section-head {
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0;
+  }
+
+  .home-arrival-meta {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .home-more-media .library-cover-action {
+    position: absolute;
+    z-index: 3;
+    inset: 8px 8px auto auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    color: var(--color-ice-light);
+    background: color-mix(in srgb, var(--color-night) 94%, transparent);
+    font-size: 1.375rem;
+    line-height: 1;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .library-cover-action:is(:hover, :focus-visible) { border-color: var(--color-ice); }
+  .library-cover-action[aria-disabled=true] { cursor: wait; opacity: 0.7; }
+  .home-more-media .library-state-error { padding: 6px; }
 
   .home-next-year {
     position: relative;
@@ -1568,12 +1372,19 @@
 
   @media (max-width: 1023px) {
     .home-more-list {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: clamp(142px, 38vw, 180px);
       gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding: 4px 4px 12px;
+      margin-inline: -4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--g-edge) transparent;
     }
 
-    .home-more-logo {
-      display: none;
-    }
+    .home-more-list > li { scroll-snap-align: start; }
 
     .home-platform-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1586,42 +1397,9 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    /* Each further release reads as one line: its art, its day, its title and its platforms. */
-    .home-more-list {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-
-    .home-more-list > li + li {
-      border-top: 1px solid var(--color-line);
-    }
-
-    .home-more-card {
-      grid-template-columns: 136px minmax(0, 1fr);
-      align-items: center;
-      gap: 14px;
-      padding-block: 12px;
-    }
   }
 
-  /* Phones: one column read top to bottom, each preview at the size of a thumb's reach. */
   @media (max-width: 619px) {
-
-
-
-    .home-more-card {
-      grid-template-columns: 120px minmax(0, 1fr);
-    }
-
-
-    /* Covers run sideways inside the preview, never the page. */
-
-
-
-    /* The two sources share the row equally; a long name wraps inside its half. */
-
-
-
     .home-rank,
     .home-rank[data-place="1"] {
       grid-template-columns: 30px 56px minmax(0, 1fr);
@@ -1684,15 +1462,11 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .home-more-card {
-      grid-template-columns: 108px minmax(0, 1fr);
-    }
   }
 
   /* ---------------------------------------------------------------- Motion */
 
-  /* Destacados's hero keeps its own orchestrated entrance; the further releases rise in turn; covers and logos ease a little closer on hover. Reduced motion shows the
-     settled page. */
+  /* Covers rise in turn on entry and ease closer on hover. */
   @media (prefers-reduced-motion: no-preference) {
     .home-more-list > li {
       animation: rise-in 600ms var(--ease-out) backwards;
@@ -1702,11 +1476,11 @@
     .home-more-list > li:nth-child(3) { animation-delay: 120ms; }
     .home-more-list > li:nth-child(4) { animation-delay: 180ms; }
 
-    .home-more-media .featured-art-image {
+    .home-more-media .catalogue-cover {
       transition: transform 480ms var(--ease-out);
     }
 
-    .home-more-card:has(.home-more-title a:hover) .featured-art-image {
+    .home-more-card:has(.home-more-title a:hover) .catalogue-cover {
       transform: scale(1.035);
     }
 

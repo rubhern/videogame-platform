@@ -56,7 +56,7 @@ describe("game page return context", () => {
   });
 
   it("restores a home selection without carrying unrelated query parameters", () => {
-    const selection = "/?inicio=2026-W44&fecha=2026-10-29&plataforma=playstation-5";
+    const selection = "/?juego=wolf&plataforma=playstation-5";
     expect(readReturnContext(gameLinkState(at(selection + "&utm=x")))).toMatchObject({
       origin: "home",
       path: selection,

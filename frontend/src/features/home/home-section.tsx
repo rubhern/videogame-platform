@@ -1,16 +1,9 @@
 import { Component, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { HeroTitle } from "../../shared/ui/hero-title";
-
-/** The home's `h1` above the release controls. */
+/** An accessible page title without a second visual headline above the panorama. */
 export function HomeIntro() {
-  return (
-    <header className="home-intro">
-      <HeroTitle id="home-title" title="Descubre tu próximo juego" />
-      <p className="home-section-lead">En Gameómetro puedes ver qué juegos llegan a tu plataforma y puntuarlos.</p>
-    </header>
-  );
+  return <h1 className="sr-only">Descubre tu próximo juego</h1>;
 }
 
 type HomeSectionHeadProps = {

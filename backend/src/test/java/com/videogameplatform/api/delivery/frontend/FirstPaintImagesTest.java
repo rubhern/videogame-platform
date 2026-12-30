@@ -2,20 +2,19 @@ package com.videogameplatform.api.delivery.frontend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.videogameplatform.catalogue.application.CatalogueFreshness;
 import com.videogameplatform.catalogue.application.CatalogueReadException;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
-import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
-import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.FeaturedImage;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,11 +32,7 @@ class FirstPaintImagesTest {
 
     private final FirstPaintImages images =
             new FirstPaintImages(
-                    query -> {
-                        queries.add(query);
-                        fail();
-                        return featured(leadImage);
-                    },
+                    Clock.fixed(Instant.parse("2026-12-31T23:15:00Z"), ZoneId.of("Europe/Madrid")),
                     query -> {
                         queries.add(query);
                         fail();
@@ -57,11 +52,20 @@ class FirstPaintImagesTest {
                                 IGDB + "t_1080p/ar1.webp",
                                 IGDB + "t_720p/ar1.webp 1280w, " + IGDB + "t_1080p/ar1.webp 1920w",
                                 "100vw"));
-        // The anonymous first view: the current month across every platform.
+        LocalDate today = LocalDate.of(2027, 1, 1);
         assertThat(queries)
                 .containsExactly(
-                        BrowseFeaturedReleasesUseCase.Query.current(
-                                BrowseFeaturedReleasesUseCase.Granularity.MONTH));
+                        new BrowseReleasesUseCase.Query(
+                                today.plusDays(1),
+                                today.plusDays(30),
+                                BrowseReleasesUseCase.Sort.HYPE,
+                                false,
+                                List.of(),
+                                List.of(),
+                                1,
+                                1,
+                                null,
+                                true));
     }
 
     @Test
@@ -162,24 +166,6 @@ class FirstPaintImagesTest {
                 URI.create(IGDB + "t_cover_big_2x/" + id + ".webp"), "Portada", ATTRIBUTION);
     }
 
-    private static BrowseReleasesResult.Item item(CatalogueCover cover) {
-        return new BrowseReleasesResult.Item("game", "slug", "Title", cover, List.of(), List.of());
-    }
-
-    private static FeaturedReleasesResult featured(FeaturedImage image) {
-        LocalDate monday = LocalDate.of(2026, 11, 30);
-        return new FeaturedReleasesResult(
-                BrowseFeaturedReleasesUseCase.Granularity.WEEK,
-                monday,
-                new BrowseReleasesResult.Window(monday, monday.plusDays(6)),
-                new FeaturedReleasesResult.Navigation(Optional.empty(), Optional.empty()),
-                new FeaturedReleasesResult.Selection.Ranked(
-                        CatalogueFreshness.FRESH, Instant.parse("2026-11-29T10:00:00Z")),
-                List.of(
-                        new FeaturedReleasesResult.Item(
-                                item(cover("co1")), image, Optional.empty(), Optional.empty())));
-    }
-
     private static GameRanking ranking(List<CatalogueCover> covers) {
         List<GameRanking.Item> items = new ArrayList<>();
         for (CatalogueCover cover : covers) {
@@ -203,14 +189,27 @@ class FirstPaintImagesTest {
                 new GameRanking.PageMetadata(1, items.size(), items.size(), 1));
     }
 
-    private static BrowseReleasesResult releases(List<CatalogueCover> covers) {
+    private BrowseReleasesResult releases(List<CatalogueCover> covers) {
         return new BrowseReleasesResult(
                 "v1",
                 LocalDate.of(2026, 12, 5),
                 null,
                 null,
                 null,
-                covers.stream().map(FirstPaintImagesTest::item).toList(),
+                covers.stream()
+                        .map(
+                                cover ->
+                                        new BrowseReleasesResult.Item(
+                                                "game",
+                                                "slug",
+                                                "Title",
+                                                cover,
+                                                List.of(),
+                                                List.of(),
+                                                Optional.of(
+                                                        new BrowseReleasesResult.FeaturedMedia(
+                                                                leadImage, Optional.empty()))))
+                        .toList(),
                 new BrowseReleasesResult.PageMetadata(1, covers.size(), covers.size(), 1));
     }
 }

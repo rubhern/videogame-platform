@@ -113,13 +113,12 @@ for (const width of [320, 390, 834, 1320]) {
       page.getByRole("toolbar", { name: "Elegir un día del periodo" }).getByRole("button"),
     ).toHaveCount(28);
     await expectAccessibleLayout(page);
-    if (width < 620) {
-      // Phones keep one header row: the lockup, the search icon and the Menú button (#358).
+    if (width < 720) {
       const logo = await page.getByRole("link", { name: "Gameómetro · Inicio" }).boundingBox();
       const search = await page.getByRole("button", { name: "Buscar juegos" }).boundingBox();
       const menu = await page.getByRole("button", { name: "Menú" }).boundingBox();
       const centre = (box: typeof logo) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
-      expect(Math.abs(centre(logo) - centre(search))).toBeLessThanOrEqual(2);
+      expect(centre(search)).toBeGreaterThan(centre(logo));
       expect(Math.abs(centre(menu) - centre(search))).toBeLessThanOrEqual(2);
       await page.getByRole("button", { name: "Buscar juegos" }).click();
       await expect(page.getByRole("dialog", { name: "Buscar juegos" })).toBeVisible();
@@ -129,11 +128,13 @@ for (const width of [320, 390, 834, 1320]) {
       await expect(page.getByRole("button", { name: "Buscar juegos" })).toBeFocused();
       await page.keyboard.press("/");
       await expect(page.getByRole("combobox", { name: "Buscar juegos" })).toBeFocused();
+    } else {
+      await page.getByRole("button", { name: "Buscar juegos" }).click();
     }
     const catalogueSearch = page.getByRole("combobox", { name: "Buscar juegos" });
     await catalogueSearch.fill("Pragmata");
     await catalogueSearch.press("Enter");
-    if (width >= 620) await expect(page.getByRole("combobox", { name: "Buscar juegos" })).toBeVisible();
+    if (width >= 720) await expect(page.getByRole("combobox", { name: "Buscar juegos" })).toBeVisible();
     await expectAccessibleLayout(page);
   });
 }

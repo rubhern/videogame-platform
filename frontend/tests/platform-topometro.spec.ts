@@ -102,7 +102,8 @@ test("TOPómetro keeps the chosen platform on refresh", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByRole("list", { name: "Podio" }).locator(":scope > li")).toHaveCount(3);
-  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Lo mejor" }))
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("heading", { name: "Lo mejor" }))
     .toHaveAttribute("aria-current", "true");
 });
 

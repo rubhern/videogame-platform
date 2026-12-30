@@ -25,9 +25,11 @@ test("the packaged featured releases read local PostgreSQL month by month and we
   // The browser gate pins the clock to Thursday 13 August 2026, and the deterministic seed holds
   // no qualifying release in that month nor in its ISO week: Destacados says so instead of failing.
   await expect(page.getByRole("heading", { level: 1, name: "Destacados del mes" })).toBeVisible();
+  await page.getByRole("button", { name: "Menú" }).click();
   await expect(
-    page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Lanzamientos" }),
+    page.getByRole("navigation", { name: "Principal" }).getByRole("heading", { name: "Lanzamientos" }),
   ).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "No hay lanzamientos en agosto de 2026" })).toBeVisible();
 
   const period = page.getByRole("navigation", { name: "Periodo de Destacados" });
@@ -76,7 +78,7 @@ test("the packaged featured releases read local PostgreSQL month by month and we
   await expect(page.getByRole("heading", { name: "No hay lanzamientos en octubre de 2026" })).toBeVisible();
   await expect(page.getByText("con fecha confirmada dentro de este mes")).toBeVisible();
 
-  await page.getByRole("button", { name: "Lanzamientos", exact: true }).click();
+  await page.getByRole("button", { name: "Menú" }).click();
   await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Explorar", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Explorar lanzamientos" })).toBeVisible();
   await expect(page).toHaveURL(/\/lanzamientos$/);

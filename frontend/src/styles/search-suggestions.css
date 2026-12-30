@@ -1,5 +1,5 @@
 /* Catalogue-search typeahead popup (#156). Geometry follows the owner-approved search-popup
-   mockup: anchored under the header search at its exact width, an opaque night overlay, a
+   mockup: anchored under the header search, an opaque night overlay, a
    count/hint header, compact cover rows with the ice selection and a separated full-search
    footer. */
 @layer components {
@@ -182,13 +182,11 @@
   }
 
   .search-suggestion-title {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     color: var(--color-ink);
     font-size: 0.90625rem;
     font-weight: 600;
     line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .search-suggestion-meta {
@@ -367,7 +365,7 @@
   }
 
   /* Phones: the popup sits under the search inside its dialog, with denser rows. */
-  @media (max-width: 619px) {
+  @media (max-width: 719px) {
     /* The dialog would clip the popup that hangs below its search field. */
     .mobile-search-dialog[open] {
       overflow: visible;
@@ -407,6 +405,12 @@
       height: 42px;
     }
 
+    .search-suggestion-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     /* Narrow rows wrap their metadata rather than clipping the year or the alias. */
     .search-suggestion-meta {
       flex-wrap: wrap;
@@ -431,8 +435,12 @@
 
   /* Tablet and desktop: the popup reads at the scale of the page, a step up from the compact
      phone rows, while keeping every proportion of the approved design. */
-  @media (min-width: 620px) {
+  @media (min-width: 720px) {
     .search-suggestions {
+      /* Grow towards the navigation, keeping the account edge aligned with the field.
+         On small tablets leave space for the account controls and both page gutters. */
+      inset-inline-start: auto;
+      width: max(100% + 2px, min(640px, 100vw - 280px));
       inset-block-start: calc(100% + 6px);
       border-radius: 4px;
       padding: 0 8px;
@@ -465,7 +473,8 @@
       gap: 18px;
       margin-block-end: 4px;
       border-radius: 4px;
-      padding: 4px 10px 4px 6px;
+      /* Reserve the Enter badge so selection never reflows a long title. */
+      padding: 4px 70px 4px 6px;
     }
 
     .search-suggestion + .search-suggestion::before {
@@ -529,6 +538,8 @@
     }
 
     .search-suggestion-enter {
+      position: absolute;
+      inset-inline-end: 10px;
       width: 42px;
       height: 42px;
       border-radius: 10px;

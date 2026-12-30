@@ -3,7 +3,7 @@
 - **Status:** Accepted (owner decision, 2026-12-28)
 - **Date:** 2026-12-28
 - **Owner:** Ruben Hernandez
-- **Scope:** The expectation colours of the release calendar, the Wishlist calendar and the home timeline
+- **Scope:** The expectation colours of the release calendar, the Wishlist calendar and the former weekly home timeline
 - **Related:** [ADR-0041](0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md),
   [ADR-0042](0042-manage-approved-product-settings-in-postgresql.md),
   [ADR-0057](0057-rank-every-general-view-by-one-stored-editorial-order.md)
@@ -33,8 +33,9 @@ Provider interest is multiplied by 1.25, because few games climb its logarithmic
 for events. Three or more games on a day's strongest level raise it by one, only from yellow or
 orange, so quantity counts only among anticipated games.
 
-**A period takes the level of its strongest day.** A home week uses no scale of its own, so it is
-red only when one of its days is.
+**Historical weekly home timeline.** A week took its strongest day's colour. The owner-selected
+[Horizonte opening](../development/frontend-design.md#home) replaces those weekly aggregates
+with individual games. Calendar expectation levels remain unchanged.
 
 **The API serves the level.** `GET /release-calendar` and the Wishlist calendar return
 `expectationLevel`, from 1 to 5. The browser adds nothing up and knows no threshold.

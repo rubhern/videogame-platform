@@ -1,50 +1,34 @@
-import { WishlistActions, WishlistButton } from "../wishlist/wishlist-controls";
-import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
-
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 
 import { NeedleIcon } from "../../shared/brand/needle-icon";
 import { PlatformMarks, type PlatformMark } from "../../shared/catalogue/platform-marks";
 import { platformIcon } from "../../shared/catalogue/taxonomy-icons";
-import { formatDayRange } from "../../shared/catalogue/release-date";
 import { useGameLinkState } from "../../shared/navigation/use-game-link-state";
-import { DiscoveryScores } from "../../shared/score/discovery-scores";
+import { CatalogueCover } from "../../shared/ui/catalogue-cover";
+import { GameStateButton } from "../library/game-state-button";
+import { useGameStates, type GameStates } from "../library/use-game-states";
+import { PlatformSwitcher } from "../platform-catalogue/platform-switcher";
 import { resolvePlatformFilter } from "../platform-preferences/interests";
 import { useInterestsSwitch } from "../platform-preferences/interests-switch";
-import { PlatformSwitcher } from "../platform-catalogue/platform-switcher";
 import { useInterests, usePlatformList } from "../platform-preferences/use-platform-preferences";
 import { otherPlatforms, resolvePlatformContext } from "../platforms/platform-context";
 import { FeaturedArtFrame } from "../releases/featured-art";
-import { CalendarIcon } from "../releases/featured-icons";
-import { CalendarExpectationLegend } from "../releases/release-calendar-grid";
-import { FeaturedPeriodSelector } from "../releases/featured-period-selector";
-import type { ReleaseHighlight } from "../releases/featured-releases-view-model";
-import { featuredSearchPath, type FeaturedSearch } from "../releases/featured-search";
-import { countLabel, EXPECTATION_LABELS, strongestDensity, toReleaseCalendarModel, type ReleaseCalendarModel } from "../releases/release-calendar-model";
-import { releaseCalendarQueryOptions } from "../releases/use-release-calendar-query";
-import { calendarSearchPath, defaultCalendarSearch, toCalendarQuery } from "../releases/release-calendar-search";
-import type { PeriodTimeline } from "../releases/period-timeline";
-import type { ReleaseContextGroup } from "../releases/releases-view-model";
-import { defaultReleasesSearch, RELEASES_PATH, releasesRangePath } from "../releases/releases-search";
-import { useFeaturedReleasesQuery } from "../releases/use-featured-releases-query";
-import { useReleaseHighlightsQuery } from "../releases/use-releases-query";
-import { homeSearchPath, isoWeekForDay, readHomeSearch } from "./home-path";
-import { HomeNotice } from "./home-section";
+import { toReleaseHighlights } from "../releases/featured-releases-view-model";
+import { DEFAULT_FEATURED_GRANULARITY, featuredSearchPath } from "../releases/featured-search";
+import { useMadridDay } from "../releases/madrid-day";
+import { calendarSearchPath, defaultCalendarSearch } from "../releases/release-calendar-search";
+import type { ReleasePage, ReleasesApiError } from "../releases/releases-api";
+import type { ReleaseContextGroup, ReleaseListItem } from "../releases/releases-view-model";
+import { authenticationStartUrl } from "../session/auth-entry";
+import { WishlistActions, WishlistButton } from "../wishlist/wishlist-controls";
+import { homeSearchPath, readHomeSearch } from "./home-path";
+import { byReleaseDay, homeReleasesQueryOptions, recentArrivals } from "./home-releases";
+import { HomeNotice, HomeSectionHead, PreviewBoundary } from "./home-section";
 
-const PREVIEW_SIZE = 5;
-
-function timelineInterest(slot: { from: string; to: string }, calendars: readonly ReleaseCalendarModel[]) {
-  if (!calendars.some(({ window }) => window.from <= slot.from && window.to >= slot.to)) {
-    return null;
-  }
-  const days = calendars.flatMap((calendar) => calendar.days.filter(
-    (day) => day.date >= slot.from && day.date <= slot.to,
-  ));
-  const count = days.reduce((sum, day) => sum + day.gameCount, 0);
-  if (count === 0) return null;
-  return { count, density: strongestDensity(days) };
-}
+type Selection = ReturnType<typeof toReleaseHighlights>;
+type Highlight = Selection["items"][number];
 
 function platformMarks(group: ReleaseContextGroup): PlatformMark[] {
   return group.platforms.map((name, index) => {
@@ -53,69 +37,136 @@ function platformMarks(group: ReleaseContextGroup): PlatformMark[] {
   });
 }
 
-function HomeHighlightCard({ item }: { item: ReleaseHighlight }) {
-  const { art } = item;
+function ArrivalAction({ game, library }: { game: ReleaseListItem; library: GameStates }) {
+  const location = useLocation();
+  if (library.csrfToken === null) {
+    return (
+      <a className="library-cover-action" aria-label={`Añadir ${game.title} a Mis juegos (iniciar sesión)`}
+        href={authenticationStartUrl(location.pathname + location.search)} title="Añadir a Mis juegos">
+        <span aria-hidden="true">+</span>
+      </a>
+    );
+  }
+  if (library.failed) return null;
+  return (
+    <GameStateButton cover gameId={game.gameId} title={game.title} released
+      state={library.states === null ? undefined : library.states.get(game.gameId) ?? null}
+      csrfToken={library.csrfToken} />
+  );
+}
+
+function HomeHighlightCard({ item, library }: {
+  item: ReleaseListItem & { stage?: string | null };
+  library?: GameStates;
+}) {
   const linkState = useGameLinkState();
   const gamePath = `/games/${item.gameId}/${item.slug}`;
   const [group] = item.releaseGroups;
-  const [logoFailed, setLogoFailed] = useState(false);
-  const first = art[0];
-  // A screenshot never carries a title of its own, so the game's logo stands on it, as on Destacados.
-  const logo =
-    !logoFailed && first?.kind === "screenshot" && first.presentation === "fill" ? item.logo : null;
   return (
     <article className="home-more-card">
-      <Link aria-hidden="true" className="home-more-media" state={linkState} tabIndex={-1} to={gamePath}>
-        <FeaturedArtFrame art={art} scale="card" />
-        {logo === null ? null : (
-          <img
-            alt=""
-            className="home-more-logo"
-            decoding="async"
-            loading="lazy"
-            onError={() => setLogoFailed(true)}
-            src={logo.url}
-          />
-        )}
-      </Link>
-      <div className="home-more-body">
-        {group === undefined ? null : (
-          <p className="home-more-date">
-            <NeedleIcon className="home-more-needle" />
-            <span aria-hidden="true">{group.shortDate}</span>
-            <span className="sr-only">{group.date}</span>
-            {item.stage === null ? null : (
-              <span className="featured-release-stage">{item.stage}</span>
-            )}
-          </p>
-        )}
-        <div className="wishlist-title">
-          <h3 className="home-more-title">
-            <Link state={linkState} title={item.title} to={gamePath}>
-              {item.title}
-            </Link>
-          </h3>
-          <WishlistButton compact gameId={item.gameId} title={item.title} />
-        </div>
-        {group === undefined ? null : (
-          <PlatformMarks label={`Plataformas de ${item.title}`} marks={platformMarks(group)} visible={3} />
-        )}
+      <div className="home-more-media">
+        <CatalogueCover caption={false} cover={item.cover} to={gamePath} linkState={linkState} />
+        {library
+          ? <ArrivalAction game={item} library={library} />
+          : <WishlistButton compact gameId={item.gameId} title={item.title} />}
       </div>
+      <h3 className="home-more-title">
+        <Link state={linkState} title={item.title} to={gamePath}>{item.title}</Link>
+      </h3>
+      {library && group ? (
+        <p className="home-arrival-meta">
+          <span title={group.date}>{group.day ? group.shortDate.replace(/ [0-9]{4}$/, "") : group.shortDate}</span>
+          {item.genres[0] && ` · ${item.genres[0].name}`}
+        </p>
+      ) : group && (
+        <>
+          <p className="home-more-date">
+            {group.shortDate}
+            {item.stage && <span className="featured-release-stage">{item.stage}</span>}
+          </p>
+          <PlatformMarks label={`Plataformas de ${item.title}`} marks={platformMarks(group)} visible={3} />
+        </>
+      )}
     </article>
   );
 }
 
+function RecentArrivals({ day, platformIds, upcoming, calendar, enabled }: {
+  day: string;
+  platformIds: readonly string[];
+  upcoming: ReleaseListItem[];
+  calendar: string;
+  enabled: boolean;
+}) {
+  const query = useQuery<ReleasePage, ReleasesApiError>({
+    ...homeReleasesQueryOptions(day, platformIds, "recent"),
+    enabled,
+  });
+  const games = query.data ? recentArrivals(query.data, upcoming) : [];
+  const library = useGameStates(games.map(game => game.gameId));
 
-function HomeLead({ game }: { game: ReleaseHighlight }) {
+  return (
+    <section className="home-arrivals" aria-labelledby="home-arrivals-title">
+      <HomeSectionHead id="home-arrivals-title" title="Recién llegados"
+        action={{ label: "Ver calendario", to: calendar }} />
+      {query.isPending ? (
+        <p role="status">Cargando juegos recién llegados…</p>
+      ) : query.isError ? (
+        <HomeNotice kicker="Lanzamientos" tone="danger" title="No se pudieron cargar los recién llegados"
+          correlationId={query.error.correlationId}
+          actions={<button className="button" type="button" onClick={() => void query.refetch()}>Reintentar</button>} />
+      ) : games.length === 0 ? (
+        <p className="home-arrival-meta">Sin estrenos recientes para esta selección.</p>
+      ) : (
+        <>
+          {library.failed && (
+            <button type="button" className="text-link" onClick={library.retry}>Reintentar estados de Mis juegos</button>
+          )}
+          <ul aria-labelledby="home-arrivals-title" className="home-more-list">
+            {games.map(game => (
+              <li className="min-w-0" key={game.gameId}><HomeHighlightCard item={game} library={library} /></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function HomeLead({ game, move }: {
+  game: Highlight;
+  move: (step: number) => void;
+}) {
   const linkState = useGameLinkState();
   const [release] = game.releaseGroups;
+  const start = useRef<{ x: number; y: number } | null>(null);
+
   return (
-    <article aria-labelledby="home-protagonist" className="home-feature">
+    <article aria-labelledby="home-protagonist" className="home-feature"
+      onTouchStart={(event) => {
+        const touch = event.touches[0];
+        start.current = touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+      }}
+      onTouchCancel={() => { start.current = null; }}
+      onTouchEnd={(event) => {
+        const touch = event.changedTouches[0];
+        const origin = start.current;
+        start.current = null;
+        if (!touch || !origin) return;
+        const distance = touch.clientX - origin.x;
+        if (Math.abs(distance) >= 48 && Math.abs(distance) > 2 * Math.abs(touch.clientY - origin.y)) {
+          move(distance < 0 ? 1 : -1);
+        }
+      }}
+    >
       <div className="home-feature-art" aria-hidden="true">
         <FeaturedArtFrame art={game.art} scale="hero" />
       </div>
       <div className="home-feature-copy">
-        {release && <p className="home-more-date"><NeedleIcon className="home-more-needle" />{release.date}</p>}
+        {release && <p className="home-more-date">
+          <NeedleIcon className="home-more-needle" />
+          {release.date}
+        </p>}
         <h2 id="home-protagonist">
           <Link className="home-feature-game-link" state={linkState} to={"/games/" + game.gameId + "/" + game.slug}>
             {game.title}
@@ -127,11 +178,11 @@ function HomeLead({ game }: { game: ReleaseHighlight }) {
               <PlatformMarks label="Plataformas" marks={platformMarks(release)} visible={3} />
               <span>{release.region}</span>
               {game.stage && <span className="featured-release-stage">{game.stage}</span>}
+              {release.review && <span>Fecha en revisión</span>}
             </>
           )}
           <WishlistButton gameId={game.gameId} hero title={game.title} />
         </div>
-        <DiscoveryScores scores={game.scores} title={game.title} layout="hero" />
       </div>
     </article>
   );
@@ -141,216 +192,141 @@ export function HomeReleaseLoading() {
   return <div aria-hidden="true" className="skeleton home-feature home-feature-pending" />;
 }
 
-function timelineSlots(timeline: PeriodTimeline) {
-  const slots: (typeof timeline.divisions)[] = [];
-  for (const day of timeline.divisions) {
-    const previous = slots.at(-1);
-    if (timeline.granularity === "week" || day.weekday === "lunes" || previous === undefined) {
-      slots.push([day]);
-    } else {
-      previous.push(day);
+function ReleaseTimeline({ games, lead, select, move }: {
+  games: Highlight[];
+  lead: Highlight;
+  select: (id: string) => void;
+  move: (step: number) => void;
+}) {
+  const rail = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = rail.current;
+    const active = list?.querySelector("button[aria-pressed=true]");
+    if (list && active && list.scrollWidth > list.clientWidth) {
+      list.scrollLeft += active.getBoundingClientRect().left - list.getBoundingClientRect().left
+        - (list.clientWidth - active.clientWidth) / 2;
     }
-  }
-  const today = timeline.today === null ? undefined : timeline.divisions[timeline.today - 1]?.date;
-  return slots.flatMap((days) => {
-    const first = days[0];
-    const last = days.at(-1);
-    if (first === undefined || last === undefined) return [];
-    return [{
-      from: first.date,
-      to: last.date,
-      label: timeline.granularity === "week" ? first.weekday.slice(0, 3) : "Semana",
-      number: first === last ? first.day : first.day + "–" + last.day,
-      current: today !== undefined && first.date <= today && today <= last.date,
-    }];
-  });
+  }, [lead.gameId]);
+
+  return (
+    <div className="home-timeline">
+      <ul ref={rail} aria-label="Fechas de lanzamiento" className="home-track">
+        {games.map((game) => {
+          const [release] = game.releaseGroups;
+          const label = release?.day ? release.shortDate.replace(/ [0-9]{4}$/, "") : release?.shortDate;
+          return (
+            <li key={game.gameId}>
+              <button type="button" className="home-timeline-slot" aria-pressed={game === lead}
+                title={game.title} onClick={() => select(game.gameId)}>
+                <span aria-hidden="true" className="home-pivot" />
+                {label}
+                <span className="sr-only"> · {game.title} · {release?.date}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {games.length > 1 && <div className="home-arrows">
+        <button type="button" aria-label="Juego anterior" onClick={() => move(-1)}><span className="home-chevron" /></button>
+        <button type="button" aria-label="Juego siguiente" onClick={() => move(1)}><span className="home-chevron" /></button>
+      </div>}
+    </div>
+  );
 }
 
 export function HomeReleaseDiscovery() {
   const [params, setSearchParams] = useSearchParams();
-  const { featured, platformKey, selected } = readHomeSearch(params);
+  const { platformKey, selected } = readHomeSearch(params);
   const directory = usePlatformList();
   const platform = platformKey === undefined ? null : resolvePlatformContext(platformKey, directory.data ?? []);
   const platformPending = platformKey !== undefined && platform === null && directory.isPending;
   const interests = useInterests();
   const interestsSwitch = useInterestsSwitch();
   const filter = resolvePlatformFilter(platform?.platformIds ?? [], interestsSwitch.enabled, interests);
-  const query = useFeaturedReleasesQuery(featured, filter.platformIds, interests.status !== "pending" && !platformPending);
-  const model = query.isPlaceholderData ? undefined : query.data;
-  // Keep the calendar steady during a platform change, without showing the previous platform's games.
-  const frame = model ?? (query.data?.granularity === featured.granularity &&
-    (featured.period === null ? query.data.isCurrent : query.data.period === featured.period) ? query.data : undefined);
-  // A weekly frame can touch two calendar months.
-  const calendarMonths = model === undefined ? [] : [...new Set([
-    model.window.from.slice(0, 7), model.window.to.slice(0, 7),
-  ])];
-  const calendars = useQueries({
-    queries: calendarMonths.map((month) => ({
-      ...releaseCalendarQueryOptions({
-        ...toCalendarQuery({ ...defaultCalendarSearch, month }, filter.platformIds),
-        includePast: true,
-      }),
-      select: toReleaseCalendarModel,
-      refetchOnMount: false as const,
-    })),
-  }).flatMap((calendar) => calendar.data === undefined ? [] : [calendar.data]);
-  const slots = frame?.timeline ? timelineSlots(frame.timeline) : [];
-  const slice = slots.find((slot) => slot.from === selected);
-  const sliceQuery = useReleaseHighlightsQuery({
-    ...defaultReleasesSearch,
-    from: slice?.from ?? null,
-    to: slice?.to ?? null,
-    platformIds: [...filter.platformIds],
-    sort: "hype",
-    pageSize: PREVIEW_SIZE,
-  }, slice !== undefined && interests.status !== "pending" && !platformPending);
-  const activeQuery = slice === undefined ? query : sliceQuery;
-  const isLoading = activeQuery.isPending || activeQuery.isPlaceholderData;
-  const activeSlice = slice === undefined ? undefined : sliceQuery.data;
-  const items = slice === undefined
-    ? model?.lead ? [model.lead, ...model.others].slice(0, PREVIEW_SIZE) : []
-    : activeSlice?.items ?? [];
-  const [lead, ...others] = items;
-  const range = slice ?? frame?.window;
-  const explore = range === undefined ? RELEASES_PATH : releasesRangePath(range.from, range.to, platform?.platformIds);
-  const calendar = calendarSearchPath(defaultCalendarSearch, {
-    month: range !== undefined && frame !== undefined && range.from >= frame.evaluatedOn
-      ? range.from.slice(0, 7)
-      : null,
-    day: slice?.from === slice?.to && slice !== undefined && frame !== undefined && slice.from >= frame.evaluatedOn
-      ? slice.from
-      : null,
-    platformIds: [...(platform?.platformIds ?? [])],
+  const day = useMadridDay();
+  const enabled = interests.status !== "pending" && !platformPending;
+  const query = useQuery<ReleasePage, ReleasesApiError, Selection>({
+    ...homeReleasesQueryOptions(day, filter.platformIds),
+    enabled,
+    refetchOnMount: false,
+    select: toReleaseHighlights,
   });
-  const pathFor = (next: FeaturedSearch) => {
-    const anchor = slice?.from ?? (featured.period === null ? undefined : frame?.window.from);
-    if (anchor === undefined || next.granularity === featured.granularity) {
-      return homeSearchPath(next, null, platform?.key);
-    }
-    const period = next.granularity === "month" ? anchor.slice(0, 7) : isoWeekForDay(anchor);
-    return homeSearchPath({ ...next, period }, null, platform?.key);
-  };
-  const label = slice ? formatDayRange(slice.from, slice.to) : model?.periodLabel;
-  const count = activeSlice?.totalItems ?? items.length;
-  const unit = slice ? (count === 1 ? "lanzamiento" : "lanzamientos") : (count === 1 ? "destacado" : "destacados");
-  const summary = label === undefined ? "" : [label, count + " " + unit].join(" · ");
+  const model = query.data;
+  const items = model?.items ?? [];
+  const lead = items.find(item => item.gameId === selected) ?? items[0];
+  const markers = [...items].sort(byReleaseDay);
+  const others = markers.filter(item => item !== lead);
+  const calendar = calendarSearchPath(defaultCalendarSearch, { platformIds: [...(platform?.platformIds ?? [])] });
+  const featured = featuredSearchPath({
+    granularity: DEFAULT_FEATURED_GRANULARITY, period: null,
+    ...(platform === null ? {} : { platform: platform.key }),
+  });
 
-  function updateSelection(date: string | null, platformKey: string | undefined) {
-    const path = homeSearchPath(featured, date, platformKey);
-    setSearchParams(path.split("?")[1] ?? "", { preventScrollReset: true });
+  function select(gameId: string) {
+    const path = homeSearchPath(gameId === items[0]?.gameId ? null : gameId, platform?.key);
+    setSearchParams(path.split("?")[1] ?? "", { replace: true, preventScrollReset: true });
+  }
+
+  function move(step: number) {
+    if (!lead || markers.length < 2) return;
+    const next = markers[(markers.indexOf(lead) + step + markers.length) % markers.length];
+    if (next) select(next.gameId);
   }
 
   if (platformKey !== undefined && platform === null && directory.isSuccess) {
-    return <Navigate replace to={homeSearchPath(featured, selected, undefined)} />;
-  }
-  if (featured.period !== null && query.isError && query.error.code === "FILTER_INVALID") {
-    return <Navigate replace to={pathFor({ ...featured, period: null })} />;
+    return <Navigate replace to={homeSearchPath(selected, undefined)} />;
   }
 
   return (
     <section aria-label="Lanzamientos" className="home-discovery">
-      <div className="home-discovery-controls">
-        <FeaturedPeriodSelector label="Periodo de lanzamientos" model={frame ?? null} pathFor={pathFor} search={featured} />
-        <PlatformSwitcher
-          current={platform}
-          others={directory.data === undefined ? null : otherPlatforms(directory.data)}
-          pathFor={(option) => homeSearchPath(featured, selected, option.key)}
-          filters={{
-            current: platform === null ? (filter.mode === "on" ? "preferred" : "all") : null,
-            preferredAvailable: interests.status === "ready",
-            onChange: (value) => {
-              interestsSwitch.set(value === "preferred");
-              if (platformKey !== undefined) updateSelection(selected, undefined);
-            },
-          }}
-        />
-        <Link
-          className="button home-featured-entry"
-          to={featuredSearchPath({ ...featured, ...(platform === null ? {} : { platform: platform.key }) })}
-        >
-          <NeedleIcon className="home-featured-entry-needle" />
-          Abrir Destacados <span aria-hidden="true" className="home-chevron" />
-        </Link>
-      </div>
-      {slots.length > 0 && (
-        <ul className="home-timeline" data-granularity={featured.granularity} aria-label={featured.granularity === "week" ? "Días de la semana" : "Semanas del mes"}>
-          {slots.map((slot) => {
-            const interest = timelineInterest(slot, calendars);
-            return (
-              <li key={slot.from}>
-                <button
-                  aria-label={[slot.label, formatDayRange(slot.from, slot.to), slot.current ? (featured.granularity === "week" ? "hoy" : "semana actual") : "", interest === null ? "" : countLabel(interest.count) + ", " + EXPECTATION_LABELS[interest.density]].filter(Boolean).join(", ")}
-                  aria-pressed={slice?.from === slot.from}
-                  className="home-timeline-slot"
-                  title={interest === null ? undefined : EXPECTATION_LABELS[interest.density]}
-                  data-current={slot.current || undefined}
-                  data-density={interest?.density}
-                  onClick={() => updateSelection(slice?.from === slot.from ? null : slot.from, platform?.key)}
-                  type="button"
-                >
-                  <span>{slot.current ? (featured.granularity === "week" ? "Hoy" : "Actual") : slot.label}</span>
-                  <strong>{slot.number}</strong>
-                  {interest !== null && <span aria-hidden="true" className="home-timeline-interest">
-                    <span className="calendar-day-dot" />{interest.count}
-                  </span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div className="home-discovery-readout">
-        <p role="status">{isLoading ? "Cargando lanzamientos…" : activeQuery.isError ? "" : summary}</p>
-        {calendars.length > 0 && (
+      <p className="sr-only" role="status">{query.isPending ? "Cargando lanzamientos…" : lead?.title}</p>
+      <WishlistActions batches={[items.map((game) => game.gameId)]}>
+        {query.isPending ? <HomeReleaseLoading /> : query.isError ? (
+          <HomeNotice
+            heading="h2"
+            actions={<button className="button" onClick={() => void query.refetch()} type="button">Reintentar</button>}
+            correlationId={query.error.correlationId}
+            kicker={query.error.code === "CATALOGUE_NOT_READY" ? "Datos en preparación" : "Error de carga"}
+            title={query.error.code === "CATALOGUE_NOT_READY" ? "Los juegos todavía no están disponibles" : "Los lanzamientos se han tomado un respiro"}
+            tone={query.error.code === "CATALOGUE_NOT_READY" ? "info" : "danger"}
+          />
+        ) : lead && model ? (
           <>
-            <div className="home-expectation-inline">
-              <CalendarExpectationLegend weekly={featured.granularity === "month"} />
-            </div>
-            <details className="home-expectation-disclosure">
-              <summary className="button">Expectación</summary>
-              <div className="home-expectation-panel">
-                <CalendarExpectationLegend weekly={featured.granularity === "month"} />
-              </div>
-            </details>
+            <HomeLead game={lead} key={lead.gameId} move={move} />
+            <ReleaseTimeline games={markers} lead={lead} select={select} move={move} />
           </>
+        ) : (
+          <HomeNotice heading="h2" kicker="Lanzamientos" title="Sin lanzamientos en estas fechas" tone="empty">
+            <p>Elige otra plataforma o explora el calendario.</p>
+          </HomeNotice>
         )}
-        {slice && <Link className="view-action" preventScrollReset to={pathFor(featured)}>Ver todo el periodo</Link>}
-      </div>
-      {isLoading ? <HomeReleaseLoading /> : activeQuery.isError ? (
-        <HomeNotice
-          heading="h2"
-          actions={<button className="button" onClick={() => void activeQuery.refetch()} type="button">Reintentar</button>}
-          correlationId={activeQuery.error.correlationId}
-          kicker={activeQuery.error.code === "CATALOGUE_NOT_READY" ? "Datos en preparación" : "Error de carga"}
-          title={activeQuery.error.code === "CATALOGUE_NOT_READY" ? "Los juegos todavía no están disponibles" : "Los lanzamientos se han tomado un respiro"}
-          tone={activeQuery.error.code === "CATALOGUE_NOT_READY" ? "info" : "danger"}
-        />
-      ) : lead === undefined ? (
-        <HomeNotice
-          heading="h2"
-          kicker="Lanzamientos"
-          title={slice ? "Sin lanzamientos en estas fechas" : "Sin destacados para este periodo"}
-          tone="empty"
-          actions={filter.mode === "on" ? (
-            <button className="button" onClick={() => interestsSwitch.set(false)} type="button">Ver todas las plataformas</button>
-          ) : undefined}
-        >
-          <p>{!slice && model?.selection.status === "popularity-unavailable" ? "Aún faltan datos de interés para este periodo." : "Elige otra fecha o plataforma."}</p>
-        </HomeNotice>
-      ) : (
-        <WishlistActions batches={[items.map((game) => game.gameId)]}>
-          <HomeLead game={lead} key={lead.gameId} />
-          {others.length > 0 && (
-            <ul aria-label={slice === undefined ? "Más destacados" : "Más lanzamientos"} className="home-more-list">
-              {others.map((game) => <li className="min-w-0" key={game.gameId}><HomeHighlightCard item={game} /></li>)}
-            </ul>
-          )}
-        </WishlistActions>
-      )}
-      <div className="home-discovery-links">
-        <Link className="button home-discovery-link" to={explore}>Ver todos los lanzamientos <span aria-hidden="true" className="home-chevron" /></Link>
-        <Link className="button home-discovery-link" to={calendar}><CalendarIcon />Ver calendario <span aria-hidden="true" className="home-chevron" /></Link>
-      </div>
+        <div className="home-discovery-controls">
+          <h2 id="home-upcoming-title" className="home-section-title">Próximos lanzamientos</h2>
+          <PlatformSwitcher
+            current={platform}
+            others={directory.data === undefined ? null : otherPlatforms(directory.data)}
+            pathFor={(option) => homeSearchPath(null, option.key)}
+            filters={{
+              current: platform === null ? (filter.mode === "on" ? "preferred" : "all") : null,
+              preferredAvailable: interests.status === "ready",
+              onChange: (value) => {
+                interestsSwitch.set(value === "preferred");
+                if (platform || selected) setSearchParams({}, { preventScrollReset: true });
+              },
+            }}
+          />
+          <Link className="home-section-action view-action" to={featured}>Ver destacados <span aria-hidden="true">→</span></Link>
+        </div>
+        {others.length > 0 && (
+          <ul aria-labelledby="home-upcoming-title" className="home-more-list">
+            {others.map((game) => <li className="min-w-0" key={game.gameId}><HomeHighlightCard item={game} /></li>)}
+          </ul>
+        )}
+      </WishlistActions>
+      <PreviewBoundary name="Recién llegados">
+        <RecentArrivals day={model?.evaluatedOn ?? day} platformIds={filter.platformIds}
+          upcoming={items} calendar={calendar} enabled={enabled && !query.isPending} />
+      </PreviewBoundary>
     </section>
   );
 }

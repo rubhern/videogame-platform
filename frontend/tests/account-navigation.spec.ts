@@ -12,7 +12,7 @@ for (const width of [1320, 1024, 834, 390, 320]) {
       await expect(entry).toBeVisible();
       const account = await entry.boundingBox();
       const search = await page.getByRole("button", { name: "Buscar juegos" }).boundingBox();
-      expect(Math.abs((account?.y ?? -100) - (search?.y ?? 100))).toBeLessThanOrEqual(2);
+      expect(search?.y ?? 0).toBeGreaterThan((account?.y ?? 0) + (account?.height ?? 0));
       await page.screenshot({ path: testInfo.outputPath(`product-anonymous-${width}.png`), fullPage: true });
       await entry.focus();
       await page.keyboard.press("Enter");
@@ -22,11 +22,11 @@ for (const width of [1320, 1024, 834, 390, 320]) {
       await expect(page.getByRole("link", { name: "Iniciar sesión", exact: true })).toBeFocused();
     } else {
       await expect(entry).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Menú" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Menú" })).toBeVisible();
       await page.getByRole("link", { name: "Iniciar sesión", exact: true }).focus();
       if (width >= 1200) {
         const account = await page.getByRole("link", { name: "Iniciar sesión", exact: true }).boundingBox();
-        const search = await page.getByRole("search").boundingBox();
+        const search = await page.getByRole("button", { name: "Buscar juegos" }).boundingBox();
         expect(Math.abs((account?.y ?? -100) - (search?.y ?? 100))).toBeLessThanOrEqual(3);
       }
     }

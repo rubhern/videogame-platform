@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Link, Outlet, useLocation, useNavigation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigation } from "react-router-dom";
 
 import { NotificationArrival, NotificationBell } from "../features/notifications/release-notifications";
 import { useNotifications } from "../features/notifications/use-notifications";
+import { CalendarIcon } from "../features/releases/featured-icons";
+import { FEATURED_PATH } from "../features/releases/featured-search";
+import { CALENDAR_PATH } from "../features/releases/release-calendar-search";
 import { AnalyticsBoundary } from "../features/analytics/analytics-boundary";
-import { ReleasesNavigation } from "./releases-navigation";
 import { BrandLogo, BrandMark } from "../shared/brand/brand-logo";
 import { useMediaQuery } from "../shared/browser/use-media-query";
 import { AccountControl, AccountSheet } from "./account-control";
@@ -22,7 +24,7 @@ export function AppShell() {
   const pageIdentity = location.pathname;
   const arrivalNotice = pageIdentity === "/" ? inbox.items[0] : undefined;
   const previousPage = useRef(pageIdentity);
-  // Below tablet width the sections and the account each open a sheet instead of shrinking links.
+  // Phones move navigation and search to the bottom bar.
   const compactHeader = useMediaQuery("(max-width: 719px)");
 
   useEffect(() => {
@@ -34,6 +36,7 @@ export function AppShell() {
     mainContentRef.current?.focus({ preventScroll: true });
   }, [pageIdentity]);
 
+  const search = <CatalogueSearch mobile={compactHeader} key={`${location.pathname}?${location.search}`} />;
   return (
     <div className="app-frame">
       {/* Light unsharp mask, applied only to the large game-detail cover. The provider CDN
@@ -55,20 +58,34 @@ export function AppShell() {
       <AnalyticsBoundary />
       <header className="site-header">
         <div className="header-layout page-container">
-          <Link className="brand" to="/" aria-label="Gameómetro · Inicio">
+          <NavLink end className="brand" to="/" aria-label="Gameómetro · Inicio">
             <BrandMark className="brand-mark" />
             <BrandLogo className="brand-logo" />
-          </Link>
+          </NavLink>
 
-          {compactHeader ? null : <ReleasesNavigation />}
+          {!compactHeader && <NavigationMenu />}
 
-          <CatalogueSearch key={`${location.pathname}?${location.search}`} />
+          <div className={compactHeader ? "mobile-nav" : "desktop-search"}
+            role={compactHeader ? "group" : undefined} aria-label={compactHeader ? "Accesos rápidos" : undefined}>
+            {compactHeader && <NavLink end to="/">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z" /></svg>
+              Inicio
+            </NavLink>}
+            {compactHeader && <NavLink to={CALENDAR_PATH}><CalendarIcon />Calendario</NavLink>}
+            {search}
+            {compactHeader && <NavLink end to={FEATURED_PATH}>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
+              </svg>
+              Destacados
+            </NavLink>}
+            {compactHeader && <NavigationMenu above />}
+          </div>
 
           <div className="header-account-actions">
             <NotificationBell key={inbox.scope} inbox={inbox} bellRef={bellRef} />
             {compactHeader ? <AccountSheet /> : <AccountControl />}
           </div>
-          {compactHeader ? <NavigationMenu /> : null}
         </div>
       </header>
 

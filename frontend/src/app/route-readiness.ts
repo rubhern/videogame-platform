@@ -8,6 +8,7 @@ import { gameDetailsQueryOptions } from "../features/game-details/game-details-a
 import { gameOfTheYearQueryOptions } from "../features/game-of-the-year/game-of-the-year-api";
 import { readGotyYear } from "../features/game-of-the-year/game-of-the-year-path";
 import { HOME_PATH, legacyHomeRedirect, readHomeSearch } from "../features/home/home-path";
+import { homeReleasesQueryOptions } from "../features/home/home-releases";
 import { getRatingInsights } from "../features/ratings/rating-insights-api";
 import { initialMyRatingsQuery, listMyRatings } from "../features/ratings/my-ratings-api";
 import { FEATURED_PATH, NEXT_YEAR_HIGHLIGHTS_PATH, readFeaturedSearch } from "../features/releases/featured-search";
@@ -36,7 +37,7 @@ import {
   readsSpanishYear,
   TOPOMETRO_PATH,
 } from "../features/rankings/ranking-search";
-import { annualRankingDay } from "../features/rankings/annual-ranking-date";
+import { madridDay } from "../features/releases/madrid-day";
 import { gameRankingQueryOptions } from "../features/rankings/use-game-ranking-query";
 import { getSession } from "../features/session/session-api";
 import { SESSION_QUERY_KEY } from "../features/session/use-session";
@@ -106,11 +107,11 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
         welcomeOffered = true;
         return redirect(welcomePath(url.pathname + url.search));
       }
-      const { featured, platformKey } = readHomeSearch(url.searchParams);
+      const { platformKey } = readHomeSearch(url.searchParams);
       const platform = platformKey === undefined ? null : await readPlatformContext(queryClient, platformKey);
       const { platformIds } = resolvePlatformFilter(platform?.platformIds ?? [], interestsSwitch.enabled(), interests);
       await Promise.all([
-        queryClient.prefetchQuery(featuredReleasesQueryOptions(featured, platformIds)),
+        queryClient.prefetchQuery(homeReleasesQueryOptions(madridDay(), platformIds)),
         ...([DEFAULT_RANKING_SOURCE, "gameometro"] as const).map((source) =>
           queryClient.ensureInfiniteQueryData(gameRankingQueryOptions(source)).catch(() => undefined),
         ),
@@ -165,7 +166,7 @@ export function routeReadiness(queryClient: QueryClient, interestsSwitch: Intere
       const filters = spanish ? readSpanishRankingFilters(url.searchParams) : readRankingFilters(url.searchParams, annual);
       const prefetch = (ids: readonly string[]) =>
         queryClient.ensureInfiniteQueryData(
-          gameRankingQueryOptions(source, ids, annual ? annualRankingDay() : undefined, filters),
+          gameRankingQueryOptions(source, ids, annual ? madridDay() : undefined, filters),
         ).catch(() => undefined);
       if (key === ANNUAL_PREFERRED_PLATFORM) {
         const interests = await loadInterests(queryClient);

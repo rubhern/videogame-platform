@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * Framework-independent implementation of UC-016. The dedicated calendar starts today in Madrid.
- * The home timeline reads full months across the featured navigation bounds. Both use one product
+ * Full-month reads use the featured navigation bounds. Both modes use one product
  * settings snapshot.
  */
 public final class ReleaseCalendarService implements BrowseReleaseCalendarUseCase {

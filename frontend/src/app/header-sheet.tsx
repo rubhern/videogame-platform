@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 type HeaderSheetProps = {
   /** Scopes the disclosure's own styles beside the shared `header-sheet` ones. */
   className: string;
+  above?: boolean;
   /** The trigger's accessible name. */
   label: string;
   /** The trigger's visible content; it reads its state from `aria-expanded`. */
@@ -16,13 +17,13 @@ type HeaderSheetProps = {
 };
 
 /**
- * One of the compact header's disclosures (#358): a native button that opens a night sheet under
- * the header row, over a scrim that dims the page and takes the tap that closes it. The account
+ * One of the compact header's disclosures (#358): a native button that opens a night sheet next to
+ * its trigger, over a scrim that dims the page and takes the tap that closes it. The account
  * and **Menú** each own one, so only one shows at a time: pressing the other trigger is an outside
  * press. Focus stays on the button, the sheet follows it in the tab order, and Escape, leaving
  * it, pressing outside, following a link or showing another page closes it.
  */
-export function HeaderSheet({ className, label, trigger, triggerClassName, triggerRef: externalTriggerRef, children }: HeaderSheetProps) {
+export function HeaderSheet({ className, above, label, trigger, triggerClassName, triggerRef: externalTriggerRef, children }: HeaderSheetProps) {
   const location = useLocation();
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   // Another page dismisses the sheet; a query change on the same page (a filter toggle) does not.
@@ -55,7 +56,7 @@ export function HeaderSheet({ className, label, trigger, triggerClassName, trigg
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    if (!open || panel === null) return;
+    if (above || !open || panel === null) return;
 
     const fitPanel = () => {
       // Leave a reachable strip of scrim even when the consent notice shifts the header down.
@@ -73,7 +74,7 @@ export function HeaderSheet({ className, label, trigger, triggerClassName, trigg
       window.removeEventListener("resize", fitPanel);
       window.removeEventListener("scroll", fitPanel);
     };
-  }, [open]);
+  }, [above, open]);
 
   /** Any link closes the sheet; one to the page already shown returns focus to the button. */
   function followLink(event: MouseEvent<HTMLDivElement>) {

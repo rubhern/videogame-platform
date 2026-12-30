@@ -384,3 +384,12 @@
   .wishlist-ledger-item[data-wishlist-drop="before"] { border-block-start: 3px solid Highlight; }
   .wishlist-ledger-item[data-wishlist-drop="after"] { border-block-end: 3px solid Highlight; }
 }
+
+.home-more-media .wishlist-button-compact {
+  position: absolute;
+  inset: 6px 6px auto auto;
+  inline-size: 40px;
+  min-block-size: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-night) 88%, transparent);
+}

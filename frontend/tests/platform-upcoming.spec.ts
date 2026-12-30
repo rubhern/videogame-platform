@@ -93,7 +93,8 @@ test("Plataformas leads to a platform's Próximos destacados and a reload render
 
   await page.reload();
   await expect(ranking(page).locator(":scope > li")).toHaveCount(10);
-  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Plataformas" }))
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("heading", { name: "Plataformas" }))
     .toHaveAttribute("aria-current", "true");
 });
 
@@ -194,8 +195,7 @@ for (const width of [320, 390, 834, 1320]) {
     // The catalogue still exposes navigation during an unavailable read.
     await page.route("**/api/v1/platform-games?*", route => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
     await page.goto("/plataformas");
-    if (width < 720) await page.getByRole("button", { name: "Menú", exact: true }).click();
-    else await page.getByRole("button", { name: "Plataformas", exact: true }).click();
+    await page.getByRole("button", { name: "Menú", exact: true }).click();
     const main = page.getByRole("navigation", { name: "Principal", exact: true });
     await expect(main.getByRole("link", { name: "Nintendo Switch 2", exact: true })).toHaveAttribute("href", "/plataformas/nintendo-switch-2/catalogo");
     await expect(main.getByRole("link", { name: "Xbox Series X|S", exact: true })).toHaveAttribute("href", "/plataformas/xbox-series-x-s/catalogo");

@@ -150,8 +150,10 @@ the data read have finished.
 - **Route set.**
   - A game page preloads its cover in the rendition the page shows (WebP), from the read it
     already makes.
-  - The home preloads its lead: the first featured release of the current month, when the hero
-    shows its landscape media. The tag repeats the hero's `srcset` and `sizes`.
+  - The home preloads the first game in the [home selection](../development/frontend-design.md#home)
+    when it has landscape media. The anonymous read uses UC-001 with a page size of one and
+    featured media enabled. This replaces the former monthly selection. The tag repeats the
+    panorama's `srcset` and `sizes`.
   - TOPómetro preloads the three podium covers of the default source.
   - Lanzamientos preloads the first two covers of the default most-anticipated order.
   - Only a provider image is preloaded; a product asset is packaged with the page. No other route

@@ -2,9 +2,10 @@ package com.videogameplatform.api.delivery.frontend;
 
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
-import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.FeaturedImage;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -33,37 +34,39 @@ final class FirstPaintImages {
     /** A hero spans the viewport: the {@code sizes} of {@code featured-art.tsx}. */
     private static final String HERO_SIZES = "100vw";
 
-    private final BrowseFeaturedReleasesUseCase featured;
+    private final Clock clock;
     private final RankGamesUseCase rankings;
     private final BrowseReleasesUseCase releases;
 
-    FirstPaintImages(
-            BrowseFeaturedReleasesUseCase featured,
-            RankGamesUseCase rankings,
-            BrowseReleasesUseCase releases) {
-        this.featured = Objects.requireNonNull(featured, "featured");
+    FirstPaintImages(Clock clock, RankGamesUseCase rankings, BrowseReleasesUseCase releases) {
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.rankings = Objects.requireNonNull(rankings, "rankings");
         this.releases = Objects.requireNonNull(releases, "releases");
     }
 
-    /**
-     * The home's lead: the first featured release of the current month, the period the home opens
-     * on ({@code DEFAULT_FEATURED_GRANULARITY}). A hero shows only landscape media; any other image
-     * is a product asset or a last resort, so nothing is preloaded.
-     */
+    /** Mirror homeReleasesQueryOptions: the first game by interest across the next thirty Madrid days. */
     List<PageMetadata.ImagePreload> home() {
+        LocalDate today = LocalDate.now(clock);
+        var query =
+                new BrowseReleasesUseCase.Query(
+                        today.plusDays(1),
+                        today.plusDays(30),
+                        BrowseReleasesUseCase.Sort.HYPE,
+                        false,
+                        List.of(),
+                        List.of(),
+                        1,
+                        1,
+                        null,
+                        true);
         return read(
                 "home",
                 () ->
-                        featured
-                                .browse(
-                                        BrowseFeaturedReleasesUseCase.Query.current(
-                                                BrowseFeaturedReleasesUseCase.Granularity.MONTH))
-                                .items()
+                        releases.browse(query).items().stream()
+                                .findFirst()
+                                .flatMap(item -> item.featuredMedia())
                                 .stream()
-                                .limit(1)
-                                .map(item -> item.image())
-                                .flatMap(FirstPaintImages::hero)
+                                .flatMap(media -> hero(media.image()))
                                 .toList());
     }
 

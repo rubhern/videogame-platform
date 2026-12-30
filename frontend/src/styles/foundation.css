@@ -158,8 +158,7 @@
     );
   }
 
-  /* Phones first: the lockup, the search entry and the Menú button share one row; tablet and
-     desktop widths lay the visible navigation out on a grid below. */
+  /* Phones keep navigation and search in the bottom bar. */
   .header-layout {
     display: flex;
     align-items: center;
@@ -222,73 +221,11 @@
     }
   }
 
-  /* The visible navigation, from tablet width; phones carry the same sections in the menu. */
-  .primary-nav {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .nav-link {
-    position: relative;
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    flex: none;
-    border-radius: 4px;
-    padding: 8px 14px;
-    color: var(--color-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.005em;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .nav-link {
-      transition:
-        color var(--duration-fast) var(--ease-out),
-        background-color var(--duration-fast) var(--ease-out),
-        box-shadow var(--duration-normal) var(--ease-out);
-    }
-  }
-
-  .nav-link:hover {
-    color: var(--color-ink);
-  }
-
-  /* The current section reads like the instrument's selector: ink, with a short bar of the brand
-     needle's fire beneath it. */
-  .nav-link[aria-current] {
-    color: var(--color-ink);
-  }
-
-  .nav-link[aria-current]::after {
-    position: absolute;
-    bottom: 5px;
-    left: 50%;
-    width: 22px;
-    height: 2px;
-    border-radius: 1px;
-    background: linear-gradient(90deg, var(--color-fire), var(--color-fire-light));
-    content: "";
-    transform: translateX(-50%);
-  }
+  .desktop-search { display: contents; }
 
   /* In Lo mejor, TOPómetro is named by its lockup at the rows' cap height. */
   .navigation-topometro-logo {
     display: block;
-  }
-
-  /* Scoped past the rows' icon size and tint, which would shrink and recolour the lockup. */
-  .account-option .navigation-topometro-logo svg {
-    display: block;
-    width: auto;
-    height: 15px;
-    overflow: visible;
-    color: inherit;
   }
 
   .navigation-row-readout {
@@ -300,55 +237,12 @@
     font-weight: 800;
   }
 
-  .releases-panel .navigation-option-with-readout[aria-current="page"] {
-    background: var(--color-raised);
-  }
-
-  .releases-panel .navigation-option-with-readout[aria-current="page"]::before {
-    inset-block: 0;
-    background: var(--color-ice);
-  }
-
   .navigation-menu-section-rows > li + li {
     border-block-start: 1px solid var(--color-line);
   }
 
   .navigation-menu-section-rows .header-sheet-row::after {
     content: none;
-  }
-
-  .releases-navigation {
-    position: relative;
-    overflow: visible;
-  }
-
-  .releases-trigger {
-    gap: 9px;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .releases-chevron {
-    width: 7px;
-    height: 7px;
-    margin-top: -3px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(45deg);
-  }
-
-  .releases-trigger[aria-expanded="true"] .releases-chevron {
-    transform: translateY(3px) rotate(225deg);
-  }
-
-  .releases-panel {
-    right: auto;
-    left: 0;
-  }
-
-  .releases-panel:not(.platforms-panel) {
-    width: max-content;
   }
 
   /* The current page keeps the navigation's fire rule at its row's edge, as in the compact Menú. */
@@ -388,7 +282,6 @@
     min-width: 0;
   }
 
-  .mobile-search-trigger,
   .mobile-search-dialog {
     display: none;
   }
@@ -451,7 +344,7 @@
     text-underline-offset: 4px;
   }
 
-  .header-search kbd {
+  .header-search > kbd {
     display: none;
     border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
     border-radius: 3px;
@@ -1834,30 +1727,75 @@
     .page-container {
       padding-inline: 24px;
     }
-
-    .header-search kbd {
-      display: inline-block;
-    }
   }
 
-  /* The compact header (#358): the lockup leads, search follows as an icon on phones and as a
-     field from 620px, then the account and the Menú button close the row. The navigation and
-     the account live in their sheets, so nothing shrinks to fit. */
   @media (max-width: 719px) {
-    .brand,
-    .catalogue-search-control {
+    html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .app-frame { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .header-account-actions { margin-inline-start: auto; }
+    .brand { position: relative; z-index: 3; }
+    /* Keep search centred while giving the longer labels more room. */
+    .mobile-nav {
+      position: fixed;
+      z-index: 2;
+      inset: auto 0 0;
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr 1fr 1.1fr 0.9fr;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background: var(--control);
+      border-top: 1px solid var(--color-line);
+      box-shadow: 0 -8px 26px rgb(0 0 0 / 28%);
+    }
+
+    .mobile-nav > a,
+    .mobile-nav .catalogue-search-trigger,
+    .mobile-nav .navigation-menu > .header-sheet-trigger {
       position: relative;
       z-index: 3;
+      display: grid;
+      grid-template-rows: 24px auto;
+      place-items: center;
+      align-content: center;
+      gap: 4px;
+      width: 100%;
+      height: auto;
+      min-height: 63px;
+      padding: 6px 0;
+      background: none;
+      border: none;
+      color: var(--color-muted);
+      font-size: clamp(0.65rem, 2.95vw, 0.75rem);
+      line-height: 1.25;
+      font-weight: 650;
+      text-decoration: none;
     }
 
-    .catalogue-search-control {
-      flex: 1 1 auto;
-      display: flex;
-      justify-content: flex-end;
+    .mobile-nav > a svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linejoin: round;
+      stroke-linecap: round;
     }
 
-    .catalogue-search-control .header-search-desktop {
-      flex: 1 1 auto;
+    .mobile-nav > a:is(:hover, [aria-current]),
+    .mobile-nav .navigation-menu > .header-sheet-trigger[aria-expanded=true],
+    .mobile-nav .catalogue-search-trigger:hover { color: var(--color-ice-light); }
+
+    .mobile-nav > a[aria-current]::before {
+      position: absolute;
+      inset: -1px 25% auto;
+      height: 2px;
+      background: var(--g-fire);
+      content: "";
+    }
+
+    .mobile-nav .header-sheet-panel {
+      top: auto;
+      bottom: 100%;
+      max-height: calc(100dvh - 136px - env(safe-area-inset-bottom));
     }
   }
 
@@ -1872,98 +1810,133 @@
     .account-sheet-entry svg { display: block; }
   }
 
-  /* The narrowest phones tighten the row and the lockup, never the type, so four controls fit. */
+  /* The narrowest phones tighten the row and the lockup, never the type, so account controls fit. */
   @media (max-width: 359px) {
     .header-layout { gap: 6px; }
     .brand-logo svg { height: 27px; }
   }
 
-  /* Tablet: search takes the width identity and account leave on the first row; the four
-     sections have the second to themselves. */
+  /* The same groups open below the header on larger screens, above the bar on phones. */
   @media (min-width: 720px) {
     .header-layout {
+      position: relative;
       display: grid;
-      grid-template-areas:
-        "brand search account"
-        "nav nav nav";
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 10px 18px;
-      padding-block: 12px 10px;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      gap: 8px;
+      padding-block: 16px;
+      min-height: 78px;
     }
 
-    .brand { grid-area: brand; justify-self: start; }
-    .primary-nav { grid-area: nav; margin-inline-start: -14px; }
-    .catalogue-search-control { grid-area: search; }
-    .header-account-actions { grid-area: account; }
-
-    .brand-logo svg {
-      height: 36px;
+    .brand-logo svg { height: 36px; }
+    .navigation-menu { margin-inline-start: 12px; }
+    .navigation-menu .header-sheet-trigger {
+      width: auto;
+      gap: 10px;
+      padding-inline: 14px;
+      font-size: 0.875rem;
+      font-weight: 620;
     }
+
+    .navigation-menu .header-sheet-scrim { display: none; }
+    .navigation-menu .header-sheet-panel {
+      inset: calc(100% - 8px) 24px auto;
+      max-width: 1060px;
+      border: 1px solid var(--color-line);
+      border-top: 2px solid var(--color-ice);
+      border-radius: 8px;
+    }
+
+    .navigation-menu .header-sheet-body { padding: 20px 24px; }
+    .navigation-menu nav {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 26px;
+    }
+
+    .navigation-menu .header-sheet-group {
+      padding: 0;
+      border: 0;
+    }
+
+    .navigation-menu .header-sheet-label {
+      margin-bottom: 10px;
+      color: var(--color-ice);
+      font-size: 0.875rem;
+    }
+
+    .navigation-menu .header-sheet-label[aria-current] { color: var(--color-fire-light); }
+    .navigation-menu .header-sheet-row,
+    .navigation-menu .platform-shortcuts-all {
+      min-height: 44px;
+      font-size: 0.9375rem;
+    }
+
+    .catalogue-search-control {
+      width: min(100%, 640px);
+      display: flex;
+      justify-content: flex-end;
+      justify-self: end;
+    }
+
+    .header-search-desktop {
+      min-height: 46px;
+      padding: 10px 14px;
+      flex: none;
+      width: 100%;
+    }
+
+    .header-search-desktop input { font-size: 0.875rem; }
+    .header-search-desktop input:placeholder-shown + kbd { display: inline-block; }
+    .catalogue-search-trigger .search-icon {
+      width: 17px;
+      height: 17px;
+      margin-inline-end: 3px;
+      border-color: currentColor;
+    }
+
+    .catalogue-search-trigger .search-icon::after { background: currentColor; }
+  }
+
+  @media (min-width: 720px) and (prefers-reduced-motion: no-preference) {
+    .catalogue-search-control[data-expanding] .header-search-desktop {
+      animation: expand-catalogue-search var(--duration-normal) var(--ease-out);
+    }
+  }
+
+  @keyframes expand-catalogue-search {
+    from { clip-path: inset(-4px -4px -4px calc(100% - 44px) round 8px); }
+    to { clip-path: inset(-4px round 8px); }
+  }
+
+  @media (min-width: 720px) and (max-width: 899px) {
+    .brand { min-width: 44px; justify-content: center; }
+    .brand-logo { display: none; }
+    .brand-mark { display: block; }
+    .navigation-menu { margin-inline-start: 0; }
+    .header-search-desktop input:placeholder-shown + kbd { display: none; }
   }
 
   @media (min-width: 1024px) {
-    .page-container {
-      padding-inline: 28px;
-    }
+    .page-container { padding-inline: 28px; }
+    .navigation-menu .header-sheet-panel { inset-inline: 28px; }
   }
 
-  /* Desktop: one row, from the width where its four sections, search and account fit. The
-     sections keep their size; search gives way first, from 680px down. */
-  @media (min-width: 1160px) {
-    .nav-link {
-      padding-inline: 9px;
-    }
-
-    .header-layout {
-      grid-template-areas: "brand nav search . account";
-      grid-template-columns: auto max-content minmax(200px, 680px) minmax(0, 1fr) auto;
-      gap: 20px;
-      padding-block: 16px;
-    }
-
-    .primary-nav {
-      margin-inline-start: 0;
-    }
-
-    .header-search {
-      width: 100%;
-      min-height: 46px;
-      padding: 11px 14px;
-    }
-
-    .header-search input {
-      font-size: 0.875rem;
-    }
+  @media (min-width: 1100px) {
+    .navigation-menu nav { grid-template-columns: 1fr 1.15fr 1.27fr 1fr; }
   }
 
-  @media (max-width: 619px) {
+  @media (max-width: 719px) {
     .header-search-desktop {
       display: none;
     }
 
-    .mobile-search-trigger {
-      display: inline-flex;
-      width: 44px;
-      height: 44px;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--color-line);
-      border-radius: 8px;
-      background: #090d14;
-      color: var(--color-ink);
-    }
-
-    .mobile-search-trigger:hover {
-      border-color: var(--color-accent);
-    }
-
-    .mobile-search-trigger .search-icon {
+    .catalogue-search-trigger .search-icon {
       width: 17px;
       height: 17px;
       border-color: currentColor;
     }
 
-    .mobile-search-trigger .search-icon::after {
+    .catalogue-search-trigger .search-icon::after {
       background: currentColor;
     }
 
@@ -2010,23 +1983,6 @@
     }
   }
 
-  /* The narrower single rows leave the field to its words. */
-  @media (min-width: 1160px) and (max-width: 1375px) {
-    .header-search kbd { display: none; }
-  }
-
-  /* With four sections the single desktop row keeps the compact mark until the lockup fits
-     beside them, so search never drops under its minimum. */
-  @media (min-width: 1160px) and (max-width: 1279px) {
-    .brand {
-      min-width: 44px;
-      justify-content: center;
-    }
-
-    .brand-logo { display: none; }
-    .brand-mark { display: block; }
-  }
-
   /* ---------------------------------------------------------------- Forced colours */
 
   @media (forced-colors: active) {
@@ -2035,7 +1991,6 @@
     }
 
     .account-entry-links a { background: Canvas; color: CanvasText; border-color: ButtonText; box-shadow: none; }
-    .nav-link[aria-current],
     .account-option[aria-current="page"],
     .account-option-platforms:has([aria-current="page"]),
     .header-sheet-row[aria-current],
@@ -2046,9 +2001,8 @@
 
     .badge,
     .button,
-    .primary-nav,
     .header-search,
-    .mobile-search-trigger,
+    .catalogue-search-trigger,
     .mobile-search-dialog,
     .mobile-search-close,
     .account-trigger,
@@ -2075,11 +2029,10 @@
     .button,
     .button-primary,
     .button-danger,
-    .nav-link[aria-current],
     .header-search,
     .account-trigger,
     .account-panel,
-    .mobile-search-trigger,
+    .catalogue-search-trigger,
     .mobile-search-dialog,
     .mobile-search-close,
     .header-sheet-trigger,

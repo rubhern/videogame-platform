@@ -195,11 +195,6 @@
     background: var(--control);
   }
 
-  @media (max-width: 379px) {
-    .header-layout:has(.notification-bell) .brand-mark { display: block; }
-    .header-layout:has(.notification-bell) .brand-logo { display: none; }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .notification-arrival-card {
       animation: fade-in var(--duration-normal) var(--ease-out) both;

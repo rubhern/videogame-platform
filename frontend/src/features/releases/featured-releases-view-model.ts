@@ -436,29 +436,17 @@ export function featuredLeadArt(item: FeaturedArtSource): { art: FeaturedArt[]; 
   };
 }
 
-/**
- * A release page read with `includeFeaturedMedia`: its first game leads and the others are cards,
- * under the same image rules as the featured releases of a period.
- */
-export function toReleaseHighlights(
-  page: ReleasePage,
-): { items: ReleaseHighlight[]; totalItems: number } {
+/** Any of the seven games can move into the panorama without loading another page. */
+export function toReleaseHighlights(page: ReleasePage) {
   return {
-    items: page.items.map((item, index) => {
-      const { featuredImage } = item;
-      const art = (): FeaturedArt[] => {
-        if (featuredImage === undefined) return [fallbackArt(item.canonicalTitle)];
-        const source = { ...item, featuredImage };
-        return index === 0 ? featuredLeadArt(source).art : featuredCardArt(source);
-      };
-      return {
-        ...toReleaseListItem(item),
-        art: art(),
-        logo: titleLogo(item.logo),
-        stage: visibleStage(item.releases),
-      };
-    }),
-    totalItems: page.page.totalItems,
+    evaluatedOn: page.evaluatedOn,
+    items: page.items.map((item) => ({
+      ...toReleaseListItem(item),
+      art: item.featuredImage === undefined
+        ? [fallbackArt(item.canonicalTitle)]
+        : featuredLeadArt({ ...item, featuredImage: item.featuredImage }).art,
+      stage: visibleStage(item.releases),
+    })),
   };
 }
 

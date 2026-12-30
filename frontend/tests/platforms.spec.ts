@@ -43,11 +43,12 @@ test("the header reaches Plataformas and a direct load or refresh renders it", a
   await page.route("**/api/v1/featured-releases*", (route) => route.abort());
   await page.goto("/lanzamientos/destacados");
   const nav = page.getByRole("navigation", { name: "Principal" });
-  await nav.getByRole("button", { name: "Plataformas" }).click();
+  await page.getByRole("button", { name: "Menú" }).click();
   await nav.getByRole("link", { name: "Ver todas las plataformas" }).click();
   await expect(page).toHaveURL(/\/plataformas$/);
   await expect(page.getByRole("heading", { level: 1, name: "Plataformas" })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Plataformas" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(nav.getByRole("link", { name: "Ver todas las plataformas" })).toHaveAttribute("aria-current", "page");
 
   await page.goto("/plataformas?plataforma=ps4-id");
   await page.reload();

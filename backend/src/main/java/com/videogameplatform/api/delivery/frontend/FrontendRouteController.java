@@ -4,7 +4,6 @@ import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.Platform
 import com.videogameplatform.api.delivery.frontend.PageMetadataResolver.PublicPage;
 import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.rankings.RankGamesUseCase;
-import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
@@ -14,6 +13,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Objects;
@@ -48,7 +48,7 @@ class FrontendRouteController {
     FrontendRouteController(
             GetSharePreviewUseCase previews,
             PlayerProfiles profiles,
-            BrowseFeaturedReleasesUseCase featured,
+            Clock clock,
             RankGamesUseCase rankings,
             BrowseReleasesUseCase releases,
             GetGameOfTheYearUseCase gameOfTheYear) {
@@ -57,7 +57,7 @@ class FrontendRouteController {
                 new PageMetadataResolver(
                         previews,
                         profiles,
-                        new FirstPaintImages(featured, rankings, releases),
+                        new FirstPaintImages(clock, rankings, releases),
                         gameOfTheYear));
     }
 

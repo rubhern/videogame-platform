@@ -75,7 +75,8 @@ describe("Plataformas", () => {
       expect(within(card).getByRole("link", { name: `Explorar catálogo de ${name}` })).toHaveAttribute("href", catalogue.getAttribute("href"));
     }
     // The header's Plataformas entry is the current page.
-    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("button", { name: "Plataformas" }))
+    await userEvent.setup().click(screen.getByRole("button", { name: "Menú" }));
+    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("link", { name: "Ver todas las plataformas" }))
       .toHaveAttribute("aria-current", "page");
   });
 

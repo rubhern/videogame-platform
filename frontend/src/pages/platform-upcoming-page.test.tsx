@@ -113,7 +113,8 @@ describe("Próximos destacados", () => {
     const trail = screen.getByRole("navigation", { name: "Navegación de PlayStation 5" });
     expect(within(trail).getByRole("link", { name: "Catálogo" }))
       .toHaveAttribute("href", "/plataformas/playstation-5/catalogo");
-    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("button", { name: "Plataformas" }))
+    await userEvent.setup().click(screen.getByRole("button", { name: "Menú" }));
+    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("heading", { name: "Plataformas" }))
       .toHaveAttribute("aria-current", "true");
   });
 

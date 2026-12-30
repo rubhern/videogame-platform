@@ -106,7 +106,8 @@ describe("Explorar catálogo", () => {
     expect(within(trail).getByRole("link", { name: "Catálogo" }))
       .toHaveAttribute("href", "/plataformas/nintendo-switch-2/catalogo");
     // Plataformas stays the current section on a platform's destination.
-    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("button", { name: "Plataformas" }))
+    await userEvent.setup().click(screen.getByRole("button", { name: "Menú" }));
+    expect(within(screen.getByRole("navigation", { name: "Principal" })).getByRole("heading", { name: "Plataformas" }))
       .toHaveAttribute("aria-current", "true");
   });
 
