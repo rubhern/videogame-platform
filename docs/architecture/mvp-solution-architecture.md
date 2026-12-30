@@ -345,8 +345,8 @@ behavior, decision review and operational qualification. Production remains gate
 
 ## Public player profiles (#593)
 
-Identity owns the alias and publication settings independently of the login
-identifier. The API and SPA metadata delivery use the same visibility read.
+Identity owns the alias, the preset avatar (#620) and the publication settings
+independently of the login identifier. The API and SPA metadata delivery use the same visibility read.
 API delivery requests bounded pages through existing Ratings and Catalogue
 application interfaces. Account-deletion admission and protected replay cover
-alias assignments. See [ADR-0053](../decisions/0053-publish-revocable-player-profiles-by-alias.md).
+alias assignments and avatars. See [ADR-0053](../decisions/0053-publish-revocable-player-profiles-by-alias.md).

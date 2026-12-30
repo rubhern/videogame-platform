@@ -38,7 +38,7 @@ async function stubProfile(page: Page) {
     json: { email: "private@example.test", deletionAvailable: true },
   }));
   await page.route("**/api/v1/me/public-profile", (route) => route.fulfill({
-    json: { alias, published: true, shareRatings: true, shareWishlist: true, revision: crypto.randomUUID() },
+    json: { alias, published: true, shareRatings: true, shareWishlist: true, shareAvatar: false, revision: crypto.randomUUID() },
   }));
   await page.route("**/api/v1/profiles/**", (route) => {
     const url = new URL(route.request().url());

@@ -21,7 +21,8 @@ export function PublicProfilePage() {
   if (error instanceof ProfileError && error.status === 404) return <NotFoundPage />;
   if (!error && data) {
     return initialSection ? (
-      <PublicProfileContent key={data.alias} alias={data.alias} sections={data.sections} initialSection={initialSection} />
+      <PublicProfileContent key={data.alias} alias={data.alias} avatar={data.avatar} sections={data.sections}
+        initialSection={initialSection} />
     ) : <NotFoundPage />;
   }
 

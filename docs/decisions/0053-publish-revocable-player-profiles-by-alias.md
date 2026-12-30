@@ -34,9 +34,20 @@ stays outside the sitemap. Profile HTML and JSON, including misses, use
 `Cache-Control: no-store`. A missing, retired or private alias returns 404.
 Third parties can retain previously shared previews or copies.
 
+**Amendment (#620, owner decision of 2026-12-29).** A profile can show an avatar chosen
+from a fixed set of Gameómetro's own illustrations. Identity stores only the identifiers
+of the illustration and its background, in a row keyed by account so that an alias change
+keeps it, and database constraints admit nothing else. The sharing switch lives in that
+row, so removing the avatar withdraws it, and it takes effect only with a published
+profile. The browser draws the illustration, so there is no upload, media storage,
+delivery cost or content to moderate; **Denunciar perfil** still covers the profile.
+Photo uploads were considered and left out. Reopen that choice only with evidence of
+demand and an owner decision on moderation, minors, third-party images, retention in
+backups and storage.
+
 The account-deletion admission fence hides the profile from public reads. The
-protected erasure and replay procedure retires the alias and verifies that no
-assignment remains before completion. Moderation uses the same persistence
+protected erasure and replay procedure retires the alias, deletes the avatar and verifies
+that neither remains before completion. Moderation uses the same persistence
 operation from the protected production host. See the
 [data-protection record](../development/data-protection.md#record-of-processing-activities)
 and [operator guide](../../deploy/public-production/README.md#moderate-a-public-player-profile).

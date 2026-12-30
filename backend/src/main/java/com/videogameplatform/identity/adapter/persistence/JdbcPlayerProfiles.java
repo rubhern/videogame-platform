@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -50,8 +51,10 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
                                 jdbc
                                         .query(
                                                 """
-                        SELECT a.user_id, a.alias, a.share_ratings, a.share_wishlist
+                        SELECT a.user_id, a.alias, a.share_ratings, a.share_wishlist,
+                               v.motif, v.ground
                         FROM identity.player_alias a
+                        LEFT JOIN identity.player_avatar v ON v.user_id = a.user_id AND v.shared
                         WHERE a.alias = :alias AND a.published
                           AND NOT EXISTS (SELECT 1 FROM identity.account_deletion d
                                           WHERE d.user_id = a.user_id)
@@ -60,10 +63,10 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
                                                 (rs, row) ->
                                                         new Published(
                                                                 rs.getString("user_id"),
-                                                                        rs.getString("alias"),
+                                                                rs.getString("alias"),
                                                                 rs.getBoolean("share_ratings"),
-                                                                        rs.getBoolean(
-                                                                                "share_wishlist")))
+                                                                rs.getBoolean("share_wishlist"),
+                                                                avatar(rs)))
                                         .stream()
                                         .findFirst());
     }
@@ -101,7 +104,59 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
                 writes.execute(status -> save(UUID.fromString(userId), alias, change)));
     }
 
-    private Settings save(UUID owner, String alias, Change change) {
+    @Override
+    public Optional<ChosenAvatar> avatar(String userId) {
+        return jdbc
+                .query(
+                        """
+                        SELECT v.motif, v.ground, v.shared AND EXISTS (
+                            SELECT 1 FROM identity.player_alias a
+                            WHERE a.user_id = v.user_id AND a.published) AS shared
+                        FROM identity.player_avatar v WHERE v.user_id = :owner
+                        """,
+                        Map.of("owner", UUID.fromString(userId)),
+                        (rs, row) -> new ChosenAvatar(avatar(rs), rs.getBoolean("shared")))
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public void chooseAvatar(String userId, Avatar avatar) {
+        var owner = UUID.fromString(userId);
+        writes.executeWithoutResult(
+                status -> {
+                    lock(owner);
+                    jdbc.update(
+                            """
+                            INSERT INTO identity.player_avatar (user_id, motif, ground)
+                            VALUES (:owner, :motif, :ground)
+                            ON CONFLICT (user_id) DO UPDATE
+                                SET motif = excluded.motif, ground = excluded.ground
+                            """,
+                            Map.of(
+                                    "owner",
+                                    owner,
+                                    "motif",
+                                    avatar.motif().name().toLowerCase(Locale.ROOT),
+                                    "ground",
+                                    avatar.ground().name().toLowerCase(Locale.ROOT)));
+                });
+    }
+
+    @Override
+    public void removeAvatar(String userId) {
+        var owner = UUID.fromString(userId);
+        writes.executeWithoutResult(
+                status -> {
+                    lock(owner);
+                    jdbc.update(
+                            "DELETE FROM identity.player_avatar WHERE user_id = :owner",
+                            Map.of("owner", owner));
+                });
+    }
+
+    /** Serializes the account's profile writes and refuses them once its deletion is requested. */
+    private void lock(UUID owner) {
         // Serialize even two simultaneous claims before this account has an alias row.
         jdbc.query(
                 "SELECT pg_advisory_xact_lock(hashtextextended(:owner, 593))",
@@ -114,14 +169,27 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
                         Boolean.class))) {
             throw new CurrentUserUnavailableException();
         }
+    }
 
+    private Settings save(UUID owner, String alias, Change change) {
+        lock(owner);
         var previous = find(owner, CURRENT + " FOR UPDATE").orElse(null);
         var revision = previous == null ? null : previous.revision();
         if (!Objects.equals(revision, change.revision())) {
             throw new Rejected(Reason.STALE_REVISION);
         }
+        // Without an avatar no row changes, so a sharing choice never waits for a future one.
+        boolean avatarChanged =
+                jdbc.update(
+                                """
+                                UPDATE identity.player_avatar SET shared = :shared
+                                WHERE user_id = :owner AND shared <> :shared
+                                """,
+                                Map.of("owner", owner, "shared", change.shareAvatar()))
+                        > 0;
         boolean sameAlias = previous != null && alias.equals(previous.alias());
         if (sameAlias
+                && !avatarChanged
                 && previous.published() == change.published()
                 && previous.shareRatings() == change.shareRatings()
                 && previous.shareWishlist() == change.shareWishlist()) {
@@ -200,6 +268,15 @@ public final class JdbcPlayerProfiles implements PlayerProfiles {
     private Optional<Settings> find(UUID owner, String sql) {
         return jdbc.query(sql, Map.of("owner", owner), JdbcPlayerProfiles::settings).stream()
                 .findFirst();
+    }
+
+    private static Avatar avatar(ResultSet rs) throws SQLException {
+        String motif = rs.getString("motif");
+        return motif == null
+                ? null
+                : new Avatar(
+                        Avatar.Motif.valueOf(motif.toUpperCase(Locale.ROOT)),
+                        Avatar.Ground.valueOf(rs.getString("ground").toUpperCase(Locale.ROOT)));
     }
 
     private static Settings settings(ResultSet rs, int row) throws SQLException {
