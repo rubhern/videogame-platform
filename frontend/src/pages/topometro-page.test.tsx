@@ -136,10 +136,10 @@ describe("TOPómetro page", () => {
       fetchMock.mock.calls.some((call) => new URL((call[0] as Request).url).pathname === "/api/v1/me/platform-preferences"),
     ).toBe(false);
     // Lo mejor is the current section; TOPómetro inside it is the current page.
+    await userEvent.setup().click(screen.getByRole("button", { name: "Menú" }));
     const primary = screen.getByRole("navigation", { name: "Principal" });
-    const best = within(primary).getByRole("button", { name: "Lo mejor" });
+    const best = within(primary).getByRole("heading", { name: "Lo mejor" });
     expect(best).toHaveAttribute("aria-current", "true");
-    await userEvent.setup().click(best);
     expect(within(primary).getByRole("link", { name: "TOPómetro" })).toHaveAttribute("aria-current", "page");
   });
 

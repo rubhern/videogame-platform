@@ -150,11 +150,12 @@ test("the five views are reached by keyboard from the header and each keeps its 
   await expect(page.getByRole("heading", { level: 1, name: "Videojuegos españoles de junio de 2026" })).toBeVisible();
 
   const header = page.getByRole("navigation", { name: "Principal" });
-  const trigger = header.getByRole("button", { name: "Videojuegos españoles" });
-  await expect(trigger).toHaveAttribute("aria-current", "true");
+  const trigger = page.getByRole("button", { name: "Menú" });
   await trigger.focus();
   await page.keyboard.press("Enter");
-  await expect(header.getByRole("link")).toHaveCount(5);
+  await expect(header.getByRole("heading", { name: "Videojuegos españoles" })).toHaveAttribute("aria-current", "true");
+  await expect(header.getByRole("list", { name: "Videojuegos españoles" }).getByRole("link")).toHaveCount(5);
+  await header.getByRole("link", { name: "Ver todas las plataformas" }).focus();
   await page.keyboard.press("Tab");
   await expect(header.getByRole("link", { name: "Destacados de videojuegos españoles" })).toBeFocused();
   await page.keyboard.press("Tab");

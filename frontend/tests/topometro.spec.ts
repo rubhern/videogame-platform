@@ -152,9 +152,8 @@ for (const width of [320, 390, 619, 620, 834, 1320]) {
         .filter(child => child.left < box.left - 1 || child.right > box.right + 1);
     }));
     expect(spills).toEqual([]);
-    // TOPómetro is the current page inside Lo mejor: in the Menú sheet on phones (#358), in its
-    // own dropdown from tablet width.
-    await page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" }).click();
+    // TOPómetro is the current page inside Lo mejor at every width.
+    await page.getByRole("button", { name: "Menú" }).click();
     await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "TOPómetro", exact: true }))
       .toHaveAttribute("aria-current", "page");
     await page.keyboard.press("Escape");
@@ -463,7 +462,7 @@ for (const width of [320, 1320]) {
     });
 
     await page.goto("/topometro");
-    const trigger = page.getByRole("button", { name: width < 720 ? "Menú" : "Lo mejor" });
+    const trigger = page.getByRole("button", { name: "Menú" });
     await trigger.click();
     const menu = page.getByRole("navigation", { name: "Principal" });
     await expect(menu.getByRole("link", { name: "TOPómetro", exact: true })).toHaveAttribute("href", "/topometro");

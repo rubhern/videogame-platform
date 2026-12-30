@@ -59,15 +59,13 @@ async function scriptCatalogue(page: Page) {
   await page.route(`**/api/v1/games/${game.gameId}`, (route) => route.fulfill({ json: game }));
 }
 
-for (const width of [1320, 390]) {
+for (const width of [1320, 680, 390]) {
   test(`typeahead opens a game from the keyboard at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await scriptCatalogue(page);
     await page.goto("/lanzamientos");
 
-    if (width < 620) {
-      await page.getByRole("button", { name: "Buscar juegos" }).click();
-    }
+    await page.getByRole("button", { name: "Buscar juegos" }).click();
     const search = page.getByRole("combobox", { name: "Buscar juegos" });
     await search.fill("resident");
 
@@ -84,15 +82,16 @@ for (const width of [1320, 390]) {
     expect(separators).toEqual(['""', "none"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-    // The popup hangs directly under the search control at exactly its width; on phones it
-    // spans the search dialog's row so the compact rows keep their room.
-    const control = await (width < 620
+    // Desktop results grow left from the field's trailing edge. The phone popup spans the dialog row.
+    const control = await (width < 720
       ? page.getByRole("dialog", { name: "Buscar juegos" }).locator(".mobile-search-dialog-content")
       : page.getByRole("search").filter({ has: search })
     ).boundingBox();
     const popup = await page.locator(".search-suggestions").filter({ has: listbox }).boundingBox();
-    expect(Math.abs((popup?.x ?? 0) - (control?.x ?? 0))).toBeLessThanOrEqual(1);
-    expect(Math.abs((popup?.width ?? 0) - (control?.width ?? 0))).toBeLessThanOrEqual(1);
+    if (!popup || !control) throw new Error("Missing search geometry");
+    expect(Math.abs(popup.x + popup.width - control.x - control.width)).toBeLessThanOrEqual(1);
+    if (width < 720) expect(Math.abs(popup.width - control.width)).toBeLessThanOrEqual(1);
+    else expect(popup.width).toBeGreaterThanOrEqual(640);
     expect((popup?.y ?? 0) - ((control?.y ?? 0) + (control?.height ?? 0))).toBeGreaterThanOrEqual(0);
 
     expect((await analyzeAccessibility(page)).violations).toEqual([]);
@@ -113,3 +112,59 @@ for (const width of [1320, 390]) {
     await expect(page.getByRole("heading", { level: 1, name: game.canonicalTitle })).toBeVisible();
   });
 }
+
+test("long desktop suggestion titles wrap without moving the next result on selection", async ({ page }) => {
+  const title = "The Elder Scrolls IV: Oblivion Remastered – Deluxe Edition and Digital Artbook";
+  await scriptCatalogue(page);
+  await page.route("**/api/v1/games?*", route => route.fulfill({ json: {
+    ...suggestions, items: [{ ...suggestions.items[0], canonicalTitle: title }, suggestions.items[1]],
+  } }));
+  await page.goto("/lanzamientos");
+  const search = page.getByRole("combobox", { name: "Buscar juegos" });
+  await page.getByRole("button", { name: "Buscar juegos" }).press("/");
+  await expect(search).toBeFocused();
+  await search.fill("oblivion");
+  const label = page.getByText(title, { exact: true });
+  await expect(label).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [720, 1160, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(".search-suggestions")).toBeInViewport({ ratio: 1 });
+    const next = page.getByRole("option").last();
+    const before = await next.boundingBox();
+    await search.press("ArrowDown");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    const titleLayout = await label.evaluate(element => ({
+      width: element.clientWidth,
+      contentWidth: element.scrollWidth,
+      height: element.getBoundingClientRect().height,
+      lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+    }));
+    expect(titleLayout.contentWidth).toBeLessThanOrEqual(titleLayout.width);
+    expect(titleLayout.height).toBeGreaterThan(titleLayout.lineHeight);
+    expect(await next.boundingBox()).toEqual(before);
+    await search.press("ArrowDown");
+  }
+});
+
+test("desktop search resumes a draft and dismisses suggestions before returning to the lens", async ({ page }) => {
+  await scriptCatalogue(page);
+  await page.goto("/lanzamientos");
+  const lens = page.getByRole("button", { name: "Buscar juegos" });
+  const input = page.getByRole("combobox", { name: "Buscar juegos" });
+  const results = page.getByRole("listbox", { name: "Sugerencias de juegos" });
+  await lens.click();
+  await input.fill("resident");
+  await expect(results).toBeVisible();
+  await input.press("Escape");
+  await expect(results).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await input.press("Escape");
+  await expect(lens).toBeFocused();
+  await lens.click();
+  await expect(input).toHaveValue("resident");
+  await expect(results).toBeVisible();
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(results).toHaveCount(0);
+  await expect(lens).toBeVisible();
+});

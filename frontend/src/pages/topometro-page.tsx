@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { PlatformSwitcher } from "../features/platform-catalogue/platform-switcher";
 import { useInterests, usePlatformList } from "../features/platform-preferences/use-platform-preferences";
 import { otherPlatforms, readDiscoveryPlatformKey, resolvePlatformContext } from "../features/platforms/platform-context";
-import { useAnnualRankingDay } from "../features/rankings/annual-ranking-date";
+import { useMadridDay } from "../features/releases/madrid-day";
 import {
   ANNUAL_PREFERRED_PLATFORM, ANNUAL_RANKING_PATH, rankingDestination, readRankingFilters, readRankingSource,
   readSpanishRankingFilters, readsSpanishYear,
@@ -16,7 +16,7 @@ export function TopometroPage({ spanish = false }: { spanish?: boolean }) {
   const { pathname } = useLocation();
   const annual = spanish ? readsSpanishYear(params) : pathname === ANNUAL_RANKING_PATH;
   const navigate = useNavigate();
-  const day = useAnnualRankingDay();
+  const day = useMadridDay();
   const source = readRankingSource(params);
   const filters = spanish ? readSpanishRankingFilters(params) : readRankingFilters(params, annual);
   const key = readDiscoveryPlatformKey(params);

@@ -118,7 +118,7 @@ test.describe("first-run platform choice", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Descubre tu próximo juego" })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/");
     expect(account.commands).toEqual([{ platformIds: [] }]);
-    await page.getByRole("button", { name: "Lanzamientos", exact: true }).click();
+    await page.getByRole("button", { name: "Menú" }).click();
     await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Explorar", exact: true }).click();
     await expect(page).toHaveURL(/\/lanzamientos$/);
     await expect(page.getByRole("heading", { level: 1, name: "Explorar lanzamientos" })).toBeVisible();
@@ -157,8 +157,7 @@ test.describe("Mis plataformas in Mi cuenta", () => {
 
       // The same document-wide choice holds in the explorer.
       await page.keyboard.press("Escape");
-      if (width < 720) await page.getByRole("button", { name: "Menú" }).click();
-      else await page.getByRole("button", { name: "Lanzamientos", exact: true }).click();
+      await page.getByRole("button", { name: "Menú" }).click();
       await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Explorar", exact: true }).click();
       await expect(page).toHaveURL(/\/lanzamientos$/);
       await expect

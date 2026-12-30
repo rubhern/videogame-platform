@@ -75,7 +75,7 @@ export const homeFeatured: FeaturedReleases = {
   ],
 };
 
-/** The same games as the current month, the period the home opens on. */
+/** The same games as the current month, the default Destacados period. */
 export const homeFeaturedMonth: FeaturedReleases = {
   granularity: "month",
   month: "2026-10",
@@ -113,23 +113,30 @@ export const homeNextCalendar: ReleaseCalendar = {
   ],
 };
 
-/** The explorer's first games of one day in the calendar's Hype order. */
-export function homeDayReleases(day: string, titles: readonly string[]): ReleasePage {
-  return {
-    evaluatedOn: "2026-10-28",
-    window: { from: day, to: day },
-    activeFilters: { platformIds: [], regionIds: [] },
-    availableFilters: { platforms: [PS5], regions: [WORLD] },
-    items: titles.map((title, index) => ({
-      gameId: `${day}-${index}`,
-      slug: `${day}-${index}`,
-      canonicalTitle: title,
-      primaryCover: fallbackCover,
-      releases: [release(`${day}-${index}`, day)],
-    })),
-    page: { number: 1, size: titles.length, totalItems: 52, totalPages: 1 },
-  };
-}
+export const homeReleases: ReleasePage = {
+  evaluatedOn: homeFeatured.evaluatedOn,
+  window: { from: "2026-10-29", to: "2026-11-27" },
+  activeFilters: { platformIds: [], regionIds: [] },
+  availableFilters: { platforms: [PS5], regions: [WORLD] },
+  items: [
+    ...homeFeatured.items.filter(item => item.gameId !== "nun"),
+    featuredGame("nun", "Remothered: Red Nun's Legacy", "2026-11-10"),
+    featuredGame("atmosfar", "Atmosfar", "2026-11-27"),
+  ],
+  page: { number: 1, size: 7, totalItems: 52, totalPages: 8 },
+};
+
+export const homeArrivals: ReleasePage = {
+  ...homeReleases,
+  window: { from: "2026-09-29", to: "2026-10-28" },
+  items: [
+    featuredGame("wolf", "The Wolf Among Us Remastered", "2026-10-28"),
+    featuredGame("ori", "Ori", "2026-09-29"),
+    featuredGame("keeper", "Keeper", "2026-10-28"),
+    featuredGame("fable", "Fable", "2026-10-14"),
+  ].map(item => ({ ...item, releases: item.releases.map(release => ({ ...release, status: "released" as const })) })),
+  page: { number: 1, size: 13, totalItems: 4, totalPages: 1 },
+};
 
 function rankedGame(position: number, title: string, source: "igdb_players" | "gameometro_community"): RankingItem {
   return {
@@ -236,8 +243,7 @@ const defaults: Required<HomeApi> = {
     items: [],
   }),
   calendar: (url) => Response.json(url.searchParams.get("month") === "2026-11" ? homeNextCalendar : homeCalendar),
-  releases: (url) =>
-    Response.json(homeDayReleases(url.searchParams.get("from") ?? "", ["Phantom Blade Zero", "Atmosfar", "Tom the Postgirl", "Terrible Lizards"])),
+  releases: url => Response.json(url.searchParams.has("includeFeaturedMedia") ? homeReleases : homeArrivals),
   rankings: (url) =>
     Response.json(homeRanking(url.searchParams.get("source") === "gameometro_community" ? "gameometro_community" : "igdb_players")),
   votes: () => Response.json({ items: [] }),
@@ -270,6 +276,7 @@ export function stubHomeApi(api: HomeApi = {}) {
   const handlers = { ...defaults, ...api };
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname === "/api/v1/me/library/states") return Response.json({ entries: [] });
     if (url.pathname === "/api/v1/me/notifications") return Response.json({ items: [] });
     const route = routes.find(([path]) => url.pathname === path);
     return route === undefined ? new Response(null, { status: 404 }) : handlers[route[1]](url);

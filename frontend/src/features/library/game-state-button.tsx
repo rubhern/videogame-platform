@@ -20,6 +20,8 @@ type GameStateButtonProps = {
   ratingOffer?: ReactNode;
   /** A row's chip: the state's colour and a caret instead of the cover-wide pill and pencil. */
   compact?: boolean;
+  /** A cover shortcut always opens the picker so adding a game never assumes a state. */
+  cover?: boolean;
   onChanged?: (state: LibraryState | null) => void;
 };
 
@@ -63,7 +65,7 @@ function TrashIcon() {
  * marks it Deseado, there is no caret, and the choice offers only Deseado.
  */
 export function GameStateButton({
-  gameId, title, state, csrfToken, released, ratingOffer, compact = false, onChanged,
+  gameId, title, state, csrfToken, released, ratingOffer, compact = false, cover = false, onChanged,
 }: GameStateButtonProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -101,40 +103,50 @@ export function GameStateButton({
   return (
     <div className={compact ? "library-state-control library-state-control-compact" : "library-state-control"}
       aria-busy={command.isPending || undefined}>
-      {/* The main button stays one element across states, so focus never falls off the page. */}
-      <div className="library-state-split" data-state={shown ?? undefined}>
-        <button
-          ref={main}
-          aria-disabled={(shown ? command.isPending : blocked) || undefined}
-          aria-haspopup={shown ? "dialog" : undefined}
+      {cover ? (
+        <button ref={main} className="library-cover-action" type="button" aria-haspopup="dialog"
+          aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setOpen(true); }}
+          title={shown ? libraryStateLabels[shown] : "Añadir a Mis juegos"}
           aria-label={shown
             ? `${libraryStateLabels[shown]}: cambiar el estado de ${title}`
-            : `${libraryStateLabels[quick]}: marcar ${title}`}
-          className="library-state-main"
-          type="button"
-          onClick={() => {
-            if (shown) { if (!command.isPending) setOpen(true); }
-            else choose(quick);
-          }}
-        >
-          {shown && !compact ? <PencilIcon /> : null}
-          {shown && compact ? <span aria-hidden="true" className="library-state-dot" /> : null}
-          {libraryStateLabels[shown ?? quick]}
-          {shown && compact ? <CaretIcon /> : null}
+            : `Añadir ${title} a Mis juegos`}>
+          {shown ? <CheckIcon /> : <span aria-hidden="true">+</span>}
         </button>
-        {shown || !released ? null : (
+      ) : (
+        <div className="library-state-split" data-state={shown ?? undefined}>
           <button
-            aria-disabled={blocked || undefined}
-            aria-haspopup="dialog"
-            aria-label={`Elegir el estado de ${title}`}
-            className="library-state-caret"
+            ref={main}
+            aria-disabled={(shown ? command.isPending : blocked) || undefined}
+            aria-haspopup={shown ? "dialog" : undefined}
+            aria-label={shown
+              ? `${libraryStateLabels[shown]}: cambiar el estado de ${title}`
+              : `${libraryStateLabels[quick]}: marcar ${title}`}
+            className="library-state-main"
             type="button"
-            onClick={() => { if (!blocked) setOpen(true); }}
+            onClick={() => {
+              if (shown) { if (!command.isPending) setOpen(true); }
+              else choose(quick);
+            }}
           >
-            <CaretIcon />
+            {shown && !compact ? <PencilIcon /> : null}
+            {shown && compact ? <span aria-hidden="true" className="library-state-dot" /> : null}
+            {libraryStateLabels[shown ?? quick]}
+            {shown && compact ? <CaretIcon /> : null}
           </button>
-        )}
-      </div>
+          {shown || !released ? null : (
+            <button
+              aria-disabled={blocked || undefined}
+              aria-haspopup="dialog"
+              aria-label={`Elegir el estado de ${title}`}
+              className="library-state-caret"
+              type="button"
+              onClick={() => { if (!blocked) setOpen(true); }}
+            >
+              <CaretIcon />
+            </button>
+          )}
+        </div>
+      )}
 
       {open ? (
         <dialog

@@ -35,6 +35,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("legacy landing migration before hydration", () => {
   it.each([
+    ["/?inicio=semana&fecha=2026-10-12&plataforma=ps5", "/lanzamientos/destacados?granularity=week&plataforma=ps5"],
+    ["/?inicio=2026-12", "/lanzamientos/destacados?month=2026-12"],
     ["/?week=2026-W42", "/lanzamientos/destacados?week=2026-W42"],
     ["/?granularity=month", "/lanzamientos/destacados?granularity=month"],
     ["/?view=recent&platformIds=pc", "/lanzamientos?platformIds=pc"],
@@ -49,14 +51,14 @@ describe("legacy landing migration before hydration", () => {
 });
 
 describe("home readiness (#382)", () => {
-  it("reads the featured month, TOPómetro and the platforms side by side for an anonymous visitor", async () => {
+  it("reads the rolling selection, TOPómetro and the platforms side by side for an anonymous visitor", async () => {
     const fetchMock = stub({ authenticated: false }, { configured: false, platforms: [] });
     const loader = routeReadiness(new QueryClient({ defaultOptions: { queries: { retry: false } } }), createInterestsSwitch());
 
     // A failed preview read never blocks the home: each preview offers its own retry.
     await expect(load(loader, "/")).resolves.toBeNull();
     expect(paths(fetchMock)).toEqual(expect.arrayContaining([
-      "/api/v1/featured-releases?granularity=month",
+      expect.stringContaining("sort=hype&includeFeaturedMedia=true&page=1&pageSize=7"),
       "/api/v1/game-rankings?source=igdb_players&page=1&pageSize=20",
       "/api/v1/platforms",
     ]));
@@ -82,7 +84,7 @@ describe("home readiness (#382)", () => {
 
     await load(loader, "/");
     expect(paths(fetchMock)).toEqual(expect.arrayContaining([
-      "/api/v1/featured-releases?granularity=month&platformIds=ps5",
+      expect.stringContaining("sort=hype&includeFeaturedMedia=true&platformIds=ps5&page=1&pageSize=7"),
       // TOPómetro is public and never follows preferences.
       "/api/v1/game-rankings?source=igdb_players&page=1&pageSize=20",
     ]));

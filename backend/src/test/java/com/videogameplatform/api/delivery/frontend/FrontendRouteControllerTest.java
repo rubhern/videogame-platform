@@ -8,22 +8,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.videogameplatform.catalogue.application.CatalogueFreshness;
 import com.videogameplatform.catalogue.application.CatalogueReadException;
 import com.videogameplatform.catalogue.application.awards.GameOfTheYearEditionNotFoundException;
 import com.videogameplatform.catalogue.application.awards.GameOfTheYearStatus;
 import com.videogameplatform.catalogue.application.awards.GetGameOfTheYearUseCase;
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.rankings.GameRanking;
-import com.videogameplatform.catalogue.application.releases.BrowseFeaturedReleasesUseCase;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
 import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult;
 import com.videogameplatform.catalogue.application.sharing.GetSharePreviewUseCase;
 import com.videogameplatform.identity.application.PlayerProfiles;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -172,7 +172,7 @@ class FrontendRouteControllerTest {
         assertThat(page("/topometro", 200)).contains("href=\"https://images.igdb.com/a/co1.webp\"");
         assertThat(page("/lanzamientos", 200))
                 .contains("href=\"https://images.igdb.com/a/co1.webp\"");
-        assertThat(firstPaintReads).containsExactly("featured", "ranking", "releases");
+        assertThat(firstPaintReads).containsExactly("home", "ranking", "releases");
         // A shared link's campaign parameters show the default view too (#650).
         assertThat(page("/?utm_source=instagram&utm_medium=social&utm_campaign=bio", 200))
                 .contains("href=\"https://images.igdb.com/a/t_1080p/ar1.webp\"");
@@ -505,36 +505,27 @@ class FrontendRouteControllerTest {
                 new CatalogueCover.Attribution("IGDB", URI.create("https://www.igdb.com/games/x"));
         var cover =
                 new CatalogueCover.Provider(URI.create(base + "co1.webp"), "Portada", attribution);
+        var image =
+                new FeaturedReleasesResult.FeaturedImage.Provider(
+                        FeaturedReleasesResult.FeaturedImage.Kind.ARTWORK,
+                        FeaturedReleasesResult.FeaturedImage.Presentation.FILL,
+                        URI.create(base + "t_1080p/ar1.webp"),
+                        URI.create(base + "t_720p/ar1.webp"),
+                        "Arte",
+                        attribution);
         var item =
-                new BrowseReleasesResult.Item("game", "slug", "Title", cover, List.of(), List.of());
+                new BrowseReleasesResult.Item(
+                        "game",
+                        "slug",
+                        "Title",
+                        cover,
+                        List.of(),
+                        List.of(),
+                        Optional.of(
+                                new BrowseReleasesResult.FeaturedMedia(image, Optional.empty())));
         LocalDate monday = LocalDate.of(2026, 11, 30);
         return new FirstPaintImages(
-                query -> {
-                    firstPaintReads.add("featured");
-                    return new FeaturedReleasesResult(
-                            BrowseFeaturedReleasesUseCase.Granularity.WEEK,
-                            monday,
-                            new BrowseReleasesResult.Window(monday, monday.plusDays(6)),
-                            new FeaturedReleasesResult.Navigation(
-                                    Optional.empty(), Optional.empty()),
-                            new FeaturedReleasesResult.Selection.Ranked(
-                                    CatalogueFreshness.FRESH,
-                                    Instant.parse("2026-11-29T10:00:00Z")),
-                            List.of(
-                                    new FeaturedReleasesResult.Item(
-                                            item,
-                                            new FeaturedReleasesResult.FeaturedImage.Provider(
-                                                    FeaturedReleasesResult.FeaturedImage.Kind
-                                                            .ARTWORK,
-                                                    FeaturedReleasesResult.FeaturedImage
-                                                            .Presentation.FILL,
-                                                    URI.create(base + "t_1080p/ar1.webp"),
-                                                    URI.create(base + "t_720p/ar1.webp"),
-                                                    "Arte",
-                                                    attribution),
-                                            Optional.empty(),
-                                            Optional.empty())));
-                },
+                Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneId.of("Europe/Madrid")),
                 query -> {
                     firstPaintReads.add("ranking");
                     return new GameRanking(
@@ -555,7 +546,7 @@ class FrontendRouteControllerTest {
                             new GameRanking.PageMetadata(1, query.pageSize(), 1, 1));
                 },
                 query -> {
-                    firstPaintReads.add("releases");
+                    firstPaintReads.add(query.includeFeaturedMedia() ? "home" : "releases");
                     return new BrowseReleasesResult(
                             "v1",
                             monday,

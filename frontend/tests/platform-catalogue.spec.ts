@@ -91,7 +91,8 @@ test("Plataformas leads to a platform's catalogue and a direct load or refresh r
 
   await page.reload();
   await expect(grid(page).getByRole("article")).toHaveCount(24);
-  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("button", { name: "Plataformas" }))
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("navigation", { name: "Principal" }).getByRole("heading", { name: "Plataformas" }))
     .toHaveAttribute("aria-current", "true");
 });
 

@@ -148,8 +148,8 @@ function originOf(path: string): { origin: ReturnOrigin; path: string } | null {
             : ORIGINS[url.pathname];
   if (origin === undefined) return null;
   if (origin === "home") {
-    const { featured, selected, platformKey } = readHomeSearch(url.searchParams);
-    return { origin, path: homeSearchPath(featured, selected, platformKey) };
+    const { selected, platformKey } = readHomeSearch(url.searchParams);
+    return { origin, path: homeSearchPath(selected, platformKey) };
   }
   return { origin, path: `${url.pathname}${url.search}` };
 }

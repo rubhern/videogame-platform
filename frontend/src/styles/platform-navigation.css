@@ -67,20 +67,7 @@
     outline-offset: 3px;
   }
 
-  .platforms-panel {
-    width: 420px;
-    padding: 8px;
-  }
-
-  .platform-shortcuts-heading {
-    margin: 6px 6px 10px;
-    color: var(--color-muted);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-
-  /* The four shortcuts are logo tiles in two columns, in the visible Plataformas panel and in the
-     compact Menú sheet alike; the index link follows as a row. */
+  /* Logo tiles in two columns, followed by the platform index. */
   .platform-shortcuts-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -122,12 +109,6 @@
     min-height: 44px;
   }
 
-  /* In the compact Menú sheet the Plataformas heading names the group, so the lead goes; the
-     tiles take the sheet's larger type. */
-  .navigation-menu .platform-shortcuts-heading {
-    display: none;
-  }
-
   .navigation-menu .platform-shortcuts-list {
     gap: 8px;
     margin-block: 6px 4px;
@@ -140,13 +121,21 @@
     font-size: 0.875rem;
   }
 
-  @media (max-width: 419px) {
+  @media (max-width: 419px), (min-width: 720px) {
     .navigation-menu .platform-shortcut {
       flex-direction: column;
       justify-content: center;
       gap: 4px;
       padding-inline: 6px;
       text-align: center;
+    }
+  }
+
+  @media (min-width: 720px) {
+    .navigation-menu .platform-shortcut {
+      min-height: 80px;
+      gap: 8px;
+      font-size: 0.8125rem;
     }
   }
 

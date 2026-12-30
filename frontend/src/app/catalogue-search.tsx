@@ -1,6 +1,8 @@
 import {
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
@@ -29,6 +31,7 @@ import { gameLinkState } from "../shared/navigation/return-context";
 
 type SearchFormProps = {
   draft: string;
+  resume?: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   onChange: (value: string) => void;
   onOpenGame: (path: string) => void;
@@ -37,13 +40,13 @@ type SearchFormProps = {
   variant: "desktop" | "mobile";
 };
 
-function SearchForm({ draft, inputRef, onChange, onOpenGame, onSubmit, tooLong, variant }: SearchFormProps) {
+function SearchForm({ draft, resume = false, inputRef, onChange, onOpenGame, onSubmit, tooLong, variant }: SearchFormProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const listboxId = `${id}-suggestions`;
   const optionId = (index: number) => `${id}-suggestion-${index}`;
   const formRef = useRef<HTMLFormElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(resume);
   const [activeIndex, setActiveIndex] = useState(-1);
 
   // Each form owns its popup: only the variant the visitor is typing in opens and requests.
@@ -170,51 +173,60 @@ function SearchForm({ draft, inputRef, onChange, onOpenGame, onSubmit, tooLong, 
   );
 }
 
-export function CatalogueSearch() {
+export function CatalogueSearch({ mobile }: { mobile: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
   const desktopInputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
-  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const mobileDialogRef = useRef<HTMLDialogElement>(null);
   const submittedRef = useRef(false);
-  const routeQuery =
-    location.pathname === "/search"
-      ? readGameSearchParams(new URLSearchParams(location.search)).query
-      : "";
+  const restoreFocus = useRef(false);
+  const [editing, setEditing] = useState(false);
+  const pinned = location.pathname === "/search";
+  const expanded = !mobile && (editing || pinned);
+  const routeQuery = pinned ? readGameSearchParams(new URLSearchParams(location.search)).query : "";
   const [draft, setDraft] = useState(routeQuery);
   const tooLong = countCodePoints(draft) > MAX_QUERY_CODE_POINTS;
 
+  // The lens and field replace each other in the tab order. Only Escape returns
+  // focus to the lens. Tab and outside clicks keep their original destination.
+  useLayoutEffect(() => {
+    if (editing && !mobile) desktopInputRef.current?.focus();
+    if (restoreFocus.current) {
+      restoreFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [editing, mobile]);
+
+  const openSearch = useCallback(() => {
+    if (mobile) {
+      submittedRef.current = false;
+      if (!mobileDialogRef.current?.open) mobileDialogRef.current?.showModal?.();
+      mobileInputRef.current?.focus();
+    } else if (desktopInputRef.current) {
+      desktopInputRef.current.focus();
+    } else {
+      setEditing(true);
+    }
+  }, [mobile]);
+
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
       const target = event.target;
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-        return;
-      }
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+        || (target instanceof HTMLElement && target.isContentEditable)) return;
       event.preventDefault();
-      if (window.matchMedia?.("(max-width: 619px)").matches) {
-        if (!mobileDialogRef.current?.open) mobileDialogRef.current?.showModal?.();
-        mobileInputRef.current?.focus();
-      } else {
-        desktopInputRef.current?.focus();
-      }
+      openSearch();
     };
     window.addEventListener("keydown", focusSearch);
     return () => window.removeEventListener("keydown", focusSearch);
-  }, []);
+  }, [openSearch]);
 
   useEffect(() => {
-    const phone = window.matchMedia?.("(max-width: 619px)");
-    if (!phone) return;
-    const closeOnResize = () => {
-      if (!phone.matches) mobileDialogRef.current?.close?.();
-    };
-    phone.addEventListener("change", closeOnResize);
-    return () => phone.removeEventListener("change", closeOnResize);
-  }, []);
+    if (!mobile && mobileDialogRef.current?.open) mobileDialogRef.current.close();
+  }, [mobile]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -235,32 +247,43 @@ export function CatalogueSearch() {
   const formProps = { draft, onChange: setDraft, onOpenGame: openGame, onSubmit: submit, tooLong };
 
   return (
-    <div className="catalogue-search-control">
-      <SearchForm {...formProps} inputRef={desktopInputRef} variant="desktop" />
-      <button
-        aria-haspopup="dialog"
-        aria-label="Buscar juegos"
-        className="mobile-search-trigger"
-        onClick={() => {
-          submittedRef.current = false;
-          if (!mobileDialogRef.current?.open) mobileDialogRef.current?.showModal?.();
-          mobileInputRef.current?.focus();
-        }}
-        ref={mobileTriggerRef}
-        type="button"
-      >
-        <span aria-hidden="true" className="search-icon" />
-      </button>
+    <div
+      className="catalogue-search-control"
+      data-expanding={editing || undefined}
+      onBlur={event => {
+        if (expanded && !event.currentTarget.contains(event.relatedTarget)) setEditing(false);
+      }}
+      onKeyDown={event => {
+        // SearchForm handles the first Escape while suggestions are visible.
+        if (expanded && !pinned && event.key === "Escape") {
+          event.preventDefault();
+          restoreFocus.current = true;
+          setEditing(false);
+        }
+      }}
+    >
+      {expanded ? (
+        <SearchForm {...formProps} inputRef={desktopInputRef} variant="desktop" resume={!pinned} />
+      ) : (
+        <button
+          aria-haspopup={mobile ? "dialog" : undefined}
+          aria-label="Buscar juegos"
+          aria-keyshortcuts="/"
+          className="header-sheet-trigger catalogue-search-trigger"
+          onClick={openSearch}
+          ref={triggerRef}
+          type="button"
+        >
+          <span aria-hidden="true" className="search-icon" />{mobile && "Buscar"}
+        </button>
+      )}
       <dialog
         aria-label="Buscar juegos"
         className="mobile-search-dialog"
         onClose={() => {
           if (!submittedRef.current) {
-            if (window.matchMedia?.("(max-width: 619px)").matches) {
-              mobileTriggerRef.current?.focus();
-            } else {
-              desktopInputRef.current?.focus();
-            }
+            if (mobile) triggerRef.current?.focus();
+            else openSearch();
           }
           submittedRef.current = false;
         }}

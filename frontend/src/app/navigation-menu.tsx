@@ -12,24 +12,24 @@ import { GOTY_PATH, usePrimaryDestinations } from "./primary-destinations";
 const step = (index: number) => ({ "--menu-step": index }) as CSSProperties;
 
 /**
- * The compact header's navigation (#358): one **Menú** button, after the account's own, opening
+ * Shared desktop dropdown and phone sheet (#358): one **Menú** button, opening
  * the primary sections only. Each section is a small heading over uniform rows: **Lanzamientos**
  * with its release destinations, **Lo mejor** with the rankings and GOTY, **Plataformas** with its four
  * catalogue shortcuts and the index, and **Videojuegos españoles** (#614) with its five views.
  */
-export function NavigationMenu() {
-  const { releases, rankings, spanishGames, current } = usePrimaryDestinations();
+export function NavigationMenu({ above = false }: { above?: boolean }) {
+  const { releases, rankings, spanishGames, current, releasesActive, bestActive, spanishGamesActive, platformsActive } = usePrimaryDestinations();
   const releasesId = useId();
   const bestId = useId();
   const platformsId = useId();
   const spanishGamesId = useId();
 
   return (
-    <HeaderSheet className="navigation-menu" label="Menú"
-      trigger={<span className="navigation-menu-glyph" aria-hidden="true"><span /><span /><span /></span>}>
+    <HeaderSheet className="navigation-menu" above={above} label="Menú"
+      trigger={<><span className="navigation-menu-glyph" aria-hidden="true"><span /><span /><span /></span>Menú</>}>
       <nav aria-label="Principal">
         <div className="header-sheet-group" style={step(0)}>
-          <h2 className="header-sheet-label" id={releasesId}>Lanzamientos</h2>
+          <h2 className="header-sheet-label" id={releasesId} aria-current={releasesActive || undefined}>Lanzamientos</h2>
           <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={releasesId}>
             {releases.map(destination => (
               <li key={destination.path}>
@@ -43,7 +43,7 @@ export function NavigationMenu() {
           </ul>
         </div>
         <div className="header-sheet-group" style={step(1)}>
-          <h2 className="header-sheet-label" id={bestId}>Lo mejor</h2>
+          <h2 className="header-sheet-label" id={bestId} aria-current={bestActive || undefined}>Lo mejor</h2>
           <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={bestId}>
             {rankings.map(({ path, year, indieOnly }) => (
               <li key={path}>
@@ -58,11 +58,11 @@ export function NavigationMenu() {
           </ul>
         </div>
         <div className="header-sheet-group" style={step(2)}>
-          <h2 className="header-sheet-label" id={platformsId}>Plataformas</h2>
+          <h2 className="header-sheet-label" id={platformsId} aria-current={platformsActive || undefined}>Plataformas</h2>
           <PlatformShortcuts />
         </div>
         <div className="header-sheet-group" style={step(3)}>
-          <h2 className="header-sheet-label" id={spanishGamesId}>Videojuegos españoles</h2>
+          <h2 className="header-sheet-label" id={spanishGamesId} aria-current={spanishGamesActive || undefined}>Videojuegos españoles</h2>
           <ul className="header-sheet-rows navigation-menu-section-rows" aria-labelledby={spanishGamesId}>
             {spanishGames.map(({ path, label }) => (
               <li key={path}>

@@ -74,7 +74,7 @@ const featured = {
   ],
 };
 
-/** The month the home opens on; the same games as its last week. */
+/** The month Destacados opens on; the same games as its last week. */
 const featuredMonth = {
   ...featured,
   granularity: "month",
@@ -84,23 +84,30 @@ const featuredMonth = {
   navigation: { previous: "2026-09", next: "2026-11" },
 };
 
-function dayReleases(day: string, size: number) {
-  const titles = ["Phantom Blade Zero", "The Wolf Among Us Remastered", "Atmosfar", "Terrible Lizards"];
-  return {
-    evaluatedOn: "2026-10-28",
-    window: { from: day, to: day },
-    activeFilters: { platformIds: [], regionIds: [] },
-    availableFilters: { platforms: [PS5, PC, XBOX], regions: [WORLD] },
-    items: titles.slice(0, size).map((title, index) => ({
-      gameId: `${day}-${index}`,
-      slug: `${day}-${index}`,
-      canonicalTitle: title,
-      primaryCover: fallbackCover,
-      releases: [PS5, PC, XBOX].map((platform) => ({ ...release(`${day}-${index}-${platform.name}`, { precision: "day", value: day }), platform })),
-    })),
-    page: { number: 1, size, totalItems: 52, totalPages: 13 },
-  };
-}
+const rolling = {
+  evaluatedOn: featured.evaluatedOn,
+  window: { from: "2026-10-29", to: "2026-11-27" },
+  activeFilters: { platformIds: [], regionIds: [] },
+  availableFilters: { platforms: [PS5, PC, XBOX], regions: [WORLD] },
+  items: [
+    ...featured.items.slice(0, 4),
+    featuredItem("nun", "Remothered: Red Nun's Legacy", "2026-11-27"),
+    featuredItem("phantom", "Phantom Blade Zero", "2026-11-05"),
+    featuredItem("atmosfar", "Atmosfar", "2026-11-07"),
+  ],
+  page: { number: 1, size: 7, totalItems: 52, totalPages: 8 },
+};
+
+const arrivals = {
+  ...rolling,
+  window: { from: "2026-09-29", to: "2026-10-28" },
+  items: ["Ori", "Avowed", "Keeper", "South of Midnight", "Hellblade II", "Pentiment"].map((title, index) => {
+    const item = featuredItem("recent-" + index, title, "2026-10-" + (28 - index));
+    return { ...item, releases: item.releases.map(release => ({ ...release, status: "released" })) };
+  }),
+  page: { number: 1, size: 13, totalItems: 6, totalPages: 1 },
+};
+const stateRead = "/api/v1/me/library/states?" + arrivals.items.map(({ gameId }) => "gameIds=" + gameId).join("&");
 
 function ranking(source: string) {
   const titles = ["The Witcher 3: Wild Hunt", "The Legend of Zelda: Breath of the Wild", "Hollow Knight: Silksong"];
@@ -182,8 +189,12 @@ async function stubHome(page: Page, options: { session?: object; failFeatured?: 
   await page.route("**/api/v1/release-calendar?*", (route) => route.fulfill({ status: 503, json: { code: "CATALOGUE_NOT_READY" } }));
   await page.route("**/api/v1/releases?*", (route) => {
     const params = new URL(route.request().url()).searchParams;
-    return route.fulfill({ json: dayReleases(params.get("from") ?? "", Number(params.get("pageSize"))) });
+    if (!params.has("includeFeaturedMedia")) return route.fulfill({ json: arrivals });
+    return options.failFeatured
+      ? route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR", correlationId: "home-featured" } })
+      : route.fulfill({ json: rolling });
   });
+  await page.route("**/api/v1/me/library/states?*", route => route.fulfill({ json: { entries: [] } }));
   await page.route("**/api/v1/game-rankings?*", (route) =>
     route.fulfill({ json: ranking(new URL(route.request().url()).searchParams.get("source") ?? "igdb_players") }));
   await page.route("**/api/v1/platforms", (route) => route.fulfill({ json: { items: directory } }));
@@ -205,7 +216,7 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
     else saved.delete(id);
     await route.fulfill({ status: 204 });
   });
-  await page.goto("/?inicio=semana");
+  await page.goto("/");
   const releases = page.getByRole("region", { name: "Lanzamientos" });
   const lead = releases.getByRole("button", { name: `La quiero: ${LEAD}` });
   await expect(lead).toHaveAttribute("aria-pressed", "false");
@@ -220,15 +231,15 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
   await next.click();
   await expect(next).toHaveAttribute("aria-pressed", "true");
 
-  await releases.getByRole("button", { name: /29 oct 2026/ }).click();
+  await releases.getByRole("button", { name: /5 nov · Phantom Blade Zero/ }).click();
   const fromDay = releases.getByRole("button", { name: "La quiero: Phantom Blade Zero" });
   await expect(fromDay).toHaveAttribute("aria-pressed", "false");
   await fromDay.click();
   await expect(fromDay).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/\?inicio=semana&fecha=2026-10-29$/);
+  await expect(page).toHaveURL(/\?juego=phantom$/);
 
-  await releases.getByRole("link", { name: "Abrir Destacados" }).click();
-  const featuredLead = page.getByRole("button", { name: `La quiero: ${LEAD}` });
+  await releases.getByRole("link", { name: "Ver destacados" }).click();
+  const featuredLead = page.locator(".featured-hero-section").getByRole("button", { name: `La quiero: ${LEAD}` });
   await expect(featuredLead).toHaveAttribute("aria-pressed", "true");
   expect(await featuredLead.evaluate((heart) => parseFloat(getComputedStyle(heart).borderTopWidth))).toBeGreaterThan(0);
   await expect(page.locator(".wishlist-hero-facts").getByRole("button", { name: /La quiero/ })).toBeVisible();
@@ -244,7 +255,24 @@ test("saves the lead and release cards from home and Destacados", async ({ page 
   await expect(featuredCard).toHaveAttribute("aria-pressed", "true");
   await expect(indieCard).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/\/lanzamientos\/destacados/);
-  expect([...saved]).toEqual(["queen", "2026-10-29-0", "lizards"]);
+  expect([...saved]).toEqual(["queen", "phantom", "lizards"]);
+});
+
+test("the six arrivals share a state read and offer a choice without assuming a state", async ({ page }) => {
+  const requests = await stubHome(page, { session: { authenticated: true, csrfToken: "state-proof" } });
+  await page.route("**/api/v1/me/library/games/recent-0", async route => {
+    expect(route.request().method()).toBe("PUT");
+    expect(route.request().postDataJSON()).toEqual({ state: "playing" });
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Recién llegados" });
+  await expect(recent.getByRole("article")).toHaveCount(6);
+  await recent.getByRole("button", { name: "Añadir Ori a Mis juegos" }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("button", { name: "Jugando" }).click();
+  await expect(recent.getByRole("button", { name: "Jugando: cambiar el estado de Ori" })).toBeVisible();
+  expect(requests.filter(path => path.startsWith("/api/v1/me/library/states?"))).toEqual([stateRead]);
 });
 
 const pageFits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -252,7 +280,7 @@ const pageFits = (page: Page) => page.evaluate(() => document.documentElement.sc
 /** No element inside a preview is wider than the page's own column (clipping would hide it). */
 const clipped = (page: Page) => page.evaluate(() => [...document.querySelectorAll(".home-page section, .home-page article")]
   .filter((element) => element.getBoundingClientRect().right > innerWidth + 0.5 || element.getBoundingClientRect().left < -0.5)
-  .filter((element) => !element.closest(".home-days, .home-day-games, .home-feature-visual, .home-feature-light"))
+  .filter((element) => !element.closest(".home-more-list"))
   .map((element) => element.className || element.tagName));
 
 for (const width of [320, 390, 834, 1320]) {
@@ -275,21 +303,25 @@ for (const width of [320, 390, 834, 1320]) {
       await expect(page.getByRole("region", { name: region })).toBeAttached();
     }
     await expect(page.getByRole("list", { name: "Podio de Jugadores IGDB" }).getByRole("article")).toHaveCount(3);
-    await expect(page.getByRole("list", { name: "Más destacados" }).getByRole("article")).toHaveCount(4);
+    await expect(page.getByRole("list", { name: "Próximos lanzamientos" }).getByRole("article")).toHaveCount(6);
     await expect(lead.getByRole("link", { name: LEAD, exact: true })).toBeInViewport();
-    await expect(page.getByRole("link", { name: "Abrir Destacados" })).toBeInViewport();
+    await page.getByRole("button", { name: "Rechazar todo" }).click();
+    await expect(page.getByRole("link", { name: "Ver destacados" })).toBeInViewport();
     await expect(lead.locator(".home-feature-art")).toBeVisible();
     await expect(lead.locator(".home-feature-art img")).toHaveCSS("object-fit", "cover");
+    if (width >= 720) {
+      await expect(lead.locator(".home-feature-art img")).toHaveCSS("object-position", "50% 0%");
+      const frame = await lead.locator(".home-feature-art").boundingBox();
+      expect(Math.abs(frame?.y ?? Infinity)).toBeLessThan(3);
+    }
     if (width === 1320) {
-      // Measure the opening after the visitor has made their consent choice.
-      await page.getByRole("button", { name: "Rechazar todo" }).click();
       // The artwork leads the first view while the calendar and more games remain discoverable.
       const hero = await lead.boundingBox();
       expect(hero?.y ?? Infinity).toBeLessThan(285);
       expect(hero?.height ?? 0).toBeGreaterThanOrEqual(500);
-      await expect(page.getByRole("list", { name: "Semanas del mes" }).getByRole("button").last())
+      await expect(page.getByRole("list", { name: "Fechas de lanzamiento" }).getByRole("button").last())
         .toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole("list", { name: "Más destacados" }).locator(".home-more-media").first())
+      await expect(page.getByRole("list", { name: "Próximos lanzamientos" }).locator(".home-more-media").first())
         .toBeInViewport({ ratio: 0.25 });
     }
     const podiums = page.locator(".home-podium-source");
@@ -392,7 +424,7 @@ for (const width of [320, 390]) {
 test("a cold load keeps the home's own loading surface while its reads are pending", async ({ page }) => {
   await page.setViewportSize({ width: 1320, height: 900 });
   await stubHome(page);
-  await page.route("**/api/v1/featured-releases*", () => undefined);
+  await page.route("**/api/v1/releases?*", () => undefined);
   await page.goto("/");
 
   await expect(page.getByRole("status")).toHaveText("Cargando Gameómetro…");
@@ -436,7 +468,7 @@ test("keyboard reaches the featured release, chooses a calendar day and reaches 
   await page.setViewportSize({ width: 1320, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests = await stubHome(page);
-  await page.goto("/?inicio=semana");
+  await page.goto("/");
 
   const primary = page.getByRole("link", { name: LEAD, exact: true });
   await primary.focus();
@@ -449,13 +481,18 @@ test("keyboard reaches the featured release, chooses a calendar day and reaches 
   await expect(releases.getByRole("button", { name: "Mis plataformas" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(platform).toBeFocused();
-  const day = releases.getByRole("button", { name: /29 oct 2026/ });
+  const reads = () => requests.filter(path => path.startsWith("/api/v1/releases?"));
+  const initial = reads();
+  const day = releases.getByRole("button", { name: /The Wolf Among/ });
   await day.focus();
   await expect(day).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
   await expect(day).toHaveAttribute("aria-pressed", "true");
-  await expect(releases.getByRole("heading", { name: "Phantom Blade Zero" })).toBeVisible();
-  expect(requests).toContain("/api/v1/releases?from=2026-10-29&to=2026-10-29&sort=hype&includeFeaturedMedia=true&page=1&pageSize=5");
+  await expect(releases.getByRole("heading", { name: /The Wolf Among/ })).toBeVisible();
+  await expect(page).toHaveURL(/\?juego=wolf$/);
+  await releases.getByRole("button", { name: "Juego anterior" }).click();
+  await expect(releases.getByRole("heading", { name: LEAD })).toBeVisible();
+  expect(reads()).toEqual(initial);
 
   const topometro = page.getByRole("region", { name: "TOPómetro" });
   await topometro.getByRole("link", { name: "Ver TOPómetro de Comunidad Gameómetro" }).focus();
@@ -467,64 +504,27 @@ test("keyboard reaches the featured release, chooses a calendar day and reaches 
   await expect(page.locator(".home-rank").first()).toBeVisible();
 });
 
-test("phone keeps the controls, month rail and summary compact and switches podiums", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 900 });
+test("phone swipes across releases, filters platforms and switches podiums", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await stubHome(page);
-  await page.route("**/api/v1/featured-releases?granularity=month", (route) => route.fulfill({ json: {
-    ...featured,
-    granularity: "month",
-    month: "2026-11",
-    window: { from: "2026-11-01", to: "2026-11-30" },
-  } }));
-  await page.route("**/api/v1/release-calendar?month=2026-11*", (route) => route.fulfill({ json: {
-    month: "2026-11",
-    evaluatedOn: "2026-10-28",
-    window: { from: "2026-11-01", to: "2026-11-30" },
-    navigation: { first: "2026-10", last: "2027-03" },
-    activeFilters: { platformIds: [], regionIds: [] },
-    availableFilters: { platforms: [], regions: [] },
-    days: [{ date: "2026-11-30", gameCount: 16, expectationLevel: 1 }],
-    presentation: { dayPreviewSize: 3 },
-  } }));
   await page.goto("/");
-  const rail = page.getByRole("list", { name: "Semanas del mes" });
-  await expect(rail.getByRole("button")).toHaveCount(6);
-  const rowCount = await rail.getByRole("button").evaluateAll((buttons) =>
-    new Set(buttons.map((button) => button.getBoundingClientRect().top)).size,
-  );
-  expect(rowCount).toBe(1);
-  expect(await rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-
+  await page.getByRole("button", { name: "Rechazar todo" }).click();
+  const hero = page.getByRole("article", { name: LEAD });
+  await hero.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 285, clientY: 190 }] });
+  await hero.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: 60, clientY: 200 }] });
+  await expect(page.getByRole("article", { name: /The Wolf Among/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Fechas de lanzamiento" }).getByRole("button")).toHaveCount(7);
   const platform = page.getByRole("button", { name: "Plataforma Todas" });
-  const featuredLink = page.getByRole("link", { name: "Abrir Destacados" });
-  expect((await platform.boundingBox())?.y).toBe((await featuredLink.boundingBox())?.y);
-  const disclosure = page.getByText("Expectación", { exact: true });
-  const summary = page.getByRole("status").filter({ hasText: "Noviembre 2026" });
-  await expect(disclosure).toBeVisible();
-  expect(Math.abs(((await disclosure.boundingBox())?.y ?? 0) - ((await summary.boundingBox())?.y ?? 0))).toBeLessThan(44);
-  await disclosure.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("list", { name: "Niveles de expectación" })).toBeVisible();
-  await page.keyboard.press("Space");
-  await expect(page.getByRole("list", { name: "Niveles de expectación" })).toBeHidden();
-
   await platform.click();
   await expect(platform).toHaveAttribute("aria-expanded", "true");
-  const panelId = await platform.getAttribute("aria-controls");
-  // The platform panel must receive touches where it covers the legend button.
-  await expect.poll(() => disclosure.evaluate((button, id) => {
-    const { x, y, width, height } = button.getBoundingClientRect();
-    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-    return id !== null && document.getElementById(id)?.contains(hit);
-  }, panelId)).toBe(true);
   const releases = page.getByRole("region", { name: "Lanzamientos" });
   await releases.getByRole("link", { name: "PlayStation 5", exact: true }).click();
   await expect(page.getByRole("button", { name: "Plataforma PlayStation 5" })).toHaveAttribute("aria-expanded", "false");
-  const explore = await page.getByRole("link", { name: "Ver todos los lanzamientos" }).boundingBox();
-  const calendar = await page.getByRole("link", { name: "Ver calendario" }).boundingBox();
-  expect(explore).not.toBeNull();
-  expect(calendar).not.toBeNull();
-  expect(explore?.y).toBe(calendar?.y);
+  await expect(page.getByRole("link", { name: "Ver todos los lanzamientos" })).toHaveCount(0);
+  const recent = page.getByRole("region", { name: "Recién llegados" });
+  const calendar = recent.getByRole("link", { name: "Ver calendario" });
+  await expect(calendar).toHaveAttribute("href", "/lanzamientos/calendario?platformIds=" + PS5.platformId);
+  await expect(recent.getByRole("link", { name: "Ori", exact: true })).toBeVisible();
   expect(await pageFits(page)).toBe(true);
 
   const topometro = page.getByRole("region", { name: "TOPómetro" });
@@ -544,11 +544,14 @@ test("the artwork and open space in the hero link to the game", async ({ page })
   await stubHome(page);
   await page.goto("/");
   const lead = page.getByRole("article", { name: LEAD });
-  await expect(lead.getByRole("link", { name: /Jugadores IGDB: fuente/ })).toBeVisible();
+  await expect(lead).toBeVisible();
+  // Even a release with both community and external scores keeps the upcoming strip score-free.
+  const discovery = page.getByRole("region", { name: "Lanzamientos", exact: true });
+  await expect(discovery.getByRole("list", { name: /^Puntuaciones de / })).toHaveCount(0);
   const art = await lead.locator(".home-feature-art").boundingBox();
   expect(art).not.toBeNull();
   if (art === null) return;
-  await page.mouse.click(art.x + art.width - 25, art.y + 35);
+  await page.mouse.click(art.x + art.width - 25, art.y + art.height / 2);
   await expect(page).toHaveURL(/\/games\/lead\/lead$/);
 });
 
@@ -616,12 +619,14 @@ test("a signed-in player gets their own activity and no sign-in invitation", asy
   await expect(page.getByRole("button", { name: `La quiero: ${LEAD}` }))
     .toHaveAttribute("aria-pressed", "false");
 
-  // Three bounded first pages, the shared inbox, the header's avatar and the hearts' status read.
+  await expect(page.getByRole("button", { name: "Añadir Ori a Mis juegos" })).not.toHaveAttribute("aria-disabled", "true");
+  // Three bounded first pages, the shared inbox, the header avatar and both batches of card actions.
   const personalReads = requests
     .map((path) => new URL(path, "https://gameometro.test"))
     .filter((url) => url.pathname.startsWith("/api/v1/me/") && url.pathname !== "/api/v1/me/platform-preferences");
   expect(personalReads.map((url) => url.pathname + url.search).filter((read) => !read.startsWith("/api/v1/me/wishlist/status")).sort())
     .toEqual([
+      stateRead,
       "/api/v1/me/library?state=playing&page=1&pageSize=3",
       "/api/v1/me/notifications",
       "/api/v1/me/public-profile",
@@ -629,7 +634,7 @@ test("a signed-in player gets their own activity and no sign-in invitation", asy
       "/api/v1/me/wishlist?page=1&pageSize=3",
     ]);
   const status = personalReads.find((url) => url.pathname === "/api/v1/me/wishlist/status");
-  expect(status?.searchParams.getAll("gameIds")).toEqual(featured.items.map((item) => item.gameId));
+  expect(status?.searchParams.getAll("gameIds")).toEqual(rolling.items.map((item) => item.gameId));
   expect((await analyzeAccessibility(page)).violations).toEqual([]);
 
   // Figures four in a row and two by two on phones; shelves side by side from tablet width.

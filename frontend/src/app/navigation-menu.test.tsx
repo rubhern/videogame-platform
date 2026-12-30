@@ -26,7 +26,7 @@ function renderCompactHeader(path: string) {
   const router = createMemoryRouter(
     [{
       path: "*",
-      element: <><AccountSheet /><NavigationMenu /><h1>Outside</h1><button>Next control</button></>,
+      element: <><AccountSheet /><NavigationMenu above /><h1>Outside</h1><button>Next control</button></>,
     }],
     { initialEntries: [path] },
   );
@@ -210,7 +210,7 @@ describe("compact account sheet", () => {
 });
 
 describe("compact header", () => {
-  it("replaces the visible sections and account control with the account and Menú triggers below tablet width", async () => {
+  it("keeps search and Menú in the phone shortcuts and the account in its own sheet", async () => {
     stubSession({ authenticated: false });
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-width: 719px)",
@@ -226,6 +226,6 @@ describe("compact header", () => {
     expect(within(banner).queryByRole("button", { name: "Lanzamientos" })).not.toBeInTheDocument();
     expect(within(banner).queryByRole("link", { name: "Iniciar sesión" })).not.toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Gameómetro · Inicio" })).toBeInTheDocument();
-    expect(within(banner).getAllByRole("search").length).toBeGreaterThan(0);
+    expect(within(banner).getByRole("button", { name: "Buscar juegos" })).toHaveAttribute("aria-haspopup", "dialog");
   });
 });

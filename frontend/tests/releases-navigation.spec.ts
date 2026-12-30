@@ -34,20 +34,19 @@ test.beforeEach(async ({ page }) => {
 
 // From tablet width the sections are visible; phones carry them in the Menú sheet (header spec).
 for (const width of [720, 834, 1320]) {
-  test(`release disclosure supports touch, keyboard, active routes and history at ${width}px`, async ({ page }, testInfo) => {
+  test(`release menu supports touch, keyboard, active routes and history at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/?month=2026-08");
     await expect(page).toHaveURL(/\/lanzamientos\/destacados\?month=2026-08$/);
     await expect(page).toHaveTitle("Destacados del mes · Gameómetro");
     const nav = page.getByRole("navigation", { name: "Principal" });
-    const trigger = nav.getByRole("button", { name: "Lanzamientos" });
-    // TOPómetro (#386) waits in Lo mejor, the section beside Lanzamientos.
-    await expect(nav.getByRole("button", { name: "Lo mejor" })).toHaveAttribute("aria-expanded", "false");
+    const trigger = page.getByRole("button", { name: "Menú" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await trigger.tap();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario"]);
+    await expect(nav.getByRole("list", { name: "Lanzamientos" }).getByRole("link")).toHaveText(["Destacados", "Próximos destacados", /Más esperados\s*\d{4}/, "Explorar", "Calendario"]);
     await expect(nav.getByRole("link", { name: "Destacados", exact: true })).toHaveAttribute("aria-current", "page");
-    const panel = page.locator(".releases-panel").filter({ visible: true });
+    const panel = page.locator(".navigation-menu .header-sheet-panel").filter({ visible: true });
     const box = await panel.boundingBox();
     if (!box) throw new Error("The releases panel is not rendered");
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -89,7 +88,8 @@ for (const width of [720, 834, 1320]) {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await trigger.click();
     await trigger.focus();
-    for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+    await nav.getByRole("link").last().focus();
+    await page.keyboard.press("Tab");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 }
@@ -99,7 +99,7 @@ test("direct canonical links reload and forced colours keep current navigation a
   await page.goto("/lanzamientos/destacados?week=2026-W33");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Destacados de la semana" })).toBeVisible();
-  const trigger = page.getByRole("button", { name: "Lanzamientos", exact: true });
+  const trigger = page.getByRole("button", { name: "Menú", exact: true });
   await trigger.focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
@@ -117,7 +117,7 @@ for (const forcedColors of ["none", "active"] as const) {
     await page.emulateMedia({ forcedColors, reducedMotion: "reduce" });
     // A keyboard route change from the home focuses the main landmark without drawing it.
     await page.goto("/");
-    await page.getByRole("button", { name: "Lanzamientos", exact: true }).focus();
+    await page.getByRole("button", { name: "Menú", exact: true }).focus();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
@@ -139,7 +139,7 @@ for (const forcedColors of ["none", "active"] as const) {
     await expect(week).toBeFocused();
     await expect(week).toHaveCSS("outline-style", "solid");
 
-    const releases = page.getByRole("button", { name: "Lanzamientos", exact: true });
+    const releases = page.getByRole("button", { name: "Menú", exact: true });
     await releases.focus();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");

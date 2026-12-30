@@ -203,7 +203,7 @@ work never brings them back.
   cover grid and a closing row. The closing row places the result total on the left and the
   pager on the right, with both pager links on one row on phones; it omits a repeated page
   position and is absent without results. Moving between Destacados, the explorer and the calendar belongs
-  to the Lanzamientos disclosure; there is no recent/upcoming switch (#285). Inside **Lanzamientos**, a
+  to the Lanzamientos group in Menú; there is no recent/upcoming switch (#285). Inside **Lanzamientos**, a
   **Lista | Calendario** switch in the style of the Destacados period selector closes the title's row and
   moves between the explorer and the [release calendar](#release-calendar) (#250), carrying the
   filters and the month; **Lanzamientos** stays current in the navigation on both.
@@ -245,54 +245,37 @@ work never brings them back.
 
 ## Header and navigation
 
-- **Status:** Post-MVP (#358, owner-requested; implemented, awaiting owner review). These
-  responsive rules supersede the earlier phone and tablet header layouts. The compact header's
-  separate account sheet and grouped Menú follow an owner decision of 2026-11-26, as does the
-  **Lo mejor** section that holds TOPómetro on every width. The visible header's dropdowns carry
-  the sheets' language from tablet width at the owner's request of the same day; their desktop
-  treatment was delegated and awaits owner review. The fourth section, **Videojuegos españoles**
-  (#614), moved the single row from 1024px to 1160px; it awaits owner review.
+**Status.** The owner selected the compact Horizonte header in December 2026. Its single
+**Menú** replaces the separate desktop section buttons. The phone retains its bottom bar
+and separate account sheet (#358).
 
-**Surface.** The header floats over the page's stage on a soft scrim rather than a solid bar, in
-the [brand identity](#brand-identity): the current section carries a short fire rule, and search
-and account sit on night with ice edges. Its labels keep their size at every width; when space
-runs out the layout changes, never the type.
+**Surface.** The header floats over the page's stage on a soft scrim in the
+[brand identity](#brand-identity). Keep the centre clear for artwork. Search and account
+sit on night with ice edges. The logo links to `/` as **Gameómetro · Inicio** and marks
+the home as current. **Inicio** also leads the bottom bar on phones.
 
 **Sections.** The primary navigation holds four sections, in this order on every width and named
 in the [product glossary](../product/glossary.md#user-facing-terms):
 
-1. **Lanzamientos** (#385), one disclosure containing **Destacados**, **Próximos destacados**, **Más esperados**,
-   **Explorar** and **Calendario**, in that order in both header layouts. **Más esperados**
-   pairs its label with the API's year in ice at the trailing edge. Its desktop current row
-   uses a raised fill and an ice rule. The compact Lanzamientos rows use hairline separators
-   with the annual year as the trailing readout. The native button exposes its expanded state and controlled
-   panel; native links use Tab, Enter and normal browser navigation. Escape closes it and returns
-   focus to the button; leaving it, pressing outside or navigating closes it. The active release
-   section keeps the short fire rule and is announced as current; its active destination is
-   highlighted and announced as the current page. Preserve the account panel's surface, spacing
-   and focus language.
-2. **Lo mejor**, a disclosure in the same interaction and surface language as Lanzamientos,
-   for what Gameómetro presents as the best games; each destination names whose judgement it
+1. **Lanzamientos** (#385) contains **Destacados**, **Próximos destacados**, **Más esperados**,
+   **Explorar** and **Calendario**, in that order. **Más esperados** pairs its label with
+   the API's year in ice at the trailing edge.
+2. **Lo mejor** groups the rankings. Each destination names whose judgement it
    shows and never mixes sources. Only the general ranking uses the **TOPómetro** lockup at
    cap height (#386). The next links are [**Mejores juegos de [año]** and
    **Mejores indies de [año]**](#annual-topómetro). Both show the current Madrid year
    in the trailing readout style of **Más esperados**. The last link is [**GOTY**](#game-of-the-year). Lo mejor is
    current while any of its four destinations is shown, past GOTY editions included.
-3. **Plataformas**, a disclosure in the same interaction and surface language as Lanzamientos.
-   **Descubre juegos para tu plataforma** introduces four logo/name tiles in two columns, in the
-   featured order, directly to their catalogues, followed by **Ver todas las plataformas** to the
-   index. Below 420px, each logo sits above its name to keep platform names legible.
-   The dropdown offers one destination per platform; switching experiences belongs to the
-   [shared platform navigation](#shared-platform-navigation). Escape restores trigger focus;
-   blur, outside press and navigation close it.
-4. **Videojuegos españoles** (#614), a disclosure in the same language with the section's five
-   views: **Destacados**, **Próximos**, **Lanzamientos**, **Catálogo** and **TOPómetro**.
+3. **Plataformas** offers four logo/name tiles in two columns, in the featured order,
+   directly to their catalogues, followed by **Ver todas las plataformas** to the index.
+   Switching experiences belongs to the [shared platform navigation](#shared-platform-navigation).
+4. **Videojuegos españoles** (#614) contains **Destacados**, **Próximos**, **Lanzamientos**,
+   **Catálogo** and **TOPómetro**.
    Assistive technology hears each one with "de videojuegos españoles", because the other
    sections hold links with the same names.
 
-A section whose page is shown carries the fire rule and `aria-current="page"`; **Plataformas** also
-carries the rule, as `aria-current="true"`, on a platform's destination such as
-[Explorar catálogo](#explorar-catálogo).
+Mark the active section heading with `aria-current="true"`, including **Plataformas** on
+a platform's destination such as [Explorar catálogo](#explorar-catálogo).
 
 Catalogue shortcuts, account destinations and footer links mark the exact current page with
 `aria-current="page"` and a visible indicator. The preferred-platforms checkbox has a separate
@@ -311,38 +294,36 @@ titles (**Mis juegos**, **Tus estadísticas**, …). Post-MVP (#162), anonymous 
 BFF/OIDC navigation directly to the hosted Gameómetro identity screens; discovery stays anonymous
 and the inline rating authentication boundary remains available.
 
-**Desktop, from 1160px.** One row: identity, the four sections, search and account. Search
-gives way first, before the sections lose anything; the compact mark replaces the lockup until
-1280px so the row keeps the search usable.
+**Desktop and tablet, from 720px.** The logo and **Menú** start the row. The search
+button, notifications and account sit at the other end. Below 900px use the compact brand
+mark. Keep both anonymous account links visible.
 
-**Tablet, 720–1159px.** Two rows: the lockup, search and the account control above, the sections
-below. Search takes the width the first row leaves. The anonymous entry links stay visible.
+**Menú** opens one opaque night panel below the header without a scrim. Use the ice top edge,
+condensed group labels, hairlines, rows at least 44px tall and the current page's fire rule
+at its row's edge. Arrange the four groups in one row from 1100px and two columns below it.
+Keep all destinations accessible without nested disclosures. The panel scrolls on short
+screens. Escape returns focus to the trigger. Leaving the menu, pressing outside or following
+a link dismisses it. **Mi cuenta** retains its separate dropdown.
 
-**The dropdowns, from 720px.** Lanzamientos, Lo mejor, Plataformas, Videojuegos españoles and `Mi cuenta` open panels anchored
-under their buttons, without a scrim, in the language of the compact sheets below at desktop
-scale: an opaque night panel with an ice top edge, uniform rows of at least 44px, the
-condensed group labels and hairlines, and the current page's fire rule at its row's edge. With a
-pointer a destination shows the sheets' trailing chevron only while it is hovered or focused, so
-the panel stays quiet until a row is chosen; logout carries none. **Mi perfil** leads the account
-panel with the round avatar that the `Mi cuenta` trigger also wears: the player's own
-[avatar](#public-player-profile), shared or not, or the generic ice figure without one or while
-it cannot be read. Plataformas keeps its
-lead above the tiles and **Ver todas las plataformas →** beneath them, and its panel stays within
-the viewport from 720px.
+**Mi perfil** leads the account panel with the round avatar that the `Mi cuenta` trigger also wears:
+the player's own [avatar](#public-player-profile), shared or not, or the generic ice figure while
+it is unavailable.
 
-**Compact, below 720px.** One row: the lockup, never the lone mark, then search, the account
-trigger and the **Menú** button, each at least 44px. Below 620px search is an icon that opens the
-existing catalogue search in a keyboard-accessible dialog; from 620px it is the field itself. The
-visible sections and the account control are absent: navigation and the account each open a
-sheet of their own and never share one. Below 380px the anonymous trigger keeps to its icon, and
-below 360px the row's gap and the lockup tighten slightly so four controls fit from 320px; the
-type never shrinks.
+The magnifying glass and `/` focus the catalogue search. Expand towards the logo up to 640px,
+keeping notifications and account in place. Escape dismisses suggestions first, then restores
+the button and its focus. Leaving the field collapses it. Reopening on the same page restores
+the draft. On the results page keep the field visible for editing.
 
-**The sheets.** Two disclosures, not modals: native buttons with their expanded state and
-controlled sheet. Each opens an opaque night sheet under the header row, with an ice top edge,
-over a scrim that dims the page and takes the tap that closes it, so nothing beneath acts; the
-header row stays usable above the scrim, and pressing the other trigger closes the open sheet, so
-only one shows at a time.
+**Compact, below 720px.** Keep the lockup, notifications and account at the top. A fixed
+bottom bar reserves space above the safe area and offers **Inicio**, **Calendario**, **Buscar**,
+**Destacados** and **Menú**. Use labelled controls at least 44px tall. Buscar opens the existing
+keyboard-accessible catalogue search dialog. The menu retains every destination in the four
+sections. The account keeps its own sheet. Below 380px the anonymous entry uses its icon.
+
+**Phone sheets.** Each native disclosure button reports its expanded state and controls one
+opaque night sheet with an ice edge. The account opens below the header and Menú opens above
+the bottom bar. A scrim takes the outside tap that closes a sheet. The other trigger remains
+usable and opening it dismisses the first sheet.
 
 - The **account trigger** shows the session: with one it is the avatar, named `Mi cuenta`;
   without one it reads `Entrar` (a person icon below 380px). Its sheet holds the account only:
@@ -350,7 +331,7 @@ only one shows at a time.
   side by side, or the **Account** actions above at row height: Mi perfil with a 40px round
   avatar and every destination with the menu's trailing chevron. With a session, logout is reached without scrolling down to 320×760; while the consent notice
   is open the sheet scrolls to it.
-- **Menú** follows it. Its glyph is three bars that cross into a close mark while open. Its sheet
+- **Menú** ends the bottom bar. Its glyph is three bars that cross into a close mark while open. Its sheet
   holds the `Principal` navigation only: **Lanzamientos**, **Lo mejor**, **Plataformas** and
   **Videojuegos españoles**, each a small heading (`h2`) in the instrument's condensed uppercase voice over uniform rows of at
   least 48px. Lanzamientos and Lo mejor keep their desktop labels and trailing readouts.
@@ -362,10 +343,9 @@ Focus stays on the button when a sheet opens, and the sheet follows it in the ta
 Escape closes it and returns focus to the button; leaving it, pressing outside, following a link
 or showing another page closes it, and a link to the page already shown returns focus to the
 button. A query change on the same page, such as the **Mis plataformas** checkbox on the
-explorer, keeps it open. A sheet scrolls within the space below the header, including when the
-consent notice is open. A strip of the dimmed page remains tappable below it.
+explorer, keeps it open. A sheet scrolls within the available viewport and leaves a tappable strip of the dimmed page.
 
-**Motion and forced colours.** A sheet unrolls from the header row, its groups follow in reading
+**Motion and forced colours.** A sheet opens beside its trigger, its groups follow in reading
 order and Menú's bars cross, all under the [motion rules](#depth-and-motion); nothing moves under
 reduced motion. Forced colours outline the current page in `Highlight` and return every header
 surface to system colours.
@@ -646,13 +626,14 @@ the executable values; these constraints hold wherever they are used:
   existing URL-backed bounded search, exposes a labelled search landmark, supports the `/`
   focus shortcut and reports the OpenAPI query limit before navigation.
 - The search's typeahead popup (#156) follows the owner's approved search-popup reference:
-  an opaque night overlay with an ice top edge, anchored under the search at its width, a
+  an opaque night overlay with an ice top edge, anchored below the search, a
   `Resultados (N)` header with the `Enter` hint, compact rows (landscape cover crop, title, then
   platform icons, a divider, any alias and the year), the ice-edged active row with its `↵`
   badge, and a separated **Ver todos los resultados** footer. It is a combobox whose focus stays in the
-  input. From tablet width the rows use the larger page scale and the desktop search column
-  grows to 680px, so the search and its popup share that width; platform icons are separated
-  by a dot, with none after the last. Loading keeps the previous row count as placeholders; empty and failure states are
+  input. From tablet width the panel aligns with the right edge of the field and extends left
+  to at least 640px where space allows. Keep navigation in place. Titles wrap in full and the
+  row reserves room for the selection badge to keep other results still. Platform icons are
+  separated by a dot, with none after the last. Loading keeps the previous row count as placeholders; empty and failure states are
   compact messages that never block the full search. On phones it spans the search
   dialog's row, wraps metadata instead of clipping it and drops the keyboard hints. Wide
   platform wordmarks keep their ratio at the row height. Genres, summary, developers,
@@ -868,40 +849,41 @@ instead of pushing the page down afterwards (#656).
 
 ## Home
 
-Post-MVP, the interactive home is implemented on the redesign branch for owner review.
-It revisits the 2026-10-28 decision to share Destacados's hero. Former landing links
-still resolve to their original features.
+**Horizonte** is implemented for owner review. The owner selected this opening in December
+2026, superseding the month-first home. Destacados keeps its month-first period browser.
+**Descubre tu próximo juego** remains the accessible page heading. The game's title is the
+first visible headline.
 
-**Opening.** **Descubre tu próximo juego** and a short introduction to Gameómetro’s
-platform releases and player ratings lead into **Semana | Mes**, the API's adjacent
-periods and a **Plataforma** selector. The home opens on the current month (owner decision,
-2026-12-23), the default Destacados shares. The timeline shows
-seven days for a week and Monday-to-Sunday groups clipped to the selected month for a month.
-Past and upcoming dates use the calendar's release counts and expectation levels from the
-current catalogue. Each weekly group adds up its daily counts and takes the colour of its most
-anticipated day. Selecting a day or
-group reads up to five releases ordered by interest from Explorar, with the same artwork
-[Destacados](#featured-releases) gives them, and updates the panorama and cards. The complete period uses the selection from Destacados. Approximate releases
-stay at their stated precision. A date slot has a visible focus ring and pressed state.
-The controls use native links and buttons. From desktop width, the shorter heading, controls
-and one-line calendar slots keep the artwork high in the viewport. The period is on the left,
-with the platform filter and **Abrir Destacados** grouped on the right. On phones, the platform
-filter and **Abrir Destacados** share a row. Month weeks stay in a single rail that scrolls
-within the home when needed.
-**Expectación** opens the legend beside the period summary.
+**Próximos lanzamientos.** Select the seven highest-interest games releasing in the next
+30 Madrid calendar days, from tomorrow through day 30 inclusive. Open with the highest-ranked
+game. Show the other six in release order, earliest first, with portrait covers, titles, dates,
+platform icons and independent wishlist controls. Changing the lead keeps the remaining cards
+in chronological order. Show the dates on the games and timeline only.
 
-**Panorama and destinations.** The lead game's panoramic art blends into the night canvas behind the title,
-release facts and available scores. On desktop, the stage spans the content column and grows
-with the viewport height. Artwork runs across it with a directional shade under the larger
-title, while portrait covers retain their proportions beside the copy. The title link spans
-the hero, and the IGDB attribution keeps its own target. The artwork sits above the facts on
-phones. Up to four cards follow. The ice **Abrir Destacados** action keeps the week or month
-and an explicit platform. **Ver todos los lanzamientos** keeps the selected date range and
-platform. **Ver calendario** opens the dedicated upcoming calendar. Both links share one row
-on phones. The current period,
-date slot and explicit platform can be restored from the home URL. A temporary platform
-choice leaves the saved preferences intact. The account's preference switch also applies
-to the home.
+**Recién llegados.** Immediately below, select up to six high-interest games released in the
+last 30 Madrid calendar days, including today. Exclude all seven upcoming games, even if a game
+arrives on different platforms in both windows. Show the most recent first, with a portrait
+cover, title, compact date, first available genre and [library shortcut](#personal-game-states).
+
+Both selections use the explicit platform or the current preference switch before ranking.
+Keep rank order for ties and show shorter selections when there are fewer games. Each row
+scrolls independently on narrow screens.
+
+**Panorama and timeline.** Landscape art reaches the edges behind the header, shaded under
+the title, date, platform marks, region and release stage. Omit scores from all seven upcoming
+games, even for games already rated on other platforms. The title link covers the panorama.
+Keep the wishlist control independently operable. Centre landscape art horizontally and preserve
+the top edge on tablet and desktop. Artwork sits above the facts on phones. Each game has its own date marker, ordered
+chronologically with ties in rank order. Keep the release's stated precision. Mark the active
+game with the fire needle and a pressed state. Markers, desktop arrows and horizontal swipes
+change the game without autoplay or another release read. The selected game (`juego`) and
+explicit platform (`plataforma`) travel in the URL and survive a return from a game.
+A temporary choice leaves saved preferences intact.
+
+**Destinations.** **Ver destacados** opens [Destacados](#featured-releases) with the explicit
+platform and the existing week, month and year controls. Former home period links lead there.
+**Ver calendario** sits beside **Recién llegados** in the same link style and opens the
+release calendar with the explicit platform.
 
 **Más esperados.** After release discovery, a compact strip shows the first three games of the
 current annual selection with the same artwork fallbacks. Each image and title opens its game.
@@ -957,10 +939,10 @@ uses a larger cover and an ice position readout. Each eligible row uses the shar
 control. On narrow screens the lists stack and show three rows each, with an independent button
 to show the remaining rows.
 
-**States.** A preview's loading, empty and failed reads are isolated. The opening preloads the
-featured selection, both TOPómetro sources and the platform directory. The timeline reads up
-to two calendar months for its markers. Selecting a date reads one bounded page on demand. Reduced motion shows the settled page. Forced colours preserve the selected
-date and source outlines.
+**States.** Each preview handles its own loading, empty and error states. The opening
+preloads the rolling selection, both TOPómetro sources and the platform directory. The server
+evaluation day corrects clock differences. Refresh at Madrid midnight. Reduced motion shows the
+settled page. Forced colours preserve the selected game and source indicators.
 
 ## Release calendar
 
@@ -981,8 +963,7 @@ The grid uses Monday-to-Sunday columns. Days outside the month are blank and dat
 the evaluation day are inactive. A day button announces its date, release count and expectation
 level. The legend pairs five points with their levels, grey through blue, yellow, orange and
 red. A day takes the level the API serves for its most anticipated game; grey means that none
-reaches the first level. A day without releases carries no point. The home uses the same legend, and
-its weeks follow [Home](#home).
+reaches the first level. A day without releases carries no point.
 
 Choosing a day opens its games below the grid, ordered by interest, with a total and native
 pagination. The day and its page travel with the month and filters in the URL. A change of day,
@@ -2283,8 +2264,8 @@ The standard empty notice and reorder feedback remain available.
 
 The home and Destacados lead games place an ice-outlined, night-backed heart alongside
 the release facts. The game page places the same icon-only control at the end of the
-title, after the subtitle when present. In cards and TOPómetro, the unboxed heart sits
-next to the title.
+title, after the subtitle when present. The upcoming home cards put the heart on a night
+disc over the cover. Other cards and TOPómetro keep the unboxed heart beside the title.
 The heart has its own pointer target and keyboard focus even where the title link
 covers the rest of the card. Its accessible name includes the game title. A native toggle
 announces the saved state and shows a filled heart. Visitors use a sign-in link to
@@ -2312,6 +2293,10 @@ note *Podrás marcar otros estados cuando el juego salga.* In a **Mis puntuacion
 row's select, the other states are disabled options and the select is described as
 *Solo Deseado hasta que salga.*
 
+On **Recién llegados**, a plus in the cover corner opens the same state picker for a
+signed-in player. A check replaces the plus when the player has a state. Its accessible
+name includes the state and title. Read states for the displayed games in one batch.
+For anonymous visitors the plus links to sign-in and returns to the selection.
 Rows on **Mis juegos** carry the same control as a compact outlined chip: a dot in the
 state's colour (Deseado fire-light, Pendiente muted, Jugando ice, Completado warm,
 Abandonado a hollow ring), the state's name and a caret, opening the same sheet. The

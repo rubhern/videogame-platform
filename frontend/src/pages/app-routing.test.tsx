@@ -72,7 +72,6 @@ const featuredResponse = {
 } as const satisfies components["schemas"]["FeaturedReleases"];
 
 beforeEach(() => {
-  // The home composes the featured week, the calendar, TOPómetro and the platform directory (#382).
   stubHomeApi({
     featured: () => Response.json(featuredResponse),
     releases: () => Response.json(releasesResponse),
@@ -84,7 +83,7 @@ afterEach(() => {
 });
 
 describe("application routing", () => {
-  it("opens on the home through the application providers, with no section current", async () => {
+  it("opens on the home through the application providers, with Inicio current", async () => {
     renderApp();
 
     expect(
@@ -92,9 +91,8 @@ describe("application routing", () => {
     ).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 2, name: "Pragmata" })).toBeInTheDocument();
     expect(document.title).toBe("Gameómetro – Lanzamientos y ranking de videojuegos");
-    expect(screen.getByText("En Gameómetro puedes ver qué juegos llegan a tu plataforma y puntuarlos.")).toBeVisible();
-    const primary = screen.getByRole("navigation", { name: "Principal" });
-    expect(within(primary).getByRole("button", { name: "Lanzamientos" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Gameómetro · Inicio" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Menú" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens the existing explorer through Lanzamientos and returns to Destacados", async () => {
@@ -102,17 +100,17 @@ describe("application routing", () => {
     const { router } = renderApp("/lanzamientos/destacados");
     await screen.findByRole("heading", { name: "Destacados del mes" });
     const primary = () => screen.getByRole("navigation", { name: "Principal" });
-    await user.click(within(primary()).getByRole("button", { name: "Lanzamientos" }));
+    await user.click(screen.getByRole("button", { name: "Menú" }));
     const annual = await within(primary()).findByRole("link", { name: "Más esperados 2027" });
     expect(annual).toHaveAttribute("href", "/lanzamientos/destacados/mas-esperados");
-    expect(within(primary()).getAllByRole("link").map(link => link.textContent)).toEqual([
+    expect(within(within(primary()).getByRole("list", { name: "Lanzamientos" })).getAllByRole("link").map(link => link.textContent)).toEqual([
       "Destacados", "Próximos destacados", "Más esperados 2027", "Explorar", "Calendario",
     ]);
     await user.click(within(primary()).getByRole("link", { name: "Explorar" }));
     await screen.findByRole("heading", { level: 1, name: "Explorar lanzamientos" });
     expect(router.state.location.pathname).toBe("/lanzamientos");
-    expect(within(primary()).getByRole("button", { name: "Lanzamientos" })).toHaveAttribute("aria-expanded", "false");
-    await user.click(within(primary()).getByRole("button", { name: "Lanzamientos" }));
+    expect(screen.getByRole("button", { name: "Menú" })).toHaveAttribute("aria-expanded", "false");
+    await user.click(screen.getByRole("button", { name: "Menú" }));
     expect(within(primary()).getByRole("link", { name: "Explorar" })).toHaveAttribute("aria-current", "page");
     await user.click(within(primary()).getByRole("link", { name: "Destacados" }));
     await screen.findByRole("heading", { level: 1, name: "Destacados del mes" });
@@ -143,10 +141,12 @@ describe("application routing", () => {
     renderApp();
 
     await screen.findByRole("heading", { level: 1, name: "Descubre tu próximo juego" });
+    await user.click(screen.getByRole("button", { name: "Menú" }));
     const sections = screen.getByRole("navigation", { name: "Principal" });
     expect(within(sections).queryByRole("link", { name: "Buscar" })).not.toBeInTheDocument();
     expect(screen.queryByText("Catálogo de lanzamientos · MVP privado")).not.toBeInTheDocument();
     expect(screen.queryByText("Datos locales · sin consultas al proveedor")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Buscar juegos" }));
     await user.type(screen.getByRole("combobox", { name: "Buscar juegos" }), "Pragmata{Enter}");
 
     expect(
@@ -175,9 +175,9 @@ describe("application routing", () => {
   it("focuses the integrated catalogue search with its keyboard shortcut", async () => {
     const user = userEvent.setup();
     renderApp();
-    const search = screen.getByRole("combobox", { name: "Buscar juegos" });
-
+    expect(screen.queryByRole("combobox", { name: "Buscar juegos" })).not.toBeInTheDocument();
     await user.keyboard("/");
+    const search = screen.getByRole("combobox", { name: "Buscar juegos" });
 
     expect(search).toHaveFocus();
     await user.paste("a".repeat(101));
