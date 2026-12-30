@@ -48,7 +48,7 @@ test("the browser names the product Gameómetro and shows its icons", async ({ p
   }
 });
 
-for (const width of [320, 390, 620, 720, 834, 1100, 1180, 1320]) {
+for (const width of [320, 390, 620, 719, 720, 834, 899, 900, 1100, 1180, 1320]) {
   test(`the identity keeps its place in the header at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await anonymous(page);
@@ -57,9 +57,8 @@ for (const width of [320, 390, 620, 720, 834, 1100, 1180, 1320]) {
 
     const brand = page.getByRole("link", { name: "Gameómetro · Inicio" });
     await expect(brand).toBeVisible();
-    // Phones and tablets lead with the integrated lockup (#358); only the crowded single desktop
-    // row keeps the standalone G.
-    const compact = width >= 1160 && width < 1280;
+    // Only the narrow menu row needs the standalone G. Phones move navigation to the bottom.
+    const compact = width >= 720 && width < 900;
     await expect(brand.locator(".brand-logo")).toBeVisible({ visible: !compact });
     await expect(brand.locator(".brand-mark")).toBeVisible({ visible: compact });
     await expect(page.getByRole("contentinfo")).toContainText("Gameómetro");
