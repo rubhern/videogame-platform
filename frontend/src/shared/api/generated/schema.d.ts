@@ -833,6 +833,7 @@ export interface paths {
          *     Gameómetro mean; the validator covers both.
          *     The Game's own external player score is optional local evidence; its absence is not
          *     a degraded state. The validator covers it, so every reuse reflects its refresh or removal.
+         *     Since 7.3.0 the validator also covers the optional local landscape art for the game page.
          */
         get: operations["getGame"];
         put?: never;
@@ -3677,6 +3678,13 @@ export interface components {
              */
             gameModes: components["schemas"]["GameMode"][];
             primaryCover: components["schemas"]["Cover"];
+            /**
+             * @description Distinct landscape backgrounds in display order, excluding the cover reference.
+             *     Prefer alternative artwork, then a screenshot, then the main artwork. Only fill
+             *     images are returned. Try the next only on load failure. Without a usable image,
+             *     the page can light the background with the cover.
+             */
+            backdrops?: components["schemas"]["ProviderFeaturedImage"][];
             /**
              * @description The game's complete stored release set: no release is merged, rewritten, or omitted,
              *     and rating eligibility evaluates all of them. Releases are listed platform by

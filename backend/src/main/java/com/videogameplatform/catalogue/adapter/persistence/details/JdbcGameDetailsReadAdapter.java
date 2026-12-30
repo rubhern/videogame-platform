@@ -4,6 +4,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CatalogueCoverReferen
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransaction;
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueSummaryRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
+import com.videogameplatform.catalogue.adapter.persistence.FeaturedMediaRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.ReleaseDateRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.ReleasePresentationOrder;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
@@ -66,8 +67,20 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
                 jdbc.query(
                         """
             SELECT g.*, c.translated_text, l.fingerprint=catalogue.spanish_source_fingerprint(g.summary_text) AS translation_current,
+                   image.media_kind AS image_kind, image.image_reference AS image_reference,
+                   image.width AS image_width, image.height AS image_height,
+                   image.transparent AS image_transparent, image.source_name AS image_source,
+                   image.source_url AS image_source_url,
+                   card.media_kind AS card_kind, card.image_reference AS card_reference,
+                   card.width AS card_width, card.height AS card_height,
+                   card.transparent AS card_transparent, card.source_name AS card_source,
+                   card.source_url AS card_source_url,
                    EXISTS (SELECT 1 FROM catalogue.spanish_game origin WHERE origin.game_id = g.game_id) AS spanish_origin
             FROM catalogue.game_snapshot g
+            LEFT JOIN catalogue.game_featured_media image
+              ON image.game_id = g.game_id AND image.media_role = 'image'
+            LEFT JOIN catalogue.game_featured_media card
+              ON card.game_id = g.game_id AND card.media_role = 'card_image'
             LEFT JOIN catalogue.game_summary_translation l ON l.game_id=g.game_id
             LEFT JOIN catalogue.content_translation c ON c.fingerprint=l.fingerprint
               AND g.summary_kind='sourced' AND g.summary_language='en'
@@ -88,6 +101,8 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
                                         List.of(),
                                         List.of(),
                                         CatalogueCoverReferenceRowMapper.map(rs),
+                                        FeaturedMediaRowMapper.media(rs, "image"),
+                                        FeaturedMediaRowMapper.media(rs, "card"),
                                         List.of()));
         if (games.isEmpty()) {
             return Optional.empty();
@@ -176,6 +191,8 @@ public final class JdbcGameDetailsReadAdapter implements GameDetailsReadPort {
                         genres,
                         gameModes,
                         game.cover(),
+                        game.image(),
+                        game.cardImage(),
                         releases));
     }
 

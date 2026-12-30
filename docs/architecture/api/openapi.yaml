@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 7.2.0
+  version: 7.3.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -2058,6 +2058,7 @@ paths:
         Gameómetro mean; the validator covers both.
         The Game's own external player score is optional local evidence; its absence is not
         a degraded state. The validator covers it, so every reuse reflects its refresh or removal.
+        Since 7.3.0 the validator also covers the optional local landscape art for the game page.
       security: []
       parameters:
         - $ref: '#/components/parameters/PublicIfNoneMatch'
@@ -2102,6 +2103,23 @@ paths:
                       attribution:
                         label: IGDB
                         sourceUrl: https://www.igdb.com/games/example-game
+                    backdrops:
+                      - kind: artwork
+                        presentation: fill
+                        url: https://images.igdb.com/igdb/image/upload/t_1080p/arexample.webp
+                        compactUrl: https://images.igdb.com/igdb/image/upload/t_720p/arexample.webp
+                        alternativeText: Arte de Juego de ejemplo
+                        attribution:
+                          label: IGDB
+                          sourceUrl: https://www.igdb.com/games/example-game
+                      - kind: screenshot
+                        presentation: fill
+                        url: https://images.igdb.com/igdb/image/upload/t_1080p/scexample.webp
+                        compactUrl: https://images.igdb.com/igdb/image/upload/t_720p/scexample.webp
+                        alternativeText: Captura de Juego de ejemplo
+                        attribution:
+                          label: IGDB
+                          sourceUrl: https://www.igdb.com/games/example-game
                     releases:
                       - releaseId: release_example_ps5_eu
                         stage: unknown
@@ -7459,6 +7477,15 @@ components:
             by case-insensitive name, then `gameModeId`; empty when none is known.
           items: { $ref: '#/components/schemas/GameMode' }
         primaryCover: { $ref: '#/components/schemas/Cover' }
+        backdrops:
+          type: array
+          maxItems: 2
+          items: { $ref: '#/components/schemas/ProviderFeaturedImage' }
+          description: |
+            Distinct landscape backgrounds in display order, excluding the cover reference.
+            Prefer alternative artwork, then a screenshot, then the main artwork. Only fill
+            images are returned. Try the next only on load failure. Without a usable image,
+            the page can light the background with the cover.
         releases:
           type: array
           description: |

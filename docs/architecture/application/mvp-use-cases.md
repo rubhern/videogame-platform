@@ -429,6 +429,15 @@ aggregate also carries each scored platform's reading, from the same read-only s
 and each release names its platform by the taxonomy's `PlatformId`, as every other
 catalogue read does.
 
+Post-MVP (Horizonte, implemented for owner review), `UC-003` uses the two landscape
+selections retained under [ADR-0001](../../decisions/0001-reference-igdb-cover-images.md)
+in the same snapshot. Prefer alternative artwork, then a screenshot, then main artwork.
+The card slot supplies the alternative when it differs from the hero. Either slot can
+supply a screenshot, with the card first when both do. Exclude unsuitable images, the
+cover identity and duplicate references. This metadata rule cannot distinguish different
+references with similar compositions. The public validator covers both renditions and
+credits for each selection. No provider lookup is needed.
+
 Post-MVP (#279 phase 3, implemented; awaiting owner review): `UC-003` also returns the
 Game's current external player score, read for its one Game ID through the same Catalogue
 application batch that discovery uses (#255). API delivery composes it beside the

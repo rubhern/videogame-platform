@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { GameStateButton } from "../library/game-state-button";
 import { useGameStates } from "../library/use-game-states";
 import { WishlistActions, WishlistButton } from "../wishlist/wishlist-controls";
@@ -189,8 +191,43 @@ function GameDetailState({ game }: { game: GameDetails }) {
   );
 }
 
+function GameArtwork({ game }: { game: GameDetails }) {
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const backdrop = game.backdrops?.find((image) =>
+    image.presentation === "fill" && image.kind !== "cover" && !failedUrls.includes(image.url),
+  );
+
+  return (
+    <>
+      {backdrop ? (
+        <picture aria-hidden="true" className="game-backdrop" key={backdrop.url}>
+          <source media="(max-width: 1023px)" srcSet={backdrop.compactUrl} />
+          {/* Defer the decorative request until mounted so an early failure cannot fetch twice. */}
+          <img
+            alt=""
+            fetchPriority="low"
+            loading="lazy"
+            onError={() => setFailedUrls((urls) => [...urls, backdrop.url])}
+            src={backdrop.url}
+          />
+        </picture>
+      ) : game.primaryCover.kind === "provider" ? (
+        <StageLight images={[game.primaryCover.url]} />
+      ) : null}
+      <div className="game-artwork">
+        <CatalogueCover
+          {...(backdrop ? { backdropCredit: backdrop.attribution } : {})}
+          cover={coverForPresentation(game)}
+          priority
+        />
+        <GameDetailState game={game} />
+      </div>
+    </>
+  );
+}
+
 /**
- * The game's page as a stage lit by its own cover. The canonical title is set as Gameómetro's
+ * The game's own landscape art frames the opening. The canonical title is set as Gameómetro's
  * wordmark, the cover stands beside it, and the readings follow, the community's leading; the
  * summary, the information and the players' reviews close the page. Source order is the phone's
  * reading order — title, cover, readings, summary, information, reviews — so keyboard navigation
@@ -215,10 +252,6 @@ export function GameDetailsContent({ game }: { game: GameDetails }) {
 
   return (
     <div className="game-detail-layout">
-      {/* The stage is lit by the cover this page already shows: no extra request, no new asset,
-          and nothing readable depends on it. */}
-      <StageLight images={[game.primaryCover.url]} />
-
       <header className="game-detail-heading">
         <p className="eyebrow">Ficha del juego</p>
         <WishlistActions batches={[[game.gameId]]}>
@@ -244,10 +277,7 @@ export function GameDetailsContent({ game }: { game: GameDetails }) {
         ) : null}
       </header>
 
-      <div className="game-artwork">
-        <CatalogueCover cover={coverForPresentation(game)} priority />
-        <GameDetailState game={game} />
-      </div>
+      <GameArtwork game={game} />
 
       {/* The ratings belong to the whole game. The community's is the product's own reading and
           leads; IGDB's supporting reading sits beside it and the visitor's own follows. IGDB's is

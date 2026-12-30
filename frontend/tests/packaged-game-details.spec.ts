@@ -8,6 +8,67 @@ const gamePath =
 
 const reading = (page: Page) => page.getByRole("button", { name: /^Tu puntuación/ });
 
+for (const width of [390, 1320]) {
+  test(`the game backdrop uses one credited rendition and recovers at ${width}px`, async ({ page }) => {
+    const game = gameDetailsFixture();
+    const attribution = { label: "IGDB", sourceUrl: "https://www.igdb.com/games/example" };
+    game.primaryCover = {
+      kind: "provider", url: "/assets/covers/fallback.svg", alternativeText: "Portada", attribution,
+    };
+    game.backdrops = [
+      {
+        kind: "artwork", presentation: "fill", alternativeText: "Arte", attribution,
+        url: "/art/large.svg", compactUrl: "/art/compact.svg",
+      },
+      {
+        kind: "screenshot", presentation: "fill", alternativeText: "Captura",
+        attribution: { label: "IGDB", sourceUrl: "https://www.igdb.com/games/other" },
+        url: "/art/backup-large.svg", compactUrl: "/art/backup-compact.svg",
+      },
+    ];
+    const size = width === 390 ? "compact" : "large";
+    const primary = `/art/${size}.svg`;
+    const backup = `/art/backup-${size}.svg`;
+    const broken = new Set<string>();
+    await page.setViewportSize({ width, height: 900 });
+    const requested: string[] = [];
+    await page.route("**/api/v1/games/*", (route) => route.fulfill({ json: game }));
+    await page.route("**/art/*.svg", (route) => {
+      const path = new URL(route.request().url()).pathname;
+      requested.push(path);
+      if (broken.has(path)) return route.abort();
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="white"/></svg>',
+      });
+    });
+    await page.goto(gamePath);
+    await expect(page.locator(".game-backdrop img")).toHaveJSProperty("naturalWidth", 1600);
+    expect(requested).toEqual([primary]);
+    const caption = page.locator(".game-artwork figcaption");
+    await expect(caption).toHaveText("Portada y fondo: IGDB");
+    await expect(caption.getByRole("link")).toHaveAttribute("href", attribution.sourceUrl);
+    const cover = page.locator(".game-artwork img");
+    expect((await cover.boundingBox())?.width).toBeGreaterThan(width === 390 ? 250 : 320);
+    expect((await analyzeAccessibility(page)).violations).toEqual([]);
+
+    requested.length = 0;
+    broken.add(primary);
+    await page.reload();
+    await expect(page.locator(".game-backdrop img")).toHaveJSProperty("naturalWidth", 1600);
+    expect(requested).toEqual([primary, backup]);
+    await expect(caption.getByRole("link").last()).toHaveAttribute("href", "https://www.igdb.com/games/other");
+
+    requested.length = 0;
+    broken.add(backup);
+    await page.reload();
+    await expect(page.locator(".game-detail-layout > .stage-light")).toBeAttached();
+    expect(requested).toEqual([primary, backup]);
+    await expect(caption).toHaveText("Portada: IGDB");
+    await expect(cover).toBeVisible();
+  });
+}
+
 test("public game details follow a real search result through the packaged API and PostgreSQL", async ({
   page,
 }) => {

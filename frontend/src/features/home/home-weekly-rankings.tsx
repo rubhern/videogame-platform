@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useGameLinkState } from "../../shared/navigation/use-game-link-state";
@@ -44,6 +44,8 @@ function Ranking({
 }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const firstExtra = useRef<HTMLAnchorElement>(null);
   const linkState = useGameLinkState();
   const label = labels[kind];
   const games = query.data ?? [];
@@ -60,7 +62,7 @@ function Ranking({
         <span aria-hidden="true" className="home-activity-place">{position}</span>
         <CatalogueCover caption={false} cover={game.cover} />
         <div className="home-activity-record">
-          <Link state={linkState} to={path}>
+          <Link ref={position === 4 ? firstExtra : null} state={linkState} to={path}>
             <span className="sr-only">Puesto {position}. </span>{game.title}
           </Link>
           <p>{formatter.format(game.count)} {game.count === 1 ? label.singular : label.plural}</p>
@@ -81,7 +83,7 @@ function Ranking({
   }
 
   return (
-    <section aria-labelledby={id} className="home-activity-list" data-kind={kind}>
+    <section aria-labelledby={id} className="home-activity-list" data-kind={kind} ref={section}>
       <header>
         <h3 id={id}>{label.title}</h3>
       </header>
@@ -108,32 +110,36 @@ function Ranking({
         <p>{kind === "votes" ? "Aún no hay votos en este periodo." : "Aún no hay visitas medidas en este periodo."}</p>
       ) : null}
       {games.length > 0 ? (
-        <ol aria-label={label.title} className="home-activity-rows" role="list">
-          {games.slice(0, 3).map((game, index) => row(game, index + 1))}
+        <ol
+          aria-label={label.title}
+          className="home-activity-rows"
+          data-expanded={expanded}
+          id={`${id}-games`}
+          role="list"
+        >
+          {games.map((game, index) => row(game, index + 1))}
         </ol>
       ) : null}
       {games.length > 3 ? (
-        <>
-          <button
-            aria-controls={`${id}-more`}
-            aria-expanded={expanded}
-            className="button home-activity-more"
-            onClick={() => setExpanded(!expanded)}
-            type="button"
-          >
-            {expanded ? "Mostrar menos" : `Ver los ${games.length}`}<span className="sr-only"> · {label.title}</span>
-          </button>
-          <ol
-            aria-label={`${label.title}, puestos 4 a ${games.length}`}
-            className="home-activity-rows home-activity-tail"
-            data-expanded={expanded}
-            id={`${id}-more`}
-            role="list"
-            start={4}
-          >
-            {games.slice(3).map((game, index) => row(game, index + 4))}
-          </ol>
-        </>
+        <button
+          aria-controls={`${id}-games`}
+          aria-expanded={expanded}
+          className="home-activity-more"
+          onClick={(event) => {
+            const keyboard = event.detail === 0;
+            setExpanded(!expanded);
+            // The new rows precede the button. Let keyboard users continue from fourth place.
+            requestAnimationFrame(() => {
+              if (expanded) section.current?.scrollIntoView({ block: "nearest" });
+              else if (keyboard) firstExtra.current?.focus();
+            });
+          }}
+          type="button"
+        >
+          {expanded ? "Mostrar menos" : `Ver los ${games.length}`}
+          <span className="sr-only"> · {label.title}</span>
+          <span aria-hidden="true" className="home-chevron" />
+        </button>
       ) : null}
     </section>
   );
