@@ -8,6 +8,23 @@
     padding-top: 24px;
   }
 
+  /* Keep the pre-release message together instead of reserving an empty review column. */
+  .game-reviews[data-unreleased] {
+    display: block;
+  }
+
+  .game-reviews[data-unreleased] .review-intro {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+
+  .game-reviews[data-unreleased] .review-hint {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
   .review-intro h2 {
     margin: 0;
     font-size: 1.25rem;

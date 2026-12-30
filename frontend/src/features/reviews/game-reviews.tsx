@@ -159,7 +159,7 @@ export function GameReviews({ game }: { game: GameDetails }) {
     requestAnimationFrame(() => target.current?.focus());
 
   return (
-    <section aria-labelledby={titleId} className="game-reviews" id={REVIEWS_ID}>
+    <section aria-labelledby={titleId} className="game-reviews" data-unreleased={!eligible && total === 0 && mine === null ? true : undefined} id={REVIEWS_ID}>
       <div className="review-intro">
         <h2 id={titleId} ref={heading} tabIndex={-1}>Reseñas</h2>
         <p className="review-total">
@@ -212,11 +212,9 @@ export function GameReviews({ game }: { game: GameDetails }) {
             <button className="text-link" onClick={() => void reviews.refetch()} type="button">Reintentar</button>
           </p>
         ) : total === 0 ? (
-          mine !== null || writing ? null : (
+          mine !== null || writing || !eligible ? null : (
             <p className="review-empty">
-              {eligible
-                ? "¿Ya lo has jugado? Cuenta qué te ha parecido y ayuda a otros a decidirse."
-                : "Las reseñas empezarán cuando el juego llegue a los jugadores."}
+              ¿Ya lo has jugado? Cuenta qué te ha parecido y ayuda a otros a decidirse.
             </p>
           )
         ) : (

@@ -76,6 +76,9 @@ class GameDetailsServiceTest {
                         (provider, reference, sourceUrl) -> {
                             throw new AssertionError("No provider resolution for fallback");
                         }),
+                (provider, reference, sourceUrl, rendition) -> {
+                    throw new AssertionError("No image resolution for missing artwork");
+                },
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
     }
 
@@ -111,6 +114,8 @@ class GameDetailsServiceTest {
                         new GameDetailsResult.Term("puzzle", "Puzzle")),
                 List.of(new GameDetailsResult.Term("single-player", "Single player")),
                 cover,
+                Optional.empty(),
+                Optional.empty(),
                 List.of(tuple));
     }
 }

@@ -257,6 +257,75 @@ class GameDetailsApiIntegrationTest {
                 .isEqualTo("ELIGIBLE_RELEASE_FOUND");
     }
 
+    private void storeMedia(String role, String kind, String reference) {
+        admin.update(
+                "INSERT INTO catalogue.game_featured_media (game_id, media_role, media_kind,"
+                        + " image_reference, width, height, transparent, source_name, source_url, observed_at)"
+                        + " VALUES (?, ?, ?, ?, 1920, 1080, false, 'IGDB',"
+                        + " 'https://www.igdb.com/games/example-game', now())",
+                game,
+                role,
+                kind,
+                reference);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "artwork,ar1,artwork,ar2",
+        "artwork,ar1,screenshot,sc2",
+        "screenshot,sc1,artwork,ar2",
+        "screenshot,sc1,screenshot,sc2"
+    })
+    void prefersTheDistinctAlternativeAndRevalidatesWhenItArrives(
+            String heroKind, String hero, String cardKind, String card) throws Exception {
+        storeMedia("image", heroKind, hero);
+        var before = get(game.toString());
+        var main = JSON.readTree(before.body()).path("backdrops");
+        assertThat(main.size()).isOne();
+        assertThat(main.get(0).path("url").asString()).endsWith("/t_1080p/" + hero + ".webp");
+
+        storeMedia("card_image", cardKind, card);
+        var response =
+                get(
+                        game.toString(),
+                        "If-None-Match",
+                        before.headers().firstValue("ETag").orElseThrow());
+        CONTRACT.assertJsonResponse(response, 200, "GameDetails");
+        var images = JSON.readTree(response.body()).path("backdrops");
+        assertThat(images.size()).isEqualTo(2);
+        var first = images.get(0);
+        assertThat(first.path("kind").asString()).isEqualTo(cardKind);
+        assertThat(first.path("url").asString()).endsWith("/t_1080p/" + card + ".webp");
+        assertThat(first.path("compactUrl").asString()).endsWith("/t_720p/" + card + ".webp");
+        assertThat(first.path("attribution").path("label").asString()).isEqualTo("IGDB");
+        assertThat(images.get(1)).isEqualTo(main.get(0));
+    }
+
+    @Test
+    void skipsDuplicatesTheCoverAndUnsuitableArtWithoutLosingTheGame() throws Exception {
+        storeMedia("card_image", "artwork", "ar1234");
+        storeMedia("image", "artwork", "ar1234");
+        var images = JSON.readTree(get(game.toString()).body()).path("backdrops");
+        assertThat(images.size()).isOne();
+        admin.update(
+                """
+                UPDATE catalogue.game_snapshot SET cover_usage_mode='provider_cdn_reference',
+                    cover_reference='co1234', cover_source='IGDB', cover_source_url='https://www.igdb.com/games/example'
+                WHERE game_id=?
+                """,
+                game);
+        admin.update(
+                "UPDATE catalogue.game_featured_media SET image_reference='co1234' WHERE game_id=? AND media_role='image'",
+                game);
+        assertThat(JSON.readTree(get(game.toString()).body()).path("backdrops")).isEqualTo(images);
+        admin.update(
+                "UPDATE catalogue.game_featured_media SET width=720 WHERE game_id=? AND media_role='card_image'",
+                game);
+        var response = get(game.toString());
+        CONTRACT.assertJsonResponse(response, 200, "GameDetails");
+        assertThat(JSON.readTree(response.body()).path("backdrops").size()).isZero();
+    }
+
     @Test
     void servesCompletePublicEvidenceAndEmptyStatisticsWithConditionalCaching() throws Exception {
         var response = get(game.toString());

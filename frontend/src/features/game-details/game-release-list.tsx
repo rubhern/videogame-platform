@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { NeedleIcon } from "../../shared/brand/needle-icon";
 import { formatReleaseDate } from "../../shared/catalogue/release-date";
 import { releaseStages, releaseStatuses } from "../../shared/catalogue/release-labels";
 import { platformIcon, regionIcon } from "../../shared/catalogue/taxonomy-icons";
@@ -63,7 +64,10 @@ function ReleaseGroupRow({ group }: { group: ReleaseGroup }) {
       <dl className="game-release-facts">
         <div className="game-release-when">
           <dt className="sr-only">Lanzamiento</dt>
-          <dd className="game-release-date">{formatReleaseDate(release.releaseDate)}</dd>
+          <dd className="game-release-date">
+            {release.status === "scheduled" ? <NeedleIcon className="game-release-needle" /> : null}
+            {formatReleaseDate(release.releaseDate)}
+          </dd>
         </div>
         <div className="game-release-state">
           <dt className="sr-only">Estado</dt>

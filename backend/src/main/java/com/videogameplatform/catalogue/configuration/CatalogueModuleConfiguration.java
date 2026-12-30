@@ -327,8 +327,11 @@ class CatalogueModuleConfiguration {
 
     @Bean
     GetGameDetailsUseCase getGameDetailsUseCase(
-            GameDetailsReadPort readPort, CatalogueCoverPolicy coverPolicy, Clock clock) {
-        return new GameDetailsService(readPort, coverPolicy, clock);
+            GameDetailsReadPort readPort,
+            CatalogueCoverPolicy coverPolicy,
+            ProviderImageReferenceResolver imageResolver,
+            Clock clock) {
+        return new GameDetailsService(readPort, coverPolicy, imageResolver, clock);
     }
 
     @Bean

@@ -181,7 +181,7 @@ decorative: the readout beside the title and each card state the same dates in w
 **Where it applies.** Every React product screen uses the families, the stage and the vocabulary
 where they carry meaning, and each keeps its own composition: the [home](#home) a release timeline
 and a panorama, Destacados the period's stage with the temporal G, the release explorer
-a cover wall under its day bar, search a catalogue index, the game page its own cover's stage,
+a cover wall under its day bar, search a catalogue index, the game page its own landscape art,
 Mis puntuaciones a thermal ledger, TOPómetro a podium over a ledger, Plataformas a showcase of
 platform stages, a platform's Explorar catálogo the release explorer's cover wall under that
 platform's own mark and its Próximos destacados a horizon over a numbered run of art.
@@ -586,17 +586,17 @@ the executable values; these constraints hold wherever they are used:
   gradients from banding. It follows the document and never sits above readable content.
   Do not implement it as a viewport-sized fixed translucent layer: deep scrolling and the
   mobile browser toolbar must not invalidate the header or page content.
-- Featured, search, personal ratings and game details open on a stage lit by art they
+- Featured, search and personal ratings open on a stage lit by art they
   already show, anchored to the top of the document so it runs behind the header: the
   Destacados by its featured release ([below](#featured-releases)); search and `Mis puntuaciones` by up to
   three of the covers the page presents; TOPómetro by its podium's covers; Próximos destacados by its
-  most anticipated game's art and the next covers; a game's page by its own cover. The release explorer
+  most anticipated game's art and the next covers. The release explorer
   keeps the plain night canvas under its opening and cover wall. Each image's hue, not
   its luminance, is blown up, blurred and capped in brightness, the copy's side stays in shade,
   and the light falls away into night before the content. It adds no request, stores and
   transforms no image, is hidden from assistive technology and takes no input. A product
   fallback never lights a stage; without art — before results, on a failed read or on the
-  not-found route — the stage is plain night.
+  not-found route — the stage is plain night. The [game page](#public-game-details) uses its own landscape treatment.
 - Depth comes from light and shadow, never glass: covers and overlays carry a restrained shadow,
   overlays that carry controls are opaque night with a hairline and an ice or thermal top edge,
   and there is one easing curve, one overshoot for presses and three durations. Do not add a
@@ -936,8 +936,9 @@ offers the same four tiles without claiming the visitor is signed out.
 **Pulso de la semana** (#584, implemented, awaiting owner review) closes the home before the site footer.
 It shows the number of community votes and measured visits for the last seven days in two lists. The first place
 uses a larger cover and an ice position readout. Each eligible row uses the shared quick rating
-control. On narrow screens the lists stack and show three rows each, with an independent button
-to show the remaining rows.
+control. On narrow screens the lists stack and show three rows each, with an independent control
+centred below the last visible row. Keep each ranking in one continuous ordered list, with
+titles aligned across positions. Keyboard expansion moves focus to the fourth game.
 
 **States.** Each preview handles its own loading, empty and error states. The opening
 preloads the rolling selection, both TOPómetro sources and the platform directory. The server
@@ -1549,31 +1550,35 @@ them aside. The other three views open on every platform.
 
 ## Public game details
 
-The game page is a premium, editorial game hub built only from the contract's data (#233), set
-on a stage lit by the cover it already displays ([depth and motion](#depth-and-motion)). It adds
-no request, no asset and no licence surface beyond that cover. The canonical title is set as
+Post-MVP (Horizonte, implemented for owner review), the game page frames the title and
+header with the first landscape image in [UC-003](../architecture/application/mvp-use-cases.md)
+display order. Keep it sharp, shade the copy and fade the image into night before the
+summary. Load one decorative rendition at a time at low priority, compact below 1024px.
+Keep the portrait cover visible and prioritise its load. Credit the displayed background
+alongside it. Only try the next background if the first fails. When none is usable, apply
+the existing [cover light](#depth-and-motion) if a provider cover exists. Otherwise keep
+plain night.
+
+The canonical title is set as
 Gameómetro's wordmark, as Destacados sets its featured release: Mona Sans' widest heavy cut in
 capitals, cast in moonlit silver, with a subtitle that the title introduces with a colon or a
 spaced dash following on its own line in ice; the lockup drops that delimiter visually, while the
 heading's text and accessible name keep the canonical title exactly. The name's size steps down
 twice for a long name, judged on the name alone, wrapping into balanced lines and even breaking an
 unbroken word; the subtitle sizes from the name, steps down on its own when long and wraps to a
-short, even measure. Aliases follow as quiet text. The stage's light gathers behind the cover,
-desaturated and capped, and the copy's side returns to deep night, so a bright or saturated cover
-tints the atmosphere without washing the title, the readings or the text. The readings follow the
+short, even measure. Aliases follow as quiet text. The readings follow the
 title between two hairlines, without boxes, in their order of authority; the summary reads
 directly on the stage; a spec sheet follows and [written reviews](#written-reviews) close the page. Each company role is stated separately, even
 when its value matches another role.
 
-From 1024px the large cover, in the shared frame with its shadow, holds the left column. The
+From 1024px the cover, up to 356px wide in its shared frame, holds the left column. The
 right column opens with **Ficha del juego** and the title, then the readings — the community
 reading leading at full size, and beside it, behind a hairline, a supporting column with the IGDB
 players' reading when one exists above the compact personal reading — then the summary, without a
 separate summary card or visible repeated heading. **Información del juego** then spans the page
 as a spec sheet at its natural height, with no empty rows, forced stretching or sticky facts. It
-keeps the hero's two columns: the metadata under the cover's column and **Fechas y plataformas**
-under the copy's, their headings set as peers on the sheet's first line, so the facts and the
-calendar read as one composition rather than a list beside a table. Tablets keep the cover beside
+gives the metadata just under half the width and **Fechas y plataformas** the rest.
+Align both headings and the first hairline. Tablets keep the cover beside
 the title and the readings, then give the summary and the information the full width, the
 calendar below the metadata. Phones open with the title, then cover, the readings in that order,
 summary and information, with the calendar nested last. Source order follows this phone reading
@@ -1586,9 +1591,8 @@ means compare straight across; without an IGDB reading the community's takes the
 puntuación** follows beneath both at the band's full width. When the band is narrower than about
 17.5em of its own text — enlarged text rather than any phone width from 320px — each reading
 takes the full width, IGDB's beneath a hairline, and nothing shrinks or truncates. On phones the
-cover stands centred in the column, about two thirds of its width and at most 272px, with its
-caption centred beneath it, and the stage's light gathers around the cover itself and fades out
-before the title and the readings. Release-discovery cards, full search results and
+cover stands centred in the column, about two thirds of its width and at most 288px, with its
+caption centred beneath it. Release-discovery cards, full search results and
 `Mis puntuaciones` rows carry scores under the discovery rules above; the search typeahead keeps
 them absent, and other screens carry none until #279 phase 4 reviews them.
 
@@ -1698,11 +1702,10 @@ no credit.
 when the same companies hold both roles. Each role can list several companies. **Géneros** and
 **Modos de juego** follow as scannable tags carrying the catalogue's names exactly as served.
 Beside the calendar on a wide sheet the metadata is one column; spanning a tablet sheet it uses
-two, with company roles above taxonomy; phones use a natural single column. Post-MVP (#325,
-implemented; awaiting owner review), below 1024px each field is a specification line, its label
+two, with company roles above taxonomy; phones use a natural single column. Each field is a specification line, its label
 in a fixed column with the value beside it on the same baseline, and the label returns above its
 value when the sheet is narrower than about 19em of its own text, at 320px or under enlarged text.
-Spacing and typography separate fields without inner cards. Unknown facts are omitted, never filled; when no
+Hairlines separate rows on desktop. Spacing separates them on narrower screens. Unknown facts are omitted, never filled; when no
 metadata is known, the sheet proceeds directly to its calendar without empty placeholders.
 
 **Fechas y plataformas** is a lower-level heading inside the spec sheet, set in the same display
@@ -1722,7 +1725,7 @@ cancellation on the same day as a launch, a delay or a different stage always re
 run as a calendar, from the earliest period their date can mean to the latest, with unknown dates
 last and lines that start together in the API's order; platforms keep the API's order within a
 line. Each line opens with the date at its own precision in the readout voice and in ice, with
-the status in words opposite it, led by a marker whose shape differs per state (a filled stop once
+the fire needle beside scheduled dates and the status in words opposite, led by a marker whose shape differs per state (a filled stop once
 released, an open ring while ahead, a diamond for a delay, a bar for a cancellation or an unknown
 status); then the region mark and name and the known special stage as quiet secondary text in its
 [glossary label](../product/glossary.md#user-facing-terms) (a full release and an unknown stage
@@ -1744,10 +1747,11 @@ says “No hay lanzamientos comerciales registrados.”.
 ### Written reviews
 
 Post-MVP (#541, layout approved by the owner on 2026-12-28), **Reseñas** closes the page on the
-spec sheet's two columns: the heading, the count and **Escribir reseña** under the cover's column,
+opening's two columns: the heading, the count and **Escribir reseña** under the cover's column,
 the reviews in the other at a reading measure. Below 1024px it is one column. A `Leer N reseñas`
 link under the community score's count moves there. Without reviews, both places stay calm: the count
-reads **Todavía no hay ninguna**.
+reads **Todavía no hay ninguna**. Before release, keep that count beside the heading
+and explain once beneath it when writing becomes available.
 
 Each review is an entry between hairlines, without a card: the alias (a link only to a public
 profile), the date and `Editada`, and opposite them the author's score, when shown, as a small

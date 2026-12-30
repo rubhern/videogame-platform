@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.details;
 
 import com.videogameplatform.catalogue.application.cover.CatalogueCover;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesResult;
+import com.videogameplatform.catalogue.application.releases.FeaturedReleasesResult.FeaturedImage;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,6 +19,7 @@ public record GameDetailsResult(
         List<Term> genres,
         List<Term> gameModes,
         CatalogueCover primaryCover,
+        List<FeaturedImage.Provider> backdrops,
         List<BrowseReleasesResult.Release> releases,
         LocalDate evaluatedOn) {
     public record Summary(

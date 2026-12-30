@@ -18,6 +18,7 @@ type CatalogueCoverProps = {
    * page owns the visible attribution and source link required by ADR-0001.
    */
   caption?: boolean;
+  backdropCredit?: { label: string; sourceUrl: string };
   /**
    * A cover in a page's opening view: fetched first and never deferred, because it is the page's
    * largest paint (#656). Every other cover loads lazily.
@@ -25,11 +26,14 @@ type CatalogueCoverProps = {
   priority?: boolean;
 };
 
-export function CatalogueCover({ cover, to, linkState, caption = true, priority = false }: CatalogueCoverProps) {
+export function CatalogueCover({ cover, to, linkState, caption = true, backdropCredit, priority = false }: CatalogueCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const hasImageAttribution = cover.kind !== "fallback";
   const failed = hasImageAttribution && failedUrl === cover.url;
   const attribution = hasImageAttribution && !failed ? cover.attribution : null;
+
+  const sameCredit = backdropCredit && attribution?.sourceUrl === backdropCredit.sourceUrl &&
+    attribution.label === backdropCredit.label;
 
   const image = (
     <img
@@ -63,12 +67,20 @@ export function CatalogueCover({ cover, to, linkState, caption = true, priority 
             "Portada oficial no disponible"
           ) : (
             <>
-              Portada:{" "}
+              {sameCredit ? "Portada y fondo: " : "Portada: "}
               <a className="text-link" href={attribution.sourceUrl} rel="noreferrer">
                 {attribution.label}
               </a>
             </>
           )}
+          {backdropCredit && !sameCredit ? (
+            <>
+              {" · Fondo: "}
+              <a className="text-link" href={backdropCredit.sourceUrl} rel="noreferrer">
+                {backdropCredit.label}
+              </a>
+            </>
+          ) : null}
         </figcaption>
       ) : null}
     </figure>

@@ -283,20 +283,7 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
     public static FeaturedImage toImage(FeaturedReleasesResult.FeaturedImage source) {
         return switch (source) {
             case FeaturedReleasesResult.FeaturedImage.Provider provider ->
-                    new ProviderFeaturedImage(
-                            switch (provider.kind()) {
-                                case ARTWORK -> ProviderFeaturedImage.KindEnum.ARTWORK;
-                                case SCREENSHOT -> ProviderFeaturedImage.KindEnum.SCREENSHOT;
-                                case COVER -> ProviderFeaturedImage.KindEnum.COVER;
-                            },
-                            switch (provider.presentation()) {
-                                case FILL -> ProviderFeaturedImage.PresentationEnum.FILL;
-                                case CONTAIN -> ProviderFeaturedImage.PresentationEnum.CONTAIN;
-                            },
-                            provider.url(),
-                            provider.compactUrl(),
-                            provider.alternativeText(),
-                            toAttribution(provider.attribution()));
+                    toProviderImage(provider);
             case FeaturedReleasesResult.FeaturedImage.Product product ->
                     new FallbackFeaturedImage(
                             FallbackFeaturedImage.KindEnum.FALLBACK,
@@ -306,6 +293,24 @@ public class FeaturedReleaseController implements FeaturedReleasesApi {
                             product.alternativeText(),
                             null);
         };
+    }
+
+    public static ProviderFeaturedImage toProviderImage(
+            FeaturedReleasesResult.FeaturedImage.Provider provider) {
+        return new ProviderFeaturedImage(
+                switch (provider.kind()) {
+                    case ARTWORK -> ProviderFeaturedImage.KindEnum.ARTWORK;
+                    case SCREENSHOT -> ProviderFeaturedImage.KindEnum.SCREENSHOT;
+                    case COVER -> ProviderFeaturedImage.KindEnum.COVER;
+                },
+                switch (provider.presentation()) {
+                    case FILL -> ProviderFeaturedImage.PresentationEnum.FILL;
+                    case CONTAIN -> ProviderFeaturedImage.PresentationEnum.CONTAIN;
+                },
+                provider.url(),
+                provider.compactUrl(),
+                provider.alternativeText(),
+                toAttribution(provider.attribution()));
     }
 
     static FeaturedLogo toLogo(FeaturedReleasesResult.FeaturedLogo source) {

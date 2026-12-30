@@ -46,10 +46,19 @@ for (const width of [320, 390, 834, 1320]) {
     const visits = section.getByRole("region", { name: "Más visitados" });
     await expect(votes.getByText("12 votos")).toBeVisible();
     await expect(visits.getByText("12 visitas")).toBeVisible();
+    await expect(votes.getByRole("list")).toHaveCount(1);
     if (width < 896) {
       await expect(votes.getByRole("listitem")).toHaveCount(3);
       await votes.getByRole("button", { name: "Ver los 10 · Más votados" }).click();
       await expect(visits.getByRole("listitem")).toHaveCount(3);
+      const less = votes.getByRole("button", { name: "Mostrar menos · Más votados" });
+      await expect(less).toHaveAttribute("aria-expanded", "true");
+      const last = await votes.getByRole("listitem").last().boundingBox();
+      const toggle = await less.boundingBox();
+      if (!last || !toggle) throw new Error("Missing last game or collapse control");
+      expect(toggle.y).toBeGreaterThanOrEqual(last.y + last.height);
+    } else {
+      await expect(section.getByRole("button", { name: /Ver los|Mostrar menos/ })).toHaveCount(0);
     }
     await expect(votes.getByRole("listitem")).toHaveCount(10);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -65,6 +74,28 @@ for (const width of [320, 390, 834, 1320]) {
     await expect(stamp).toBeFocused();
   });
 }
+
+test("weekly lists keep the next game reachable and collapse independently", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 750 });
+  await stub(page);
+  await page.route("**/api/v1/home-rankings/votes", (route) =>
+    route.fulfill({ json: { items: rankedGames.slice(0, 3) } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Rechazar todo" }).click();
+  const votes = page.getByRole("region", { name: "Más votados" });
+  const visits = page.getByRole("region", { name: "Más visitados" });
+  await expect(votes.getByRole("listitem")).toHaveCount(3);
+  await expect(votes.getByRole("button", { name: /Ver los/ })).toHaveCount(0);
+  const more = visits.getByRole("button", { name: "Ver los 10 · Más visitados" });
+  await more.press("Enter");
+  await expect(visits.getByRole("link").nth(3)).toBeFocused();
+  await expect(visits.getByRole("listitem")).toHaveCount(10);
+  await visits.getByRole("button", { name: "Mostrar menos · Más visitados" }).click();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(more).toBeInViewport();
+  await expect(visits.getByRole("listitem")).toHaveCount(3);
+});
 
 test("only the separate ranking choice records visible game arrivals, without credentials", async ({ page, baseURL }) => {
   const visits: import("@playwright/test").Request[] = [];

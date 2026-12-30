@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.application.details.port;
 
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
 import com.videogameplatform.catalogue.application.details.GameDetailsResult;
+import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort.MediaReference;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +40,8 @@ public interface GameDetailsReadPort {
             List<GameDetailsResult.Term> genres,
             List<GameDetailsResult.Term> gameModes,
             CatalogueCoverReference cover,
+            Optional<MediaReference> image,
+            Optional<MediaReference> cardImage,
             List<ReleaseBrowseReadPort.ReleaseRow> releases) {
         public Game {
             aliases = List.copyOf(aliases);

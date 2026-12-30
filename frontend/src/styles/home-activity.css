@@ -121,25 +121,76 @@
   }
 
   .home-activity-more {
-    min-height: 2.75rem;
-    margin-block: 0.65rem 0.2rem;
+    display: none;
   }
 
-  .home-activity-tail[data-expanded="false"] {
-    display: none;
+  @media (width < 56rem) {
+    .home-activity-list {
+      padding-block-end: 0;
+      scroll-margin-block: 12px;
+    }
+
+    .home-activity-rows[data-expanded="false"] > li:nth-child(n + 4) {
+      display: none;
+    }
+
+    /* Align every title while keeping the leader's larger cover and position. */
+    .home-activity-row,
+    .home-activity-row[data-leading="true"] {
+      grid-template-columns: 1.5rem 3.25rem minmax(0, 1fr) auto;
+      column-gap: clamp(6px, 2vw, 12px);
+      padding-block: 0.625rem;
+    }
+
+    .home-activity-row:not([data-leading="true"]) .cover-figure {
+      width: 2.75rem;
+      justify-self: center;
+    }
+
+    .home-activity-record a {
+      display: block;
+      font-size: 0.9375rem;
+      line-height: 1.32;
+    }
+
+    .home-activity-row .quick-rate-stamp {
+      min-inline-size: 3.5rem;
+      margin-inline-end: 0;
+    }
+
+    .home-activity-more {
+      display: flex;
+      width: 100%;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px;
+      border: 0;
+      background: transparent;
+      color: var(--color-ice);
+      font-size: 0.875rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .home-activity-more:is(:hover, :focus-visible) {
+      background: var(--control-hover);
+      color: var(--color-ice-light);
+    }
+
+    .home-activity-more .home-chevron {
+      transform: translateY(-2px) rotate(135deg);
+    }
+
+    .home-activity-more[aria-expanded="true"] .home-chevron {
+      transform: translateY(2px) rotate(-45deg);
+    }
   }
 
   @media (min-width: 56rem) {
     .home-activity-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .home-activity-more {
-      display: none;
-    }
-
-    .home-activity-tail[data-expanded="false"] {
-      display: block;
     }
 
     .home-activity-row[data-leading="true"] {

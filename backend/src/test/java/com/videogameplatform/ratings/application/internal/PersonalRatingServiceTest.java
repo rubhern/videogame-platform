@@ -340,6 +340,7 @@ class PersonalRatingServiceTest {
                 List.of(),
                 List.of(),
                 new CatalogueCover.Product("/cover.svg", "Cover"),
+                List.of(),
                 List.of(
                         release("pc", "PC", status),
                         release("ps5", "PlayStation 5", status),

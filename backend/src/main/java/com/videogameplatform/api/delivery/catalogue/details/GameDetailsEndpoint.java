@@ -4,6 +4,7 @@ import com.videogameplatform.api.delivery.ConditionalRequestSupport;
 import com.videogameplatform.api.delivery.catalogue.CatalogueCoverMapper;
 import com.videogameplatform.api.delivery.catalogue.CatalogueSummaryMapper;
 import com.videogameplatform.api.delivery.catalogue.ExternalPlayerScoreMapper;
+import com.videogameplatform.api.delivery.catalogue.release.FeaturedReleaseController;
 import com.videogameplatform.api.delivery.catalogue.release.ReleaseApiMapper;
 import com.videogameplatform.api.delivery.ratings.RatingApiMapper;
 import com.videogameplatform.api.generated.model.Company;
@@ -90,6 +91,8 @@ public final class GameDetailsEndpoint {
         // Catalogue's own evidence for this one Game; Ratings' statistics stay a separate signal.
         var external = externalScores.get(Set.of(game.gameId())).get(game.gameId());
         if (external != null) body.setExternalScore(ExternalPlayerScoreMapper.toResponse(external));
+        body.setBackdrops(
+                game.backdrops().stream().map(FeaturedReleaseController::toProviderImage).toList());
         String etag = conditional.strongEntityTag(body);
         // Eligibility can change at Madrid midnight; every reuse revalidates the actual response.
         String cache = unavailable ? "no-store" : "public, max-age=0, must-revalidate";

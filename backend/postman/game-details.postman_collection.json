@@ -12,7 +12,7 @@
   ],
   "item": [
     {
-      "name": "Public released game and empty aggregate",
+      "name": "Public released game, optional landscape art and empty aggregate",
       "request": {
         "method": "GET",
         "header": [
@@ -32,6 +32,20 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const game = pm.response.json();",
               "pm.test(\"Coherent public context\", () => { pm.expect(game).to.include.all.keys(\"gameId\", \"slug\", \"canonicalTitle\", \"aliases\", \"summary\", \"developers\", \"publishers\", \"genres\", \"gameModes\", \"primaryCover\", \"releases\", \"ratingEligibility\", \"ratingStatistics\", \"spanishOrigin\"); pm.expect(game.spanishOrigin).to.be.a(\"boolean\"); pm.expect(game).not.to.have.property(\"personalRating\"); });",
+              "pm.test(\"Distinct game backdrops in display order\", () => {",
+              "    const art = game.backdrops ?? [];",
+              "    pm.expect(art).to.be.an(\"array\").with.lengthOf.at.most(2);",
+              "    pm.expect(new Set(art.map(image => image.url)).size).to.eql(art.length);",
+              "    art.forEach(image => {",
+              "        pm.expect(image.kind).to.be.oneOf([\"artwork\", \"screenshot\"]);",
+              "        pm.expect(image.presentation).to.eql(\"fill\");",
+              "        pm.expect(image.url).to.include(\"/t_1080p/\");",
+              "        pm.expect(image.compactUrl).to.include(\"/t_720p/\");",
+              "        pm.expect(image.url.split(\"/\").pop()).not.to.equal(game.primaryCover.url.split(\"/\").pop());",
+              "        pm.expect(image.attribution.label).not.to.be.empty;",
+              "        pm.expect(image.attribution.sourceUrl).to.include(\"https://\");",
+              "    });",
+              "});",
               "pm.test(\"Provider-independent detail metadata, empty when unknown\", () => { [\"developers\", \"publishers\"].forEach(field => { pm.expect(game[field]).to.be.an(\"array\"); game[field].forEach(c => { pm.expect(c).to.have.all.keys(\"companyId\", \"name\"); pm.expect(c.name).not.to.be.empty; }); }); game.genres.forEach(g => pm.expect(g).to.have.all.keys(\"genreId\", \"name\")); game.gameModes.forEach(m => pm.expect(m).to.have.all.keys(\"gameModeId\", \"name\")); pm.expect(game.genres).to.be.an(\"array\"); pm.expect(game.gameModes).to.be.an(\"array\"); pm.expect(JSON.stringify(game)).not.to.include(\"involved_companies\"); });",
               "pm.test(\"Complete release evidence\", () => game.releases.forEach(r => pm.expect(r).to.include.all.keys(\"releaseId\", \"gameId\", \"platform\", \"region\", \"releaseDate\", \"status\", \"stage\", \"provenance\", \"verificationLevel\", \"reviewStatus\")));",
               "pm.test(\"No operational synchronization timing\", () => game.releases.forEach(r => pm.expect(r).to.not.have.any.keys(\"lastSyncedAt\", \"freshnessStatus\")));",

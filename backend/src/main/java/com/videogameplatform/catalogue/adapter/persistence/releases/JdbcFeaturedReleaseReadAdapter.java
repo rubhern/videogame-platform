@@ -6,6 +6,7 @@ import com.videogameplatform.catalogue.adapter.persistence.CatalogueReadTransact
 import com.videogameplatform.catalogue.adapter.persistence.CatalogueSummaryRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.CurrentPublicationReader;
 import com.videogameplatform.catalogue.adapter.persistence.DiscoveryScopeSql;
+import com.videogameplatform.catalogue.adapter.persistence.FeaturedMediaRowMapper;
 import com.videogameplatform.catalogue.adapter.persistence.IndieGenreSql;
 import com.videogameplatform.catalogue.application.CatalogueDataInvalidException;
 import com.videogameplatform.catalogue.application.cover.port.CatalogueCoverReference;
@@ -14,14 +15,12 @@ import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCas
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort.MediaReference;
 import com.videogameplatform.catalogue.application.releases.port.ReleaseBrowseReadPort.ReleaseRow;
-import com.videogameplatform.catalogue.domain.FeaturedMediaPolicy;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations;
@@ -373,9 +372,9 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
                                     CatalogueCoverReferenceRowMapper.map(resultSet),
                                     ReleaseGroupPageMapper.instant(
                                             resultSet, "popularity_observed_at"),
-                                    media(resultSet, "image"),
-                                    media(resultSet, "card_image"),
-                                    media(resultSet, "logo"));
+                                    FeaturedMediaRowMapper.media(resultSet, "image"),
+                                    FeaturedMediaRowMapper.media(resultSet, "card_image"),
+                                    FeaturedMediaRowMapper.media(resultSet, "logo"));
                     items.put(gameId, item);
                 }
                 item.releases.add(ReleaseGroupPageMapper.releaseRow(resultSet, gameId));
@@ -386,25 +385,6 @@ public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseRead
             throw new CatalogueDataInvalidException(exception);
         }
         return items.values().stream().map(MutableItem::toItem).toList();
-    }
-
-    /** A stored selection of one role, or empty when the Game has none. */
-    private static Optional<MediaReference> media(ResultSet resultSet, String role)
-            throws SQLException {
-        String reference = resultSet.getString(role + "_reference");
-        if (reference == null) {
-            return Optional.empty();
-        }
-        return Optional.of(
-                new MediaReference(
-                        FeaturedMediaPolicy.ImageKind.valueOf(
-                                resultSet.getString(role + "_kind").toUpperCase(Locale.ROOT)),
-                        resultSet.getString(role + "_source"),
-                        reference,
-                        resultSet.getInt(role + "_width"),
-                        resultSet.getInt(role + "_height"),
-                        resultSet.getBoolean(role + "_transparent"),
-                        resultSet.getString(role + "_source_url")));
     }
 
     private static final class MutableItem {
