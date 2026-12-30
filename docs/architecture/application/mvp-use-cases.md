@@ -1101,6 +1101,14 @@ An unknown, private or retired alias and an unavailable section return 404. Expo
 and erasure cover the assignment and settings described in the
 [data-protection record](../../development/data-protection.md#record-of-processing-activities).
 
+Post-MVP (#620), the current principal can choose, replace or remove an avatar from
+**Mi perfil**, with or without an alias. It is one of Gameómetro's own illustrations on
+one of its backgrounds, never an uploaded image or an address. Choosing one shares
+nothing: **Mostrar mi avatar** is saved with the visibility settings, needs a published
+profile and an avatar, and does not count as a section. Replacing a shared avatar keeps
+it shared. Removing it, or making the profile private, also clears the switch. The
+avatar survives an alias change, and visitors receive it only while it is shared.
+
 Post-MVP (#619), the player can turn the published profile into an image from
 **Mi perfil**. The browser builds it only from the public reads above, and only
 with the blocks the player chooses among the sections currently shared. Before a

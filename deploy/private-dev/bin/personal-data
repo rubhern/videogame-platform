@@ -447,6 +447,23 @@ class Runtime:
         return self.has_public_profiles(user_id) and self.sql(
             "SELECT identity.retire_player_alias(:'user_id'::uuid, NULL);\n", user_id) == "t"
 
+    def avatar(self, user_id: str) -> dict[str, object] | None:
+        # Restore candidates can predate avatars (#620).
+        if self.sql("SELECT to_regclass('identity.player_avatar') IS NOT NULL;\n", user_id) != "t":
+            return None
+        row = self.sql("""
+            SELECT json_build_object('motif', v.motif, 'ground', v.ground, 'shared', v.shared AND EXISTS (
+                SELECT 1 FROM identity.player_alias a WHERE a.user_id = v.user_id AND a.published))
+            FROM identity.player_avatar v WHERE v.user_id = :'user_id';
+            """, user_id)
+        return json.loads(row) if row else None
+
+    def erase_avatar(self, user_id: str) -> bool:
+        if self.avatar(user_id) is None:
+            return False
+        self.sql("DELETE FROM identity.player_avatar WHERE user_id = :'user_id';\n", user_id)
+        return True
+
     def has_reviews(self, user_id: str) -> bool:
         # Restore candidates can predate written reviews (#541).
         return self.sql("SELECT to_regclass('ratings.game_review') IS NOT NULL;\n", user_id) == "t"
@@ -664,6 +681,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
           "providerUsername": link.get("userName")} for link in runtime.linked_providers(keycloak_user_id)),
         key=lambda link: str(link["provider"]))
     public_profile = runtime.public_profile(user_id)
+    avatar = runtime.avatar(user_id)
     wishlist_email = runtime.wishlist_email(user_id)
     return {
         "format": EXPORT_FORMAT,
@@ -682,6 +700,7 @@ def export(runtime: Runtime, keycloak_user_id: str) -> dict[str, object]:
         "reviews": runtime.reviews(user_id),
         **({"wishlistEmail": wishlist_email} if wishlist_email is not None else {}),
         **({"publicProfile": public_profile} if public_profile is not None else {}),
+        **({"avatar": avatar} if avatar is not None else {}),
     }
 
 
@@ -726,7 +745,8 @@ def delete_ratings(runtime: Runtime, keycloak_user_id: str, user_id: str, must_b
             "deletedPreferredPlatformChoices": runtime.delete_preferences(user_id),
             "deletedWishes": runtime.delete_wishes(user_id),
             "deletedReviews": runtime.delete_reviews(user_id),
-            "removedPlayerAlias": runtime.erase_player_alias(user_id)}
+            "removedPlayerAlias": runtime.erase_player_alias(user_id),
+            "removedAvatar": runtime.erase_avatar(user_id)}
 
 
 def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stopped: bool) -> dict[str, object]:
@@ -745,6 +765,8 @@ def delete_identity(runtime: Runtime, keycloak_user_id: str, user_id: str, must_
         raise ProvisioningError("The account still has written reviews; erase them before deleting its identity")
     if runtime.has_player_alias(user_id):
         raise ProvisioningError("The account still has a player alias; erase it before deleting its identity")
+    if runtime.avatar(user_id) is not None:
+        raise ProvisioningError("The account still has an avatar; erase it before deleting its identity")
     if runtime.account(keycloak_user_id) is None:
         return {"step": "delete-identity", "identity": "already-absent"}
     runtime.keycloak("DELETE", f"/users/{keycloak_user_id}", missing_ok=True)
@@ -774,6 +796,8 @@ def verify(runtime: Runtime, keycloak_user_id: str, user_id: str, must_be_stoppe
         failures.append("written reviews remain")
     if runtime.has_player_alias(user_id):
         failures.append("a player alias is still linked to the account")
+    if runtime.avatar(user_id) is not None:
+        failures.append("an avatar remains")
     if running and runtime.revoke_bff_sessions(user_id):
         failures.append("BFF sessions remained")
     if failures:

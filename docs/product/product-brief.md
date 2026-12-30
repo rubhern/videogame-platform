@@ -217,7 +217,7 @@ two sections: the player's game-level scores and **Deseados**. All switches star
 off. The player can open the published page from **Mi perfil**. Making the profile
 private withdraws it and clears both section choices. The first release is unlisted by search
 engines and uses the Gameómetro share image. Account identity, month of joining,
-playing states other than Deseado, avatars, reviews, following and activity feeds
+playing states other than Deseado, reviews, following and activity feeds
 are outside this release. [Written reviews](#written-reviews) reuse the alias as a signature.
 
 An alias has 3–24 ASCII letters or digits, with single interior hyphens allowed.
@@ -234,6 +234,10 @@ image for social networks or messaging, with the profile link. The image include
 only content the profile already shows. The player chooses the games with the
 highest or latest scores, how they score, and **Deseados**. Whether images bring
 visitors to profiles is a hypothesis to observe.
+Post-MVP (#620, owner decision of 2026-12-29), the player can choose an avatar from
+Gameómetro's own illustrations and decide whether the published profile shows it. The
+switch starts off. Uploaded photos are not part of this delivery: they would need
+moderation, a media policy and storage for a need no player has confirmed.
 See the [use case](../architecture/application/mvp-use-cases.md#public-player-profile-uc-027-post-mvp-593)
 and [ADR-0053](../decisions/0053-publish-revocable-player-profiles-by-alias.md).
 Public activation awaits owner acceptance.

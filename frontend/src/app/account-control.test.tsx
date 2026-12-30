@@ -48,6 +48,43 @@ describe("header account control", () => {
       .toHaveAttribute("href", "/administracion/catalogo");
   });
 
+  it("wears the player's own avatar, shared or not, and the generic figure without one", async () => {
+    const user = userEvent.setup();
+    const respond = (settings: () => Response) => vi.fn(async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return url.endsWith("/me/public-profile")
+        ? settings()
+        : Response.json({ authenticated: true, csrfToken: "csrf" });
+    });
+    const settings = { published: false, shareRatings: false, shareWishlist: false, shareAvatar: false };
+    const chosen = (within: Element) => within.querySelector(".player-avatar");
+    const reads = (fetched: ReturnType<typeof respond>) => fetched.mock.calls
+      .filter(([input]) => (input instanceof Request ? input.url : String(input)).endsWith("/me/public-profile"));
+
+    const answered = respond(() => Response.json({ ...settings, avatar: { motif: "robot", ground: "mint" } }));
+    vi.stubGlobal("fetch", answered);
+    const player = renderControl();
+    const trigger = await screen.findByRole("button", { name: "Mi cuenta" });
+    await waitFor(() => expect(chosen(trigger)).toHaveAttribute("data-ground", "mint"));
+    await user.click(trigger);
+    const profile = screen.getByRole("link", { name: "Mi perfil" });
+    expect(chosen(profile)).toHaveAttribute("data-ground", "mint");
+    // Opening the panel reuses what the trigger already read.
+    expect(reads(answered)).toHaveLength(1);
+    player.unmount();
+
+    for (const settled of [() => Response.json(settings), () => new Response(null, { status: 503 })]) {
+      const fetched = respond(settled);
+      vi.stubGlobal("fetch", fetched);
+      const generic = renderControl();
+      const plain = await screen.findByRole("button", { name: "Mi cuenta" });
+      await waitFor(() => expect(reads(fetched)).toHaveLength(1));
+      expect(chosen(plain)).toBeNull();
+      expect(plain.querySelector(".account-avatar")).toBeInTheDocument();
+      generic.unmount();
+    }
+  });
+
   it("marks the exact account page and restores focus when reopening that page", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ authenticated: true, csrfToken: "csrf" })));

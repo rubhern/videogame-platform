@@ -145,6 +145,16 @@ public class ProfileController implements ProfileApi {
                     generator.writeBooleanProperty("shareWishlist", sharing.shareWishlist());
                     generator.writeEndObject();
                 }
+                var avatar = playerProfiles.avatar(owner).orElse(null);
+                if (avatar != null) {
+                    generator.writeObjectPropertyStart("avatar");
+                    generator.writeStringProperty(
+                            "motif", avatar.avatar().motif().name().toLowerCase(Locale.ROOT));
+                    generator.writeStringProperty(
+                            "ground", avatar.avatar().ground().name().toLowerCase(Locale.ROOT));
+                    generator.writeBooleanProperty("shared", avatar.shared());
+                    generator.writeEndObject();
+                }
                 generator.writeArrayPropertyStart("ratings");
                 ratings.read(
                         owner,

@@ -4,6 +4,7 @@ import com.videogameplatform.api.delivery.ApiRequestException;
 import com.videogameplatform.api.delivery.catalogue.CatalogueCoverMapper;
 import com.videogameplatform.api.generated.PublicProfilesApi;
 import com.videogameplatform.api.generated.model.PageMetadata;
+import com.videogameplatform.api.generated.model.PlayerAvatar;
 import com.videogameplatform.api.generated.model.ProblemCode;
 import com.videogameplatform.api.generated.model.PublicPlayerProfile;
 import com.videogameplatform.api.generated.model.PublicProfileGame;
@@ -18,10 +19,12 @@ import com.videogameplatform.catalogue.application.wishlist.Wishlist;
 import com.videogameplatform.identity.application.CurrentUser;
 import com.videogameplatform.identity.application.CurrentUserUnavailableException;
 import com.videogameplatform.identity.application.PlayerProfiles;
+import com.videogameplatform.identity.application.PlayerProfiles.Avatar;
 import com.videogameplatform.identity.application.PlayerProfiles.Rejected;
 import com.videogameplatform.ratings.application.ListShareableRatings;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Consumer;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,27 +54,47 @@ public class PublicProfilesController implements PublicProfilesApi {
 
     @Override
     public ResponseEntity<PublicProfileSettings> getMyPublicProfileSettings() {
-        return noStore(
-                profiles.settings(owner())
-                        .map(PublicProfilesController::settings)
-                        .orElseGet(() -> new PublicProfileSettings(false, false, false)));
+        return noStore(settings(owner()));
     }
 
     @Override
     public ResponseEntity<PublicProfileSettings> updateMyPublicProfileSettings(
             String csrfToken, PublicProfileSettingsCommand command) {
-        var saved =
+        return change(
+                id ->
+                        profiles.save(
+                                id,
+                                new PlayerProfiles.Change(
+                                        command.getAlias(),
+                                        command.getRevision(),
+                                        command.getPublished(),
+                                        command.getShareRatings(),
+                                        command.getShareWishlist(),
+                                        Boolean.TRUE.equals(command.getShareAvatar()))));
+    }
+
+    @Override
+    public ResponseEntity<PublicProfileSettings> chooseMyAvatar(
+            String csrfToken, PlayerAvatar avatar) {
+        var chosen =
+                new Avatar(
+                        Avatar.Motif.valueOf(avatar.getMotif().name()),
+                        Avatar.Ground.valueOf(avatar.getGround().name()));
+        return change(id -> profiles.chooseAvatar(id, chosen));
+    }
+
+    @Override
+    public ResponseEntity<PublicProfileSettings> removeMyAvatar(String csrfToken) {
+        return change(profiles::removeAvatar);
+    }
+
+    private ResponseEntity<PublicProfileSettings> change(Consumer<String> write) {
+        return noStore(
                 user.changeAsCurrentUser(
-                        id ->
-                                profiles.save(
-                                        id,
-                                        new PlayerProfiles.Change(
-                                                command.getAlias(),
-                                                command.getRevision(),
-                                                command.getPublished(),
-                                                command.getShareRatings(),
-                                                command.getShareWishlist())));
-        return noStore(settings(saved));
+                        id -> {
+                            write.accept(id);
+                            return settings(id);
+                        }));
     }
 
     @Override
@@ -80,7 +103,9 @@ public class PublicProfilesController implements PublicProfilesApi {
         var sections = new LinkedHashSet<PublicProfileSection>(2);
         if (profile.shareRatings()) sections.add(PublicProfileSection.ratings);
         if (profile.shareWishlist()) sections.add(PublicProfileSection.wishlist);
-        return noStore(new PublicPlayerProfile(profile.alias(), sections));
+        return noStore(
+                new PublicPlayerProfile(profile.alias(), sections)
+                        .avatar(avatar(profile.avatar())));
     }
 
     @Override
@@ -115,7 +140,7 @@ public class PublicProfilesController implements PublicProfilesApi {
         if (profile.shareWishlist()) {
             response.wishlistCount(wishlist.countForSharing(profile.userId()));
         }
-        if (!profile.equals(publicProfile(alias))) throw missing();
+        if (!profile.sharesTheSameAs(publicProfile(alias))) throw missing();
         return noStore(response);
     }
 
@@ -187,11 +212,33 @@ public class PublicProfilesController implements PublicProfilesApi {
         return new Rejected(Rejected.Reason.NOT_FOUND);
     }
 
-    private static PublicProfileSettings settings(PlayerProfiles.Settings saved) {
-        return new PublicProfileSettings(
-                        saved.published(), saved.shareRatings(), saved.shareWishlist())
-                .alias(saved.alias())
-                .revision(saved.revision());
+    private PublicProfileSettings settings(String owner) {
+        var response =
+                profiles.settings(owner)
+                        .map(
+                                saved ->
+                                        new PublicProfileSettings(
+                                                        saved.published(),
+                                                        saved.shareRatings(),
+                                                        saved.shareWishlist(),
+                                                        false)
+                                                .alias(saved.alias())
+                                                .revision(saved.revision()))
+                        .orElseGet(() -> new PublicProfileSettings(false, false, false, false));
+        profiles.avatar(owner)
+                .ifPresent(
+                        chosen ->
+                                response.avatar(avatar(chosen.avatar()))
+                                        .shareAvatar(chosen.shared()));
+        return response;
+    }
+
+    private static PlayerAvatar avatar(Avatar avatar) {
+        return avatar == null
+                ? null
+                : new PlayerAvatar(
+                        PlayerAvatar.MotifEnum.valueOf(avatar.motif().name()),
+                        PlayerAvatar.GroundEnum.valueOf(avatar.ground().name()));
     }
 
     private static PublicProfileGamePage gamePage(

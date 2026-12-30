@@ -82,7 +82,7 @@ class FrontendRouteControllerTest {
                 .thenReturn(
                         Optional.of(
                                 new PlayerProfiles.Published(
-                                        "private-owner-id", "luna", true, false)));
+                                        "private-owner-id", "luna", true, false, null)));
         var visible =
                 mockMvc.perform(get("/u/LUNA"))
                         .andExpect(status().isOk())

@@ -5,6 +5,7 @@ import static com.videogameplatform.test.RegisteredOidcSession.oidcSessionWithUs
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -44,6 +45,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -60,6 +62,7 @@ class ProfileApiIntegrationTest {
     static final String BOB = "00000000-0000-4000-8000-0000000000b1";
     static final String PROFILE = "/api/v1/me/profile";
     static final String SHARING = "/api/v1/me/public-profile";
+    static final String AVATAR = SHARING + "/avatar";
     static final String PUBLIC = "/api/v1/profiles/";
     static final String DELETE = "/api/v1/me/account-deletion";
     @Autowired MockMvc mvc;
@@ -86,6 +89,7 @@ class ProfileApiIntegrationTest {
                                 PostgreSqlTestDatabase.adminPassword()));
         admin.update("DELETE FROM identity.account_deletion");
         admin.update("DELETE FROM identity.player_alias");
+        admin.update("DELETE FROM identity.player_avatar");
         admin.update("DELETE FROM catalogue.game_library_entry");
         admin.update("DELETE FROM ratings.rating");
         admin.update("DELETE FROM catalogue.platform_preference_choice");
@@ -428,6 +432,190 @@ class ProfileApiIntegrationTest {
         assertThat(claimStatus(BOB, "REPORTADO")).isEqualTo(409);
         saveSharing(ALICE, "nuevo-alias", null, false, false, false);
         mvc.perform(get(PUBLIC + "nuevo-alias")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anAvatarIsPublicOnlyWhileItsOwnerSharesIt() throws Exception {
+        var settings = OpenApiResponseContract.load(SHARING.substring("/api/v1".length()));
+        // Chosen before any alias exists, and never shared by choosing it.
+        settings.assertJsonResponse(
+                chooseAvatar(ALICE, "spaceship", "ice")
+                        .andExpect(status().isOk())
+                        .andExpect(header().string("Cache-Control", "no-store"))
+                        .andExpect(jsonPath("$.avatar.motif").value("spaceship"))
+                        .andExpect(jsonPath("$.avatar.ground").value("ice"))
+                        .andExpect(jsonPath("$.shareAvatar").value(false))
+                        .andExpect(jsonPath("$.alias").doesNotExist())
+                        .andReturn()
+                        .getResponse(),
+                200,
+                "PublicProfileSettings");
+        var revision = saveSharing(ALICE, "luna", null, true, true, false);
+        mvc.perform(get(PUBLIC + "luna"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+
+        revision = shareAvatar(ALICE, "luna", revision, true);
+        var shared =
+                mvc.perform(get(PUBLIC + "luna"))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string("Cache-Control", "no-store"))
+                        .andExpect(jsonPath("$.avatar.motif").value("spaceship"))
+                        .andReturn()
+                        .getResponse();
+        OpenApiResponseContract.load("/profiles/{alias}")
+                .assertJsonResponse(shared, 200, "PublicPlayerProfile");
+        assertThat(shared.getContentAsString()).doesNotContain(owner(ALICE), "shareAvatar");
+
+        // Replacing a shared avatar shows the new one and keeps the settings revision.
+        chooseAvatar(ALICE, "gem", "coral")
+                .andExpect(jsonPath("$.shareAvatar").value(true))
+                .andExpect(jsonPath("$.revision").value(revision));
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar.motif").value("gem"));
+        mvc.perform(get("/api/v1/me/data-export").with(login(ALICE)))
+                .andExpect(jsonPath("$.avatar.motif").value("gem"))
+                .andExpect(jsonPath("$.avatar.ground").value("coral"))
+                .andExpect(jsonPath("$.avatar.shared").value(true));
+
+        // Withdrawing the switch alone hides it, and so does an older client that omits it.
+        revision = shareAvatar(ALICE, "luna", revision, false);
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar").doesNotExist());
+        revision = shareAvatar(ALICE, "luna", revision, true);
+        revision = saveSharing(ALICE, "luna", revision, true, true, false);
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar").doesNotExist());
+
+        // Going private clears the choice: publishing again does not bring the avatar back.
+        revision = shareAvatar(ALICE, "luna", revision, true);
+        revision = saveSharing(ALICE, "luna", revision, false, false, false);
+        mvc.perform(get(SHARING).with(login(ALICE)))
+                .andExpect(jsonPath("$.avatar.motif").value("gem"))
+                .andExpect(jsonPath("$.shareAvatar").value(false));
+        revision = saveSharing(ALICE, "luna", revision, true, true, false);
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar").doesNotExist());
+
+        // Removing it withdraws the choice too, so the next avatar starts unshared.
+        revision = shareAvatar(ALICE, "luna", revision, true);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(delete(AVATAR).with(login(ALICE)).with(csrf().asHeader()))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.avatar").doesNotExist())
+                    .andExpect(jsonPath("$.shareAvatar").value(false));
+        }
+        mvc.perform(get(PUBLIC + "luna"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+        mvc.perform(get("/api/v1/me/data-export").with(login(ALICE)))
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+        // The switch cannot wait for an avatar that does not exist yet.
+        shareAvatar(ALICE, "luna", revision, true);
+        chooseAvatar(ALICE, "key", "mist").andExpect(jsonPath("$.shareAvatar").value(false));
+    }
+
+    @Test
+    void onlyItsOwnerChangesAnAvatarAndItSurvivesARenameUntilDeletionIsRequested()
+            throws Exception {
+        chooseAvatar(ALICE, "robot", "mint").andExpect(status().isOk());
+        var revision = saveSharing(ALICE, "luna", null, true, true, false);
+        revision = shareAvatar(ALICE, "luna", revision, true);
+
+        String other = json.createObjectNode().put("motif", "die").put("ground", "sand").toString();
+        mvc.perform(
+                        put(AVATAR)
+                                .with(csrf().asHeader())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(other))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(
+                        put(AVATAR)
+                                .with(login(ALICE))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(other))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(AVATAR).with(login(ALICE))).andExpect(status().isForbidden());
+        mvc.perform(
+                        put(AVATAR)
+                                .with(login(BOB))
+                                .with(csrf().asHeader())
+                                .queryParam("userId", owner(ALICE))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(other))
+                .andExpect(status().isUnprocessableContent());
+        chooseAvatar(BOB, "die", "sand").andExpect(status().isOk());
+        mvc.perform(delete(AVATAR).with(login(BOB)).with(csrf().asHeader()))
+                .andExpect(status().isOk());
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar.motif").value("robot"));
+
+        // Nothing but the published vocabulary is accepted, so no address or image can enter.
+        chooseAvatar(ALICE, "https://example.test/a.png", "mint")
+                .andExpect(status().is4xxClientError());
+        mvc.perform(
+                        put(AVATAR)
+                                .with(login(ALICE))
+                                .with(csrf().asHeader())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"motif\":\"die\",\"ground\":\"sand\",\"url\":\"x\"}"))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get(PUBLIC + "luna")).andExpect(jsonPath("$.avatar.motif").value("robot"));
+
+        admin.update(
+                "UPDATE identity.player_alias SET chosen_at = now() - interval '31 days' WHERE alias = 'luna'");
+        shareAvatar(ALICE, "nube", revision, true);
+        mvc.perform(get(PUBLIC + "nube")).andExpect(jsonPath("$.avatar.motif").value("robot"));
+
+        assertThat(
+                        store.admit(
+                                owner(ALICE),
+                                ALICE,
+                                UUID.randomUUID().toString(),
+                                "b".repeat(64),
+                                Instant.now()))
+                .isTrue();
+        mvc.perform(get(PUBLIC + "nube")).andExpect(status().isNotFound());
+        chooseAvatar(ALICE, "key", "ice").andExpect(status().isUnauthorized());
+        assertThat(
+                        admin.queryForObject(
+                                "SELECT motif FROM identity.player_avatar WHERE user_id = ?::uuid",
+                                String.class,
+                                owner(ALICE)))
+                .isEqualTo("robot");
+    }
+
+    private ResultActions chooseAvatar(String subject, String motif, String ground)
+            throws Exception {
+        return mvc.perform(
+                put(AVATAR)
+                        .with(login(subject))
+                        .with(csrf().asHeader())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                json.createObjectNode()
+                                        .put("motif", motif)
+                                        .put("ground", ground)
+                                        .toString()));
+    }
+
+    private String shareAvatar(String subject, String alias, String revision, boolean shared)
+            throws Exception {
+        var command =
+                json.createObjectNode()
+                        .put("alias", alias)
+                        .put("published", true)
+                        .put("shareRatings", true)
+                        .put("shareWishlist", false)
+                        .put("shareAvatar", shared)
+                        .put("revision", revision);
+        var response =
+                mvc.perform(
+                                put(SHARING)
+                                        .with(login(subject))
+                                        .with(csrf().asHeader())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(command.toString()))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse();
+        return json.readTree(response.getContentAsString()).path("revision").asText();
     }
 
     private int claimStatus(String subject, String alias) throws Exception {
