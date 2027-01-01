@@ -44,9 +44,11 @@ describe("legal publication boundary", () => {
     for (const link of within(legal).getAllByRole("link")) expect(routes).toContain(link.getAttribute("href"));
     const product = screen.getByRole("navigation", { name: "Gameómetro" });
     expect(within(product).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Lanzamientos de videojuegos", "/lanzamientos"],
       ["Calendario de lanzamientos", "/lanzamientos/calendario"],
       ["Próximos destacados", "/lanzamientos/proximos"],
       ["TOPómetro", "/topometro"],
+      ["Catálogo de videojuegos", "/lanzamientos/catalogo"],
       ["Videojuegos españoles", "/videojuegos-espanoles"],
       ["Sobre Gameómetro", "/sobre-gameometro"], ["Contacto y sugerencias", "/contacto"],
     ]);
