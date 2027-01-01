@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.videogameplatform.api.delivery.OpenApiResponseContract;
 import com.videogameplatform.identity.adapter.web.ProductRoleAuthorities;
 import com.videogameplatform.test.PostgreSqlTestDatabase;
+import java.time.Clock;
+import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +40,12 @@ import tools.jackson.databind.ObjectMapper;
  * UC-023 behind the real BFF security chain and PostgreSQL: the prompt, the preview of a file as a
  * language model returns it, the operator's assignments, the range rules and deletion.
  */
-@SpringBootTest(properties = "management.server.port=0")
+@SpringBootTest(
+        properties = {
+            "management.server.port=0",
+            // June 1 in Madrid, when Más esperados starts using the next annual list.
+            "platform.clock.fixed-instant=2026-05-31T22:00:00Z"
+        })
 @AutoConfigureMockMvc
 @Execution(ExecutionMode.SAME_THREAD)
 class EditorialAttentionApiIntegrationTest {
@@ -89,6 +96,7 @@ class EditorialAttentionApiIntegrationTest {
             """;
 
     @Autowired MockMvc mockMvc;
+    @Autowired Clock clock;
     private JdbcTemplate admin;
 
     @DynamicPropertySource
@@ -186,7 +194,7 @@ class EditorialAttentionApiIntegrationTest {
 
     @Test
     void theAnnualListReachesThePeriodPromptAndAContradictingFileIsWarned() throws Exception {
-        String year = Integer.toString(java.time.LocalDate.now().getYear());
+        String year = Year.now(clock).toString();
         annualList(year, PHANTOM, 73);
         String template =
                 JSON.readTree(
@@ -450,9 +458,7 @@ class EditorialAttentionApiIntegrationTest {
                         .getResponse();
         OVERVIEW.assertJsonResponse(overview, 200, "EditorialAttentionOverview");
         var body = JSON.readTree(overview.getContentAsString());
-        String year =
-                Integer.toString(
-                        java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")).getYear());
+        String year = Year.now(clock).toString();
         // Its year is the current one, the one most of the section shows; the general one is next.
         assertThat(body.path("spanish").path("window").path("from").stringValue())
                 .isEqualTo(year + "-01-01");
