@@ -1,6 +1,6 @@
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { NavigationMenu } from "./navigation-menu";
@@ -18,6 +18,24 @@ function renderNavigation(path: string) {
   return { router };
 }
 
+afterEach(() => { vi.useRealTimers(); });
+
+it.each([
+  ["2026-12-31T23:00:00Z", 2026, "?year=2026", "?year=2026&genreId=indie"],
+  ["2027-05-31T21:59:59Z", 2026, "?year=2026", "?year=2026&genreId=indie"],
+  ["2027-05-31T22:00:00Z", 2027, "", "?indie=true"],
+] as const)("links both rankings to the Madrid edition at %s", async (instant, year, general, indie) => {
+  vi.setSystemTime(new Date(instant));
+  const user = userEvent.setup();
+  const path = "/topometro/mejores-del-ano";
+  renderNavigation(path + indie);
+  await user.click(screen.getByRole("button", { name: "Menú" }));
+  expect(screen.getByRole("link", { name: `Mejores juegos de ${year}` })).toHaveAttribute("href", path + general);
+  const selected = screen.getByRole("link", { name: `Mejores indies de ${year}` });
+  expect(selected).toHaveAttribute("href", path + indie);
+  expect(selected).toHaveAttribute("aria-current", "page");
+});
+
 it.each([
   ["/topometro?source=gameometro", "Lo mejor", "TOPómetro"],
   ["/topometro/mejores-del-ano", "Lo mejor", /^Mejores juegos de \d{4}$/],
@@ -30,6 +48,7 @@ it.each([
   ["/videojuegos-espanoles/catalogo?q=neva", "Videojuegos españoles", "Catálogo de videojuegos españoles"],
 ] as const)("marks %s current in its own section only", async (path, section, destination) => {
   const user = userEvent.setup();
+  vi.setSystemTime(new Date("2026-06-01T00:00:00+02:00"));
   renderNavigation(path);
   await user.click(screen.getByRole("button", { name: "Menú" }));
   const nav = screen.getByRole("navigation", { name: "Principal" });

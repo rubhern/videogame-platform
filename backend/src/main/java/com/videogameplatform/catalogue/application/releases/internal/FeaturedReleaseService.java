@@ -110,7 +110,10 @@ public final class FeaturedReleaseService implements BrowseFeaturedReleasesUseCa
     public NextYearHighlightsResult browseNextYear(boolean indieOnly) {
         Instant evaluatedAt = clock.instant();
         LocalDate evaluatedOn = LocalDate.ofInstant(evaluatedAt, clock.getZone());
-        Year year = Year.from(evaluatedOn).plusYears(1);
+        Year year = Year.from(evaluatedOn);
+        if (evaluatedOn.getMonthValue() >= 6) {
+            year = year.plusYears(1);
+        }
         var window =
                 new BrowseReleasesResult.Window(year.atDay(1), year.atMonth(12).atEndOfMonth());
         FeaturedReleaseReadPort.Result result =

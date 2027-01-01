@@ -124,8 +124,10 @@ for **Más esperados** (#611). Combining independent monthly scores made ties fa
 earliest launches. A single annual prompt compares interest across the whole year,
 including games that have already launched in it.
 
-**Más esperados** always looks at the next Madrid calendar year. At midnight on January 1,
-that list starts serving **Destacados** for the current year without an import or a copy.
+Owner amendment, 2027-01-01. **Más esperados** advances at midnight on June 1 in Madrid.
+It covers the current calendar year through May and the following year from June through
+December. On January 1, **Destacados** starts using the same annual list without an import
+or a copy. Until June, **Más esperados** continues to exclude games already released.
 Historical lists remain editable. Loading or deleting an edition never changes either
 public window. The catalogue still owns release dates, precision and eligibility.
 

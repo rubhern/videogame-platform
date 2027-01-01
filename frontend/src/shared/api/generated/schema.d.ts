@@ -669,7 +669,8 @@ export interface paths {
         /**
          * Read the most anticipated upcoming games of the active calendar edition
          * @description Returns up to fifteen distinct games from the last valid local catalogue, across all
-         *     platforms. The window always covers the next calendar year in Europe/Madrid,
+         *     platforms. The full-year window covers the current year from January through May
+         *     and the following year from June 1 at midnight in Europe/Madrid,
          *     independent of other years' lists. Games rank by annual score, then by provider interest,
          *     with gameId as the final tie-breaker. Each listed game has a qualifying launch and
          *     a local attention signal.

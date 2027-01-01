@@ -263,8 +263,9 @@ in the [product glossary](../product/glossary.md#user-facing-terms):
 2. **Lo mejor** groups the rankings. Each destination names whose judgement it
    shows and never mixes sources. Only the general ranking uses the **TOPómetro** lockup at
    cap height (#386). The next links are [**Mejores juegos de [año]** and
-   **Mejores indies de [año]**](#annual-topómetro). Both show the current Madrid year
-   in the trailing readout style of **Más esperados**. The last link is [**GOTY**](#game-of-the-year). Lo mejor is
+   **Mejores indies de [año]**](#annual-topómetro). Both show the previous year through May
+   and the current year from June 1 at midnight in Madrid. Each links to the year shown
+   using the trailing readout style of **Más esperados**. The last link is [**GOTY**](#game-of-the-year). Lo mejor is
    current while any of its four destinations is shown, past GOTY editions included.
 3. **Plataformas** offers four logo/name tiles in two columns, in the featured order,
    directly to their catalogues, followed by **Ver todas las plataformas** to the index.
@@ -1109,7 +1110,7 @@ Up to three existing artwork cards follow in either case.
 Loading, empty and retry notices stay inside the section. The
 [use case](../architecture/application/mvp-use-cases.md#catalogue) owns selection and scope.
 
-### Next-year highlights
+### Annual upcoming highlights
 
 Post-MVP (#611, implemented and awaiting owner review): **Más esperados de [año]** is a
 shareable page reached from Lanzamientos and Destacados. The Destacados link reads

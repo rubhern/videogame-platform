@@ -8,7 +8,7 @@ import { readReleasesSearch, RELEASES_PATH, releasesSearchPath } from "../featur
 import { PLATFORMS_PATH } from "../features/platforms/platform-context";
 import { useMadridDay } from "../features/releases/madrid-day";
 import { isSpanishGamesPath, spanishGamesDestinations } from "../features/spanish-games/spanish-games-path";
-import { ANNUAL_RANKING_PATH, annualRankingPath, annualRankingYear, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
+import { ANNUAL_RANKING_PATH, rankingDestination, readRankingFilters, TOPOMETRO_PATH } from "../features/rankings/ranking-search";
 
 /** The Plataformas index (#287); a selected platform stays on the same path. */
 export { GOTY_PATH, PLATFORMS_PATH };
@@ -23,7 +23,7 @@ export type ReleaseDestination = { label: string; path: string; to: string };
  */
 export function usePrimaryDestinations() {
   const location = useLocation();
-  useMadridDay();
+  const today = useMadridDay();
   const releases: ReleaseDestination[] = [
     { label: "Destacados", path: FEATURED_PATH, to: FEATURED_PATH },
     { label: "Próximos destacados", path: GLOBAL_UPCOMING_PATH, to: GLOBAL_UPCOMING_PATH },
@@ -37,21 +37,24 @@ export function usePrimaryDestinations() {
     },
     { label: "Calendario", path: CALENDAR_PATH, to: CALENDAR_PATH },
   ];
-  const year = annualRankingYear();
-  const indieRanking = annualRankingPath("igdb", undefined, true);
+  const calendarYear = Number(today.slice(0, 4));
+  const previousYear = Number(today.slice(5, 7)) < 6 ? calendarYear - 1 : undefined;
+  const year = String(previousYear ?? calendarYear);
+  const annualRanking = rankingDestination("igdb", undefined, true, { year: previousYear });
+  const indieRanking = rankingDestination("igdb", undefined, true, { year: previousYear, genre: "indie" });
   const rankings = [
     { path: TOPOMETRO_PATH, year: null, indieOnly: false },
-    { path: ANNUAL_RANKING_PATH, year, indieOnly: false },
+    { path: annualRanking, year, indieOnly: false },
     { path: indieRanking, year, indieOnly: true },
   ];
   const onAnnualRanking = location.pathname === ANNUAL_RANKING_PATH;
   const selected = readRankingFilters(new URLSearchParams(location.search), onAnnualRanking);
-  const onThisYear = onAnnualRanking && (selected.year === undefined || String(selected.year) === year);
-  const onIndieRanking = onThisYear && selected.genre === "indie";
+  const onMenuYear = onAnnualRanking && String(selected.year ?? calendarYear) === year;
+  const onIndieRanking = onMenuYear && selected.genre === "indie";
   const onAward = readGotyYear(location.pathname) !== null;
   const current = (path: string) => {
     if (path === indieRanking) return onIndieRanking ? "page" as const : undefined;
-    if (path === ANNUAL_RANKING_PATH) return onThisYear && !onIndieRanking ? "page" as const : undefined;
+    if (path === annualRanking) return onMenuYear && !onIndieRanking ? "page" as const : undefined;
     if (location.pathname === path) return "page" as const;
     // A past edition is still inside the section its entry opens on the newest one.
     if (path === GOTY_PATH && onAward) return "true" as const;

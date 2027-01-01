@@ -8,7 +8,7 @@ const madridDate = new Intl.DateTimeFormat("en", {
 
 /** Cache by Madrid day so a previously visited selection cannot carry over into a new day. */
 export function madridDay() {
-  const parts = Object.fromEntries(madridDate.formatToParts().map(({ type, value }) => [type, value]));
+  const parts = Object.fromEntries(madridDate.formatToParts(new Date()).map(({ type, value }) => [type, value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
