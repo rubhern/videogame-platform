@@ -82,20 +82,20 @@
       }
     },
     {
-      "name": "Next calendar year highlights",
+      "name": "Annual upcoming highlights",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('The next Madrid year has a bounded upcoming selection', function () {",
+              "pm.test('The edition starting in June in Madrid has a bounded upcoming selection', function () {",
               "    pm.response.to.have.status(200);",
               "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
               "    const body = pm.response.json();",
               "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
               "    const year = Number(body.window.from.slice(0, 4));",
-              "    pm.expect(year).to.eql(currentYear + 1);",
+              "    pm.expect(year).to.eql(currentYear + (Number(body.evaluatedOn.slice(5, 7)) >= 6 ? 1 : 0));",
               "    pm.expect(body.window.to).to.eql(year + '-12-31');",
               "    pm.expect(body.window.from).to.eql(year + '-01-01');",
               "    pm.expect(body.items.length).to.be.at.most(15);",
@@ -124,20 +124,20 @@
       }
     },
     {
-      "name": "Indie highlights of the next calendar year",
+      "name": "Annual upcoming Indie highlights",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('The next Madrid year has a bounded upcoming selection', function () {",
+              "pm.test('The edition starting in June in Madrid has a bounded upcoming selection', function () {",
               "    pm.response.to.have.status(200);",
               "    pm.expect(pm.response.headers.get('ETag')).to.be.a('string');",
               "    const body = pm.response.json();",
               "    const currentYear = Number(body.evaluatedOn.slice(0, 4));",
               "    const year = Number(body.window.from.slice(0, 4));",
-              "    pm.expect(year).to.eql(currentYear + 1);",
+              "    pm.expect(year).to.eql(currentYear + (Number(body.evaluatedOn.slice(5, 7)) >= 6 ? 1 : 0));",
               "    pm.expect(body.window.to).to.eql(year + '-12-31');",
               "    pm.expect(body.window.from).to.eql(year + '-01-01');",
               "    pm.expect(body.items.length).to.be.at.most(15);",

@@ -446,6 +446,7 @@ for (const width of [320, 390, 1320]) {
 for (const width of [320, 1320]) {
   test(`annual ranking uses the platform picker and stops at ten at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-06-01T00:00:00+02:00"));
     const filtered: string[][] = [];
     await stubRanking(page);
     await page.route("**/api/v1/platforms", route => route.fulfill({ json: { items: [] } }));

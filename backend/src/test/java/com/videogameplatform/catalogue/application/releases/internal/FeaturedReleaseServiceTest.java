@@ -86,18 +86,18 @@ class FeaturedReleaseServiceTest {
     }
 
     @Test
-    void rollsTheNextYearAtMadridMidnightAndBoundsTheSelection() {
+    void rollsAnnualHighlightsAtJuneFirstMadridMidnightAndBoundsTheSelection() {
         var empty = port(new FeaturedReleaseReadPort.Result("v1", false, List.of()));
         var before =
                 service(
                                 empty,
-                                Clock.fixed(Instant.parse("2026-12-31T22:59:59Z"), MADRID),
+                                Clock.fixed(Instant.parse("2027-05-31T21:59:59Z"), MADRID),
                                 TestProductSettings.defaults())
                         .browseNextYear(false);
         var after =
                 service(
                                 empty,
-                                Clock.fixed(Instant.parse("2026-12-31T23:00:00Z"), MADRID),
+                                Clock.fixed(Instant.parse("2027-05-31T22:00:00Z"), MADRID),
                                 TestProductSettings.defaults())
                         .browseNextYear(false);
 
@@ -111,16 +111,16 @@ class FeaturedReleaseServiceTest {
     }
 
     @Test
-    void indieUpcomingAlsoUsesTheFullFollowingYear() {
+    void indieUpcomingKeepsTheSameEditionOnJanuaryFirst() {
         var empty = port(new FeaturedReleaseReadPort.Result("v1", false, List.of()));
         var result =
                 service(
                                 empty,
-                                Clock.fixed(Instant.parse("2027-03-09T23:30:00Z"), MADRID),
+                                Clock.fixed(Instant.parse("2026-12-31T23:00:00Z"), MADRID),
                                 TestProductSettings.defaults())
                         .browseNextYear(true);
-        assertThat(result.window().from()).isEqualTo(LocalDate.parse("2028-01-01"));
-        assertThat(result.window().to()).isEqualTo(LocalDate.parse("2028-12-31"));
+        assertThat(result.window().from()).isEqualTo(LocalDate.parse("2027-01-01"));
+        assertThat(result.window().to()).isEqualTo(LocalDate.parse("2027-12-31"));
         assertThat(captured.get().scope()).isEqualTo(FeaturedReleaseReadPort.Scope.INDIE_NEXT_YEAR);
     }
 

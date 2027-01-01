@@ -10,7 +10,10 @@ import { NavigationMenu } from "./navigation-menu";
 import { createInterestsSwitch } from "../features/platform-preferences/interests-switch";
 import { renderApp } from "../test/render-app";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function stubSession(session: object) {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (input) => {
@@ -41,6 +44,7 @@ function renderCompactHeader(path: string) {
 
 describe("compact navigation menu", () => {
   it("opens the primary sections under their headings, without the account", async () => {
+    vi.setSystemTime(new Date("2026-08-01T00:00:00+02:00"));
     stubSession({ authenticated: false });
     const user = userEvent.setup();
     const { trigger } = renderCompactHeader("/lanzamientos/calendario?month=2026-08");

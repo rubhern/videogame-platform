@@ -1,11 +1,11 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 7.3.0
+  version: 7.3.1
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
-    calendar, weekly, monthly and current-year featured releases, next-year highlights, the player-rating game ranking,
+    calendar, weekly, monthly and current-year featured releases, annual upcoming highlights, the player-rating game ranking,
     bounded-catalogue search, catalogue browsing and upcoming highlights
     across all or selected platforms, public game details, the selectable platform taxonomy, BFF
     session discovery, the authenticated user's ratings, rating statistics and preferred
@@ -1681,7 +1681,8 @@ paths:
       summary: Read the most anticipated upcoming games of the active calendar edition
       description: |
         Returns up to fifteen distinct games from the last valid local catalogue, across all
-        platforms. The window always covers the next calendar year in Europe/Madrid,
+        platforms. The full-year window covers the current year from January through May
+        and the following year from June 1 at midnight in Europe/Madrid,
         independent of other years' lists. Games rank by annual score, then by provider interest,
         with gameId as the final tie-breaker. Each listed game has a qualifying launch and
         a local attention signal.

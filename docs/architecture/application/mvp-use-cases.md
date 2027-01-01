@@ -158,7 +158,7 @@ and **Calendario** (#250) in the **Lanzamientos** group of **Menú**. It
 represents one ISO week from Monday to Sunday, a calendar month or the current calendar year
 in `Europe/Madrid`. The URL carries the selection. The year (#624) covers January through
 December, rolls over at Madrid midnight on 1 January and has no adjacent years. It includes
-past launches and eligible ports subject to `ATT-008`. **Más esperados** (#611) covers the next year. The frontend opens on the
+past launches and eligible ports subject to `ATT-008`. **Más esperados** (#611) covers upcoming launches in the annual edition. The frontend opens on the
 current month (owner decision, 2026-12-23), as does a request naming no period. Navigation is bounded by the application, never by the client, with the
 operator's settings (`UC-024`): by default weeks reach 16 weeks before and after the current
 week, and months reach 10 calendar months back, across years, and 5 forward. Months forward
@@ -207,7 +207,7 @@ highlights and annual player ranking also support this genre restriction before 
 respective cutoffs (`ATT-008` and `RNK-006`).
 
 **Annual highlights (#611, post-MVP).** A separate public read ranks up to fifteen
-distinct games for the full next calendar year in Madrid under
+distinct games for the full calendar year selected in Madrid under
 [annual editorial attention](../../decisions/0041-rank-release-attention-by-igdb-signals-and-an-editorial-list.md#annual-editorial-attention)
 and `ATT-008`. It accepts known day, month, quarter and
 year precision when the complete period falls inside the target year. Full or unknown-stage
