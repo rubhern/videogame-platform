@@ -442,7 +442,7 @@ export interface paths {
          * @description Reads the automatic selection of one calendar period from the last valid local catalogue:
          *     an ISO 8601 week, Monday to Sunday, or a calendar month.
          *
-         *     Eligibility follows the release explorer with approximate dates left out. A release must
+         *     Eligibility follows the release explorer with exactDatesOnly=true, even in past periods. A release must
          *     have stage full_release or unknown to give its game attention. Ports, remakes and editions
          *     take part whatever the game's first release was. The first ranked game is the featured
          *     release and up to five more follow. Each game may still present its early or advance access
@@ -639,9 +639,7 @@ export interface paths {
          * Read Destacados for the current calendar year
          * @description Covers January 1 through December 31 of the server's current calendar year in
          *     Europe/Madrid. No other year can be selected.
-         *     Exact days qualify throughout the year. Month, quarter and year dates qualify
-         *     only after their entire period ends, so a year-only date never qualifies here.
-         *     Unknown dates never qualify. The same launch rules, platform and Indie filters
+         *     Only exact release days qualify, including for past months. The same launch rules, platform and Indie filters
          *     apply before the six-game limit. With an annual editorial list only eligible
          *     games scored by that list rank, by that score and then by provider interest. Without it only provider interest ranks games. Period lists never
          *     contribute. Ties use release order, title and unique gameId.
@@ -5736,6 +5734,12 @@ export interface components {
          */
         ReleaseIncludeFeaturedMedia: boolean;
         /**
+         * @description Require day precision across the entire range, including past dates, before
+         *     grouping, facets, ranking and pagination. Takes precedence over includeApproximateDates.
+         * @example true
+         */
+        ReleaseExactDatesOnly: boolean;
+        /**
          * @description Opt-in for the part of the range from the evaluation date on. Omitted or `false`, a
          *     release there appears only with an exact day. `true` also admits a month, quarter or year
          *     period that has not ended and overlaps that part; each keeps its real precision. Unknown
@@ -6706,6 +6710,12 @@ export interface operations {
                  * @example true
                  */
                 includeApproximateDates?: components["parameters"]["ReleaseIncludeApproximateDates"];
+                /**
+                 * @description Require day precision across the entire range, including past dates, before
+                 *     grouping, facets, ranking and pagination. Takes precedence over includeApproximateDates.
+                 * @example true
+                 */
+                exactDatesOnly?: components["parameters"]["ReleaseExactDatesOnly"];
                 /**
                  * @description Opt-in for the landscape media of the returned games. `true` adds `featuredImage` to every
                  *     item, and `logo` to those with a stored one. The first item of the response takes the hero

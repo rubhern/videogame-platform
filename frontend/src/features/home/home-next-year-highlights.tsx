@@ -11,7 +11,8 @@ import { HomeSectionHead } from "./home-section";
 export function HomeNextYearHighlights() {
   const { data } = useQuery({ ...nextYearHighlightsQueryOptions, staleTime: 60_000 });
   const linkState = useGameLinkState();
-  if (data === undefined || data.items.length === 0) return null;
+  const games = data?.items.filter(item => item.releases.some(release => release.releaseDate.precision === "day"));
+  if (!data || !games?.length) return null;
 
   const year = data.window.from.slice(0, 4);
   return (
@@ -22,7 +23,7 @@ export function HomeNextYearHighlights() {
         action={{ label: "Ver la lista completa", to: NEXT_YEAR_HIGHLIGHTS_PATH }}
       />
       <ul className="home-next-year-list" role="list">
-        {data.items.slice(0, 3).map((item) => (
+        {games.slice(0, 3).map((item) => (
           <li key={item.gameId}>
             <Link
               className="home-next-year-game"

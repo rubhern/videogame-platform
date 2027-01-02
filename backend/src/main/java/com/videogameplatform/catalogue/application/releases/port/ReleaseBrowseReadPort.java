@@ -37,7 +37,8 @@ public interface ReleaseBrowseReadPort {
             int releaseGroupLimit,
             com.videogameplatform.catalogue.domain.AttentionWeights attention,
             String wishlistOwner,
-            DiscoveryScope scope) {
+            DiscoveryScope scope,
+            boolean exactDatesOnly) {
 
         public Criteria(
                 Window window,
@@ -61,7 +62,8 @@ public interface ReleaseBrowseReadPort {
                     releaseGroupLimit,
                     attention,
                     wishlistOwner,
-                    DiscoveryScope.ALL);
+                    DiscoveryScope.ALL,
+                    false);
         }
 
         public Criteria(

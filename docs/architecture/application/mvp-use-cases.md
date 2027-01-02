@@ -109,6 +109,10 @@ whose classification follows the evaluation date, and the response states the ev
 range. Changing the range, order or filters resets the page, and the URL carries every
 choice.
 
+The exact-day filter applies across the entire range before grouping and paging, including
+when approximate dates are requested. The home uses it for upcoming releases and recent
+arrivals. Its annual preview shows up to three games with an exact day from the annual selection.
+
 Approximate dates (#214, adjusted by #285): the days from the evaluation date on show
 only exact days by default. With **Incluir fechas aproximadas**, offered only while the
 range reaches beyond today, a month, quarter or year period that has not ended joins when
@@ -165,16 +169,15 @@ week, and months reach 10 calendar months back, across years, and 5 forward. Mon
 are no longer clipped to the acquisition horizon (ADR-0042); the administration panel warns
 when they reach beyond it, and coverage stays the operational evidence ADR-0017 owns. A period outside the bounds is rejected as an invalid
 filter, and the response names the adjacent periods still inside them. Destacados shares eligibility with the
-release explorer for the same period and platforms with approximate dates left out
+release explorer for the same period and platforms with exact dates required
 (`FEAT-001`, `FEAT-002`). A port, a remake,
 an edition and a new platform release therefore take part, whatever the game's first release, and a
 game may feature again in a later period for another platform's release. Since #458 only a launch
 enters (`ATT-007`): a release of full or unknown stage in the period; early access, advance access,
 betas and alphas never feature, so a game's advance access and its launch a few days later never
 both lead a week. Only release attention is
-added (`ATT-006`). Up to the evaluation date a release must have happened, so a past period also holds the month,
-quarter or year periods that ended and overlap it, never placed on an invented day. After it an exact
-day is expected, a delayed one included, and a period known only by an open month is not claimed.
+added (`ATT-006`). Only releases with an exact day enter the selection or appear on its cards.
+A delayed release still qualifies while its day is in the future.
 Post-MVP (#295), a request may name explicit platforms: only a qualifying release on one of them makes
 its game a candidate and is presented, before ranking and limiting, so a restricted selection is
 the ranking of the restricted candidates and never a filtered copy of the unrestricted six.

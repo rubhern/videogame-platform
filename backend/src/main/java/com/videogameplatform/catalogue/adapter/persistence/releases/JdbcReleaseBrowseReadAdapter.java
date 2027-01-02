@@ -145,7 +145,8 @@ public final class JdbcReleaseBrowseReadAdapter implements ReleaseBrowseReadPort
                                 criteria.window().from(),
                                 criteria.window().to(),
                                 criteria.evaluatedOn(),
-                                criteria.includeApproximateDates())
+                                criteria.includeApproximateDates(),
+                                criteria.exactDatesOnly())
                         .forWishlist(criteria.wishlistOwner()),
                 criteria.scope());
     }

@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: VideoGame Platform Learning MVP API
-  version: 7.3.1
+  version: 7.4.0
   summary: Browser-facing API for the approved learning MVP vertical slice.
   description: |
     Provider-independent, same-origin contract for release discovery, a month's release
@@ -665,6 +665,7 @@ paths:
         - $ref: '#/components/parameters/ReleaseTo'
         - $ref: '#/components/parameters/ReleaseSort'
         - $ref: '#/components/parameters/ReleaseIncludeApproximateDates'
+        - $ref: '#/components/parameters/ReleaseExactDatesOnly'
         - $ref: '#/components/parameters/ReleaseIncludeFeaturedMedia'
         - $ref: '#/components/parameters/PlatformIdsQuery'
         - $ref: '#/components/parameters/RegionIdsQuery'
@@ -995,7 +996,7 @@ paths:
         Reads the automatic selection of one calendar period from the last valid local catalogue:
         an ISO 8601 week, Monday to Sunday, or a calendar month.
 
-        Eligibility follows the release explorer with approximate dates left out. A release must
+        Eligibility follows the release explorer with exactDatesOnly=true, even in past periods. A release must
         have stage full_release or unknown to give its game attention. Ports, remakes and editions
         take part whatever the game's first release was. The first ranked game is the featured
         release and up to five more follow. Each game may still present its early or advance access
@@ -1146,31 +1147,31 @@ paths:
                             verificationLevel: provider_only
                             reviewStatus: not_required
                       - gameId: game_featured_month
-                        slug: lanzamiento-de-mes-aproximado
-                        canonicalTitle: Lanzamiento de mes aproximado
+                        slug: lanzamiento-de-octubre
+                        canonicalTitle: Lanzamiento de octubre
                         primaryCover:
                           kind: provider
                           url: https://images.igdb.com/igdb/image/upload/t_cover_big_2x/comonth.webp
-                          alternativeText: Portada de Lanzamiento de mes aproximado
+                          alternativeText: Portada de Lanzamiento de octubre
                           attribution:
                             label: IGDB
-                            sourceUrl: https://www.igdb.com/games/lanzamiento-de-mes-aproximado
+                            sourceUrl: https://www.igdb.com/games/lanzamiento-de-octubre
                         featuredImage:
                           kind: cover
                           presentation: contain
                           url: https://images.igdb.com/igdb/image/upload/t_cover_big_2x/comonth.webp
                           compactUrl: https://images.igdb.com/igdb/image/upload/t_cover_big_2x/comonth.webp
-                          alternativeText: Portada de Lanzamiento de mes aproximado
+                          alternativeText: Portada de Lanzamiento de octubre
                           attribution:
                             label: IGDB
-                            sourceUrl: https://www.igdb.com/games/lanzamiento-de-mes-aproximado
+                            sourceUrl: https://www.igdb.com/games/lanzamiento-de-octubre
                         releases:
                           - releaseId: release_featured_month_switch_eu
                             stage: unknown
                             gameId: game_featured_month
                             platform: { platformId: platform_switch, name: Nintendo Switch }
                             region: { regionId: region_europe, name: Europa }
-                            releaseDate: { precision: month, value: 2026-10 }
+                            releaseDate: { precision: day, value: '2026-10-23' }
                             status: scheduled
                             provenance:
                               sourceKind: external_provider
@@ -1638,9 +1639,7 @@ paths:
       description: |
         Covers January 1 through December 31 of the server's current calendar year in
         Europe/Madrid. No other year can be selected.
-        Exact days qualify throughout the year. Month, quarter and year dates qualify
-        only after their entire period ends, so a year-only date never qualifies here.
-        Unknown dates never qualify. The same launch rules, platform and Indie filters
+        Only exact release days qualify, including for past months. The same launch rules, platform and Indie filters
         apply before the six-game limit. With an annual editorial list only eligible
         games scored by that list rank, by that score and then by provider interest. Without it only provider interest ranks games. Period lists never
         contribute. Ties use release order, title and unique gameId.
@@ -5182,6 +5181,15 @@ components:
         item, and `logo` to those with a stored one. The first item of the response takes the hero
         policy of `FeaturedImage` and the others the card policy, as in `/featured-releases`.
         Omitted or `false`, items carry neither property.
+      schema: { type: boolean, default: false }
+      example: true
+    ReleaseExactDatesOnly:
+      name: exactDatesOnly
+      in: query
+      required: false
+      description: |
+        Require day precision across the entire range, including past dates, before
+        grouping, facets, ranking and pagination. Takes precedence over includeApproximateDates.
       schema: { type: boolean, default: false }
       example: true
     ReleaseIncludeApproximateDates:

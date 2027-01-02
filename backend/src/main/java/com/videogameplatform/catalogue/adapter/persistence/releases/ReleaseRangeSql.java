@@ -34,14 +34,24 @@ final class ReleaseRangeSql {
     // quarter or year period that has ended, and delayed evidence excludes it. After the
     // evaluation date an exact day is expected, so a delayed release there stays relevant. The
     // overlap keeps the shared period index (ix_release_browse_period) bounding the scan.
-    private static final String RANGE_PREDICATE =
+    private static final String OVERLAP =
             "rs.release_status <> 'cancelled'"
                     + " AND rs.period_start IS NOT NULL AND rs.period_end IS NOT NULL"
                     + " AND daterange(rs.period_start, rs.period_end, '[]')"
-                    + " && daterange(CAST(:rangeFrom AS date), CAST(:rangeTo AS date), '[]')"
-                    + " AND ((rs.date_precision = 'day'"
+                    + " && daterange(CAST(:rangeFrom AS date), CAST(:rangeTo AS date), '[]')";
+
+    private static final String EXACT_DAY =
+            "rs.date_precision = 'day'"
                     + " AND (rs.exact_date > CAST(:evaluatedOn AS date)"
-                    + " OR rs.release_status <> 'delayed'))"
+                    + " OR rs.release_status <> 'delayed')";
+
+    static final String EXACT_RANGE_PREDICATE = OVERLAP + " AND " + EXACT_DAY;
+
+    private static final String RANGE_PREDICATE =
+            OVERLAP
+                    + " AND (("
+                    + EXACT_DAY
+                    + ")"
                     + " OR (rs.date_precision IN ('month', 'quarter', 'year')"
                     + " AND rs.period_end < CAST(:evaluatedOn AS date)"
                     + " AND rs.release_status <> 'delayed')";
@@ -52,12 +62,6 @@ final class ReleaseRangeSql {
     private static final String APPROXIMATE_BRANCH =
             " OR (rs.date_precision IN ('month', 'quarter', 'year')"
                     + " AND rs.period_end >= CAST(:evaluatedOn AS date))";
-
-    /**
-     * The explorer's default range, without approximate dates: the candidates Destacados shares
-     * with it (FEAT-001).
-     */
-    static final String DEFAULT_RANGE_PREDICATE = RANGE_PREDICATE + ")";
 
     private ReleaseRangeSql() {}
 
@@ -92,10 +96,20 @@ final class ReleaseRangeSql {
 
     static RangePredicate range(
             LocalDate from, LocalDate to, LocalDate evaluatedOn, boolean includeApproximateDates) {
+        return range(from, to, evaluatedOn, includeApproximateDates, false);
+    }
+
+    static RangePredicate range(
+            LocalDate from,
+            LocalDate to,
+            LocalDate evaluatedOn,
+            boolean includeApproximateDates,
+            boolean exactDatesOnly) {
         String predicate =
                 includeApproximateDates
                         ? RANGE_PREDICATE + APPROXIMATE_BRANCH + ")"
-                        : DEFAULT_RANGE_PREDICATE;
+                        : RANGE_PREDICATE + ")";
+        if (exactDatesOnly) predicate = EXACT_RANGE_PREDICATE;
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("rangeFrom", from);
         parameters.put("rangeTo", to);

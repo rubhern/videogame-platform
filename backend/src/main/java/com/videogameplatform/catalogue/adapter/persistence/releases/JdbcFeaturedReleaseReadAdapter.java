@@ -40,11 +40,9 @@ import org.springframework.transaction.support.TransactionOperations;
  */
 public final class JdbcFeaturedReleaseReadAdapter implements FeaturedReleaseReadPort {
 
-    // The explorer's default range; only the wider date opt-in stays with the explorer.
+    // A partial period never establishes the day of a featured launch.
     private static final String QUALIFYING_PREDICATE =
-            ReleaseRangeSql.PUBLICATION_PREDICATE
-                    + " AND "
-                    + ReleaseRangeSql.DEFAULT_RANGE_PREDICATE;
+            ReleaseRangeSql.PUBLICATION_PREDICATE + " AND " + ReleaseRangeSql.EXACT_RANGE_PREDICATE;
 
     // A platform restriction narrows the qualifying releases themselves, so it applies before any
     // game is ranked, limited or presented: the ranking is that of the restricted candidates. The

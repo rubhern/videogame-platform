@@ -81,7 +81,8 @@ public final class ReleaseCatalogueService implements BrowseReleasesUseCase {
                                                 ? settings.current().attention()
                                                 : AttentionWeights.DEFAULT,
                                         query.wishlistOwner(),
-                                        query.scope()))
+                                        query.scope(),
+                                        query.exactDatesOnly()))
                         .orElseThrow(CatalogueNotReadyException::new);
 
         ReleaseFilters.validate(platformIds, regionIds, result.platforms(), result.regions());

@@ -14,7 +14,7 @@ afterEach(() => {
 const section = (name: RegExp | string) => screen.getByRole("region", { name });
 
 describe("home page (#382)", () => {
-  it("previews only the first three annual highlights and links to the full edition", async () => {
+  it("previews the first three precisely dated annual highlights and links to the full edition", async () => {
     const user = userEvent.setup();
     const window = { from: "2028-01-01", to: "2028-12-31" };
     const items = homeFeatured.items.map((item, index) => ({
@@ -26,7 +26,7 @@ describe("home page (#382)", () => {
       window,
       evaluatedOn: homeFeatured.evaluatedOn,
       selection: homeFeatured.selection,
-      items,
+      items: [{ ...items[0], gameId: "year-only", canonicalTitle: "Sin día", releases: [{ releaseDate: { precision: "year", value: "2028" } }] }, ...items],
     }) });
     const { router } = renderApp();
 
@@ -121,7 +121,7 @@ describe("home page (#382)", () => {
     expect(markers[0]).toHaveAttribute("aria-pressed", "true");
     expect(markers[6]).toHaveTextContent("Atmosfar");
     const requests = requestedPaths(fetchMock);
-    expect(requests).toContain("/api/v1/releases?from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&page=1&pageSize=7");
+    expect(requests).toContain("/api/v1/releases?exactDatesOnly=true&from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&page=1&pageSize=7");
     await user.click(track.getByRole("button", { name: /The Wolf/ }));
     expect(router.state.location.search).toBe("?juego=wolf");
     const lead = await screen.findByRole("article", { name: /The Wolf/ });
@@ -144,7 +144,7 @@ describe("home page (#382)", () => {
     ]);
     expect(titles(arrivals)).toEqual(["Keeper", "Fable", "Ori"]);
     expect(arrivals).toHaveTextContent("28 oct · Aventura");
-    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?from=2026-09-29&to=2026-10-28&sort=hype&page=1&pageSize=13");
+    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?exactDatesOnly=true&from=2026-09-29&to=2026-10-28&sort=hype&page=1&pageSize=13");
     expect(within(arrivals).getByRole("link", { name: /Añadir Keeper/ })).toHaveAttribute("href", "/auth/start?returnTo=%2F");
   });
 
@@ -178,7 +178,7 @@ describe("home page (#382)", () => {
     expect(discovery.getByRole("button", { name: "Mis plataformas" })).toHaveAttribute("aria-pressed", "true");
     await user.click(discovery.getByRole("link", { name: "PlayStation 4" }));
     expect(discovery.getByRole("link", { name: "Ver destacados" })).toHaveAttribute("href", "/lanzamientos/destacados?plataforma=ps4");
-    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&platformIds=ps4&page=1&pageSize=7");
+    expect(requestedPaths(fetchMock)).toContain("/api/v1/releases?exactDatesOnly=true&from=2026-10-29&to=2026-11-27&sort=hype&includeFeaturedMedia=true&platformIds=ps4&page=1&pageSize=7");
   });
 
   it("shows both podiums independently, including an empty community podium", async () => {
