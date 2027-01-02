@@ -13,7 +13,7 @@ export function homeReleasesQueryOptions(day: string, platformIds: readonly stri
   return {
     queryKey: ["home-releases", period, day, platformIds],
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
-      const read = (today: string) => getReleases(toReleasesQuery({
+      const read = (today: string) => getReleases({ exactDatesOnly: true, ...toReleasesQuery({
         ...defaultReleasesSearch,
         sort: "hype",
         from: shiftDay(today, upcoming ? 1 : 1 - WINDOW_DAYS),
@@ -22,7 +22,7 @@ export function homeReleasesQueryOptions(day: string, platformIds: readonly stri
         // A game can arrive on one platform and still be upcoming on another.
         pageSize: upcoming ? UPCOMING_COUNT : RECENT_COUNT + UPCOMING_COUNT,
         includeFeaturedMedia: upcoming,
-      }), undefined, false, signal);
+      }) }, undefined, false, signal);
       // The local Madrid day is a hint. Correct clock skew or a midnight crossing once.
       const page = await read(day);
       return page.evaluatedOn === day ? page : read(page.evaluatedOn);

@@ -31,7 +31,8 @@ public interface BrowseReleasesUseCase {
             int pageSize,
             String wishlistOwner,
             boolean includeFeaturedMedia,
-            DiscoveryScope scope) {
+            DiscoveryScope scope,
+            boolean exactDatesOnly) {
         public Query(
                 LocalDate from,
                 LocalDate to,
@@ -54,7 +55,8 @@ public interface BrowseReleasesUseCase {
                     pageSize,
                     wishlistOwner,
                     includeFeaturedMedia,
-                    DiscoveryScope.ALL);
+                    DiscoveryScope.ALL,
+                    false);
         }
 
         public Query(

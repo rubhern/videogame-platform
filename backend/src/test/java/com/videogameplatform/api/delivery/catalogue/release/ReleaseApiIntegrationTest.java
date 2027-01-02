@@ -206,6 +206,12 @@ class ReleaseApiIntegrationTest {
                 approximate.path("items").get(0).path("releases").get(0).path("releaseDate");
         assertThat(month.path("precision").stringValue()).isEqualTo("month");
         assertThat(month.path("value").stringValue()).isEqualTo("2026-10");
+        JsonNode exactOnly =
+                json(
+                        get(
+                                "/api/v1/releases?from=2026-10-01&to=2026-12-31&includeApproximateDates=true&exactDatesOnly=true"));
+        assertThat(exactOnly.path("page").path("totalItems").asLong()).isZero();
+        assertThat(exactOnly.path("items")).isEmpty();
 
         // Across a year end the TBA release never joins, and Hype reorders before the date.
         String yearEnd =

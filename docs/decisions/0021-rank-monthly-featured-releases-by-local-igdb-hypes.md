@@ -145,6 +145,14 @@ owner decided that months forward are no longer clipped to the forward acquisiti
 beyond the horizon. The calendar's minimum Hypes, interest bands and day preview size are settings
 too. The ranking rule, evidence and media policy are unchanged.
 
+## Amendment 2027-01-02
+
+The owner requires exact dates for home release discovery and period highlights.
+The selection in the 2026-11-06 amendment now uses the explorer's exact-day filter
+([FEAT-001](../architecture/domain/mvp-domain-model.md#canonical-invariant-register)).
+An ended year can overlap every week of that year without identifying a launch week.
+The explorer retains its default treatment of ended periods.
+
 ## Alternatives considered
 
 - **Call IGDB from the featured request:** rejected by ADR-0004; provider latency and

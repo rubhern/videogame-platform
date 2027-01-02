@@ -2,6 +2,7 @@ package com.videogameplatform.catalogue.adapter.persistence.releases;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.videogameplatform.catalogue.application.DiscoveryScope;
 import com.videogameplatform.catalogue.application.releases.BrowseReleasesUseCase.Sort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort;
 import com.videogameplatform.catalogue.application.releases.port.FeaturedReleaseReadPort.Item;
@@ -65,7 +66,29 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     private static final YearMonth MAY_2037 = YearMonth.of(2037, 5);
 
     @Test
-    void currentYearKeepsOnlyEndedCoarseDatesAndRanksEachGameOnce() {
+    void recentArrivalsAndFeaturedWeekIgnoreLastYearsYearOnlyLaunch() {
+        game(199, "Year only", "999");
+        insertRelease(
+                1991,
+                199,
+                XBOX,
+                WORLDWIDE,
+                "year",
+                null,
+                2056,
+                null,
+                null,
+                "announced",
+                "not_required",
+                "full_release");
+        var today = LocalDate.parse("2057-01-02");
+        var period = new Period(today.minusDays(29), today);
+        assertThat(explorerHead(period, today, List.of())).isEmpty();
+        assertThat(titles(week(LocalDate.parse("2056-12-25"), 6, 25, today))).isEmpty();
+    }
+
+    @Test
+    void currentYearRequiresExactDaysAndRanksEachGameOnce() {
         game(195, "Both boundaries", "100");
         day(
                 1951,
@@ -127,9 +150,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         6,
                         25);
         var items = adapter.findFeaturedReleases(criteria).orElseThrow().items();
-        assertThat(items)
-                .extracting(Item::canonicalTitle)
-                .containsExactly("Ended", "Both boundaries");
+        assertThat(items).extracting(Item::canonicalTitle).containsExactly("Both boundaries");
         assertThat(items).allSatisfy(item -> assertThat(item.releases()).hasSize(2));
     }
 
@@ -473,11 +494,10 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     void ranksByHypesThenTheExplorerDateOrderAndKeepsOnlyTheBoundedTop() {
         var result = adapter.findFeaturedReleases(criteria(OCTOBER, 6, 25)).orElseThrow();
 
-        // Equal signals (Charlie, Bravo) follow the explorer's date order, the earlier day first;
-        // the seventh is cut.
+        // Bravo has only a month, so Mike takes the sixth slot.
         assertThat(result.items())
                 .extracting(Item::canonicalTitle)
-                .containsExactly("Juliett", "Alpha", "Delta", "Charlie", "Bravo", "Lima");
+                .containsExactly("Juliett", "Alpha", "Delta", "Charlie", "Lima", "Mike");
         assertThat(result.qualifyingReleases()).isTrue();
         assertThat(result.items().getFirst().summary()).isPresent();
         assertThat(result.items().stream().skip(1))
@@ -489,7 +509,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
-    void isExactlyTheHeadOfTheExplorerHypeOrderForAnyPeriodDateAndPlatforms() {
+    void isExactlyTheHeadOfTheExactDayExplorerHypeOrderForAnyPeriodDateAndPlatforms() {
         var periods =
                 List.of(
                         new Period(OCTOBER.atDay(1), OCTOBER.atEndOfMonth()),
@@ -564,9 +584,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
 
     @Test
     void restrictsCandidatesToThePlatformsBeforeRankingAndLimiting() {
-        // Unrestricted, the top two are Juliett and Alpha. Restricted to Windows, Mike (far below
-        // them overall) takes the second slot: the ranking is that of the restricted candidates,
-        // never a filtered copy of the unrestricted top.
+        // Alpha has only a month on Windows, so Mike ranks first there.
         assertThat(adapter.findFeaturedReleases(criteria(OCTOBER, 2, 25)).orElseThrow().items())
                 .extracting(Item::canonicalTitle)
                 .containsExactly("Juliett", "Alpha");
@@ -575,9 +593,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         .orElseThrow();
 
         assertThat(windows.platformsSupported()).isTrue();
-        assertThat(windows.items())
-                .extracting(Item::canonicalTitle)
-                .containsExactly("Alpha", "Mike");
+        assertThat(windows.items()).extracting(Item::canonicalTitle).containsExactly("Mike");
         // A game presents only its releases on the restricted platforms.
         assertThat(windows.items().getFirst().releases())
                 .extracting(release -> release.platform().id())
@@ -590,9 +606,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                 adapter.findFeaturedReleases(restricted(OCTOBER, 6, List.of(XBOX, WINDOWS)))
                         .orElseThrow();
 
-        assertThat(result.items())
-                .extracting(Item::canonicalTitle)
-                .containsExactly("Alpha", "Bravo", "Lima", "Mike");
+        assertThat(result.items()).extracting(Item::canonicalTitle).containsExactly("Lima", "Mike");
         assertThat(result.items())
                 .flatExtracting(Item::releases)
                 .extracting(release -> release.platform().id())
@@ -666,15 +680,12 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
-    void afterAPeriodEndedItsEndedDatesQualifyAndNegativeEvidenceDoesNot() {
+    void onlyExactDaysWithoutNegativeEvidenceQualifyAfterAPeriodEnds() {
         var titles = titles(criteria(OCTOBER, 50, 25));
 
-        // The first and the last day and a month that ended qualify, and so do a beta and a release
-        // pending review. The neighbouring days, a quarter still open, cancelled evidence and a
-        // delayed day that has passed never do, whatever their popularity. A game without a signal
-        // stays unranked.
+        // Bravo has only an ended month and India is delayed beyond its past date.
         assertThat(titles)
-                .containsExactly("Juliett", "Alpha", "Delta", "Charlie", "Bravo", "Lima", "Mike")
+                .containsExactly("Juliett", "Alpha", "Delta", "Charlie", "Lima", "Mike")
                 .doesNotContain("Echo", "Golf", "Hotel", "India", "Foxtrot", "December");
     }
 
@@ -706,17 +717,13 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                         "Alpha");
 
         // PlayStation 5 holds a Worldwide day and an earlier European day: the shared precedence
-        // presents Worldwide before the date order. The month that ends later follows the exact
-        // day,
-        // and the European record stays stored, not presented.
+        // presents Worldwide. The other platform has only a month.
         assertThat(alpha.releases())
                 .extracting(row -> row.platform().id() + "/" + row.region().id())
-                .containsExactly(PS5 + "/" + WORLDWIDE, WINDOWS + "/" + WORLDWIDE);
+                .containsExactly(PS5 + "/" + WORLDWIDE);
         assertThat(alpha.releases())
                 .extracting(ReleaseRow::releaseDate)
-                .containsExactly(
-                        new ReleaseDate.Day(LocalDate.parse("2026-10-15")),
-                        new ReleaseDate.Month(YearMonth.of(2026, 10)));
+                .containsExactly(new ReleaseDate.Day(LocalDate.parse("2026-10-15")));
     }
 
     @Test
@@ -765,9 +772,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
-    void anOpenApproximateDateIsNotAQualifyingReleaseEvenWithHypes() {
-        // Golf's quarter has Hypes, but before it ends the explorer's default does not list it, so
-        // the period is empty rather than unranked. Once it ends it qualifies.
+    void aQuarterNeverQualifiesEvenAfterItEnds() {
         var open =
                 adapter.findFeaturedReleases(
                                 new FeaturedReleaseReadPort.Criteria(
@@ -789,7 +794,8 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
 
         assertThat(open.items()).isEmpty();
         assertThat(open.qualifyingReleases()).isFalse();
-        assertThat(ended.items()).extracting(Item::canonicalTitle).containsExactly("Golf");
+        assertThat(ended.items()).isEmpty();
+        assertThat(ended.qualifyingReleases()).isFalse();
     }
 
     @Test
@@ -815,10 +821,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
-    void aPastWeekAlsoHoldsTheEndedCoarseDatesOverlappingIt() {
-        // As in the explorer, a month that has ended overlaps each of its weeks without being
-        // placed
-        // on an invented day.
+    void aPastWeekExcludesOverlappingEndedMonths() {
         var week =
                 adapter.findFeaturedReleases(
                                 week(
@@ -830,10 +833,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
 
         assertThat(week.items())
                 .extracting(Item::canonicalTitle)
-                .containsExactly("Echo", "Alpha", "Charlie", "Bravo");
-        assertThat(titled(week.items(), "Alpha").releases())
-                .extracting(ReleaseRow::releaseDate)
-                .containsExactly(new ReleaseDate.Month(YearMonth.of(2026, 10)));
+                .containsExactly("Echo", "Charlie");
     }
 
     @Test
@@ -862,16 +862,13 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
     }
 
     @Test
-    void anEndedMonthHoldsItsCoarseDateBesideTheWeeksDays() {
-        // December 2032 has ended, so Romeo's month precision qualifies; Papa's 2 January belongs
-        // to
-        // January.
+    void anEndedMonthStillRequiresExactDays() {
         var december =
                 adapter.findFeaturedReleases(criteria(YearMonth.of(2032, 12), 6, 25)).orElseThrow();
 
         assertThat(december.items())
                 .extracting(Item::canonicalTitle)
-                .containsExactly("Romeo", "Sierra", "Quebec", "Oscar");
+                .containsExactly("Sierra", "Quebec", "Oscar");
     }
 
     @Test
@@ -897,7 +894,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
 
     private record Period(LocalDate from, LocalDate to) {}
 
-    /** The explorer's Hypes order for the period, keeping only the games with positive Hypes. */
+    /** The explorer's exact-day Hypes order for the period, keeping only the games with positive Hypes. */
     private static List<ReleaseBrowseReadPort.Item> explorerHead(
             Period period, LocalDate evaluatedOn, List<String> platforms) {
         var withHypes =
@@ -914,7 +911,11 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                                 List.of(),
                                 new ReleaseBrowseReadPort.Pagination(1, 100, 0),
                                 false,
-                                25))
+                                25,
+                                AttentionWeights.DEFAULT,
+                                null,
+                                DiscoveryScope.ALL,
+                                true))
                 .orElseThrow()
                 .items()
                 .stream()
@@ -945,7 +946,7 @@ class JdbcFeaturedReleaseReadAdapterIntegrationTest {
                 .orElseThrow();
     }
 
-    /** The whole month read two weeks after it ended, so its ended coarse dates qualify too. */
+    /** The whole month read two weeks after it ended. */
     private static FeaturedReleaseReadPort.Criteria criteria(
             YearMonth month, int limit, int releaseGroupLimit) {
         return new FeaturedReleaseReadPort.Criteria(

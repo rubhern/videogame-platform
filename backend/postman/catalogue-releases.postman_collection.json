@@ -19,6 +19,30 @@
   ],
   "item": [
     {
+      "name": "Home releases with exact dates only",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only exact days even after year end', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.json().items.forEach(item => item.releases.forEach(release => {",
+              "        pm.expect(release.releaseDate.precision).to.eql('day');",
+              "    }));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/releases?from=2026-12-04&to=2027-01-02&sort=hype&exactDatesOnly=true&pageSize=13"
+      },
+      "response": []
+    },
+    {
       "name": "Full calendar year of releases",
       "event": [
         {

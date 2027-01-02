@@ -9,6 +9,8 @@ import com.videogameplatform.api.generated.model.ReleaseSort;
 import java.time.LocalDate;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.method.HandlerMethod;
@@ -85,13 +87,14 @@ class StrictQueryParameterInterceptorTest {
                                         .isEqualTo(ProblemCode.FILTER_INVALID));
     }
 
-    @Test
-    void acceptsOnlyCanonicalBooleanLiteralsForBooleanParameters() {
+    @ParameterizedTest
+    @ValueSource(strings = {"includeApproximateDates", "exactDatesOnly", "includeFeaturedMedia"})
+    void acceptsOnlyCanonicalBooleanLiteralsForBooleanParameters(String parameter) {
         for (String accepted : new String[] {"true", "false"}) {
             MockHttpServletRequest request =
                     new MockHttpServletRequest("GET", "/routed-prefix/releases");
             request.addParameter("from", "2026-08-01");
-            request.addParameter("includeApproximateDates", accepted);
+            request.addParameter(parameter, accepted);
 
             assertThatCode(
                             () ->
@@ -103,7 +106,7 @@ class StrictQueryParameterInterceptorTest {
             MockHttpServletRequest request =
                     new MockHttpServletRequest("GET", "/routed-prefix/releases");
             request.addParameter("from", "2026-08-01");
-            request.addParameter("includeApproximateDates", rejected);
+            request.addParameter(parameter, rejected);
 
             assertThatThrownBy(
                             () ->
@@ -116,7 +119,7 @@ class StrictQueryParameterInterceptorTest {
                                 org.assertj.core.api.Assertions.assertThat(problem.code())
                                         .isEqualTo(ProblemCode.FILTER_INVALID);
                                 org.assertj.core.api.Assertions.assertThat(problem.pointer())
-                                        .isEqualTo("/query/includeApproximateDates");
+                                        .isEqualTo("/query/" + parameter);
                             });
         }
     }
@@ -173,6 +176,7 @@ class StrictQueryParameterInterceptorTest {
                             LocalDate.class,
                             LocalDate.class,
                             ReleaseSort.class,
+                            Boolean.class,
                             Boolean.class,
                             Boolean.class,
                             Set.class,
